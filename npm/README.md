@@ -1,6 +1,6 @@
 # uspecsui
 
-A viewer of [uspecs](https://github.com/untillpro/uspecs) specifications. Version 0.1.0 opens the folder of a specification and lists its Markdown files by folder, each with its first heading.
+A viewer of [uspecs](https://github.com/untillpro/uspecs) specifications. For now it opens the folder of a specification and lists its Markdown files by folder, each with its first heading.
 
 Windows only for now; macOS comes next.
 
