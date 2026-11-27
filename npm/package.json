@@ -1,0 +1,22 @@
+{
+  "name": "uspecsui",
+  "version": "0.1.0",
+  "description": "A viewer of uspecs specifications",
+  "keywords": ["uspecs", "specification", "viewer"],
+  "license": "MIT",
+  "author": "Maxim Geraskin",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/maxim-ge/uspecsui.git"
+  },
+  "homepage": "https://github.com/maxim-ge/uspecsui",
+  "bugs": "https://github.com/maxim-ge/uspecsui/issues",
+  "bin": {
+    "uspecsui": "bin/uspecsui.js"
+  },
+  "os": ["win32"],
+  "files": ["bin", "app"],
+  "scripts": {
+    "prepack": "node ../scripts/stage.mjs"
+  }
+}
