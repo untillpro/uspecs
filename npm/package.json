@@ -1,6 +1,6 @@
 {
   "name": "uspecsui",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "A viewer of uspecs specifications",
   "keywords": ["uspecs", "specification", "viewer"],
   "license": "MIT",

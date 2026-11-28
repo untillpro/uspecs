@@ -1,13 +1,15 @@
 # uspecsui
 
-A viewer of [uspecs](https://github.com/untillpro/uspecs) specifications. For now it opens the folder of a specification and lists its Markdown files by folder, each with its first heading.
+A viewer of [uspecs](https://github.com/untillpro/uspecs) specifications, for the people who design systems. It reads the model of a TypePRD specification, not its files: the items by context and by type, and the page of each item, with what it links and what links it.
 
-Windows only for now; macOS comes next.
+Windows only for now.
 
 ## Run
 
 ```text
 npx uspecsui path/to/spec
+npx uspecsui --open UC-3 path/to/spec      open the page of an item
+npx uspecsui --list path/to/spec           print the items by kind, and the problems, with no window
 ```
 
 Or install it:
@@ -15,9 +17,14 @@ Or install it:
 ```text
 npm install -g uspecsui
 uspecsui path/to/spec
-uspecsui --list path/to/spec      print the list, with no window
-uspecsui --help
 ```
+
+## What it shows
+
+- The model browser: the items of the root by folder, then each context with its model, its use cases, and its Scenarios; each with its status, its problems, and its `// TODO` marks; a filter by ID or name
+- The page of an item: its fields, with every link clickable; for an Entity, its states with the use cases that set them and those that need them; for a use case, its paths and steps; what it links, the upstreams marked, and what links it
+- The page of the product: the items by kind, every problem, and every open question
+- The window follows the files: a change is read again within 50 ms, only the files that changed
 
 It needs Node.js, and WebView2, which Windows 11 has.
 

@@ -1,43 +1,53 @@
 // No console window for the release build on Windows.
 #![cfg_attr(all(not(debug_assertions), windows), windows_subsystem = "windows")]
 
-mod spec;
+mod app;
+mod watch;
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::OnceLock;
 
 use dioxus::desktop::{Config, LogicalSize, WindowBuilder};
-use dioxus::prelude::*;
-
-const CSS: &str = include_str!("style.css");
-
-/// The folder of the specification, set once before the window opens.
-static ROOT: OnceLock<PathBuf> = OnceLock::new();
+use uspecs_model::{Loader, Model};
 
 const HELP: &str = "\
-Usage: uspecsui [--list] [<folder>]
+Usage: uspecsui [--list] [--open <id>] [<folder>]
 
-Opens the folder of a specification, the current one by default, and lists its Markdown files by folder.
+Opens a TypePRD specification, the current folder by default: its model, by context and by type, and the page of each item, with
+what it links and what links it. The window follows the files as they change.
 
-  --list        print the list, with no window
+  --list        print the items of the model by kind, and its problems, with no window
+  --open <id>   open the page of an item, by its qualified ID, e.g. UC-3 or payment/Payment
   --version     print the version
   --help        print this help";
 
+/// The folder of the specification, set once before the window opens.
+pub static ROOT: OnceLock<PathBuf> = OnceLock::new();
+/// The qualified ID of the item whose page the window opens with, if any.
+pub static OPEN: OnceLock<String> = OnceLock::new();
+
 fn main() -> ExitCode {
-    let args: Vec<_> = std::env::args_os().skip(1).collect();
-    let (list, path) = match args.first().and_then(|a| a.to_str()) {
-        Some("--version" | "-V") => {
-            println!("uspecsui {}", env!("CARGO_PKG_VERSION"));
-            return ExitCode::SUCCESS;
+    let mut list = false;
+    let mut open = None;
+    let mut path = None;
+    let mut args = std::env::args_os().skip(1);
+    while let Some(arg) = args.next() {
+        match arg.to_str() {
+            Some("--version" | "-V") => {
+                println!("uspecsui {}", env!("CARGO_PKG_VERSION"));
+                return ExitCode::SUCCESS;
+            }
+            Some("--help" | "-h") => {
+                println!("{HELP}");
+                return ExitCode::SUCCESS;
+            }
+            Some("--list") => list = true,
+            Some("--open") => open = args.next().map(|id| id.to_string_lossy().into_owned()),
+            _ => path = Some(arg),
         }
-        Some("--help" | "-h") => {
-            println!("{HELP}");
-            return ExitCode::SUCCESS;
-        }
-        Some("--list") => (true, args.get(1)),
-        _ => (false, args.first()),
-    };
+    }
 
     let root = path.map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
     let root = match std::path::absolute(&root) {
@@ -49,20 +59,15 @@ fn main() -> ExitCode {
     };
 
     if list {
-        return match spec::read(&root) {
-            Ok(spec) => {
-                print_list(&spec);
-                ExitCode::SUCCESS
-            }
-            Err(e) => {
-                eprintln!("uspecsui: {}: {e}", root.display());
-                ExitCode::FAILURE
-            }
-        };
+        print_list(&Loader::new(&root).load());
+        return ExitCode::SUCCESS;
     }
 
     let title = format!("uspecsui -- {}", root.display());
     ROOT.set(root).expect("ROOT is set once");
+    if let Some(open) = open {
+        OPEN.set(open).expect("OPEN is set once");
+    }
 
     // WebView2 writes its data here, not next to the app, whose folder npm may install where it cannot write.
     let data_dir = std::env::var_os("LOCALAPPDATA")
@@ -72,73 +77,33 @@ fn main() -> ExitCode {
 
     let window = WindowBuilder::new()
         .with_title(title)
-        .with_inner_size(LogicalSize::new(1000.0, 760.0));
+        .with_inner_size(LogicalSize::new(1280.0, 820.0));
     let config = Config::new()
         .with_window(window)
         .with_data_directory(data_dir)
         .with_menu(None);
-    dioxus::LaunchBuilder::desktop().with_cfg(config).launch(App);
+    dioxus::LaunchBuilder::desktop().with_cfg(config).launch(app::App);
     ExitCode::SUCCESS
 }
 
-fn print_list(spec: &spec::Spec) {
-    for folder in &spec.folders {
-        println!("{}", if folder.path.is_empty() { "." } else { &folder.path });
-        for file in &folder.files {
-            match &file.title {
-                Some(title) => println!("  {}  {title}", file.name),
-                None => println!("  {}", file.name),
-            }
-        }
+fn print_list(model: &Model) {
+    let mut kinds: BTreeMap<&str, usize> = BTreeMap::new();
+    for item in &model.items {
+        *kinds.entry(item.kind.name()).or_default() += 1;
     }
-    println!("{} Markdown files in {} folders", spec.file_count(), spec.folders.len());
-}
-
-#[component]
-fn App() -> Element {
-    // The folder is read off the UI thread, so the window shows at once.
-    let spec = use_resource(|| async {
-        let root = ROOT.get().cloned().expect("ROOT is set before launch");
-        tokio::task::spawn_blocking(move || spec::read(&root)).await
-    });
-
-    rsx! {
-        style { {CSS} }
-        match &*spec.read() {
-            None => rsx! { p { class: "status", "Reading..." } },
-            Some(Err(e)) => rsx! { p { class: "error", "{e}" } },
-            Some(Ok(Err(e))) => rsx! { p { class: "error", "{e}" } },
-            Some(Ok(Ok(spec))) => spec_view(spec),
-        }
+    for (kind, count) in &kinds {
+        println!("{kind:<24}{count:>6}");
     }
-}
-
-fn spec_view(spec: &spec::Spec) -> Element {
-    let files = spec.file_count();
-    let folders = spec.folders.len();
-    let root = spec.root.display().to_string();
-    rsx! {
-        header {
-            h1 { "{root}" }
-            p { class: "status", "{files} Markdown files in {folders} folders" }
-        }
-        if spec.folders.is_empty() {
-            p { class: "status", "No Markdown files here." }
-        }
-        for folder in spec.folders.iter() {
-            section { key: "{folder.path}",
-                h2 { if folder.path.is_empty() { "." } else { "{folder.path}" } }
-                ul {
-                    for file in folder.files.iter() {
-                        li { key: "{file.name}",
-                            span { class: "name", "{file.name}" }
-                            if let Some(title) = &file.title {
-                                span { class: "title", "{title}" }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+    for problem in &model.problems {
+        println!("problem: {}:{}: {}: {}", problem.file, problem.line, problem.rule, problem.message);
     }
+    println!(
+        "{} items, {} links, {} problems, {} // TODO; {} files read in {:.0} ms",
+        model.items.len(),
+        model.links.len(),
+        model.problems.len(),
+        model.todo_count(),
+        model.stats.files,
+        model.stats.millis
+    );
 }

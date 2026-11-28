@@ -1,15 +1,25 @@
 # uspecsui
 
-A viewer of [uspecs](https://github.com/untillpro/uspecs) specifications, a desktop app in Rust with [Dioxus](https://dioxuslabs.com), distributed through npm as [`uspecsui`](https://www.npmjs.com/package/uspecsui).
-
-For now it opens the folder of a specification and lists its Markdown files by folder, each with its first heading. Windows only for now.
+A viewer of [uspecs](https://github.com/untillpro/uspecs) specifications for the people who design systems, a desktop app in Rust with [Dioxus](https://dioxuslabs.com), distributed through npm as [`uspecsui`](https://www.npmjs.com/package/uspecsui). It reads the model of a specification, not its files: the items by context and by type, and the page of each item, with what it links and what links it. Windows only for now.
 
 ## Run
 
 ```text
-npx uspecsui path/to/spec
-uspecsui --list path/to/spec      print the list, with no window
+npx uspecsui path/to/spec                 the version on npm, 0.1, lists the files
+cargo run --release -- path/to/spec       this one, from the repository
+cargo run --release -- --open UC-3 path/to/spec
+cargo run --release -- --list path/to/spec
 ```
+
+- The model browser, on the left: the items of the root by folder, then each context with its model, its use cases, and its Scenarios; each with its status, its problems, and its `// TODO` marks; the filter finds an item by its ID or its name
+- The page of an item, on the right: its fields, with every link clickable; for an Entity, its states with the use cases that set them and those that need them; for a use case, its paths and steps; then what it links, the upstreams marked, and what links it, with the steps that do; its open questions and its problems
+- The page of the product: the items by kind, every problem, and every open question
+- The window follows the files: a change is read again within 50 ms of the last write, only the files that changed
+
+## Layout
+
+- `crates/uspecs-model`: the parser, with no UI. It reads a TypePRD specification as the loader of `check.py` of the typeprd skill reads it, line by line, every file on a thread of its own, and keeps the files it read, so that a reload reads only those that changed; it links the items into a model, an immutable snapshot that the UI reads
+- `src`: the app; `watch.rs` reads the specification off the UI thread and sends each model to the window
 
 ## Build
 
@@ -20,6 +30,18 @@ dx build --release --platform desktop
 ```
 
 `.cargo/config.toml` links the Visual C++ runtime into the `.exe`, `+crt-static`, so that it starts on a Windows without the Visual C++ Redistributable; `objdump -p target/dx/uspecsui/release/windows/app/uspecsui.exe` lists no `VCRUNTIME140.dll`.
+
+## Test
+
+```text
+cargo test --workspace
+```
+
+The parity test compares the parser with `check.py`: the same number of items, and no problem where `check.py` reports no error. It runs when `TYPEPRD_CHECK` names `check.py`, and `TYPEPRD_SPECS` the folders of specifications, separated by `;`, and needs `uv`:
+
+```text
+TYPEPRD_CHECK=path/to/typeprd/scripts/check.py TYPEPRD_SPECS="spec1;spec2" cargo test --workspace -- --nocapture
+```
 
 ## Package
 

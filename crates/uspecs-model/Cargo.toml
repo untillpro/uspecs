@@ -1,0 +1,12 @@
+[package]
+name = "uspecs-model"
+version = "0.2.0"
+edition = "2024"
+license = "MIT"
+description = "Reads a TypePRD specification into a model: its items, their fields, and the links between them"
+repository = "https://github.com/maxim-ge/uspecsui"
+publish = false
+
+[dependencies]
+rayon = "1"
+regex = "1"
