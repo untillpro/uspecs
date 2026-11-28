@@ -220,6 +220,16 @@ pub struct Product {
     pub file: usize,
 }
 
+/// The index of a collection or a topic, such as the actors or their topic `guests`: where it is, its title, and its text before its
+/// first `##`, which says what it holds.
+#[derive(Clone, Debug)]
+pub struct Index {
+    /// The path of the collection or the topic, relative to the root, with `/`, e.g. `actors/guests` or `contexts/payment/uc`.
+    pub path: String,
+    pub title: String,
+    pub text: Vec<String>,
+}
+
 #[derive(Clone, Debug)]
 pub struct Link {
     pub from: usize,
@@ -260,6 +270,9 @@ pub struct Model {
     /// The files read, relative to the root, with `/`.
     pub files: Vec<String>,
     pub product: Option<Product>,
+    /// The indexes of the collections and their topics, and of the collections of each context, by their path.
+    pub indexes: Vec<Index>,
+    pub index_by_path: HashMap<String, usize>,
     pub items: Vec<Item>,
     pub by_qid: HashMap<String, usize>,
     pub qualified: HashMap<String, usize>,
@@ -284,6 +297,13 @@ impl Model {
         }
         let item = *self.by_qid.get(label)?;
         self.items[item].kind.is_traceable().then_some(item)
+    }
+
+    /// The path of the collection or the topic that holds an item, e.g. `actors/guests` for a Role of the topic `guests`, or
+    /// `contexts/payment` for the Context `payment`.
+    pub fn collection_of(&self, item: usize) -> &str {
+        let file = &self.files[self.items[item].file];
+        file.rsplit_once('/').map_or("", |(path, _)| path)
     }
 
     /// The item that holds a part: the use case of a path or a step, the element of a rule; the item itself otherwise.

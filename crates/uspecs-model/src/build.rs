@@ -24,6 +24,11 @@ pub(crate) fn build(root: &Path, files: &[(String, Arc<Parsed>)], walk_problems:
         if let Some(product) = &parsed.product {
             model.product = Some(crate::Product { file, ..product.clone() });
         }
+        if let Some((title, text)) = &parsed.index {
+            let path = rel.rsplit_once('/').map_or("", |(path, _)| path).to_string();
+            model.index_by_path.insert(path.clone(), model.indexes.len());
+            model.indexes.push(crate::Index { path, title: title.clone(), text: text.clone() });
+        }
         for item in &parsed.items {
             let mut item = item.clone();
             item.file = file;

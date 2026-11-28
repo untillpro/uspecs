@@ -135,6 +135,27 @@ header .filter {
   font: inherit;
 }
 
+header .toggle {
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+header .toggle.on {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+header .toggle .count {
+  margin-left: 2px;
+}
+
 header .summary {
   margin-left: auto;
   color: var(--muted);
@@ -216,6 +237,42 @@ summary .head.selected {
   color: var(--muted);
   font-size: 11px;
   font-weight: 400;
+}
+
+.group-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 4px;
+  white-space: nowrap;
+}
+
+.group-head:hover {
+  background: var(--selected);
+}
+
+.group-head.selected {
+  background: var(--accent-bg);
+}
+
+.group-head .chevron {
+  flex: 0 0 16px;
+  color: var(--muted);
+  font-size: 10px;
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+}
+
+.group-head .title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.group-head .title.context {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
 }
 
 ul.rows {
@@ -394,6 +451,32 @@ table.states td {
 table.counts .number {
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+table.links {
+  min-width: 60%;
+}
+
+table.links th {
+  padding: 4px 18px 4px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-weight: 400;
+  text-align: left;
+}
+
+table.links td {
+  padding: 3px 18px 3px 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+table.links td.name {
+  color: var(--fg);
+}
+
+.upstream-mark {
+  color: var(--accent);
 }
 
 ul.bullets {

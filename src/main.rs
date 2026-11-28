@@ -19,7 +19,8 @@ Opens a TypePRD specification, the current folder by default: its model, by cont
 what it links and what links it. The window follows the files as they change.
 
   --list        print the items of the model by kind, and its problems, with no window
-  --open <id>   open the page of an item, by its qualified ID, e.g. UC-3 or payment/Payment
+  --open <id>   open the page of an item, by its qualified ID, e.g. UC-3 or payment/Payment, or of a collection or a
+                topic, by its path, e.g. actors or actors/guests
   --version     print the version
   --help        print this help";
 
@@ -36,10 +37,12 @@ fn main() -> ExitCode {
     while let Some(arg) = args.next() {
         match arg.to_str() {
             Some("--version" | "-V") => {
+                attach_terminal();
                 println!("uspecsui {}", env!("CARGO_PKG_VERSION"));
                 return ExitCode::SUCCESS;
             }
             Some("--help" | "-h") => {
+                attach_terminal();
                 println!("{HELP}");
                 return ExitCode::SUCCESS;
             }
@@ -53,12 +56,14 @@ fn main() -> ExitCode {
     let root = match std::path::absolute(&root) {
         Ok(root) if root.is_dir() => root,
         _ => {
+            attach_terminal();
             eprintln!("uspecsui: not a folder: {}", root.display());
             return ExitCode::FAILURE;
         }
     };
 
     if list {
+        attach_terminal();
         print_list(&Loader::new(&root).load());
         return ExitCode::SUCCESS;
     }
@@ -85,6 +90,26 @@ fn main() -> ExitCode {
     dioxus::LaunchBuilder::desktop().with_cfg(config).launch(app::App);
     ExitCode::SUCCESS
 }
+
+/// Attaches the app to the terminal it was started from, so that what it prints shows there: the release build is a Windows GUI
+/// program, which Windows attaches to no terminal. Only when it prints; the window stays free of the terminal, so that closing the
+/// terminal does not close it.
+#[cfg(windows)]
+fn attach_terminal() {
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn AttachConsole(process_id: u32) -> i32;
+    }
+    const ATTACH_PARENT_PROCESS: u32 = u32::MAX;
+    // SAFETY: AttachConsole takes a process ID and touches no memory of ours; with no terminal to attach to, it fails, and the app
+    // prints where it would have printed anyway
+    unsafe {
+        AttachConsole(ATTACH_PARENT_PROCESS);
+    }
+}
+
+#[cfg(not(windows))]
+fn attach_terminal() {}
 
 fn print_list(model: &Model) {
     let mut kinds: BTreeMap<&str, usize> = BTreeMap::new();

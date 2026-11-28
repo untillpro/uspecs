@@ -55,13 +55,16 @@ pub(crate) struct Parsed {
     pub problems: Vec<(usize, &'static str, String)>,
     /// Whether its labels are links of its items; those of an index only list what is in its folder.
     pub links_count: bool,
+    /// The index of a collection or a topic: its title, and its text before its first `##`.
+    pub index: Option<(String, Vec<String>)>,
 }
 
 pub(crate) fn parse(path: &Path, role: &Role) -> Parsed {
     let text = match std::fs::read_to_string(path) {
         Ok(text) => text,
         Err(error) => {
-            return Parsed { doc: None, items: Vec::new(), product: None, problems: vec![(0, "BR-12", format!("cannot be read: {error}"))], links_count: false };
+            let problems = vec![(0, "BR-12", format!("cannot be read: {error}"))];
+            return Parsed { doc: None, items: Vec::new(), product: None, problems, links_count: false, index: None };
         }
     };
     if let Role::Feature { product_level, context } = role {
@@ -87,7 +90,22 @@ pub(crate) fn parse(path: &Path, role: &Role) -> Parsed {
     }
     let File { items, product, problems, .. } = file;
     let links_count = !matches!(role, Role::Index | Role::Product);
-    Parsed { doc: Some(doc), items, product, problems, links_count }
+    let index = if *role == Role::Index { index_text(&doc) } else { None };
+    Parsed { doc: Some(doc), items, product, problems, links_count, index }
+}
+
+/// The title of an index, and its text before its first `##`: the sentence that says what it holds, and the body after it, if any.
+fn index_text(doc: &Doc) -> Option<(String, Vec<String>)> {
+    let title = doc.sections.first().filter(|section| section.level == 1)?;
+    let end = doc.sections.get(1).map_or(doc.lines.len(), |next| next.line - 1);
+    let mut text: Vec<String> = doc.lines[title.line.min(end)..end].to_vec();
+    while text.first().is_some_and(|line| line.trim().is_empty()) {
+        text.remove(0);
+    }
+    while text.last().is_some_and(|line| line.trim().is_empty()) {
+        text.pop();
+    }
+    Some((title.title.clone(), text))
 }
 
 struct File<'a> {
@@ -422,5 +440,5 @@ fn feature(text: &str, product_level: bool, context: &Option<String>) -> Parsed 
         }
         tags.clear();
     }
-    Parsed { doc: None, items, product: None, problems, links_count: false }
+    Parsed { doc: None, items, product: None, problems, links_count: false, index: None }
 }

@@ -28,7 +28,7 @@ const PREFIXED: [(&str, &[(&str, Kind)]); 4] = [
 /// The folders of the root whose items say their kind in `- type:`.
 const TYPED: [(&str, Kind, [Kind; 2]); 2] = [("origins", Kind::Origin, [Kind::Stakeholder, Kind::ExternalSpec]), ("actors", Kind::Actor, [Kind::Role, Kind::ExternalSystem])];
 /// The folders of the root whose subfolders are topics, each written as the folder itself.
-const TOPICS: [&str; 5] = ["actors", "model", "normative", "constraints", "verification"];
+const TOPICS: [&str; 6] = ["origins", "actors", "model", "normative", "constraints", "verification"];
 
 /// Reads a specification, again and again: each load reads only the files whose time or size changed since the one before.
 pub struct Loader {

@@ -71,6 +71,13 @@ fn small_specification() {
     assert_eq!(problems, [("contexts/shop/uc/UC-1.md", 15, "BR-9")]);
     assert_eq!(model.problems_of(item("UC-1-1a")).count(), 1);
 
+    let goals = &model.indexes[model.index_by_path["goals"]];
+    assert_eq!(goals.title, "Goals");
+    assert_eq!(goals.text, ["What the shop is for."]);
+    assert_eq!(model.collection_of(item("UC-1")), "contexts/shop/uc");
+    assert_eq!(model.collection_of(item("shop")), "contexts/shop");
+    assert!(model.index_by_path.contains_key("contexts/shop/model"));
+
     assert_eq!(model.stats.parsed, model.stats.files);
     assert_eq!(loader.load().stats.parsed, 0);
     fs::write(root.join("goals/G-1.md"), "# G-1: Sell on the web\n\nCustomers buy on the web.\n\n- status: approved\n").expect("file written");

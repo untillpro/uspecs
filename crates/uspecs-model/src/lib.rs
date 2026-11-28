@@ -10,5 +10,5 @@ mod parse;
 pub mod text;
 
 pub use load::Loader;
-pub use md::Bullet;
-pub use model::{Container, Field, Item, Kind, Link, Model, Outcome, Problem, Product, StateRow, Stats};
+pub use md::{natural, Bullet};
+pub use model::{Container, Field, Index, Item, Kind, Link, Model, Outcome, Problem, Product, StateRow, Stats};
