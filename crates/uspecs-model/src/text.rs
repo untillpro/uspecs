@@ -1,7 +1,48 @@
-//! A text of a specification cut into what a view shows: plain text, code, links to items, and links to pages outside.
+//! A text of a specification cut into what a view shows: plain text, code, links to items, and links to pages outside; and the
+//! parts of a `// TODO` mark.
+
+use std::sync::LazyLock;
+
+use regex::Regex;
 
 use crate::md::{label_spans, INLINE_LINK};
 use crate::model::Model;
+
+// Who answers a `// TODO` mark, at the start of its text, e.g. `([Maxim]): `, and where its proposed answer starts, as check.py has them
+static WHO: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\(\[([^\]\[`]+)\]\):?\s*").expect("a valid pattern"));
+static PROPOSED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s*\bProposed:\s*").expect("a valid pattern"));
+
+/// A `// TODO` mark: the Stakeholder who answers it, the question, and its proposed answer, if any.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Todo {
+    pub who: Option<String>,
+    pub question: String,
+    pub proposed: Option<String>,
+}
+
+/// The parts of the text of a `// TODO` mark, as an item keeps it, e.g. `([Maxim]): which order type? Proposed: EatIn`.
+pub fn todo(text: &str) -> Todo {
+    let (who, rest) = match WHO.captures(text) {
+        Some(caps) => (Some(caps[1].to_string()), &text[caps.get(0).expect("group 0").end()..]),
+        None => (None, text),
+    };
+    match PROPOSED.find(rest) {
+        Some(found) => Todo { who, question: rest[..found.start()].trim().to_string(), proposed: Some(rest[found.end()..].trim().to_string()) },
+        None => Todo { who, question: rest.trim().to_string(), proposed: None },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn todo_parts() {
+        let parsed = todo("([Maxim]): which order type for VAT? Proposed: EatIn");
+        assert_eq!(parsed, Todo { who: Some("Maxim".into()), question: "which order type for VAT?".into(), proposed: Some("EatIn".into()) });
+        assert_eq!(todo("open").who, None);
+    }
+}
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Segment {

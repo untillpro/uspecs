@@ -2,6 +2,7 @@
 #![cfg_attr(all(not(debug_assertions), windows), windows_subsystem = "windows")]
 
 mod app;
+mod state;
 mod watch;
 
 use std::collections::BTreeMap;
@@ -9,6 +10,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::OnceLock;
 
+use dioxus::desktop::tao::dpi::{PhysicalPosition, PhysicalSize};
 use dioxus::desktop::{Config, LogicalSize, WindowBuilder};
 use uspecs_model::{Loader, Model};
 
@@ -28,6 +30,10 @@ what it links and what links it. The window follows the files as they change.
 pub static ROOT: OnceLock<PathBuf> = OnceLock::new();
 /// The qualified ID of the item whose page the window opens with, if any.
 pub static OPEN: OnceLock<String> = OnceLock::new();
+/// What the last run saved, read once before the window opens.
+pub static SAVED: OnceLock<state::Saved> = OnceLock::new();
+/// The size of the window on a first run, in logical pixels.
+pub const WINDOW_SIZE: (f64, f64) = (1280.0, 820.0);
 
 fn main() -> ExitCode {
     let mut list = false;
@@ -80,9 +86,17 @@ fn main() -> ExitCode {
         .unwrap_or_else(std::env::temp_dir)
         .join("uspecsui");
 
-    let window = WindowBuilder::new()
+    let mut window = WindowBuilder::new()
         .with_title(title)
-        .with_inner_size(LogicalSize::new(1280.0, 820.0));
+        .with_inner_size(LogicalSize::new(WINDOW_SIZE.0, WINDOW_SIZE.1));
+    // Where the last run left it; the app moves it back on a monitor, and maximizes it, before it shows
+    let saved = state::load();
+    if let Some(bounds) = saved.window {
+        window = window
+            .with_position(PhysicalPosition::new(bounds.x, bounds.y))
+            .with_inner_size(PhysicalSize::new(bounds.width, bounds.height));
+    }
+    SAVED.set(saved).expect("SAVED is set once");
     let config = Config::new()
         .with_window(window)
         .with_data_directory(data_dir)

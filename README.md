@@ -15,11 +15,12 @@ cargo run --release -- --list path/to/spec
 - The page of an item, on the right: its fields, with every link clickable; for an Entity, its states with the use cases that set them and those that need them; for a use case, its paths and steps; then what it links, the upstreams marked, and what links it, with the steps that do; its open questions and its problems
 - The page of the product: the items by kind, every problem, and every open question
 - The window follows the files: a change is read again within 50 ms of the last write, only the files that changed
+- The window opens as it was closed: its position, its size, and maximized or not; for each specification, the page at its scroll position, the groups of the tree that are open and its filter, and the panel with its filters; kept in `~/.local/state/uspecsui/state.json`, the place of the [XDG Base Directory Specification](https://specifications.freedesktop.org/basedir-spec/latest/) for the state of an app, or in `$XDG_STATE_HOME/uspecsui`
 
 ## Layout
 
 - `crates/uspecs-model`: the parser, with no UI. It reads a TypePRD specification as the loader of `check.py` of the typeprd skill reads it, line by line, every file on a thread of its own, and keeps the files it read, so that a reload reads only those that changed; it links the items into a model, an immutable snapshot that the UI reads
-- `src`: the app; `watch.rs` reads the specification off the UI thread and sends each model to the window
+- `src`: the app; `watch.rs` reads the specification off the UI thread and sends each model to the window; `state.rs` reads and writes the state between runs
 
 ## Build
 

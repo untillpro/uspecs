@@ -4,18 +4,28 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
+use std::time::Duration;
 
+use dioxus::desktop::tao;
+use dioxus::desktop::tao::dpi::PhysicalPosition;
+use dioxus::core::Task;
+use dioxus::desktop::{use_wry_event_handler, LogicalSize, WindowEvent};
 use dioxus::html::input_data::MouseButton;
 use dioxus::html::point_interaction::PointerInteraction;
 use dioxus::prelude::*;
-use uspecs_model::text::{segments, Segment};
-use uspecs_model::{natural, Bullet, Kind, Model};
+use serde::{Deserialize, Serialize};
+use uspecs_model::text::{segments, todo as parse_todo, Segment, Todo};
+use uspecs_model::{natural, Bullet, Container, Kind, Model};
+
+use crate::state;
 
 const CSS: &str = include_str!("style.css");
 
 /// What the right side shows: the Product, an item by its qualified ID, or a collection or a topic by its path.
-#[derive(Clone, Debug, PartialEq)]
-enum Page {
+#[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Page {
+    #[default]
     Product,
     Item(String),
     Collection(String),
@@ -35,11 +45,24 @@ struct State {
     back: Signal<Vec<Entry>>,
     forward: Signal<Vec<Entry>>,
     filter: Signal<String>,
-    /// The toggles next to the filter: only the items with `// TODO` marks, and only those with problems.
-    todo_only: Signal<bool>,
-    problems_only: Signal<bool>,
     /// The groups of the browser that are open, by their paths; every group starts closed.
     expanded: Signal<HashSet<String>>,
+    /// The panel at the bottom, open on a tab, or closed.
+    panel: Signal<Option<Tab>>,
+    /// The filters of the panel: who answers the open questions, an empty name for none, and the texts of its two tabs.
+    todo_who: Signal<Option<String>>,
+    todo_text: Signal<String>,
+    problem_text: Signal<String>,
+    /// The `// TODO` mark last clicked in the panel: the qualified ID of the item that holds it, and its place among its marks.
+    todo_focus: Signal<Option<(String, usize)>>,
+}
+
+/// The tabs of the panel at the bottom.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Tab {
+    Todo,
+    Problems,
 }
 
 impl State {
@@ -91,15 +114,26 @@ impl State {
 
 #[component]
 pub fn App() -> Element {
+    // What the last run left for this specification; --open wins over its page, which then opens at its top
+    let saved = use_hook(saved_status);
+    let opened = crate::OPEN.get().cloned();
+    let restoring = opened.is_none();
     let model = use_signal(|| None::<Arc<Model>>);
-    let page = use_signal(|| crate::OPEN.get().cloned().map_or(Page::Product, Page::Item));
+    let page = use_signal(|| opened.map_or_else(|| saved.page.clone(), Page::Item));
     let back = use_signal(Vec::<Entry>::new);
     let forward = use_signal(Vec::<Entry>::new);
-    let filter = use_signal(String::new);
-    let todo_only = use_signal(|| false);
-    let problems_only = use_signal(|| false);
-    let expanded = use_signal(HashSet::<String>::new);
-    let state = use_context_provider(|| State { model, page, back, forward, filter, todo_only, problems_only, expanded });
+    let filter = use_signal(|| saved.filter.clone());
+    let expanded = use_signal(|| saved.expanded.iter().cloned().collect::<HashSet<String>>());
+    let panel = use_signal(|| saved.panel.tab);
+    let todo_who = use_signal(|| saved.panel.who.clone());
+    let todo_text = use_signal(|| saved.panel.todo_text.clone());
+    let problem_text = use_signal(|| saved.panel.problem_text.clone());
+    let todo_focus = use_signal(|| None::<(String, usize)>);
+    let state = use_context_provider(|| State { model, page, back, forward, filter, expanded, panel, todo_who, todo_text, problem_text, todo_focus });
+    // The scroll position of the page as it scrolls, for the state saved, and the one to restore once the model is read
+    let mut scroll = use_signal(|| if restoring { saved.scroll } else { 0.0 });
+    let mut restore = use_signal(|| restoring.then_some(saved.scroll));
+    use_saver(state, scroll);
     // Alt+Left and Alt+Right, wherever the focus is
     use_hook(move || {
         spawn(async move {
@@ -145,6 +179,16 @@ pub fn App() -> Element {
             current.set(Page::Collection(id.clone()));
             return;
         }
+        // The page saved by the last run, once: at its scroll position, or the Product when what it shows is gone
+        if let Some(top) = restore.write().take() {
+            if !exists(&model, &page) {
+                let mut current = state.page;
+                current.set(Page::Product);
+                scroll.set(0.0);
+                return;
+            }
+            scroll_page_to(top);
+        }
         let mut expanded = state.expanded;
         let missing: Vec<String> = reveal(&model, &page).into_iter().filter(|key| !expanded.peek().contains(key)).collect();
         if !missing.is_empty() {
@@ -168,6 +212,7 @@ pub fn App() -> Element {
                 nav { class: "browser", Browser {} }
                 main { class: "page", PageView {} }
             }
+            Panel {}
         }
     }
 }
@@ -204,6 +249,160 @@ fn reveal(model: &Model, page: &Page) -> Vec<String> {
     keys
 }
 
+/// Whether a page is still in the model: its item, or its collection or topic.
+fn exists(model: &Model, page: &Page) -> bool {
+    match page {
+        Page::Product => true,
+        Page::Item(qid) => model.by_qid.contains_key(qid),
+        Page::Collection(path) => find_group(&groups(model), path).is_some(),
+    }
+}
+
+// --- the state between runs
+
+/// The status that the last run saved for this specification, or none.
+fn saved_status() -> state::Status {
+    let root = crate::ROOT.get().expect("ROOT is set before launch");
+    crate::SAVED
+        .get()
+        .and_then(|saved| saved.status(root))
+        .cloned()
+        .unwrap_or_else(|| state::Status { folder: root.clone(), ..Default::default() })
+}
+
+/// What the window saves between runs, and when.
+#[derive(Clone, Copy)]
+struct Saver {
+    /// The status of the specification, as last changed.
+    status: Signal<state::Status>,
+    /// The window, with its position and its size as it was last neither maximized nor minimized.
+    window: Signal<Option<state::Window>>,
+    /// The save that waits for the changes to stop.
+    pending: Signal<Option<Task>>,
+}
+
+impl Saver {
+    /// Saves about a second after the last change, so that a process killed loses little.
+    fn schedule(mut self) {
+        if let Some(task) = self.pending.take() {
+            task.cancel();
+        }
+        let task = spawn(async move {
+            tokio::time::sleep(Duration::from_secs(1)).await;
+            self.save();
+        });
+        self.pending.set(Some(task));
+    }
+
+    fn save(mut self) {
+        let window = window_bounds(&dioxus::desktop::window().window, *self.window.peek());
+        self.window.set(window);
+        state::save(window, &self.status.peek());
+    }
+}
+
+/// Puts the window where the last run left it, before it shows, and saves the window and the status of the specification as they
+/// change, and when the window closes.
+fn use_saver(state: State, mut scroll: Signal<f64>) {
+    let saved = crate::SAVED.get().and_then(|saved| saved.window);
+    let status = use_signal(saved_status);
+    let window = use_signal(|| {
+        let desktop = dioxus::desktop::window();
+        let window = &desktop.window;
+        if let Some(saved) = saved {
+            if !on_screen(window, saved) {
+                center(window);
+            }
+            if saved.maximized {
+                window.set_maximized(true);
+            }
+        }
+        window_bounds(window, saved)
+    });
+    let pending = use_signal(|| None::<Task>);
+    let saver = Saver { status, window, pending };
+    // The page reports its scroll position as it scrolls, a moment after it stops
+    use_hook(move || {
+        spawn(async move {
+            let mut tops = document::eval(
+                r#"
+                let timer;
+                document.addEventListener('scroll', (event) => {
+                    if (!event.target.matches?.('main.page')) return;
+                    clearTimeout(timer);
+                    timer = setTimeout(() => dioxus.send(event.target.scrollTop), 200);
+                }, true);
+                await new Promise(() => {});
+                "#,
+            );
+            while let Ok(top) = tops.recv::<f64>().await {
+                scroll.set(top);
+            }
+        });
+    });
+    use_effect(move || {
+        let mut expanded: Vec<String> = state.expanded.read().iter().cloned().collect();
+        expanded.sort();
+        let next = state::Status {
+            folder: saver.status.peek().folder.clone(),
+            page: state.page.read().clone(),
+            scroll: *scroll.read(),
+            expanded,
+            filter: state.filter.read().clone(),
+            panel: state::Panel {
+                tab: *state.panel.read(),
+                who: state.todo_who.read().clone(),
+                todo_text: state.todo_text.read().clone(),
+                problem_text: state.problem_text.read().clone(),
+            },
+        };
+        let mut status = saver.status;
+        status.set(next);
+        saver.schedule();
+    });
+    use_wry_event_handler(move |event, _| {
+        if let tao::event::Event::WindowEvent { event, .. } = event {
+            match event {
+                WindowEvent::Moved(_) | WindowEvent::Resized(_) => saver.schedule(),
+                WindowEvent::CloseRequested => saver.save(),
+                _ => {}
+            }
+        }
+    });
+}
+
+/// The window to save: its position and its size when it is neither maximized nor minimized; else as it was last so, maximized or not.
+fn window_bounds(window: &tao::window::Window, last: Option<state::Window>) -> Option<state::Window> {
+    if window.is_minimized() {
+        return last;
+    }
+    if window.is_maximized() {
+        return last.map(|last| state::Window { maximized: true, ..last });
+    }
+    let at = window.outer_position().ok()?;
+    let size = window.inner_size();
+    Some(state::Window { x: at.x, y: at.y, width: size.width, height: size.height, maximized: false })
+}
+
+/// Whether the top of a window, where it is dragged from, is on a monitor; a monitor gone, e.g. from a laptop undocked, leaves it on none.
+fn on_screen(window: &tao::window::Window, saved: state::Window) -> bool {
+    let (left, right, top, bottom) = (saved.x, saved.x + saved.width as i32, saved.y, saved.y + 32);
+    window.available_monitors().any(|monitor| {
+        let (at, size) = (monitor.position(), monitor.size());
+        left < at.x + size.width as i32 && right > at.x && top < at.y + size.height as i32 && bottom > at.y
+    })
+}
+
+/// Gives a window its size of a first run, in the middle of the primary monitor.
+fn center(window: &tao::window::Window) {
+    window.set_inner_size(LogicalSize::new(crate::WINDOW_SIZE.0, crate::WINDOW_SIZE.1));
+    let Some(monitor) = window.primary_monitor().or_else(|| window.available_monitors().next()) else { return };
+    let (at, area, size) = (monitor.position(), monitor.size(), window.outer_size());
+    let x = at.x + (area.width.saturating_sub(size.width) / 2) as i32;
+    let y = at.y + (area.height.saturating_sub(size.height) / 2) as i32;
+    window.set_outer_position(PhysicalPosition::new(x, y));
+}
+
 #[component]
 fn Header() -> Element {
     let state = use_context::<State>();
@@ -224,15 +423,11 @@ fn Header() -> Element {
         ),
         None => "Reading...".to_string(),
     };
-    // The number of items that each toggle leaves, as the browser counts them: an item with its parts
-    let (with_todos, with_problems) = model.as_ref().map_or((0, 0), |model| {
-        let badges = badges(model);
-        (badges.todos.iter().filter(|&&count| count > 0).count(), badges.problems.iter().filter(|&&count| count > 0).count())
-    });
-    let mut todo_only = state.todo_only;
-    let mut problems_only = state.problems_only;
-    let todo_class = if *todo_only.read() { "toggle on" } else { "toggle" };
-    let problems_class = if *problems_only.read() { "toggle on" } else { "toggle" };
+    let (todos, problems) = model.as_ref().map_or((0, 0), |model| (model.todo_count(), model.problems.len()));
+    let mut panel = state.panel;
+    let open = *panel.read();
+    let todo_class = if open == Some(Tab::Todo) { "toggle on" } else { "toggle" };
+    let problems_class = if open == Some(Tab::Problems) { "toggle on" } else { "toggle" };
     rsx! {
         header {
             button { class: "back", disabled: !can_go_back, title: "Back (Alt+Left)", onclick: move |_| state.go_back(), "←" }
@@ -247,23 +442,23 @@ fn Header() -> Element {
             }
             button {
                 class: "{todo_class}",
-                title: "Only the items with // TODO marks",
+                title: "The open questions, the // TODO marks, in the panel at the bottom",
                 onclick: move |_| {
-                    let on = *todo_only.peek();
-                    todo_only.set(!on);
+                    let current = *panel.peek();
+                    panel.set(if current == Some(Tab::Todo) { None } else { Some(Tab::Todo) });
                 },
                 "TODO "
-                span { class: "count", "{with_todos}" }
+                span { class: "count", "{todos}" }
             }
             button {
                 class: "{problems_class}",
-                title: "Only the items with problems",
+                title: "The problems in the files, in the panel at the bottom",
                 onclick: move |_| {
-                    let on = *problems_only.peek();
-                    problems_only.set(!on);
+                    let current = *panel.peek();
+                    panel.set(if current == Some(Tab::Problems) { None } else { Some(Tab::Problems) });
                 },
                 "Problems "
-                span { class: "count", "{with_problems}" }
+                span { class: "count", "{problems}" }
             }
             span { class: "summary", "{summary}" }
         }
@@ -288,25 +483,19 @@ const COLLECTIONS: [&str; 11] = ["origins", "goals", "actors", "channels", "vari
 /// The collections of a Context, in the order of the format.
 const CONTEXT_COLLECTIONS: [&str; 3] = ["model", "uc", "verification"];
 
-/// What the browser shows: the items whose ID or name holds the text, and with the toggles on, only those with `// TODO` marks,
-/// or with problems, in them or in their parts.
+/// What the browser shows: the items whose ID or name holds the text.
 struct Filter {
     text: String,
-    todo: bool,
-    problems: bool,
 }
 
 impl Filter {
     fn active(&self) -> bool {
-        !self.text.is_empty() || self.todo || self.problems
+        !self.text.is_empty()
     }
 
-    fn matches(&self, model: &Model, badges: &Badges, index: usize) -> bool {
+    fn matches(&self, model: &Model, index: usize) -> bool {
         let item = &model.items[index];
-        let text = self.text.is_empty()
-            || item.qid.to_lowercase().contains(&self.text)
-            || item.name.as_deref().is_some_and(|name| name.to_lowercase().contains(&self.text));
-        text && (!self.todo || badges.todos[index] > 0) && (!self.problems || badges.problems[index] > 0)
+        self.text.is_empty() || item.qid.to_lowercase().contains(&self.text) || item.name.as_deref().is_some_and(|name| name.to_lowercase().contains(&self.text))
     }
 }
 
@@ -387,7 +576,7 @@ fn total(group: &Group) -> usize {
 }
 
 fn visible(view: &View, group: &Group) -> usize {
-    let matches = |index: usize| view.filter.matches(view.model, view.badges, index);
+    let matches = |index: usize| view.filter.matches(view.model, index);
     let head = usize::from(group.head.is_some_and(matches));
     head + group.rows.iter().filter(|&&index| matches(index)).count() + group.children.iter().map(|child| visible(view, child)).sum::<usize>()
 }
@@ -398,13 +587,20 @@ fn Browser() -> Element {
     let Some(model) = (*state.model.read()).clone() else {
         return rsx! { p { class: "status", "Reading..." } };
     };
-    let filter = Filter { text: state.filter.read().to_lowercase(), todo: *state.todo_only.read(), problems: *state.problems_only.read() };
+    let filter = Filter { text: state.filter.read().to_lowercase() };
     let page = state.page.read().clone();
     let expanded = state.expanded.read().clone();
     let groups = groups(&model);
     let badges = badges(&model);
     let view = View { model: &model, state, filter: &filter, page: &page, expanded: &expanded, badges: &badges };
+    // The levels of the tree: 1 closes every group, 2 opens the collections of the Product, and each sets its level exactly
+    let collections: HashSet<String> = groups.iter().map(|group| group.key.clone()).collect();
+    let mut open = state.expanded;
     rsx! {
+        div { class: "tree-bar",
+            button { class: "toggle level", title: "Collapse all", onclick: move |_| open.set(HashSet::new()), "1" }
+            button { class: "toggle level", title: "Open the collections", onclick: move |_| open.set(collections.clone()), "2" }
+        }
         for group in groups.iter() {
             {group_view(&view, group, 0)}
         }
@@ -433,7 +629,7 @@ fn group_view(view: &View, group: &Group, depth: usize) -> Element {
     let status = group.head.and_then(|head| model.items[head].status()).unwrap_or_default().to_string();
     let chevron = if open { "▾" } else { "▸" };
     let indent = 4 + depth * 14;
-    let rows: Vec<usize> = group.rows.iter().copied().filter(|&index| view.filter.matches(model, view.badges, index)).collect();
+    let rows: Vec<usize> = group.rows.iter().copied().filter(|&index| view.filter.matches(model, index)).collect();
     rsx! {
         div { key: "{key}", class: "group",
             div { class: "{head_class}", style: "padding-left: {indent}px",
@@ -721,7 +917,15 @@ fn item_page(model: &Model, state: State, index: usize) -> Element {
     let mut own: Vec<usize> = vec![index];
     own.extend(&parts);
     let requirements: Vec<usize> = parts.iter().copied().filter(|&part| matches!(model.items[part].kind, Kind::UCRequirement | Kind::BusinessRule)).collect();
-    let todos: Vec<(usize, String)> = own.iter().flat_map(|&part| model.items[part].todos.iter().map(move |todo| (part, todo.clone()))).collect();
+    // The marks of the item and of its parts, the one last clicked in the panel marked
+    let focus = state.todo_focus.read().clone();
+    let mut todos: Vec<(usize, String, bool)> = Vec::new();
+    for &part in &own {
+        for (n, todo) in model.items[part].todos.iter().enumerate() {
+            let focused = focus.as_ref().is_some_and(|(qid, m)| *qid == model.items[part].qid && *m == n);
+            todos.push((part, todo.clone(), focused));
+        }
+    }
     let todo_count = todos.len();
     let problems: Vec<usize> = (0..model.problems.len()).filter(|&position| model.problem_items[position].is_some_and(|owner| own.contains(&owner))).collect();
     let problem_count = problems.len();
@@ -758,8 +962,8 @@ fn item_page(model: &Model, state: State, index: usize) -> Element {
                 section {
                     h2 { "Open questions" span { class: "count", "{todo_count}" } }
                     ul { class: "plain",
-                        for (position, (part, todo)) in todos.iter().enumerate() {
-                            li { key: "{position}",
+                        for (position, (part, todo, focused)) in todos.iter().enumerate() {
+                            li { key: "{position}", class: if *focused { "focus" } else { "" }, id: if *focused { "todo-focus" } else { "" },
                                 if *part != index { {chip(model, state, *part)} }
                                 span { {rich(model, state, todo)} }
                             }
@@ -768,7 +972,7 @@ fn item_page(model: &Model, state: State, index: usize) -> Element {
                 }
             }
             if problem_count > 0 {
-                section {
+                section { id: "problems",
                     h2 { "Problems" span { class: "count", "{problem_count}" } }
                     ul { class: "plain",
                         for position in problems {
@@ -1121,5 +1325,255 @@ fn segment_view(model: &Model, state: State, position: usize, segment: Segment) 
         }
         Segment::Link { text, target: None, .. } => rsx! { span { key: "{position}", class: "broken", title: "names no item", "{text}" } },
         Segment::External { text, url } => rsx! { span { key: "{position}", class: "external", title: "{url}", "{text}" } },
+    }
+}
+
+/// A text of the specification as plain text: its links by their labels, its code without its backticks.
+fn plain(model: &Model, text: &str) -> String {
+    segments(model, text)
+        .into_iter()
+        .map(|segment| match segment {
+            Segment::Text(text) | Segment::Code(text) => text,
+            Segment::Link { text, .. } | Segment::External { text, .. } => text,
+        })
+        .collect()
+}
+
+/// Scrolls the page on the right to an element of it, once the page has been drawn.
+fn scroll_to(id: &str) {
+    let _ = document::eval(&format!("setTimeout(() => document.getElementById('{id}')?.scrollIntoView({{ block: 'center' }}), 200);"));
+}
+
+// --- the panel at the bottom
+
+/// The panel at the bottom, under the tree and the page, open on its tab: the open questions, or the problems.
+#[component]
+fn Panel() -> Element {
+    let state = use_context::<State>();
+    let Some(tab) = *state.panel.read() else {
+        return rsx! {};
+    };
+    let Some(model) = (*state.model.read()).clone() else {
+        return rsx! {};
+    };
+    let content = match tab {
+        Tab::Todo => todo_panel(&model, state),
+        Tab::Problems => problems_panel(&model, state),
+    };
+    rsx! {
+        div { class: "panel", {content} }
+    }
+}
+
+/// An open question: the item that holds its mark, its place among the marks of that item, the item whose page shows it, where that
+/// item lives, and the parts of the mark.
+struct TodoRow {
+    item: usize,
+    n: usize,
+    top: usize,
+    place: (u8, String),
+    todo: Todo,
+}
+
+/// Where an item lives, in the order in which the overview lists the open questions: the Product, the model of the product, the
+/// Journeys, then each context.
+fn place_of(model: &Model, top: usize) -> (u8, String) {
+    let item = &model.items[top];
+    if let Some(context) = context_of(model, top) {
+        (3, model.items[context].id.clone())
+    } else if item.kind == Kind::UseCase && item.journey {
+        (2, "Journeys".to_string())
+    } else if item.container == Container::ProductModel {
+        (1, "Model".to_string())
+    } else {
+        (0, "Product".to_string())
+    }
+}
+
+/// Every `// TODO` mark of the specification, sorted as the overview sorts them: by where its item lives, then in the order of the items.
+fn todo_rows(model: &Model) -> Vec<TodoRow> {
+    let mut rows = Vec::new();
+    for (item, held) in model.items.iter().enumerate() {
+        for (n, text) in held.todos.iter().enumerate() {
+            let top = model.top(item);
+            rows.push(TodoRow { item, n, top, place: place_of(model, top), todo: parse_todo(text) });
+        }
+    }
+    rows.sort_by(|a, b| (a.place.0, &a.place.1, a.top, a.item, a.n).cmp(&(b.place.0, &b.place.1, b.top, b.item, b.n)));
+    rows
+}
+
+/// What the text filter of the open questions looks in: the question, the proposed answer, and the IDs and names of the items.
+fn todo_haystack(model: &Model, row: &TodoRow) -> String {
+    let mut text = format!("{} {}", row.todo.question, row.todo.proposed.as_deref().unwrap_or_default());
+    for index in [row.item, row.top] {
+        text.push(' ');
+        text.push_str(&model.items[index].qid);
+        text.push(' ');
+        text.push_str(model.items[index].name.as_deref().unwrap_or_default());
+    }
+    text.to_lowercase()
+}
+
+fn todo_panel(model: &Model, state: State) -> Element {
+    let rows = todo_rows(model);
+    let total = rows.len();
+    let mut whos: BTreeMap<String, usize> = BTreeMap::new();
+    for row in &rows {
+        *whos.entry(row.todo.who.clone().unwrap_or_default()).or_default() += 1;
+    }
+    let whos: Vec<(String, usize)> = whos.into_iter().collect();
+    let who = state.todo_who.read().clone();
+    let text = state.todo_text.read().clone();
+    let needle = text.to_lowercase();
+    let shown: Vec<&TodoRow> = rows
+        .iter()
+        .filter(|row| who.as_deref().is_none_or(|who| row.todo.who.as_deref().unwrap_or_default() == who))
+        .filter(|row| needle.is_empty() || todo_haystack(model, row).contains(&needle))
+        .collect();
+    let shown_count = shown.len();
+    let all_class = if who.is_none() { "toggle on" } else { "toggle" };
+    let mut who_signal = state.todo_who;
+    let mut text_signal = state.todo_text;
+    rsx! {
+        div { class: "panel-bar",
+            span { class: "panel-title", "Open questions" }
+            span { class: "count", "{shown_count} of {total}" }
+            span { class: "panel-label", "Who" }
+            button { class: "{all_class}", onclick: move |_| who_signal.set(None), "All" }
+            for (name, count) in whos {
+                {who_button(state, name, count, who.as_deref())}
+            }
+            input {
+                class: "filter",
+                r#type: "search",
+                placeholder: "Filter the questions, the answers, the items",
+                value: "{text}",
+                oninput: move |event| text_signal.set(event.value()),
+            }
+        }
+        div { class: "panel-body",
+            table { class: "links panel-table",
+                tr { th { "Where" } th { "Item" } th { "Who" } th { "Question" } th { "Proposed" } }
+                for row in shown {
+                    {todo_row(model, state, row)}
+                }
+            }
+        }
+    }
+}
+
+/// A button of the filter Who: a Stakeholder, or nobody for the marks that name none, with the number of questions.
+fn who_button(state: State, name: String, count: usize, selected: Option<&str>) -> Element {
+    let class = if selected == Some(name.as_str()) { "toggle on" } else { "toggle" };
+    let label = if name.is_empty() { "nobody".to_string() } else { name.clone() };
+    let mut who = state.todo_who;
+    rsx! {
+        button { key: "{label}", class: "{class}", onclick: move |_| who.set(Some(name.clone())),
+            "{label} "
+            span { class: "count", "{count}" }
+        }
+    }
+}
+
+/// A row of the open questions; a click opens the page of its item, the tree down to it, and the page at its mark.
+fn todo_row(model: &Model, state: State, row: &TodoRow) -> Element {
+    let holder = model.items[row.item].qid.clone();
+    let n = row.n;
+    let key = format!("{holder}#{n}");
+    let place = row.place.1.clone();
+    let top = model.items[row.top].qid.clone();
+    let part = &model.items[row.item];
+    let item = if row.item == row.top {
+        top.clone()
+    } else if part.label.is_empty() {
+        part.qid.clone()
+    } else {
+        format!("{top} {}", part.label)
+    };
+    let who = row.todo.who.clone().unwrap_or_default();
+    let question = plain(model, &row.todo.question);
+    let proposed = row.todo.proposed.as_deref().map(|text| plain(model, text)).unwrap_or_default();
+    let focused = state.todo_focus.read().as_ref().is_some_and(|(qid, m)| *qid == holder && *m == n);
+    let class = if focused { "selected" } else { "" };
+    let mut focus = state.todo_focus;
+    rsx! {
+        tr {
+            key: "{key}",
+            class: "{class}",
+            onclick: move |_| {
+                focus.set(Some((holder.clone(), n)));
+                state.open(Page::Item(top.clone()));
+                scroll_to("todo-focus");
+            },
+            td { "{place}" }
+            td { class: "mono", "{item}" }
+            td { "{who}" }
+            td { "{question}" }
+            td { "{proposed}" }
+        }
+    }
+}
+
+fn problems_panel(model: &Model, state: State) -> Element {
+    let text = state.problem_text.read().clone();
+    let needle = text.to_lowercase();
+    let total = model.problems.len();
+    let shown: Vec<usize> = (0..total)
+        .filter(|&position| {
+            let problem = &model.problems[position];
+            let owner = model.problem_items[position].map(|owner| model.items[model.top(owner)].qid.as_str()).unwrap_or_default();
+            needle.is_empty() || format!("{}:{} {} {} {owner}", problem.file, problem.line, problem.rule, problem.message).to_lowercase().contains(&needle)
+        })
+        .collect();
+    let shown_count = shown.len();
+    let mut text_signal = state.problem_text;
+    rsx! {
+        div { class: "panel-bar",
+            span { class: "panel-title", "Problems" }
+            span { class: "count", "{shown_count} of {total}" }
+            span { class: "panel-label", "what the parser finds wrong in the files: links, the places of the format, unique IDs" }
+            input {
+                class: "filter",
+                r#type: "search",
+                placeholder: "Filter the files, the rules, the messages",
+                value: "{text}",
+                oninput: move |event| text_signal.set(event.value()),
+            }
+        }
+        div { class: "panel-body",
+            if total == 0 { p { class: "status", "None." } }
+            table { class: "links panel-table",
+                tr { th { "File" } th { "Rule" } th { "Message" } th { "Item" } }
+                for position in shown {
+                    {problem_row(model, state, position)}
+                }
+            }
+        }
+    }
+}
+
+/// A row of the problems; a click opens the page of the item that holds it, at its problems.
+fn problem_row(model: &Model, state: State, position: usize) -> Element {
+    let problem = &model.problems[position];
+    let place = format!("{}:{}", problem.file, problem.line);
+    let rule = problem.rule.clone();
+    let message = problem.message.clone();
+    let owner = model.problem_items[position].map(|owner| model.items[model.top(owner)].qid.clone());
+    let item = owner.clone().unwrap_or_default();
+    rsx! {
+        tr {
+            key: "{position}",
+            onclick: move |_| {
+                if let Some(owner) = &owner {
+                    state.open(Page::Item(owner.clone()));
+                    scroll_to("problems");
+                }
+            },
+            td { class: "mono", "{place}" }
+            td { "{rule}" }
+            td { "{message}" }
+            td { class: "mono", "{item}" }
+        }
     }
 }

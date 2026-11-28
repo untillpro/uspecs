@@ -125,7 +125,8 @@ header .product {
   max-width: 40%;
 }
 
-header .filter {
+header .filter,
+.panel-bar .filter {
   flex: 0 1 260px;
   padding: 4px 8px;
   border: 1px solid var(--line);
@@ -135,7 +136,7 @@ header .filter {
   font: inherit;
 }
 
-header .toggle {
+.toggle {
   padding: 3px 10px;
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -146,13 +147,13 @@ header .toggle {
   white-space: nowrap;
 }
 
-header .toggle.on {
+.toggle.on {
   border-color: var(--accent);
   background: var(--accent-bg);
   color: var(--accent);
 }
 
-header .toggle .count {
+.toggle .count {
   margin-left: 2px;
 }
 
@@ -160,6 +161,75 @@ header .summary {
   margin-left: auto;
   color: var(--muted);
   white-space: nowrap;
+}
+
+/* --- the panel at the bottom */
+
+.panel {
+  flex: 0 0 33vh;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.panel-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.panel-title {
+  font-weight: 600;
+}
+
+.panel-label {
+  margin-left: 8px;
+  color: var(--muted);
+}
+
+.panel-body {
+  flex: 1;
+  overflow: auto;
+  padding: 0 12px 8px;
+}
+
+table.panel-table {
+  width: 100%;
+}
+
+table.panel-table th {
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+}
+
+table.panel-table tr {
+  cursor: pointer;
+}
+
+table.panel-table tr:hover td {
+  background: var(--selected);
+}
+
+table.panel-table tr.selected td {
+  background: var(--accent-bg);
+}
+
+td.mono {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+li.focus {
+  border-radius: 4px;
+  background: var(--todo-bg);
 }
 
 .body {
@@ -237,6 +307,22 @@ summary .head.selected {
   color: var(--muted);
   font-size: 11px;
   font-weight: 400;
+}
+
+.tree-bar {
+  position: sticky;
+  top: -6px;
+  z-index: 1;
+  display: flex;
+  gap: 6px;
+  padding: 4px 10px 6px;
+  background: var(--panel);
+}
+
+.toggle.level {
+  padding: 0 8px;
+  font-size: 12px;
+  line-height: 20px;
 }
 
 .group-head {

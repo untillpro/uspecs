@@ -25,6 +25,7 @@ uspecsui path/to/spec
 - The page of an item: its fields, with every link clickable; for an Entity, its states with the use cases that set them and those that need them; for a use case, its paths and steps; what it links, the upstreams marked, and what links it
 - The page of the product: the items by kind, every problem, and every open question
 - The window follows the files: a change is read again within 50 ms, only the files that changed
+- The window opens as it was closed: its position and its size, and, for each specification, the page, the tree, and the panel; kept in `~/.local/state/uspecsui/state.json`
 
 It needs Node.js, and WebView2, which Windows 11 has.
 
