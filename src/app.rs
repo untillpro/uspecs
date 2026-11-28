@@ -2,7 +2,7 @@
 //!
 //! The UI only reads snapshots of the model that `watch` sends; nothing here reads a file.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -11,13 +11,13 @@ use dioxus::desktop::tao::dpi::PhysicalPosition;
 use dioxus::core::Task;
 use dioxus::desktop::{use_wry_event_handler, LogicalSize, WindowEvent};
 use dioxus::html::input_data::MouseButton;
-use dioxus::html::point_interaction::PointerInteraction;
+use dioxus::html::point_interaction::{InteractionElementOffset, InteractionLocation, PointerInteraction};
 use dioxus::prelude::*;
 use serde::{Deserialize, Serialize};
 use uspecs_model::text::{segments, todo as parse_todo, Segment, Todo};
 use uspecs_model::{natural, Bullet, Container, Kind, Model};
 
-use crate::state;
+use crate::state::{self, Place};
 
 const CSS: &str = include_str!("style.css");
 
@@ -55,6 +55,20 @@ struct State {
     problem_text: Signal<String>,
     /// The `// TODO` mark last clicked in the panel: the qualified ID of the item that holds it, and its place among its marks.
     todo_focus: Signal<Option<(String, usize)>>,
+    /// The views of the tree, on its bar and in its menu.
+    views: Signal<state::Views>,
+    /// The items starred, by their qualified IDs; the groups starred, by their paths, which show whole; and whether the tree shows only
+    /// what is starred.
+    stars: Signal<BTreeSet<String>>,
+    star_groups: Signal<BTreeSet<String>>,
+    starred_only: Signal<bool>,
+}
+
+/// What a star stars: an item, by its qualified ID, or a group of the tree, by its path.
+#[derive(Clone, Debug, PartialEq)]
+enum Star {
+    Item(String),
+    Group(String),
 }
 
 /// The tabs of the panel at the bottom.
@@ -110,6 +124,24 @@ impl State {
             expanded.insert(key.to_string());
         }
     }
+
+    fn toggle_star(self, star: &Star) {
+        let (mut set, key) = match star {
+            Star::Item(qid) => (self.stars, qid),
+            Star::Group(path) => (self.star_groups, path),
+        };
+        let mut set = set.write();
+        if !set.remove(key) {
+            set.insert(key.clone());
+        }
+    }
+
+    fn is_starred(&self, star: &Star) -> bool {
+        match star {
+            Star::Item(qid) => self.stars.read().contains(qid),
+            Star::Group(path) => self.star_groups.read().contains(path),
+        }
+    }
 }
 
 #[component]
@@ -129,12 +161,39 @@ pub fn App() -> Element {
     let todo_text = use_signal(|| saved.panel.todo_text.clone());
     let problem_text = use_signal(|| saved.panel.problem_text.clone());
     let todo_focus = use_signal(|| None::<(String, usize)>);
-    let state = use_context_provider(|| State { model, page, back, forward, filter, expanded, panel, todo_who, todo_text, problem_text, todo_focus });
+    let views = use_signal(|| saved.views.clone());
+    let stars = use_signal(|| saved.stars.iter().cloned().collect::<BTreeSet<String>>());
+    let star_groups = use_signal(|| saved.star_groups.iter().cloned().collect::<BTreeSet<String>>());
+    let starred_only = use_signal(|| saved.starred_only);
+    let state = use_context_provider(|| State {
+        model,
+        page,
+        back,
+        forward,
+        filter,
+        expanded,
+        panel,
+        todo_who,
+        todo_text,
+        problem_text,
+        todo_focus,
+        views,
+        stars,
+        star_groups,
+        starred_only,
+    });
+    let controls = use_context_provider(|| ViewControls {
+        menu: Signal::new(None),
+        dialog: Signal::new(None),
+        actions: Signal::new(None),
+        dragged: Signal::new(None),
+        over: Signal::new(None),
+    });
     // The scroll position of the page as it scrolls, for the state saved, and the one to restore once the model is read
     let mut scroll = use_signal(|| if restoring { saved.scroll } else { 0.0 });
     let mut restore = use_signal(|| restoring.then_some(saved.scroll));
     use_saver(state, scroll);
-    // Alt+Left and Alt+Right, wherever the focus is
+    // Alt+Left and Alt+Right, and Escape, which closes the menus and the dialog of the views, wherever the focus is
     use_hook(move || {
         spawn(async move {
             let mut keys = document::eval(
@@ -142,6 +201,7 @@ pub fn App() -> Element {
                 window.addEventListener('keydown', (event) => {
                     if (event.altKey && event.key === 'ArrowLeft') { event.preventDefault(); dioxus.send('back'); }
                     if (event.altKey && event.key === 'ArrowRight') { event.preventDefault(); dioxus.send('forward'); }
+                    if (event.key === 'Escape') { dioxus.send('escape'); }
                 });
                 await new Promise(() => {});
                 "#,
@@ -150,6 +210,11 @@ pub fn App() -> Element {
                 match key.as_str() {
                     "back" => state.go_back(),
                     "forward" => state.go_forward(),
+                    "escape" => {
+                        controls.close_menus();
+                        let mut dialog = controls.dialog;
+                        dialog.set(None);
+                    }
                     _ => {}
                 }
             }
@@ -201,18 +266,25 @@ pub fn App() -> Element {
         style { {CSS} }
         div {
             class: "app",
-            // The back and forward buttons of a mouse
-            onmouseup: move |event| match event.trigger_button() {
-                Some(MouseButton::Fourth) => state.go_back(),
-                Some(MouseButton::Fifth) => state.go_forward(),
-                _ => {}
+            // The back and forward buttons of a mouse; a view dragged and let go of anywhere else stays where it was
+            onmouseup: move |event| {
+                match event.trigger_button() {
+                    Some(MouseButton::Fourth) => state.go_back(),
+                    Some(MouseButton::Fifth) => state.go_forward(),
+                    _ => {}
+                }
+                controls.end_drag();
             },
+            // A click anywhere else closes the menu Views and the menu of a right click
+            onclick: move |_| controls.close_menus(),
             Header {}
             div { class: "body",
                 nav { class: "browser", Browser {} }
                 main { class: "page", PageView {} }
             }
             Panel {}
+            ViewActions {}
+            ViewDialog {}
         }
     }
 }
@@ -349,12 +421,16 @@ fn use_saver(state: State, mut scroll: Signal<f64>) {
             scroll: *scroll.read(),
             expanded,
             filter: state.filter.read().clone(),
+            starred_only: *state.starred_only.read(),
             panel: state::Panel {
                 tab: *state.panel.read(),
                 who: state.todo_who.read().clone(),
                 todo_text: state.todo_text.read().clone(),
                 problem_text: state.problem_text.read().clone(),
             },
+            views: state.views.read().clone(),
+            stars: state.stars.read().iter().cloned().collect(),
+            star_groups: state.star_groups.read().iter().cloned().collect(),
         };
         let mut status = saver.status;
         status.set(next);
@@ -483,19 +559,28 @@ const COLLECTIONS: [&str; 11] = ["origins", "goals", "actors", "channels", "vari
 /// The collections of a Context, in the order of the format.
 const CONTEXT_COLLECTIONS: [&str; 3] = ["model", "uc", "verification"];
 
-/// What the browser shows: the items whose ID or name holds the text.
+/// What the browser shows: the items whose ID or name holds the text, and, with Starred only, those starred, or within a group starred.
 struct Filter {
     text: String,
+    /// With Starred only: the items starred, by their qualified IDs, and the groups starred, by their paths.
+    starred: Option<(BTreeSet<String>, BTreeSet<String>)>,
 }
 
 impl Filter {
     fn active(&self) -> bool {
-        !self.text.is_empty()
+        !self.text.is_empty() || self.starred.is_some()
     }
 
-    fn matches(&self, model: &Model, index: usize) -> bool {
+    /// Whether a group is starred, with Starred only.
+    fn group_starred(&self, group: &Group) -> bool {
+        self.starred.as_ref().is_some_and(|(_, groups)| groups.contains(&group.key))
+    }
+
+    /// Whether an item shows: it holds the text, and, with Starred only, it is starred, or it is `within` a group starred.
+    fn matches(&self, model: &Model, index: usize, within: bool) -> bool {
         let item = &model.items[index];
-        self.text.is_empty() || item.qid.to_lowercase().contains(&self.text) || item.name.as_deref().is_some_and(|name| name.to_lowercase().contains(&self.text))
+        let text = self.text.is_empty() || item.qid.to_lowercase().contains(&self.text) || item.name.as_deref().is_some_and(|name| name.to_lowercase().contains(&self.text));
+        text && (within || self.starred.as_ref().is_none_or(|(items, _)| items.contains(&item.qid)))
     }
 }
 
@@ -507,6 +592,8 @@ struct View<'a> {
     page: &'a Page,
     expanded: &'a HashSet<String>,
     badges: &'a Badges,
+    stars: &'a BTreeSet<String>,
+    star_groups: &'a BTreeSet<String>,
 }
 
 /// The counts that a row shows, of the item and of its parts.
@@ -575,10 +662,20 @@ fn total(group: &Group) -> usize {
     group.rows.len() + group.children.iter().map(total).sum::<usize>()
 }
 
-fn visible(view: &View, group: &Group) -> usize {
-    let matches = |index: usize| view.filter.matches(view.model, index);
-    let head = usize::from(group.head.is_some_and(matches));
-    head + group.rows.iter().filter(|&&index| matches(index)).count() + group.children.iter().map(|child| visible(view, child)).sum::<usize>()
+/// The items of a group that the filter shows, and whether the group shows: with an item that shows, with its Context matching, or,
+/// with Starred only and no text, starred itself; `within` a group starred, every item matches the stars.
+fn visible(view: &View, group: &Group, within: bool) -> (usize, bool) {
+    let starred = view.filter.group_starred(group);
+    let within = within || starred;
+    let matches = |index: usize| view.filter.matches(view.model, index, within);
+    let mut count = group.rows.iter().filter(|&&index| matches(index)).count();
+    let mut shown = count > 0 || group.head.is_some_and(matches) || (starred && view.filter.text.is_empty());
+    for child in &group.children {
+        let (more, child_shown) = visible(view, child, within);
+        count += more;
+        shown |= child_shown;
+    }
+    (count, shown)
 }
 
 #[component]
@@ -587,36 +684,77 @@ fn Browser() -> Element {
     let Some(model) = (*state.model.read()).clone() else {
         return rsx! { p { class: "status", "Reading..." } };
     };
-    let filter = Filter { text: state.filter.read().to_lowercase() };
+    let stars = state.stars.read().clone();
+    let star_groups = state.star_groups.read().clone();
+    let starred_only = *state.starred_only.read();
+    let filter = Filter { text: state.filter.read().to_lowercase(), starred: starred_only.then(|| (stars.clone(), star_groups.clone())) };
     let page = state.page.read().clone();
     let expanded = state.expanded.read().clone();
     let groups = groups(&model);
     let badges = badges(&model);
-    let view = View { model: &model, state, filter: &filter, page: &page, expanded: &expanded, badges: &badges };
+    let view = View { model: &model, state, filter: &filter, page: &page, expanded: &expanded, badges: &badges, stars: &stars, star_groups: &star_groups };
     // The levels of the tree: 1 closes every group, 2 opens the collections of the Product, and each sets its level exactly
     let collections: HashSet<String> = groups.iter().map(|group| group.key.clone()).collect();
     let mut open = state.expanded;
+    let mut only = state.starred_only;
+    let only_class = if starred_only { "toggle level on" } else { "toggle level" };
+    let empty = filter.active() && groups.iter().all(|group| !visible(&view, group, false).1);
+    let nothing_starred = stars.is_empty() && star_groups.is_empty();
     rsx! {
         div { class: "tree-bar",
-            button { class: "toggle level", title: "Collapse all", onclick: move |_| open.set(HashSet::new()), "1" }
-            button { class: "toggle level", title: "Open the collections", onclick: move |_| open.set(collections.clone()), "2" }
+            // Each sets the whole tree, as a view does, so Starred only goes off; the filter text, typed, stays
+            button {
+                class: "toggle level",
+                title: "Collapse all",
+                onclick: move |_| {
+                    open.set(HashSet::new());
+                    only.set(false);
+                },
+                "1"
+            }
+            button {
+                class: "toggle level",
+                title: "Open the collections",
+                onclick: move |_| {
+                    open.set(collections.clone());
+                    only.set(false);
+                },
+                "2"
+            }
+            button {
+                class: "{only_class}",
+                title: "Starred only: the items starred, and the groups starred, whole, with the groups that hold them",
+                aria_label: "Starred only",
+                onclick: move |_| only.set(!starred_only),
+                "★"
+            }
+            ViewBar {}
+        }
+        if empty {
+            p { class: "status",
+                if starred_only && nothing_starred { "Nothing is starred yet: the ☆ of a row, or of a group, stars it." } else { "No item matches." }
+            }
         }
         for group in groups.iter() {
-            {group_view(&view, group, 0)}
+            {group_view(&view, group, 0, false)}
         }
     }
 }
 
-/// A group: its head, which opens its page, with an arrow that opens or closes it; when open, its groups, then its items.
-fn group_view(view: &View, group: &Group, depth: usize) -> Element {
+/// A group: its head, with its star, an arrow that opens or closes it, and its title, which opens its page; when open, its groups,
+/// then its items. `within` a group starred, with Starred only, the group keeps its own state, open or closed.
+fn group_view(view: &View, group: &Group, depth: usize, within: bool) -> Element {
     let model = view.model;
     let state = view.state;
     let filtering = view.filter.active();
-    let count = if filtering { visible(view, group) } else { total(group) };
-    if filtering && count == 0 {
+    let (count, shown) = if filtering { visible(view, group, within) } else { (total(group), true) };
+    if !shown {
         return rsx! {};
     }
-    let open = filtering || view.expanded.contains(&group.key);
+    // With a text, every group with a match opens; with Starred only, the groups down to a star, and the group starred itself
+    let open = if !view.filter.text.is_empty() || (view.filter.starred.is_some() && !within) { true } else { view.expanded.contains(&group.key) };
+    let inner = within || view.filter.group_starred(group);
+    let starred = view.star_groups.contains(&group.key);
     let key = group.key.clone();
     let toggle = group.key.clone();
     let title = group.title.clone();
@@ -629,10 +767,11 @@ fn group_view(view: &View, group: &Group, depth: usize) -> Element {
     let status = group.head.and_then(|head| model.items[head].status()).unwrap_or_default().to_string();
     let chevron = if open { "▾" } else { "▸" };
     let indent = 4 + depth * 14;
-    let rows: Vec<usize> = group.rows.iter().copied().filter(|&index| view.filter.matches(model, index)).collect();
+    let rows: Vec<usize> = group.rows.iter().copied().filter(|&index| view.filter.matches(model, index, inner)).collect();
     rsx! {
         div { key: "{key}", class: "group",
             div { class: "{head_class}", style: "padding-left: {indent}px",
+                {star_button(state, Star::Group(group.key.clone()), &group.title, starred)}
                 span { class: "chevron", onclick: move |_| state.toggle(&toggle), "{chevron}" }
                 a { class: "{title_class}", onclick: move |_| state.open(target.clone()), "{title}" }
                 if !status.is_empty() { span { class: "status {status}", "{status}" } }
@@ -640,7 +779,7 @@ fn group_view(view: &View, group: &Group, depth: usize) -> Element {
             }
             if open {
                 for child in group.children.iter() {
-                    {group_view(view, child, depth + 1)}
+                    {group_view(view, child, depth + 1, inner)}
                 }
                 if !rows.is_empty() {
                     ul { class: "rows",
@@ -665,15 +804,36 @@ fn row(view: &View, index: usize, depth: usize) -> Element {
     let problems = view.badges.problems[index];
     let todos = view.badges.todos[index];
     let type_name = type_of(view.model, index);
-    let indent = 22 + depth * 14;
+    let starred = view.stars.contains(&qid);
+    // The star takes the room the indent gave the ID before
+    let indent = depth * 14;
     rsx! {
         li { key: "{qid}", class: "{class}", style: "padding-left: {indent}px", title: "{name}", onclick: move |_| state.open(open.clone()),
+            {star_button(state, Star::Item(qid.clone()), &qid, starred)}
             span { class: "id", "{qid}" }
             span { class: "name", "{name}" }
             span { class: "detail", "{type_name}" }
             if problems > 0 { span { class: "badge problem", title: "problems", "{problems}" } }
             if todos > 0 { span { class: "badge todo", title: "// TODO marks", "{todos}" } }
             if !status.is_empty() { span { class: "status {status}", "{status}" } }
+        }
+    }
+}
+
+/// The star of an item or of a group, named in its label: `★` when it is starred, and `☆` to star it, which a row and the head of a
+/// group show while the mouse is over them.
+fn star_button(state: State, star: Star, name: &str, starred: bool) -> Element {
+    let (class, label, glyph) = if starred { ("star on", format!("Unstar {name}"), "★") } else { ("star", format!("Star {name}"), "☆") };
+    rsx! {
+        button {
+            class: "{class}",
+            title: "{label}",
+            aria_label: "{label}",
+            onclick: move |event| {
+                event.stop_propagation();
+                state.toggle_star(&star);
+            },
+            "{glyph}"
         }
     }
 }
@@ -685,6 +845,399 @@ fn type_of(model: &Model, index: usize) -> String {
         (Kind::ModelElement, Some(element_type)) => element_type.to_string(),
         (kind, _) => kind.name().to_string(),
     }
+}
+
+// --- the views of the tree
+
+/// What the views of the tree have open: the menu Views, the menu of a right click on a view, and the dialog of `+` and of Rename;
+/// and the view dragged, with where it would go.
+#[derive(Clone, Copy)]
+struct ViewControls {
+    /// The menu Views, open at a point of the window.
+    menu: Signal<Option<(f64, f64)>>,
+    /// The menu of a right click: the view, and the point of the window clicked.
+    actions: Signal<Option<(At, f64, f64)>>,
+    dialog: Signal<Option<Dialog>>,
+    /// The view pressed, which a drag moves; it shows as dragged only once over another place.
+    dragged: Signal<Option<(Place, usize)>>,
+    /// Where the view dragged would go: before a view, or at the end of a place.
+    over: Signal<Option<(Place, Option<usize>)>>,
+}
+
+/// A view, by where it is: its place, and its position there.
+type At = (Place, usize);
+
+/// The dialog of a view: a new view, or one renamed, with its name and its location as typed.
+#[derive(Clone, Debug, PartialEq)]
+struct Dialog {
+    editing: Option<(Place, usize)>,
+    name: String,
+    place: Place,
+}
+
+impl ViewControls {
+    fn close_menus(mut self) {
+        if self.menu.peek().is_some() {
+            self.menu.set(None);
+        }
+        if self.actions.peek().is_some() {
+            self.actions.set(None);
+        }
+    }
+
+    fn open_dialog(mut self, dialog: Dialog) {
+        self.close_menus();
+        self.dialog.set(Some(dialog));
+        // The name ready to type, all of it selected
+        let _ = document::eval("setTimeout(() => { const name = document.getElementById('view-name'); name?.focus(); name?.select(); }, 30);");
+    }
+
+    fn end_drag(mut self) {
+        if self.dragged.peek().is_some() {
+            self.dragged.set(None);
+        }
+        if self.over.peek().is_some() {
+            self.over.set(None);
+        }
+    }
+
+    /// Marks where the view dragged would go, while one is dragged.
+    fn hover(mut self, place: Place, before: Option<usize>) {
+        if self.dragged.peek().is_some() && *self.over.peek() != Some((place, before)) {
+            self.over.set(Some((place, before)));
+        }
+    }
+
+    /// Drops the view dragged before a view, or at the end of a place; dropped on itself, it stays, and the click sets the tree to it.
+    fn drop_at(self, state: State, place: Place, before: Option<usize>) {
+        if let Some(from) = *self.dragged.peek()
+            && Some(from) != before.map(|at| (place, at))
+        {
+            let mut views = state.views;
+            views.write().move_to(from, place, before);
+        }
+        self.end_drag();
+    }
+}
+
+/// The tree as it is, as a view with a name.
+fn current_view(state: State, name: String) -> state::View {
+    let mut expanded: Vec<String> = state.expanded.peek().iter().cloned().collect();
+    expanded.sort();
+    state::View { name, expanded, filter: state.filter.peek().clone(), starred_only: *state.starred_only.peek() }
+}
+
+/// Sets the tree to a view, exactly.
+fn apply_view(state: State, view: &state::View) {
+    let mut expanded = state.expanded;
+    expanded.set(view.expanded.iter().cloned().collect());
+    let mut filter = state.filter;
+    filter.set(view.filter.clone());
+    let mut starred_only = state.starred_only;
+    starred_only.set(view.starred_only);
+}
+
+/// The views on the bar of the tree, after `1` and `2`, then the menu Views, with the number of its views, and `+`.
+#[component]
+fn ViewBar() -> Element {
+    let state = use_context::<State>();
+    let controls = use_context::<ViewControls>();
+    let views = state.views.read().clone();
+    let expanded = state.expanded.read().clone();
+    let filter = state.filter.read().clone();
+    let starred_only = *state.starred_only.read();
+    let over = *controls.over.read();
+    let menu_at = *controls.menu.read();
+    // The view the tree is in is marked
+    let current = |view: &state::View| {
+        view.filter == filter && view.starred_only == starred_only && view.expanded.len() == expanded.len() && view.expanded.iter().all(|key| expanded.contains(key))
+    };
+    let bar: Vec<Element> = views.bar.iter().enumerate().map(|(at, view)| view_button(state, controls, (Place::Bar, at), view, current(view), over)).collect();
+    let menu: Vec<Element> = views.menu.iter().enumerate().map(|(at, view)| view_button(state, controls, (Place::Menu, at), view, current(view), over)).collect();
+    let bar_end = if over == Some((Place::Bar, None)) { "separator drop over" } else { "separator drop" };
+    let menu_end = if over == Some((Place::Menu, None)) { "view-item end over" } else { "view-item end" };
+    let menu_class = if menu_at.is_some() || over == Some((Place::Menu, None)) { "toggle level on" } else { "toggle level" };
+    let menu_count = views.menu.len();
+    let empty = views.menu.is_empty();
+    let mut menu_signal = controls.menu;
+    // The menu opens under its button
+    let below = |event: &MouseEvent| {
+        let (client, inside) = (event.client_coordinates(), event.element_coordinates());
+        (client.x - inside.x, client.y - inside.y + 24.0)
+    };
+    rsx! {
+        if !views.bar.is_empty() { span { class: "separator", "|" } }
+        {bar.into_iter()}
+        span {
+            class: "{bar_end}",
+            title: "Drop a view here to put it at the end of the bar",
+            onmouseenter: move |_| controls.hover(Place::Bar, None),
+            onmouseup: move |event| {
+                if controls.dragged.peek().is_some() {
+                    event.stop_propagation();
+                    controls.drop_at(state, Place::Bar, None);
+                }
+            },
+            "|"
+        }
+        button {
+            class: "{menu_class}",
+            title: "The other views; drop a view here to move it into the menu",
+            onclick: move |event| {
+                event.stop_propagation();
+                let open = menu_signal.peek().is_some();
+                controls.close_menus();
+                if !open {
+                    menu_signal.set(Some(below(&event)));
+                }
+            },
+            // Dragged over, the menu opens, so that the view can go at its place in it
+            onmouseenter: move |event| {
+                if controls.dragged.peek().is_some() {
+                    controls.hover(Place::Menu, None);
+                    if menu_signal.peek().is_none() {
+                        menu_signal.set(Some(below(&event)));
+                    }
+                }
+            },
+            onmouseup: move |event| {
+                if controls.dragged.peek().is_some() {
+                    event.stop_propagation();
+                    controls.drop_at(state, Place::Menu, None);
+                }
+            },
+            "Views "
+            span { class: "count", "{menu_count}" }
+            " ▾"
+        }
+        button {
+            class: "toggle level",
+            title: "Save the tree as a view",
+            onclick: move |event| {
+                event.stop_propagation();
+                controls.open_dialog(Dialog { editing: None, name: String::new(), place: Place::Bar });
+            },
+            "+"
+        }
+        if let Some((x, y)) = menu_at {
+            div {
+                class: "views-menu",
+                style: "left: {x}px; top: {y}px",
+                onclick: move |event| event.stop_propagation(),
+                {menu.into_iter()}
+                div {
+                    class: "{menu_end}",
+                    onmouseenter: move |_| controls.hover(Place::Menu, None),
+                    onmouseup: move |event| {
+                        if controls.dragged.peek().is_some() {
+                            event.stop_propagation();
+                            controls.drop_at(state, Place::Menu, None);
+                        }
+                    },
+                    if empty { "No views here: drag one here, or save one with +" }
+                }
+            }
+        }
+    }
+}
+
+/// A view on the bar, or in the menu: a click sets the tree to it, pressing drags it, and a right click opens its menu.
+fn view_button(state: State, controls: ViewControls, at: (Place, usize), view: &state::View, current: bool, over: Option<(Place, Option<usize>)>) -> Element {
+    let name = view.name.clone();
+    let applied = view.clone();
+    let dragged = *controls.dragged.peek() == Some(at);
+    let mut class = String::from(if at.0 == Place::Bar { "toggle level view" } else { "view-item" });
+    if current {
+        class.push_str(" on");
+    }
+    if over == Some((at.0, Some(at.1))) && !dragged {
+        class.push_str(" over");
+    }
+    rsx! {
+        button {
+            key: "{name}",
+            class: "{class}",
+            title: "Drag to move it; right click for more",
+            onmousedown: move |event| {
+                if event.trigger_button() == Some(MouseButton::Primary) {
+                    // No text is selected as it is dragged
+                    event.prevent_default();
+                    let mut dragged = controls.dragged;
+                    dragged.set(Some(at));
+                }
+            },
+            onmouseenter: move |_| controls.hover(at.0, Some(at.1)),
+            onmouseup: move |event| {
+                if controls.dragged.peek().is_some() {
+                    event.stop_propagation();
+                    controls.drop_at(state, at.0, Some(at.1));
+                }
+            },
+            onclick: move |_| {
+                apply_view(state, &applied);
+                controls.close_menus();
+            },
+            oncontextmenu: move |event| {
+                event.prevent_default();
+                event.stop_propagation();
+                let point = event.client_coordinates();
+                let mut actions = controls.actions;
+                actions.set(Some((at, point.x, point.y)));
+            },
+            "{name}"
+        }
+    }
+}
+
+/// The menu of a right click on a view: Rename, Update with the tree, Move, and Delete.
+#[component]
+fn ViewActions() -> Element {
+    let state = use_context::<State>();
+    let controls = use_context::<ViewControls>();
+    let Some((at, x, y)) = *controls.actions.read() else {
+        return rsx! {};
+    };
+    let other = if at.0 == Place::Bar { Place::Menu } else { Place::Bar };
+    let move_label = if other == Place::Menu { "Move to the menu" } else { "Move to the bar" };
+    let mut views = state.views;
+    rsx! {
+        div {
+            class: "actions",
+            style: "left: {x}px; top: {y}px",
+            onclick: move |event| event.stop_propagation(),
+            button {
+                onclick: move |_| {
+                    let name = views.peek().get(at).map(|view| view.name.clone());
+                    if let Some(name) = name {
+                        controls.open_dialog(Dialog { editing: Some(at), name, place: at.0 });
+                    }
+                },
+                "Rename"
+            }
+            button {
+                onclick: move |_| {
+                    let tree = current_view(state, String::new());
+                    if let Some(view) = views.write().get_mut(at) {
+                        view.expanded = tree.expanded;
+                        view.filter = tree.filter;
+                        view.starred_only = tree.starred_only;
+                    }
+                    controls.close_menus();
+                },
+                "Update with the tree"
+            }
+            button {
+                onclick: move |_| {
+                    views.write().move_to(at, other, None);
+                    controls.close_menus();
+                },
+                "{move_label}"
+            }
+            button {
+                class: "delete",
+                onclick: move |_| {
+                    views.write().remove(at);
+                    controls.close_menus();
+                },
+                "Delete"
+            }
+        }
+    }
+}
+
+/// The dialog of `+`, and of Rename: the name of the view and its location; a name that another view has says so, and replaces it.
+#[component]
+fn ViewDialog() -> Element {
+    let state = use_context::<State>();
+    let controls = use_context::<ViewControls>();
+    let Some(dialog) = controls.dialog.read().clone() else {
+        return rsx! {};
+    };
+    let name = dialog.name.trim().to_string();
+    let taken = state.views.read().find(&name).is_some_and(|at| Some(at) != dialog.editing);
+    let title = if dialog.editing.is_some() { "Rename view" } else { "New view" };
+    let save_label = if taken { "Replace" } else { "Save" };
+    let place = dialog.place;
+    let mut typed = controls.dialog;
+    rsx! {
+        div { class: "overlay",
+            div { class: "dialog",
+                h3 { "{title}" }
+                label { class: "field",
+                    span { class: "field-label", "Name" }
+                    input {
+                        id: "view-name",
+                        r#type: "text",
+                        value: "{dialog.name}",
+                        oninput: move |event| {
+                            if let Some(dialog) = typed.write().as_mut() {
+                                dialog.name = event.value();
+                            }
+                        },
+                        onkeydown: move |event| {
+                            if event.key() == Key::Enter {
+                                save_view(state, controls);
+                            }
+                        },
+                    }
+                }
+                div { class: "field",
+                    span { class: "field-label", "Location" }
+                    label {
+                        input {
+                            r#type: "radio",
+                            name: "view-place",
+                            checked: place == Place::Bar,
+                            onchange: move |_| {
+                                if let Some(dialog) = typed.write().as_mut() {
+                                    dialog.place = Place::Bar;
+                                }
+                            },
+                        }
+                        "Bar"
+                    }
+                    label {
+                        input {
+                            r#type: "radio",
+                            name: "view-place",
+                            checked: place == Place::Menu,
+                            onchange: move |_| {
+                                if let Some(dialog) = typed.write().as_mut() {
+                                    dialog.place = Place::Menu;
+                                }
+                            },
+                        }
+                        "Menu Views"
+                    }
+                }
+                if taken { p { class: "warning", "A view named {name} exists" } }
+                div { class: "dialog-buttons",
+                    button { class: "toggle", onclick: move |_| typed.set(None), "Cancel" }
+                    button { class: "toggle on", disabled: name.is_empty(), onclick: move |_| save_view(state, controls), "{save_label}" }
+                }
+            }
+        }
+    }
+}
+
+/// Saves the view of the dialog: a new one, with the tree as it is, or the one renamed; at the end of its location, or where it was.
+fn save_view(state: State, controls: ViewControls) {
+    let mut dialog = controls.dialog;
+    let Some(typed) = dialog.peek().clone() else { return };
+    let name = typed.name.trim().to_string();
+    if name.is_empty() {
+        return;
+    }
+    let mut views = state.views;
+    let view = match typed.editing {
+        Some(at) => match views.peek().get(at) {
+            Some(view) => state::View { name, ..view.clone() },
+            None => return,
+        },
+        None => current_view(state, name),
+    };
+    views.write().store(typed.editing, typed.place, view);
+    dialog.set(None);
 }
 
 // --- the pages
@@ -721,10 +1274,15 @@ fn collection_page(model: &Model, state: State, path: &str) -> Element {
     let label = if in_context.is_some() || !path.contains('/') { "Collection" } else { "Topic" };
     let children_title = if path == "contexts" { "Contexts" } else { "Topics" };
     let item_count = group.rows.len();
+    let star = Star::Group(path.to_string());
+    let starred = state.is_starred(&star);
     rsx! {
         article {
             div { class: "kind", "{label}" }
-            h1 { "{title}" }
+            h1 {
+                {star_button(state, star, &title, starred)}
+                "{title}"
+            }
             p { class: "meta",
                 if let Some(context) = in_context { span { "of " } {chip(model, state, context)} }
                 span { class: "file", "{path}" }
@@ -929,6 +1487,10 @@ fn item_page(model: &Model, state: State, index: usize) -> Element {
     let todo_count = todos.len();
     let problems: Vec<usize> = (0..model.problems.len()).filter(|&position| model.problem_items[position].is_some_and(|owner| own.contains(&owner))).collect();
     let problem_count = problems.len();
+    // An item of the tree has a star, and a Context the star of its group, one star; a part, such as a step, has none
+    let starrable = !item.kind.is_part() && !item.is_element_rule();
+    let star = if item.kind == Kind::Context { Star::Group(format!("contexts/{}", item.id)) } else { Star::Item(qid.clone()) };
+    let starred = state.is_starred(&star);
     rsx! {
         article {
             div { class: "kind",
@@ -936,6 +1498,7 @@ fn item_page(model: &Model, state: State, index: usize) -> Element {
                 if !element_type.is_empty() { " · {element_type}" }
             }
             h1 {
+                if starrable { {star_button(state, star, &qid, starred)} }
                 span { class: "id", "{qid}" }
                 if !name.is_empty() { span { class: "title", "{name}" } }
             }

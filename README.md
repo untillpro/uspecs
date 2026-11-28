@@ -15,6 +15,8 @@ cargo run --release -- --list path/to/spec
 - The page of an item, on the right: its fields, with every link clickable; for an Entity, its states with the use cases that set them and those that need them; for a use case, its paths and steps; then what it links, the upstreams marked, and what links it, with the steps that do; its open questions and its problems
 - The page of the product: the items by kind, every problem, and every open question
 - The window follows the files: a change is read again within 50 ms of the last write, only the files that changed
+- Stars: the `☆` of a row, of the head of a group, or of a page stars an item, a collection, a topic, or a Context, and `★` on the bar of the tree shows only what is starred, a group whole, with the groups that hold it
+- Views: a state of the tree saved under a name, its open groups, its filter, and whether it shows only the items starred, on the bar of the tree or in its menu `Views ▾`; `+` saves one, a click sets the tree to it, dragging reorders the views and moves them between the bar and the menu, and a right click renames, updates, moves, or deletes one
 - The window opens as it was closed: its position, its size, and maximized or not; for each specification, the page at its scroll position, the groups of the tree that are open and its filter, and the panel with its filters; kept in `~/.local/state/uspecsui/state.json`, the place of the [XDG Base Directory Specification](https://specifications.freedesktop.org/basedir-spec/latest/) for the state of an app, or in `$XDG_STATE_HOME/uspecsui`
 
 ## Layout
