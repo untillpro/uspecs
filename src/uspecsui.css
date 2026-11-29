@@ -681,6 +681,18 @@ svg.sh-i.lg{width:24px;height:24px;flex-basis:24px;stroke-width:1.5}
 
 /* Spec Hub: one view, one tree; Products and Projects are its two top-level groups */
 .sh-row.root{height:24px;margin-top:2px;cursor:default}
+/* the fixed row that names the hub, above Products and Projects: its name as it is, in the text colour */
+.sh-row.hub{height:26px;cursor:default}
+.sh-row.hub>.nm{color:var(--text);font-size:13px;font-weight:600;letter-spacing:0;text-transform:none}
+.sh-row.hub>.fi{display:inline-flex;color:var(--text-muted)}
+/* the switch of the product shown, in the heading Products: its tile and its name in the text colour, then a chevron, muted */
+.sh-switch{display:inline-flex;align-items:center;gap:var(--space-1);height:20px;margin-left:var(--space-1);padding:0 var(--space-1);border:0;border-radius:var(--radius-sm);background:none;color:var(--text);font:inherit;font-size:12px;cursor:pointer;min-width:0}
+.sh-switch:hover{background:var(--hover)}
+.sh-switch:disabled{cursor:default;background:none}
+.sh-switch>.name{overflow:hidden;text-overflow:ellipsis}
+.sh-switch>.chev{display:inline-flex;color:var(--text-muted)}
+.sh-switch>.chev svg{width:12px;height:12px}
+.sh-row.root>.nm{flex:0 0 auto}
 .sh-row.root>.nm{color:var(--text);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
 .sh-iconbtn.lv{width:24px;font:600 10.5px/1 var(--font-mono);letter-spacing:0}
 .sh-iconbtn.star-only.on{background:var(--accent-weak);color:var(--star)}

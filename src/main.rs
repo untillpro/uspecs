@@ -2,6 +2,7 @@
 #![cfg_attr(all(not(debug_assertions), windows), windows_subsystem = "windows")]
 
 mod app;
+mod hub;
 mod icons;
 mod settings;
 mod state;
@@ -20,15 +21,16 @@ const HELP: &str = "\
 Usage: uspecsui [--list] [--open <id>] [<folder>]
 
 Opens a TypePRD specification, the current folder by default: its model, by context and by type, and the page of each item, with
-what it links and what links it. The window follows the files as they change.
+what it links and what links it. A folder of products, or a folder with products/, as a spec hub has them, opens its products, one at a
+time, which the heading Products of the tree switches. The window follows the files as they change.
 
-  --list        print the items of the model by kind, and its problems, with no window
-  --open <id>   open the page of an item, by its qualified ID, e.g. UC-3 or payment/Payment, or of a collection or a
-                topic, by its path, e.g. actors or actors/guests
+  --list        print the items of each product by kind, and its problems, with no window
+  --open <id>   open the page of an item, by its product and its qualified ID, e.g. shop:UC-3 or shop:payment/Payment, or
+                of a collection or a topic, by its product and its path, e.g. shop:actors/guests; with no product, the first
   --version     print the version
   --help        print this help";
 
-/// The folder of the specification, set once before the window opens.
+/// The folder of the products, a product itself or a folder of them, set once before the window opens.
 pub static ROOT: OnceLock<PathBuf> = OnceLock::new();
 /// The qualified ID of the item whose page the window opens with, if any.
 pub static OPEN: OnceLock<String> = OnceLock::new();
@@ -74,9 +76,18 @@ fn main() -> ExitCode {
         }
     };
 
+    // The folder of the products: the folder opened, or its `products/`, as a repository of specifications has them
+    let root = hub::home(&root);
+
     if list {
         attach_terminal();
-        print_list(&Loader::new(&root).load());
+        let products = hub::products(&root);
+        for folder in &products {
+            if products.len() > 1 {
+                println!("== {}", folder.file_name().map_or_else(String::new, |name| name.to_string_lossy().into_owned()));
+            }
+            print_list(&Loader::new(folder).load());
+        }
         return ExitCode::SUCCESS;
     }
 

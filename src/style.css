@@ -89,6 +89,22 @@ header .summary {
   bottom: 4px;
 }
 
+/* The menu of the switch of the product shown, under the switch, each product's count at its end */
+
+.app .sh-products {
+  position: fixed;
+  z-index: 20;
+}
+
+/* The click is the switch's, wherever on it, so that the menu opens under its left edge */
+.sh-switch > * {
+  pointer-events: none;
+}
+
+.sh-products .mi .sh-count {
+  margin-left: auto;
+}
+
 .app .sh-notice {
   position: fixed;
   bottom: 12px;

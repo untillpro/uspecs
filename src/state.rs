@@ -2,6 +2,7 @@
 //! `~/.local/state/uspecsui/state.json`, the place that the XDG Base Directory Specification gives to the state of an app, or in
 //! `$XDG_STATE_HOME/uspecsui` when it is set.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use serde::de::DeserializeOwned;
@@ -80,6 +81,17 @@ pub struct Status {
     pub stars: Vec<String>,
     /// The groups of the tree starred, a collection, a topic, or a Context, by their paths, e.g. `contexts/payment`.
     pub star_groups: Vec<String>,
+    /// The page last left in each product of a hub, by the name of the product, which a switch to the product opens.
+    #[serde(deserialize_with = "or_default")]
+    pub left: BTreeMap<String, Left>,
+}
+
+/// A page left, at its scroll position.
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
+#[serde(default)]
+pub struct Left {
+    pub page: Page,
+    pub scroll: f64,
 }
 
 /// The search of the tree: what it searches, the names or the contents, and the text of Contents; the text of Names is the filter.

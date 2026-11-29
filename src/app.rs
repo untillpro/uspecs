@@ -1,6 +1,8 @@
-//! The window: the model browser on the left, and the page of the selected item on the right, with what it links and what links it.
+//! The window: the model browser on the left, with every product of the hub, and the page of the selected item on the right, with
+//! what it links and what links it.
 //!
-//! The UI only reads snapshots of the model that `watch` sends; nothing here reads a file.
+//! The UI only reads snapshots of the hub that `watch` sends; nothing here reads a file. A page, a star, a workset, and a group of the
+//! tree name their product first, `shop:UC-3`, and the pages of a product are drawn from its model alone.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
@@ -17,6 +19,7 @@ use serde::{Deserialize, Serialize};
 use uspecs_model::text::{segments, todo as parse_todo, Segment, Todo};
 use uspecs_model::{natural, Bullet, Container, Kind, Model};
 
+use crate::hub::{self, key_of, name_of, Hub};
 use crate::icons::{folder_icon, icon, large_icon};
 use crate::settings::{self, Appearance, FolderIcons, Look, Settings};
 use crate::state::{self, Place};
@@ -25,14 +28,56 @@ use crate::state::{self, Place};
 pub const TOKENS: &str = include_str!("uspecsui.css");
 pub const CSS: &str = include_str!("style.css");
 
-/// What the right side shows: the Product, an item by its qualified ID, or a collection or a topic by its path.
-#[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
+/// What the right side shows: the Product page of a product, by its name, the first for an empty name; an item by its key, `shop:UC-3`;
+/// or a collection or a topic by its product and its path, `shop:actors/guests`.
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Page {
-    #[default]
-    Product,
+    Product(String),
     Item(String),
     Collection(String),
+}
+
+impl Default for Page {
+    fn default() -> Self {
+        Page::Product(String::new())
+    }
+}
+
+/// A page as the state keeps it: `{"product": "shop"}`; anything else, such as `"product"`, as a build of one product kept the Product
+/// page, is the Product page of the first product.
+impl<'de> Deserialize<'de> for Page {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(rename_all = "lowercase")]
+        enum Kept {
+            Product(String),
+            Item(String),
+            Collection(String),
+        }
+        #[derive(Deserialize)]
+        #[serde(untagged)]
+        enum Either {
+            Now(Kept),
+            Before(serde::de::IgnoredAny),
+        }
+        Ok(match Either::deserialize(deserializer)? {
+            Either::Before(_) => Page::Product(String::new()),
+            Either::Now(Kept::Product(name)) => Page::Product(name),
+            Either::Now(Kept::Item(key)) => Page::Item(key),
+            Either::Now(Kept::Collection(key)) => Page::Collection(key),
+        })
+    }
+}
+
+/// The page of an item of a product.
+fn page_of(model: &Model, index: usize) -> Page {
+    Page::Item(key_of(model, index))
+}
+
+/// The page of a collection or a topic of a product, by its path in the product.
+fn collection_page_of(model: &Model, path: &str) -> Page {
+    Page::Collection(format!("{}:{path}", name_of(model)))
 }
 
 /// A page of the history, with the scroll position it was left at.
@@ -44,14 +89,20 @@ struct Entry {
 
 #[derive(Clone, Copy)]
 struct State {
-    model: Signal<Option<Arc<Model>>>,
+    /// The products of the hub, as `watch` read them last.
+    hub: Signal<Option<Arc<Hub>>>,
     page: Signal<Page>,
     back: Signal<Vec<Entry>>,
     forward: Signal<Vec<Entry>>,
+    /// The page last left in each product, by its name, at its scroll position, which a switch to the product opens.
+    left: Signal<BTreeMap<String, state::Left>>,
     /// The search of the tree: the text of Names, the filter; what it searches; and the text of Contents; no workset keeps them.
     filter: Signal<String>,
     search_by: Signal<SearchBy>,
     contents: Signal<String>,
+    /// What matches the search by contents, by product, then by the item whose page shows it; found again only when the hub or the
+    /// text changes.
+    found: Memo<Arc<HashMap<String, HashMap<usize, Found>>>>,
     /// The items whose lines that match in Contents are folded, by their qualified IDs.
     folded: Signal<HashSet<String>>,
     /// The groups of the browser that are open, by their paths; every group starts closed.
@@ -133,6 +184,11 @@ impl State {
     /// Opens a page from a link or the browser: the page left goes on Back at its scroll position, Forward empties, and the page
     /// opened starts at its top.
     fn open(self, page: Page) {
+        self.open_at(page, 0.0);
+    }
+
+    /// Opens a page at a scroll position, as `open` does.
+    fn open_at(self, page: Page, top: f64) {
         if *self.page.peek() == page {
             return;
         }
@@ -140,11 +196,30 @@ impl State {
             let scroll = page_scroll().await;
             let mut state = self;
             let current = state.page.peek().clone();
+            state.leave(&current, scroll);
             state.back.write().push(Entry { page: current, scroll });
             state.forward.write().clear();
             state.page.set(page);
-            scroll_page_to(0.0);
+            scroll_page_to(top);
         });
+    }
+
+    /// Keeps a page left as the last left in its product, which a switch to the product opens.
+    fn leave(mut self, page: &Page, scroll: f64) {
+        let product = product_of(page);
+        if !product.is_empty() {
+            self.left.write().insert(product.to_string(), state::Left { page: page.clone(), scroll });
+        }
+    }
+
+    /// Shows another product: the page last left in it, at its scroll position, while it is there; else its Product page.
+    fn switch(self, product: &str) {
+        let left = self.left.peek().get(product).cloned();
+        let there = |left: &state::Left| self.hub.peek().as_ref().is_some_and(|hub| exists(hub, &left.page));
+        match left.filter(there) {
+            Some(left) => self.open_at(left.page, left.scroll),
+            None => self.open(Page::Product(product.to_string())),
+        }
     }
 
     fn go_back(self) {
@@ -162,6 +237,7 @@ impl State {
             let Some(entry) = from.write().pop() else { return };
             let mut state = self;
             let current = state.page.peek().clone();
+            state.leave(&current, scroll);
             to.write().push(Entry { page: current, scroll });
             state.page.set(entry.page);
             scroll_page_to(entry.scroll);
@@ -252,20 +328,27 @@ pub fn App() -> Element {
     let saved = use_hook(saved_status);
     let opened = crate::OPEN.get().cloned();
     let restoring = opened.is_none();
-    let model = use_signal(|| None::<Arc<Model>>);
-    let page = use_signal(|| opened.map_or_else(|| saved.page.clone(), Page::Item));
+    let hub = use_signal(|| None::<Arc<Hub>>);
+    let first = first_product();
+    let page = use_signal(|| opened.map_or_else(|| saved.page.clone(), |key| Page::Item(hub::qualify(&key, &first))));
     let back = use_signal(Vec::<Entry>::new);
     let forward = use_signal(Vec::<Entry>::new);
+    let left = use_signal(|| saved.left.clone());
     let filter = use_signal(|| saved.filter.clone());
     let search_by = use_signal(|| saved.search.by);
     let contents = use_signal(|| saved.search.contents.clone());
-    let folded = use_signal(HashSet::<String>::new);
-    // The tree opens with the product open, which 0.3.0 had no row for
-    let expanded = use_signal(|| {
-        let mut expanded: HashSet<String> = saved.expanded.iter().cloned().collect();
-        expanded.insert(PRODUCT_KEY.to_string());
-        expanded
+    let found = use_memo(move || {
+        let hub = (*hub.read()).clone();
+        let text = contents.read().to_lowercase();
+        match hub {
+            Some(hub) if *search_by.read() == SearchBy::Contents && !text.is_empty() => {
+                Arc::new(hub.products.iter().map(|model| (name_of(model), search_contents(model, &text))).collect())
+            }
+            _ => Arc::new(HashMap::new()),
+        }
     });
+    let folded = use_signal(HashSet::<String>::new);
+    let expanded = use_signal(|| saved.expanded.iter().cloned().collect::<HashSet<String>>());
     let panel = use_signal(|| saved.panel.tab);
     let todo_who = use_signal(|| saved.panel.who.clone());
     let todo_text = use_signal(|| saved.panel.todo_text.clone());
@@ -284,13 +367,15 @@ pub fn App() -> Element {
     let sash = use_signal(|| None::<SashDrag>);
     let notice = use_signal(|| None::<Notice>);
     let state = use_context_provider(|| State {
-        model,
+        hub,
         page,
         back,
         forward,
+        left,
         filter,
         search_by,
         contents,
+        found,
         folded,
         expanded,
         panel,
@@ -315,6 +400,7 @@ pub fn App() -> Element {
         over: Signal::new(None),
         manage: Signal::new(false),
         themes: Signal::new(false),
+        products: Signal::new(None),
     });
     // The scroll position of the page as it scrolls, for the state saved, and the one to restore once the model is read
     let mut scroll = use_signal(|| if restoring { saved.scroll } else { 0.0 });
@@ -348,41 +434,52 @@ pub fn App() -> Element {
         });
     });
     use_hook(move || {
-        let (sender, mut receiver) = tokio::sync::mpsc::unbounded_channel::<Arc<Model>>();
+        let (sender, mut receiver) = tokio::sync::mpsc::unbounded_channel::<Arc<Hub>>();
         let root = crate::ROOT.get().cloned().expect("ROOT is set before launch");
         std::thread::spawn(move || crate::watch::run(root, sender));
-        let mut model = model;
+        let mut hub = hub;
         spawn(async move {
             while let Some(next) = receiver.recv().await {
-                model.set(Some(next));
+                hub.set(Some(next));
             }
         });
     });
     // The page opened, from a link, the browser, or --open: its groups open down to it, and it scrolls into view
     use_effect(move || {
         let page = state.page.read().clone();
-        let Some(model) = (*state.model.read()).clone() else { return };
+        let Some(hub) = (*state.hub.read()).clone() else { return };
         // --open with the path of a collection or a topic opens its page
-        if let Page::Item(id) = &page
-            && !model.by_qid.contains_key(id)
-            && find_group(&groups(&model), id).is_some()
+        if let Page::Item(key) = &page
+            && hub.item(key).is_none()
+            && hub.resolve(key).is_some_and(|(model, path)| find_group(&groups(model), path).is_some())
         {
             let mut current = state.page;
-            current.set(Page::Collection(id.clone()));
+            current.set(Page::Collection(key.clone()));
             return;
         }
-        // The page saved by the last run, once: at its scroll position, or the Product when what it shows is gone
+        // The page saved by the last run, once, at its scroll position; and any page whose product or item is gone, such as by a switch
+        // of the branch, gives way to the Product page of the first product
+        let gone = !exists(&hub, &page);
+        if gone {
+            let mut current = state.page;
+            current.set(Page::Product(String::new()));
+            scroll.set(0.0);
+            restore.write().take();
+            return;
+        }
+        // The Product page of the first product, with nothing saved or after a page gone, by its name, so that its row is selected
+        if page == Page::Product(String::new())
+            && let Some(first) = hub.products.first().map(|model| name_of(model)).filter(|name| !name.is_empty())
+        {
+            let mut current = state.page;
+            current.set(Page::Product(first));
+            return;
+        }
         if let Some(top) = restore.write().take() {
-            if !exists(&model, &page) {
-                let mut current = state.page;
-                current.set(Page::Product);
-                scroll.set(0.0);
-                return;
-            }
             scroll_page_to(top);
         }
         let mut expanded = state.expanded;
-        let missing: Vec<String> = reveal(&model, &page).into_iter().filter(|key| !expanded.peek().contains(key)).collect();
+        let missing: Vec<String> = reveal(&hub, &page).into_iter().filter(|key| !expanded.peek().contains(key)).collect();
         if !missing.is_empty() {
             expanded.write().extend(missing);
         }
@@ -459,34 +556,79 @@ fn scroll_page_to(top: f64) {
 }
 
 /// The groups of the browser down to a page: the collection or the topic of an item, and those that hold it.
-fn reveal(model: &Model, page: &Page) -> Vec<String> {
-    let path = match page {
-        Page::Item(qid) => match model.by_qid.get(qid) {
-            Some(&index) => model.collection_of(model.top(index)).to_string(),
-            None => qid.clone(),
+fn reveal(hub: &Hub, page: &Page) -> Vec<String> {
+    let (model, path) = match page {
+        Page::Item(key) => match hub.item(key) {
+            Some((model, index)) => (model, model.collection_of(model.top(index)).to_string()),
+            None => return Vec::new(),
         },
-        Page::Collection(path) => path.clone(),
-        Page::Product => return Vec::new(),
+        Page::Collection(key) => match hub.resolve(key) {
+            Some((model, path)) => (model, path.to_string()),
+            None => return Vec::new(),
+        },
+        Page::Product(_) => return Vec::new(),
     };
-    let mut keys = vec![PRODUCT_KEY.to_string()];
+    let name = name_of(model);
+    let mut keys = Vec::new();
     let mut prefix = String::new();
     for part in path.split('/').filter(|part| !part.is_empty()) {
         if !prefix.is_empty() {
             prefix.push('/');
         }
         prefix.push_str(part);
-        keys.push(prefix.clone());
+        keys.push(format!("{name}:{prefix}"));
     }
     keys
 }
 
-/// Whether a page is still in the model: its item, or its collection or topic.
-fn exists(model: &Model, page: &Page) -> bool {
+/// The product shown, in the tree, the panel, and the header: the product of the page open, or the first, while the page names none
+/// of the hub.
+fn shown_product<'a>(hub: &'a Hub, page: &Page) -> Option<&'a Arc<Model>> {
+    hub.product(product_of(page)).or_else(|| hub.products.first())
+}
+
+/// The product of a page, by its name.
+fn product_of(page: &Page) -> &str {
     match page {
-        Page::Product => true,
-        Page::Item(qid) => model.by_qid.contains_key(qid),
-        Page::Collection(path) => find_group(&groups(model), path).is_some(),
+        Page::Product(name) => name,
+        Page::Item(key) | Page::Collection(key) => hub::split(key).0,
     }
+}
+
+/// Whether a page is still in the hub: its product, its item, or its collection or topic.
+fn exists(hub: &Hub, page: &Page) -> bool {
+    match page {
+        Page::Product(name) => hub.product(name).is_some(),
+        Page::Item(key) => hub.item(key).is_some(),
+        Page::Collection(key) => hub.resolve(key).is_some_and(|(model, path)| find_group(&groups(model), path).is_some()),
+    }
+}
+
+/// The name of the first product of the hub, which a key that names no product, as a build of one product kept them, is of.
+fn first_product() -> String {
+    let root = crate::ROOT.get().expect("ROOT is set before launch");
+    hub::products(root).first().and_then(|folder| folder.file_name()).map_or_else(String::new, |name| name.to_string_lossy().into_owned())
+}
+
+/// The keys of a status that name no product, as a build of one product kept them, with the first product before them.
+fn qualify_status(status: &mut state::Status, first: &str) {
+    let qualify = |keys: &mut Vec<String>| {
+        for key in keys.iter_mut() {
+            *key = if key == PRODUCT_KEY { product_key(first) } else { hub::qualify(key, first) };
+        }
+    };
+    qualify(&mut status.expanded);
+    qualify(&mut status.stars);
+    qualify(&mut status.star_groups);
+    for set in status.worksets.bar.iter_mut().chain(status.worksets.menu.iter_mut()) {
+        qualify(&mut set.items);
+        qualify(&mut set.groups);
+    }
+    status.page = match &status.page {
+        Page::Item(key) => Page::Item(hub::qualify(key, first)),
+        Page::Collection(key) => Page::Collection(hub::qualify(key, first)),
+        Page::Product(name) => Page::Product(name.clone()),
+    };
 }
 
 // --- the state between runs
@@ -497,7 +639,9 @@ fn saved_status() -> state::Status {
     let root = crate::ROOT.get().expect("ROOT is set before launch");
     let (repo, path) = crate::REPO.get().cloned().flatten().map_or((None, String::new()), |(repo, path)| (Some(repo), path));
     let found = crate::SAVED.get().and_then(|saved| saved.status(root, repo.as_deref(), &path)).cloned();
-    state::Status { folder: root.clone(), repo, path, ..found.unwrap_or_default() }
+    let mut status = state::Status { folder: root.clone(), repo, path, ..found.unwrap_or_default() };
+    qualify_status(&mut status, &first_product());
+    status
 }
 
 /// What the window saves between runs, and when.
@@ -594,6 +738,7 @@ fn use_saver(state: State, mut scroll: Signal<f64>) {
             worksets: state.worksets.read().clone(),
             stars: state.stars.read().iter().cloned().collect(),
             star_groups: state.star_groups.read().iter().cloned().collect(),
+            left: state.left.read().clone(),
         };
         let mut status = saver.status;
         status.set(next);
@@ -650,11 +795,15 @@ fn center(window: &tao::window::Window) {
 #[component]
 fn Header() -> Element {
     let state = use_context::<State>();
-    let model = (*state.model.read()).clone();
+    let hub = (*state.hub.read()).clone();
     let can_go_back = !state.back.read().is_empty();
     let can_go_forward = !state.forward.read().is_empty();
-    let title = model.as_ref().and_then(|model| model.product.as_ref()).map_or("uspecsui".to_string(), |product| product.title.clone());
-    let summary = match &model {
+    // The product shown names the header, and its title opens its Product page; the counts are its own
+    let page = state.page.read().clone();
+    let shown = hub.as_ref().and_then(|hub| shown_product(hub, &page));
+    let title = shown.and_then(|model| model.product.as_ref()).map_or("uspecsui".to_string(), |product| product.title.clone());
+    let product = shown.map(|model| name_of(model)).unwrap_or_default();
+    let summary = match shown {
         Some(model) => format!(
             "{} items · {} problems · {} TODO · {} files, {} read in {:.0} ms",
             model.items.len(),
@@ -666,7 +815,7 @@ fn Header() -> Element {
         ),
         None => "Reading...".to_string(),
     };
-    let (todos, problems) = model.as_ref().map_or((0, 0), |model| (model.todo_count(), model.problems.len()));
+    let (todos, problems) = shown.map_or((0, 0), |model| (model.todo_count(), model.problems.len()));
     let mut panel = state.panel;
     let open = *panel.read();
     let todo_class = if open == Some(Tab::Todo) { "sh-btn sm on" } else { "sh-btn sm" };
@@ -677,7 +826,7 @@ fn Header() -> Element {
         header {
             button { class: "sh-iconbtn", disabled: !can_go_back, title: "Back (Alt+Left)", onclick: move |_| state.go_back(), {icon("back")} }
             button { class: "sh-iconbtn", disabled: !can_go_forward, title: "Forward (Alt+Right)", onclick: move |_| state.go_forward(), {icon("forward")} }
-            a { class: "product", title: "The product", onclick: move |_| state.open(Page::Product), "{title}" }
+            a { class: "product", title: "The product of the page open", onclick: move |_| state.open(Page::Product(product.clone())), "{title}" }
             button {
                 class: "{todo_class}",
                 title: "The open questions, the // TODO marks, in the panel at the bottom",
@@ -946,8 +1095,13 @@ struct Group {
     children: Vec<Group>,
 }
 
-/// The key of the row of the product, under the heading Products, which holds its collections; no path of the specification has it.
+/// The key of a product as a group, which its star stars, before the name of the product; no key of an item or a group begins with
+/// `:`. The build of one product kept it with no name.
 const PRODUCT_KEY: &str = ":product";
+
+fn product_key(name: &str) -> String {
+    format!("{PRODUCT_KEY}:{name}")
+}
 
 /// The collections of the Product, in the order of the format.
 const COLLECTIONS: [&str; 11] = ["origins", "goals", "actors", "channels", "variations", "model", "normative", "constraints", "journeys", "contexts", "verification"];
@@ -960,11 +1114,11 @@ struct Filter {
     /// The text searched, in lower case.
     text: String,
     by: SearchBy,
-    /// By contents: what matches, by the item of the tree that it is in.
-    found: Arc<HashMap<usize, Found>>,
-    /// With Starred only: the items starred, by their qualified IDs, and the groups starred, by their paths.
+    /// By contents: what matches, by its product, then by the item of the tree that it is in.
+    found: Arc<HashMap<String, HashMap<usize, Found>>>,
+    /// With Starred only: the items starred, by their keys, and the groups starred, by their keys.
     starred: Option<(BTreeSet<String>, BTreeSet<String>)>,
-    /// With a workset shown: its items, by their qualified IDs, and its groups, by their paths.
+    /// With a workset shown: its items, by their keys, and its groups, by their keys.
     workset: Option<(BTreeSet<String>, BTreeSet<String>)>,
 }
 
@@ -994,17 +1148,26 @@ impl Filter {
         self.text.is_empty() && (self.starred.is_none() || within.starred) && (self.workset.is_none() || within.workset)
     }
 
-    /// Whether an item shows: it holds the text, and, with Starred only, it is starred, and, with a workset shown, it is in it; or it is
-    /// `within` a group starred, or in the workset.
-    fn matches(&self, model: &Model, index: usize, within: Within) -> bool {
+    /// Whether an item of a product shows: it holds the text, and, with Starred only, it is starred, and, with a workset shown, it is in
+    /// it; or it is `within` a group starred, or in the workset.
+    fn matches(&self, model: &Model, product: &str, index: usize, within: Within) -> bool {
         let item = &model.items[index];
         let text = self.text.is_empty()
             || match self.by {
                 SearchBy::Names => item.qid.to_lowercase().contains(&self.text) || item.name.as_deref().is_some_and(|name| name.to_lowercase().contains(&self.text)),
-                SearchBy::Contents => self.found.contains_key(&index),
+                SearchBy::Contents => self.found.get(product).is_some_and(|found| found.contains_key(&index)),
             };
-        let listed = |list: &Option<(BTreeSet<String>, BTreeSet<String>)>, inside: bool| inside || list.as_ref().is_none_or(|(items, _)| items.contains(&item.qid));
-        text && listed(&self.starred, within.starred) && listed(&self.workset, within.workset)
+        if !text {
+            return false;
+        }
+        let key = format!("{product}:{}", item.qid);
+        let listed = |list: &Option<(BTreeSet<String>, BTreeSet<String>)>, inside: bool| inside || list.as_ref().is_none_or(|(items, _)| items.contains(&key));
+        listed(&self.starred, within.starred) && listed(&self.workset, within.workset)
+    }
+
+    /// What matches the search by contents in an item of a product, if anything.
+    fn found_in(&self, product: &str, index: usize) -> Option<&Found> {
+        self.found.get(product).and_then(|found| found.get(&index))
     }
 }
 
@@ -1151,9 +1314,10 @@ fn select_on_page(text: &str, nth: usize) {
     ));
 }
 
-/// What the views of the browser share.
+/// What the views of the browser share, for a product: its model and its name.
 struct View<'a> {
     model: &'a Model,
+    product: &'a str,
     state: State,
     filter: &'a Filter,
     page: &'a Page,
@@ -1192,6 +1356,19 @@ fn groups(model: &Model) -> Vec<Group> {
         }
     }
     COLLECTIONS.iter().filter_map(|name| collection_group(model, name, &rows)).collect()
+}
+
+/// A product in the tree, which has no row of its own: its groups, under the heading Products, each by its key, its product before
+/// its path, `shop:actors/guests`; its own key, which a star on its Product page stars, shows it whole.
+fn product_group(model: &Model) -> Group {
+    fn named(mut group: Group, name: &str) -> Group {
+        group.key = format!("{name}:{}", group.key);
+        group.children = group.children.into_iter().map(|child| named(child, name)).collect();
+        group
+    }
+    let name = name_of(model);
+    let children = groups(model).into_iter().map(|group| named(group, &name)).collect();
+    Group { key: product_key(&name), title: product_title(model), head: None, rows: Vec::new(), children }
 }
 
 fn collection_group(model: &Model, path: &str, rows: &HashMap<&str, Vec<usize>>) -> Option<Group> {
@@ -1234,7 +1411,7 @@ fn total(group: &Group) -> usize {
 /// with no text, whole, as a group starred, with Starred only, or in the workset shown is; `within` such a group, every item matches.
 fn visible(view: &View, group: &Group, within: Within) -> (usize, bool) {
     let within = view.filter.inner(group, within);
-    let matches = |index: usize| view.filter.matches(view.model, index, within);
+    let matches = |index: usize| view.filter.matches(view.model, view.product, index, within);
     let mut count = group.rows.iter().filter(|&&index| matches(index)).count();
     let mut shown = count > 0 || group.head.is_some_and(matches) || view.filter.whole(within);
     for child in &group.children {
@@ -1248,17 +1425,13 @@ fn visible(view: &View, group: &Group, within: Within) -> (usize, bool) {
 #[component]
 fn Browser() -> Element {
     let state = use_context::<State>();
-    // What matches the search by contents, found again only when the model or the text changes
-    let found = use_memo(move || {
-        let model = (*state.model.read()).clone();
-        let text = state.contents.read().to_lowercase();
-        match model {
-            Some(model) if *state.search_by.read() == SearchBy::Contents && !text.is_empty() => Arc::new(search_contents(&model, &text)),
-            _ => Arc::new(HashMap::new()),
-        }
-    });
-    let Some(model) = (*state.model.read()).clone() else {
+    let controls = use_context::<WorksetControls>();
+    let Some(hub) = (*state.hub.read()).clone() else {
         return rsx! { p { class: "status", "Reading..." } };
+    };
+    let page = state.page.read().clone();
+    let Some(model) = shown_product(&hub, &page).cloned() else {
+        return rsx! { p { class: "status", "No product in this folder." } };
     };
     let stars = state.stars.read().clone();
     let star_groups = state.star_groups.read().clone();
@@ -1268,47 +1441,76 @@ fn Browser() -> Element {
     let typed = text.read().clone();
     // The workset shown, whose items and groups the tree shows, with Starred only, if on
     let shown_set = state.worksets.read().shown().cloned();
-    let workset = shown_set.as_ref().map(|set| (set.items.iter().cloned().collect(), set.groups.iter().cloned().collect()));
-    let filter = Filter { text: typed.to_lowercase(), by, found: found.read().clone(), starred: starred_only.then(|| (stars.clone(), star_groups.clone())), workset };
-    let page = state.page.read().clone();
+    let filter = tree_filter(state);
     let expanded = state.expanded.read().clone();
     let folded = state.folded.read().clone();
-    // The tree: the heading Products, which is no level, and under it the row of the product, which holds its collections
-    let title = model.product.as_ref().map_or_else(|| "Product".to_string(), |product| product.title.clone());
-    let product = Group { key: PRODUCT_KEY.to_string(), title, head: None, rows: Vec::new(), children: groups(&model) };
+    // The tree: the row that names the hub, then the heading Products, neither a level, which names the product shown in its switch;
+    // under it, the collections of that product, which has no row of its own
+    let name = name_of(&model);
+    let title = product_title(&model);
+    let group = product_group(&model);
     let badges = badges(&model);
-    let view = View { model: &model, state, filter: &filter, page: &page, expanded: &expanded, folded: &folded, badges: &badges, stars: &stars, star_groups: &star_groups };
+    let view = View {
+        model: &model,
+        product: &name,
+        state,
+        filter: &filter,
+        page: &page,
+        expanded: &expanded,
+        folded: &folded,
+        badges: &badges,
+        stars: &stars,
+        star_groups: &star_groups,
+    };
+    let filtering = filter.active();
     // The count at the end of the box: the rows that match, by names; the matches and the items, by contents
-    let (rows, shown) = visible(&view, &product, Within::default());
+    let (rows, shown) = visible(&view, &group, Within::default());
     let count = match by {
         SearchBy::Names => format!("{rows}"),
         SearchBy::Contents => {
-            let matches: usize = filter.found.values().map(|found| found.matches(&filter.text)).sum();
+            let matches: usize = filter.found.get(&name).map_or(0, |found| found.values().map(|found| found.matches(&filter.text)).sum());
             format!("{matches} in {rows} items")
         }
     };
+    let heading_count = if filtering { rows } else { total(&group) };
+    let within = filter.inner(&group, Within::default());
     let placeholder = if by == SearchBy::Names { "Find items by ID or name" } else { "Search the text of the items" };
     let mut search_by = state.search_by;
-    // The levels of the tree, under the heading Products: 1 opens the product to its collections, closed, and 2 opens them too, to
-    // their topics and items; each sets its level exactly, and leaves every filter as it is
-    let collections: HashSet<String> = product.children.iter().map(|group| group.key.clone()).chain([PRODUCT_KEY.to_string()]).collect();
-    let mut open = state.expanded;
+    // The levels of the product shown: 1 its collections, closed, and 2 them open, to their topics and items; each sets its level
+    // exactly, leaves the groups open in the other products as they are, and every filter
+    let level_two: Vec<String> = group.children.iter().map(|child| child.key.clone()).collect();
+    let set_level = {
+        let name = name.clone();
+        move |keys: Vec<String>| {
+            let mut open = state.expanded;
+            let mut open = open.write();
+            open.retain(|key| hub::split(key).0 != name);
+            open.extend(keys);
+        }
+    };
+    let level = set_level.clone();
     let mut only = state.starred_only;
     let only_class = if starred_only { "toggle level star-only on" } else { "toggle level star-only" };
-    let empty = filter.active() && !shown;
+    let empty = filtering && !shown;
     let nothing_starred = stars.is_empty() && star_groups.is_empty();
     let empty_set = shown_set.as_ref().filter(|set| set.items.is_empty() && set.groups.is_empty()).map(|set| set.name.clone());
+    // A workset may hold items of several products; one with none of the product shown says so
+    let of_product = |key: &String| *key == product_key(&name) || hub::split(key).0 == name;
+    let elsewhere = shown_set.as_ref().filter(|set| !set.items.iter().chain(&set.groups).any(of_product)).map(|set| set.name.clone());
+    // The switch names the product shown; with several, its menu lists every product of the hub
+    let several = hub.products.len() > 1;
+    let menu_at = *controls.products.read();
+    let choices: Vec<Element> = match menu_at {
+        Some(_) => hub.products.iter().map(|other| product_choice(state, controls, other, name_of(other) == name)).collect(),
+        None => Vec::new(),
+    };
+    let mut products_menu = controls.products;
     // The folder icons, muted, or coloured by their realm, as an icon theme colours the types of files
     let tree_class = if state.settings.read().folder_icons == FolderIcons::Realm { "sh-tree tint" } else { "sh-tree" };
     rsx! {
         div { class: "tree-bar",
-            button {
-                class: "toggle level",
-                title: "The collections of the product, closed",
-                onclick: move |_| open.set(HashSet::from([PRODUCT_KEY.to_string()])),
-                "L1"
-            }
-            button { class: "toggle level", title: "The collections of the product, open", onclick: move |_| open.set(collections.clone()), "L2" }
+            button { class: "toggle level", title: "The collections of the product shown, closed", onclick: move |_| level(Vec::new()), "L1" }
+            button { class: "toggle level", title: "The collections of the product shown, open", onclick: move |_| set_level(level_two.clone()), "L2" }
             button {
                 class: "{only_class}",
                 title: "Starred only: the items starred, and the groups starred, whole, with the groups that hold them",
@@ -1344,24 +1546,86 @@ fn Browser() -> Element {
                 }
             }
         }
-        if empty {
-            p { class: "sh-empty",
-                if let Some(name) = empty_set {
-                    "{name} holds nothing yet: open an item, and right click {name} to add it."
-                } else if starred_only && nothing_starred {
-                    "Nothing is starred yet: the star of a row, or of a group, stars it."
-                } else {
-                    "No item matches."
-                }
-            }
-        }
         div { class: "{tree_class}",
+            // The hub, named until its config names it; then Products, with the switch of the product shown and its count
+            div { class: "sh-row hub", style: "padding-left: 4px",
+                span { class: "fi", {icon("spec-hub")} }
+                span { class: "nm", "Specification Hub" }
+            }
             div { class: "sh-row root", style: "padding-left: 4px",
                 span { class: "tw" }
                 span { class: "nm pri", "Products" }
-                span { class: "end", span { class: "sh-count", "1" } }
+                button {
+                    class: "sh-switch",
+                    disabled: !several,
+                    title: if several { "The product shown; a click lists every product of the hub" } else { "The product shown, the one of the hub" },
+                    onclick: move |event| {
+                        event.stop_propagation();
+                        let open = products_menu.peek().is_some();
+                        controls.close_menus();
+                        if !open {
+                            // The menu opens under the switch
+                            let (client, inside) = (event.client_coordinates(), event.element_coordinates());
+                            products_menu.set(Some((client.x - inside.x, client.y - inside.y + 22.0)));
+                        }
+                    },
+                    span { class: "sh-kind product", "PRD" }
+                    span { class: "name", "{title}" }
+                    if several { span { class: "chev", {icon("twisty-open")} } }
+                }
+                span { class: "end", span { class: "sh-count", "{heading_count}" } }
             }
-            {group_view(&view, &product, 1, Within::default())}
+            if let Some((x, y)) = menu_at {
+                div { class: "sh-menu sh-products", role: "menu", style: "left: {x}px; top: {y}px", onclick: move |event| event.stop_propagation(),
+                    {choices.into_iter()}
+                }
+            }
+            if empty {
+                p { class: "sh-empty",
+                    if let Some(set) = empty_set {
+                        "{set} holds nothing yet: open an item, and right click {set} to add it."
+                    } else if let Some(set) = elsewhere {
+                        "{set} holds nothing of {title}."
+                    } else if starred_only && nothing_starred {
+                        "Nothing is starred yet: the star of a row, or of a group, stars it."
+                    } else {
+                        "No item matches."
+                    }
+                }
+            }
+            for child in group.children.iter() {
+                {group_view(&view, child, 1, within)}
+            }
+        }
+    }
+}
+
+/// The title of a product, as its README gives it, or the name of its folder.
+fn product_title(model: &Model) -> String {
+    model.product.as_ref().map_or_else(|| name_of(model), |product| product.title.clone())
+}
+
+/// A product in the menu of the switch: a check on the one shown, its tile, its title, and its count; a click on another shows it.
+fn product_choice(state: State, controls: WorksetControls, model: &Model, on: bool) -> Element {
+    let name = name_of(model);
+    let title = product_title(model);
+    let count = total(&product_group(model));
+    rsx! {
+        div {
+            key: "{name}",
+            class: "mi",
+            role: "menuitemradio",
+            "aria-checked": "{on}",
+            onclick: move |_| {
+                controls.close_menus();
+                if !on {
+                    state.switch(&name);
+                }
+            },
+            span { class: "check", if on { {icon("check")} } }
+            span { class: "sh-kind product", "PRD" }
+            span { "{title}" }
+            span { class: "sh-count", "{count}" }
         }
     }
 }
@@ -1385,11 +1649,9 @@ fn group_view(view: &View, group: &Group, depth: usize, within: Within) -> Eleme
     let key = group.key.clone();
     let toggle = group.key.clone();
     let title = group.title.clone();
-    // The product opens the Product, a Context its page, and a collection or a topic its own
-    let product = group.key == PRODUCT_KEY;
+    // A Context opens its page, and a collection or a topic its own
     let target = match group.head {
-        Some(head) => Page::Item(model.items[head].qid.clone()),
-        None if product => Page::Product,
+        Some(head) => page_of(model, head),
         None => Page::Collection(group.key.clone()),
     };
     let selected = if *view.page == target { " sel" } else { "" };
@@ -1397,12 +1659,11 @@ fn group_view(view: &View, group: &Group, depth: usize, within: Within) -> Eleme
     let tone = tone(&status);
     let twisty = if open { "twisty-open" } else { "twisty" };
     let indent = 4 + depth * 12;
-    let rows: Vec<usize> = group.rows.iter().copied().filter(|&index| view.filter.matches(model, index, inner)).collect();
-    // The product and a Context are marked by their kind tiles, a collection or a topic by the icon of its folder
+    let rows: Vec<usize> = group.rows.iter().copied().filter(|&index| view.filter.matches(model, view.product, index, inner)).collect();
+    // A Context is marked by its kind tile, a collection or a topic by the icon of its folder
     let mark = match group.head {
         Some(head) => kind_tile(model, head, false),
-        None if product => rsx! { span { class: "sh-kind product", title: "Product", "PRD" } },
-        None => rsx! { span { class: "fi product", {icon(folder_icon(&group.key))} } },
+        None => rsx! { span { class: "fi product", {icon(folder_icon(hub::split(&group.key).1))} } },
     };
     let name_class = if group.head.is_some() { "nm pri context" } else { "nm pri" };
     rsx! {
@@ -1443,31 +1704,33 @@ fn group_view(view: &View, group: &Group, depth: usize, within: Within) -> Eleme
 fn row(view: &View, index: usize, depth: usize) -> Element {
     let state = view.state;
     let item = &view.model.items[index];
+    // The row shows the qualified ID; its page, its star, and its fold are by its key, its product before it
     let qid = item.qid.clone();
-    let open = Page::Item(item.qid.clone());
+    let key = key_of(view.model, index);
+    let open = Page::Item(key.clone());
     let selected = if *view.page == open { " sel" } else { "" };
     let name = item.name.clone().unwrap_or_default();
     let status = item.status().unwrap_or_default().to_string();
     let tone = tone(&status);
     let problems = view.badges.problems[index];
     let todos = view.badges.todos[index];
-    let starred = view.stars.contains(&qid);
+    let starred = view.stars.contains(&key);
     let indent = 4 + depth * 12;
     // By contents, the lines that match go under the row, and its twisty folds them; the matches in its ID and name are its own
     let text = view.filter.text.clone();
     let found = match view.filter.by {
-        SearchBy::Contents if !text.is_empty() => view.filter.found.get(&index).cloned(),
+        SearchBy::Contents if !text.is_empty() => view.filter.found_in(view.product, index).cloned(),
         _ => None,
     };
     let matches = found.as_ref().map_or(0, |found| found.matches(&text));
     let lines = found.map(|found| found.lines).unwrap_or_default();
-    let folded = view.folded.contains(&qid);
+    let folded = view.folded.contains(&key);
     let twisty = if folded { "twisty" } else { "twisty-open" };
-    let fold = qid.clone();
+    let fold = key.clone();
     let mut folds = state.folded;
-    let in_row = view.filter.found.get(&index).map_or(0, |found| found.in_row);
+    let in_row = view.filter.found_in(view.product, index).map_or(0, |found| found.in_row);
     rsx! {
-        li { key: "{qid}", class: "sh-row{selected}", style: "padding-left: {indent}px", title: "{name}", onclick: move |_| state.open(open.clone()),
+        li { key: "{key}", class: "sh-row{selected}", style: "padding-left: {indent}px", title: "{name}", onclick: move |_| state.open(open.clone()),
             span {
                 class: "tw",
                 onclick: move |event| {
@@ -1487,12 +1750,12 @@ fn row(view: &View, index: usize, depth: usize) -> Element {
                 if problems > 0 { span { class: "sh-count danger", title: "problems", "{problems}" } }
                 if todos > 0 { span { class: "sh-count warning", title: "open questions, the // TODO marks", "{todos}" } }
                 if !status.is_empty() { span { class: "sh-dot {tone}", title: "{status}" } }
-                {star_button(state, Star::Item(qid.clone()), &qid, starred)}
+                {star_button(state, Star::Item(key.clone()), &qid, starred)}
             }
         }
         if !folded {
             for (n, line) in lines.iter().enumerate() {
-                {hit_row(state, &qid, line, &text, in_row + lines[..n].iter().map(|line| occurrences(line, &text)).sum::<usize>(), indent + 12)}
+                {hit_row(state, &key, line, &text, in_row + lines[..n].iter().map(|line| occurrences(line, &text)).sum::<usize>(), indent + 12)}
             }
         }
     }
@@ -1500,13 +1763,13 @@ fn row(view: &View, index: usize, depth: usize) -> Element {
 
 /// A line of an item that matches the search by contents, under its row: a click opens the item, with the match selected, the
 /// how-manyeth on its page.
-fn hit_row(state: State, qid: &str, line: &str, text: &str, nth: usize, indent: usize) -> Element {
-    let open = Page::Item(qid.to_string());
+fn hit_row(state: State, key: &str, line: &str, text: &str, nth: usize, indent: usize) -> Element {
+    let open = Page::Item(key.to_string());
     let search = text.to_string();
     let shown = excerpt(line, text);
     rsx! {
         li {
-            key: "{qid}#{nth}",
+            key: "{key}#{nth}",
             class: "sh-row hit",
             style: "padding-left: {indent}px",
             title: "{line}",
@@ -1632,6 +1895,8 @@ struct WorksetControls {
     /// The Manage menu of the gear, open, and its submenu Themes, open.
     manage: Signal<bool>,
     themes: Signal<bool>,
+    /// The menu of the switch of the product shown, open at a point of the window.
+    products: Signal<Option<(f64, f64)>>,
 }
 
 /// A workset, by where it is: its place, and its position there.
@@ -1658,6 +1923,9 @@ impl WorksetControls {
         }
         if *self.themes.peek() {
             self.themes.set(false);
+        }
+        if self.products.peek().is_some() {
+            self.products.set(None);
         }
     }
 
@@ -1707,16 +1975,19 @@ fn show(state: State, name: Option<String>) {
     worksets.write().shown = name;
 }
 
-/// What the page open puts into a workset: an item, by its qualified ID, or a group of the tree, by its path, which shows whole: a
-/// collection, a topic, or a Context; whether it is a group, its key, and its label; none for the Product.
-fn open_entry(model: &Model, page: &Page) -> Option<(bool, String, String)> {
+/// What the page open puts into a workset: an item, by its key, or a group of the tree, by its key, which shows whole: a collection, a
+/// topic, or a Context; whether it is a group, its key, and its label, what is its own in its product; none for a Product page.
+fn open_entry(hub: &Hub, page: &Page) -> Option<(bool, String, String)> {
     match page {
-        Page::Item(qid) => match model.by_qid.get(qid) {
-            Some(&index) if model.items[index].kind == Kind::Context => Some((true, format!("contexts/{}", model.items[index].id), qid.clone())),
-            _ => Some((false, qid.clone(), qid.clone())),
+        Page::Item(key) => match hub.item(key) {
+            Some((model, index)) if model.items[index].kind == Kind::Context => {
+                Some((true, format!("{}:contexts/{}", name_of(model), model.items[index].id), model.items[index].qid.clone()))
+            }
+            Some((model, index)) => Some((false, key.clone(), model.items[index].qid.clone())),
+            None => None,
         },
-        Page::Collection(path) => Some((true, path.clone(), path.clone())),
-        Page::Product => None,
+        Page::Collection(key) => Some((true, key.clone(), hub::split(key).1.to_string())),
+        Page::Product(_) => None,
     }
 }
 
@@ -1894,7 +2165,7 @@ fn WorksetActions() -> Element {
     let move_label = if other == Place::Menu { "Move to the menu" } else { "Move to the bar" };
     let mut worksets = state.worksets;
     // The item open, or its collection, topic, or Context, and whether the workset holds it
-    let entry = (*state.model.read()).clone().and_then(|model| open_entry(&model, &state.page.read()));
+    let entry = (*state.hub.read()).clone().and_then(|hub| open_entry(&hub, &state.page.read()));
     let held = entry.as_ref().is_some_and(|(group, key, _)| {
         worksets.read().get(at).is_some_and(|set| if *group { set.groups.contains(key) } else { set.items.contains(key) })
     });
@@ -2073,19 +2344,27 @@ fn save_workset(state: State, controls: WorksetControls) {
 #[component]
 fn PageView() -> Element {
     let state = use_context::<State>();
-    let Some(model) = (*state.model.read()).clone() else {
+    let Some(hub) = (*state.hub.read()).clone() else {
         return rsx! { p { class: "status", "Reading the specification..." } };
     };
+    // A page is drawn from the model of its product; a page whose product is gone shows the first product
     let page = state.page.read().clone();
+    let local = match &page {
+        Page::Product(_) => "",
+        Page::Item(key) | Page::Collection(key) => hub::split(key).1,
+    };
+    let Some(model) = shown_product(&hub, &page).cloned() else {
+        return rsx! { p { class: "status", "No product in this folder." } };
+    };
     match &page {
-        Page::Product => home(&model, state, None),
-        Page::Item(qid) => match model.by_qid.get(qid) {
+        Page::Product(_) => home(&model, state, None),
+        Page::Item(_) => match model.by_qid.get(local) {
             Some(&index) => item_page(&model, state, index),
-            // --open takes the path of a collection or a topic too, e.g. `actors/guests`
-            None if find_group(&groups(&model), qid).is_some() => collection_page(&model, state, qid),
-            None => home(&model, state, Some(qid)),
+            // --open takes the path of a collection or a topic too, e.g. `shop:actors/guests`
+            None if find_group(&groups(&model), local).is_some() => collection_page(&model, state, local),
+            None => home(&model, state, Some(local)),
         },
-        Page::Collection(path) => collection_page(&model, state, path),
+        Page::Collection(_) => collection_page(&model, state, local),
     }
 }
 
@@ -2102,7 +2381,7 @@ fn collection_page(model: &Model, state: State, path: &str) -> Element {
     let label = if in_context.is_some() || !path.contains('/') { "Collection" } else { "Topic" };
     let children_title = if path == "contexts" { "Contexts" } else { "Topics" };
     let item_count = group.rows.len();
-    let star = Star::Group(path.to_string());
+    let star = Star::Group(format!("{}:{path}", name_of(model)));
     let starred = state.is_starred(&star);
     rsx! {
         article {
@@ -2150,10 +2429,10 @@ fn topic_row(model: &Model, state: State, group: &Group) -> Element {
     let key = group.key.clone();
     let title = group.title.clone();
     let (target, sentence) = match group.head {
-        Some(head) => (Page::Item(model.items[head].qid.clone()), first_sentence(&model.items[head].description)),
+        Some(head) => (page_of(model, head), first_sentence(&model.items[head].description)),
         None => {
             let text = model.index_by_path.get(&group.key).map_or(String::new(), |&index| paragraph(&model.indexes[index].text));
-            (Page::Collection(group.key.clone()), first_sentence(&text))
+            (collection_page_of(model, &group.key), first_sentence(&text))
         }
     };
     let count = total(group);
@@ -2260,6 +2539,9 @@ fn home(model: &Model, state: State, gone: Option<&str>) -> Element {
     let problem_count = model.problems.len();
     let todos: Vec<(usize, String)> = model.items.iter().enumerate().flat_map(|(index, item)| item.todos.iter().map(move |todo| (index, todo.clone()))).collect();
     let todo_count = todos.len();
+    // The star of the product, which has no row of its own in the tree
+    let star = Star::Group(product_key(&name_of(model)));
+    let starred = state.is_starred(&star);
     rsx! {
         article {
             if let Some(gone) = gone { p { class: "sh-note notice", "{gone} is no longer in the specification." } }
@@ -2269,7 +2551,10 @@ fn home(model: &Model, state: State, gone: Option<&str>) -> Element {
                     span { "Product" }
                     span { class: "file", "{root}" }
                 }
-                h1 { span { "{title}" } }
+                h1 {
+                    span { "{title}" }
+                    span { class: "acts", {star_button(state, star, &title, starred)} }
+                }
             }
             if !description.is_empty() { p { class: "sh-desc", {rich(model, state, &description)} } }
             {fields_view(model, state, &fields)}
@@ -2320,7 +2605,7 @@ fn item_page(model: &Model, state: State, index: usize) -> Element {
     let mut todos: Vec<(usize, String, bool)> = Vec::new();
     for &part in &own {
         for (n, todo) in model.items[part].todos.iter().enumerate() {
-            let focused = focus.as_ref().is_some_and(|(qid, m)| *qid == model.items[part].qid && *m == n);
+            let focused = focus.as_ref().is_some_and(|(key, m)| *key == key_of(model, part) && *m == n);
             todos.push((part, todo.clone(), focused));
         }
     }
@@ -2329,7 +2614,7 @@ fn item_page(model: &Model, state: State, index: usize) -> Element {
     let problem_count = problems.len();
     // An item of the tree has a star, and a Context the star of its group, one star; a part, such as a step, has none
     let starrable = !item.kind.is_part() && !item.is_element_rule();
-    let star = if item.kind == Kind::Context { Star::Group(format!("contexts/{}", item.id)) } else { Star::Item(qid.clone()) };
+    let star = if item.kind == Kind::Context { Star::Group(format!("{}:contexts/{}", name_of(model), item.id)) } else { Star::Item(key_of(model, index)) };
     let starred = state.is_starred(&star);
     let words = kind_words(model, index);
     let tone = tone(&status);
@@ -2519,7 +2804,7 @@ fn paths_view(model: &Model, state: State, use_case: usize) -> Element {
 fn path_view(model: &Model, state: State, path: usize) -> Element {
     let item = &model.items[path];
     let key = item.qid.clone();
-    let open = item.qid.clone();
+    let open = key_of(model, path);
     let label = item.label.clone();
     let condition = item.name.clone().unwrap_or_default();
     let upstreams = labels_text(&item.upstreams);
@@ -2709,7 +2994,7 @@ fn labels_text(labels: &[(String, usize)]) -> String {
 fn chip(model: &Model, state: State, index: usize) -> Element {
     let item = &model.items[index];
     let qid = item.qid.clone();
-    let open = item.qid.clone();
+    let open = key_of(model, index);
     let name = item.name.clone().unwrap_or_default();
     rsx! {
         a { class: "chip", title: "{name}", onclick: move |_| state.open(Page::Item(open.clone())),
@@ -2752,7 +3037,7 @@ fn spell(name: &str) -> String {
 /// A link to a part, by its label within the item that holds it, e.g. `3a1` for a step.
 fn part_chip(model: &Model, state: State, index: usize) -> Element {
     let item = &model.items[index];
-    let open = item.qid.clone();
+    let open = key_of(model, index);
     let label = if item.label.is_empty() { item.qid.clone() } else { item.label.clone() };
     let name = item.name.clone().unwrap_or_default();
     rsx! {
@@ -2775,7 +3060,7 @@ fn segment_view(model: &Model, state: State, position: usize, segment: Segment) 
         Segment::Text(text) => rsx! { span { key: "{position}", "{text}" } },
         Segment::Code(code) => rsx! { code { key: "{position}", "{code}" } },
         Segment::Link { text, target: Some(target), .. } => {
-            let open = model.items[target].qid.clone();
+            let open = key_of(model, target);
             let title = model.items[target].name.clone().unwrap_or_default();
             // A term of the product's language is underlined with dots; any other item is named by its ID, a link in mono
             let class = if model.items[target].kind.is_language() { "sh-term" } else { "sh-ref" };
@@ -2813,12 +3098,18 @@ fn Panel() -> Element {
     let Some(tab) = *state.panel.read() else {
         return rsx! {};
     };
-    let Some(model) = (*state.model.read()).clone() else {
+    let Some(hub) = (*state.hub.read()).clone() else {
         return rsx! {};
     };
+    let page = state.page.read().clone();
+    let Some(model) = shown_product(&hub, &page).cloned() else {
+        return rsx! {};
+    };
+    // Those of the product shown, of the items that the tree shows, as its filter leaves it; of every item, when nothing filters it
+    let tree = tree_items(&model, &tree_filter(state));
     let content = match tab {
-        Tab::Todo => todo_panel(&model, state),
-        Tab::Problems => problems_panel(&model, state),
+        Tab::Todo => todo_panel(&model, state, tree.as_ref()),
+        Tab::Problems => problems_panel(&model, state, tree.as_ref()),
     };
     rsx! {
         SashHandle { sash: Sash::Panel }
@@ -2865,6 +3156,36 @@ fn SashHandle(sash: Sash) -> Element {
     }
 }
 
+/// The filter of the tree, as its search, Starred only, and the workset shown set it; the panel lists what it leaves too.
+fn tree_filter(state: State) -> Filter {
+    let by = *state.search_by.read();
+    let typed = if by == SearchBy::Names { state.filter.read().clone() } else { state.contents.read().clone() };
+    let starred = (*state.starred_only.read()).then(|| (state.stars.read().clone(), state.star_groups.read().clone()));
+    let workset = state.worksets.read().shown().map(|set| (set.items.iter().cloned().collect(), set.groups.iter().cloned().collect()));
+    Filter { text: typed.to_lowercase(), by, found: state.found.read().clone(), starred, workset }
+}
+
+/// The items of a product that the tree shows, Contexts too, as its filter leaves it; none when nothing filters it, and it shows all.
+fn tree_items(model: &Model, filter: &Filter) -> Option<HashSet<usize>> {
+    fn walk(model: &Model, product: &str, filter: &Filter, group: &Group, within: Within, items: &mut HashSet<usize>) {
+        let within = filter.inner(group, within);
+        for index in group.rows.iter().copied().chain(group.head) {
+            if filter.matches(model, product, index, within) {
+                items.insert(index);
+            }
+        }
+        for child in &group.children {
+            walk(model, product, filter, child, within, items);
+        }
+    }
+    if !filter.active() {
+        return None;
+    }
+    let mut items = HashSet::new();
+    walk(model, &name_of(model), filter, &product_group(model), Within::default(), &mut items);
+    Some(items)
+}
+
 /// An open question: the item that holds its mark, its place among the marks of that item, the item whose page shows it, where that
 /// item lives, and the parts of the mark.
 struct TodoRow {
@@ -2890,7 +3211,7 @@ fn place_of(model: &Model, top: usize) -> (u8, String) {
     }
 }
 
-/// Every `// TODO` mark of the specification, sorted as the overview sorts them: by where its item lives, then in the order of the items.
+/// Every `// TODO` mark of a product, sorted as the overview sorts them: by where its item lives, then in the order of the items.
 fn todo_rows(model: &Model) -> Vec<TodoRow> {
     let mut rows = Vec::new();
     for (item, held) in model.items.iter().enumerate() {
@@ -2915,9 +3236,12 @@ fn todo_haystack(model: &Model, row: &TodoRow) -> String {
     text.to_lowercase()
 }
 
-fn todo_panel(model: &Model, state: State) -> Element {
-    let rows = todo_rows(model);
-    let total = rows.len();
+/// The open questions of the product shown, of the items that the tree shows, filtered by who answers them and by a text; its count
+/// says how many of all it shows.
+fn todo_panel(model: &Model, state: State, tree: Option<&HashSet<usize>>) -> Element {
+    let all = todo_rows(model);
+    let total = all.len();
+    let rows: Vec<TodoRow> = all.into_iter().filter(|row| tree.is_none_or(|items| items.contains(&row.top))).collect();
     let mut whos: BTreeMap<String, usize> = BTreeMap::new();
     for row in &rows {
         *whos.entry(row.todo.who.clone().unwrap_or_default()).or_default() += 1;
@@ -2938,7 +3262,7 @@ fn todo_panel(model: &Model, state: State) -> Element {
     rsx! {
         div { class: "panel-bar",
             span { class: "panel-title", "Open questions" }
-            span { class: "sh-count", "{shown_count} of {total}" }
+            span { class: "sh-count", title: "of all, in the items that the tree shows", "{shown_count} of {total}" }
             span { class: "panel-label", "Who" }
             button { class: "{all_class}", onclick: move |_| who_signal.set(None), "All" }
             for (name, count) in whos {
@@ -2954,7 +3278,13 @@ fn todo_panel(model: &Model, state: State) -> Element {
         }
         div { class: "panel-body",
             table { class: "links panel-table",
-                tr { th { "Where" } th { "Item" } th { "Who" } th { "Question" } th { "Proposed" } }
+                tr {
+                    th { "Where" }
+                    th { "Item" }
+                    th { "Who" }
+                    th { "Question" }
+                    th { "Proposed" }
+                }
                 for row in shown {
                     {todo_row(model, state, row)}
                 }
@@ -2978,10 +3308,11 @@ fn who_button(state: State, name: String, count: usize, selected: Option<&str>) 
 
 /// A row of the open questions; a click opens the page of its item, the tree down to it, and the page at its mark.
 fn todo_row(model: &Model, state: State, row: &TodoRow) -> Element {
-    let holder = model.items[row.item].qid.clone();
+    let holder = key_of(model, row.item);
     let n = row.n;
     let key = format!("{holder}#{n}");
     let place = row.place.1.clone();
+    let top_key = key_of(model, row.top);
     let top = model.items[row.top].qid.clone();
     let part = &model.items[row.item];
     let item = if row.item == row.top {
@@ -2994,7 +3325,7 @@ fn todo_row(model: &Model, state: State, row: &TodoRow) -> Element {
     let who = row.todo.who.clone().unwrap_or_default();
     let question = plain(model, &row.todo.question);
     let proposed = row.todo.proposed.as_deref().map(|text| plain(model, text)).unwrap_or_default();
-    let focused = state.todo_focus.read().as_ref().is_some_and(|(qid, m)| *qid == holder && *m == n);
+    let focused = state.todo_focus.read().as_ref().is_some_and(|(focus, m)| *focus == holder && *m == n);
     let class = if focused { "selected" } else { "" };
     let mut focus = state.todo_focus;
     rsx! {
@@ -3003,7 +3334,7 @@ fn todo_row(model: &Model, state: State, row: &TodoRow) -> Element {
             class: "{class}",
             onclick: move |_| {
                 focus.set(Some((holder.clone(), n)));
-                state.open(Page::Item(top.clone()));
+                state.open(Page::Item(top_key.clone()));
                 scroll_to("todo-focus");
             },
             td { "{place}" }
@@ -3015,15 +3346,19 @@ fn todo_row(model: &Model, state: State, row: &TodoRow) -> Element {
     }
 }
 
-fn problems_panel(model: &Model, state: State) -> Element {
+/// The problems of the product shown: of the items that the tree shows, and, when nothing filters the tree, those of no item too;
+/// filtered by a text; its count says how many of all it shows.
+fn problems_panel(model: &Model, state: State, tree: Option<&HashSet<usize>>) -> Element {
     let text = state.problem_text.read().clone();
     let needle = text.to_lowercase();
     let total = model.problems.len();
     let shown: Vec<usize> = (0..total)
         .filter(|&position| {
             let problem = &model.problems[position];
-            let owner = model.problem_items[position].map(|owner| model.items[model.top(owner)].qid.as_str()).unwrap_or_default();
-            needle.is_empty() || format!("{}:{} {} {} {owner}", problem.file, problem.line, problem.rule, problem.message).to_lowercase().contains(&needle)
+            let owner = model.problem_items[position].map(|owner| model.top(owner));
+            let in_tree = tree.is_none_or(|items| owner.is_some_and(|owner| items.contains(&owner)));
+            let qid = owner.map(|owner| model.items[owner].qid.as_str()).unwrap_or_default();
+            in_tree && (needle.is_empty() || format!("{}:{} {} {} {qid}", problem.file, problem.line, problem.rule, problem.message).to_lowercase().contains(&needle))
         })
         .collect();
     let shown_count = shown.len();
@@ -3031,7 +3366,7 @@ fn problems_panel(model: &Model, state: State) -> Element {
     rsx! {
         div { class: "panel-bar",
             span { class: "panel-title", "Problems" }
-            span { class: "sh-count", "{shown_count} of {total}" }
+            span { class: "sh-count", title: "of all, in the items that the tree shows", "{shown_count} of {total}" }
             span { class: "panel-label", "what the parser finds wrong in the files: links, the places of the format, unique IDs" }
             input {
                 class: "filter",
@@ -3044,7 +3379,12 @@ fn problems_panel(model: &Model, state: State) -> Element {
         div { class: "panel-body",
             if total == 0 { p { class: "status", "None." } }
             table { class: "links panel-table",
-                tr { th { "File" } th { "Rule" } th { "Message" } th { "Item" } }
+                tr {
+                    th { "File" }
+                    th { "Rule" }
+                    th { "Message" }
+                    th { "Item" }
+                }
                 for position in shown {
                     {problem_row(model, state, position)}
                 }
@@ -3059,14 +3399,15 @@ fn problem_row(model: &Model, state: State, position: usize) -> Element {
     let place = format!("{}:{}", problem.file, problem.line);
     let rule = problem.rule.clone();
     let message = problem.message.clone();
-    let owner = model.problem_items[position].map(|owner| model.items[model.top(owner)].qid.clone());
-    let item = owner.clone().unwrap_or_default();
+    let owner = model.problem_items[position].map(|owner| model.top(owner));
+    let item = owner.map(|owner| model.items[owner].qid.clone()).unwrap_or_default();
+    let open = owner.map(|owner| key_of(model, owner));
     rsx! {
         tr {
             key: "{position}",
             onclick: move |_| {
-                if let Some(owner) = &owner {
-                    state.open(Page::Item(owner.clone()));
+                if let Some(open) = &open {
+                    state.open(Page::Item(open.clone()));
                     scroll_to("problems");
                 }
             },
