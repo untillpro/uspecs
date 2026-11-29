@@ -22,6 +22,8 @@ static BULLET: LazyLock<Regex> = LazyLock::new(|| re(r"^( *)- (.*)$"));
 static SLUG_LINK: LazyLock<Regex> = LazyLock::new(|| re(r"\[`?([^`\]]+)`?\]"));
 static SLUG_DROP: LazyLock<Regex> = LazyLock::new(|| re(r"[^\w\- ]"));
 static DIGITS: LazyLock<Regex> = LazyLock::new(|| re(r"\d+"));
+// A line of frontmatter, `key: value`, at any indentation, the value without its quotes
+static FRONTMATTER_LINE: LazyLock<Regex> = LazyLock::new(|| re(r#"^\s*([A-Za-z_-]+):\s*["']?(.*?)["']?\s*$"#));
 
 pub const TODO: &str = "// TODO";
 
@@ -150,6 +152,26 @@ pub fn parse_doc(text: &str) -> Doc {
     Doc { lines, sections, labels: labels_found, links }
 }
 
+/// The keys and values of the frontmatter that a file starts with, between two `---` lines, a nested key by its own name, a key with
+/// no value left out; none when it has none.
+pub fn frontmatter(lines: &[String]) -> Option<Vec<(String, String)>> {
+    if lines.first().is_none_or(|line| line.trim() != "---") {
+        return None;
+    }
+    let mut found = Vec::new();
+    for line in &lines[1..] {
+        if line.trim() == "---" {
+            return Some(found);
+        }
+        if let Some(entry) = FRONTMATTER_LINE.captures(line)
+            && !entry[2].is_empty()
+        {
+            found.push((entry[1].to_string(), entry[2].to_string()));
+        }
+    }
+    None
+}
+
 /// The bullet list that starts at `lines[start]`, up to the first line that is not a bullet, and the index after it.
 pub fn parse_bullets(lines: &[String], start: usize, end: usize) -> (Vec<Bullet>, usize) {
     let mut flat: Vec<(usize, Bullet)> = Vec::new();
@@ -228,6 +250,15 @@ mod tests {
     fn slug_as_github_makes_it() {
         assert_eq!(slug("UC-12-R1: Lines with their tips"), "uc-12-r1-lines-with-their-tips");
         assert_eq!(slug("3a. Payment is declined ([R-PAY-4])"), "3a-payment-is-declined-r-pay-4");
+    }
+
+    #[test]
+    fn frontmatter_keys() {
+        let lines = |text: &str| text.lines().map(str::to_string).collect::<Vec<String>>();
+        assert_eq!(frontmatter(&lines("---\nspecshub: 0.6\n---\n\n# Title")), Some(vec![("specshub".to_string(), "0.6".to_string())]));
+        assert_eq!(frontmatter(&lines("---\nmetadata:\n  specshub: \"0.6\"\n---")), Some(vec![("specshub".to_string(), "0.6".to_string())]));
+        assert_eq!(frontmatter(&lines("# Title\n---")), None);
+        assert_eq!(frontmatter(&lines("---\nspecshub: 0.6")), None);
     }
 
     #[test]

@@ -7,7 +7,7 @@ use std::sync::LazyLock;
 use regex::Regex;
 
 use crate::md::{self, Bullet, Doc, Section, FIELD_LINE, FIELD_TEXT, TRAILING_LINKS};
-use crate::model::{Container, Field, Item, Kind, Outcome, Product};
+use crate::model::{version_key, Container, Field, Item, Kind, Outcome, Product, SPECSHUB};
 
 fn re(pattern: &str) -> Regex {
     Regex::new(pattern).expect("a valid pattern")
@@ -18,7 +18,10 @@ static SUB_BULLET: LazyLock<Regex> = LazyLock::new(|| re(r"^\s+- (.*)$"));
 static REFERENCE_STEP: LazyLock<Regex> = LazyLock::new(|| re(r"^\[(UC-[^\]]+)\] (.+)$"));
 static EXTENSION: LazyLock<Regex> = LazyLock::new(|| re(r"^((?:\d+|\*)(?:[a-z]\d+)*[a-z])\. (.+)$"));
 static OUTCOMES: LazyLock<Regex> = LazyLock::new(|| re(r"^outcomes:(?: (.*))?$"));
-const OUTCOME_PATTERN: &str = r"\[`([^`\]]+)`\](?: `([A-Za-z][A-Za-z0-9]*)`)?";
+// One outcome: `new` or `deleted`, if it creates or deletes, a link to an Entity, then its field after a dot, or two or more in
+// parentheses after a dot, then its state in backticks
+const OUTCOME_PATTERN: &str =
+    r"(?:(new|deleted) )?\[`([^`\]]+)`\](?:\.([a-z][a-z0-9_]*)|\.\(([a-z][a-z0-9_]*(?:, [a-z][a-z0-9_]*)+)\))?(?: `([A-Za-z][A-Za-z0-9]*)`)?";
 static OUTCOME: LazyLock<Regex> = LazyLock::new(|| re(OUTCOME_PATTERN));
 static OUTCOME_LIST: LazyLock<Regex> = LazyLock::new(|| re(&format!("^{OUTCOME_PATTERN}(?:, {OUTCOME_PATTERN})*$")));
 static UPSTREAM_CHILD: LazyLock<Regex> = LazyLock::new(|| re(r"^\[([^\]]+)\]$"));
@@ -38,7 +41,7 @@ pub(crate) enum Role {
     /// The file of an item of a known kind.
     Item { kind: Kind, container: Container },
     /// The file of an origin or an actor, whose `- type:` tells its kind (BR-24).
-    Typed { kind: Kind, types: [Kind; 2] },
+    Typed { kind: Kind, types: &'static [Kind] },
     UseCase { context: Option<String> },
     /// The `README.md` of a context, which holds the Context.
     Context { name: String },
@@ -73,11 +76,16 @@ pub(crate) fn parse(path: &Path, role: &Role) -> Parsed {
     let doc = md::parse_doc(&text);
     let stem = path.file_stem().map(|stem| stem.to_string_lossy().into_owned()).unwrap_or_default();
     let mut file = File { doc: &doc, stem, items: Vec::new(), product: None, problems: Vec::new() };
+    // Only the root README.md has frontmatter, which names the version of the format (BR-29)
+    let front = md::frontmatter(&doc.lines).filter(|front| !front.is_empty());
+    if front.is_some() && *role != Role::Product {
+        file.problem(1, "BR-29", "only the root README.md has frontmatter");
+    }
     match role {
-        Role::Product => file.product(),
+        Role::Product => file.product(front.as_deref()),
         Role::Index | Role::Feature { .. } => {}
         Role::Item { kind, container } => file.item_file(*kind, container.clone(), None),
-        Role::Typed { kind, types } => file.item_file(*kind, Container::None, Some(types)),
+        Role::Typed { kind, types } => file.item_file(*kind, Container::None, Some(*types)),
         Role::UseCase { context } => file.use_case(context.as_deref()),
         Role::Context { name } => file.context(name),
     }
@@ -184,18 +192,32 @@ impl File<'_> {
         }
     }
 
-    fn product(&mut self) {
+    fn product(&mut self, front: Option<&[(String, String)]>) {
         let Some(title) = self.check_title() else { return };
         let mut item = Item::new(Kind::Context, "", title.line);
         self.read_fields(&title, &mut item);
-        self.product = Some(Product { title: title.title.clone(), description: item.description, fields: item.fields, file: 0 });
+        // The version of the format that the frontmatter names, against the one this parser reads (BR-29); a newer one is read as far as
+        // this parser can
+        let specshub = front.and_then(|front| front.iter().rev().find(|(key, _)| key == "specshub")).map(|(_, version)| version.clone());
+        match specshub.as_deref().map(|version| (version, version_key(version))) {
+            None | Some((_, None)) => self.problem(
+                1,
+                "BR-29",
+                format!("the root README.md starts with frontmatter that names the version of the format it is written in, `specshub: {SPECSHUB}`, between two `---` lines"),
+            ),
+            Some((version, Some(key))) if Some(key) > version_key(SPECSHUB) => {
+                self.problem(2, "BR-29", format!("specshub {version}, and uspecsui reads {SPECSHUB}; update uspecsui to read it"));
+            }
+            Some(_) => {}
+        }
+        self.product = Some(Product { title: title.title.clone(), description: item.description, fields: item.fields, file: 0, specshub });
         let extra: Vec<usize> = self.doc.sections[1..].iter().filter(|section| !(section.level == 2 && section.title.eq_ignore_ascii_case("Contents"))).map(|section| section.line).collect();
         for line in extra {
             self.problem(line, "BR-19", "the root README.md holds the Product and its `## Contents`");
         }
     }
 
-    fn item_file(&mut self, kind: Kind, container: Container, types: Option<&[Kind; 2]>) {
+    fn item_file(&mut self, kind: Kind, container: Container, types: Option<&[Kind]>) {
         let Some(title) = self.check_title() else { return };
         let index = self.make_item(&title, kind);
         let lines = self.lines().len();
@@ -217,16 +239,30 @@ impl File<'_> {
                 }
             }
         }
+        // The own rules of a ModelElement, under `## Rules`, and the lines of an AccessRule, under `## Restrictions`, a `###` item each
         let mut in_rules = false;
+        let mut in_lines = false;
         for section in self.doc.sections[1..].iter().cloned() {
             if kind == Kind::ModelElement && !in_rules && section.level == 2 && section.title == "Rules" {
                 in_rules = true;
             } else if in_rules && section.level == 3 {
                 let rule = self.make_item(&section, Kind::BusinessRule);
                 self.items[rule].parent = Some(index);
+            } else if kind == Kind::AccessRule && !in_lines && section.level == 2 && section.title == "Restrictions" {
+                in_lines = true;
+            } else if in_lines && section.level == 3 {
+                let line = self.make_item(&section, Kind::AccessLine);
+                self.items[line].parent = Some(index);
             } else {
-                self.problem(section.line, "BR-16", "the file of an item holds its title, its description, its fields, and its body; a ModelElement adds `## Rules`, a `###` rule each");
+                self.problem(
+                    section.line,
+                    "BR-16",
+                    "the file of an item holds its title, its description, its fields, and its body; a ModelElement adds `## Rules`, a `###` rule each, and an AccessRule `## Restrictions`, a `###` line each",
+                );
             }
+        }
+        if kind == Kind::AccessRule && !in_lines {
+            self.problem(title.line, "AccessRule-BR-1", "an AccessRule holds `## Restrictions`, with a `###` line each");
         }
     }
 
@@ -367,7 +403,8 @@ impl File<'_> {
         self.items.len() - 1
     }
 
-    /// The `- outcomes:` sub-bullet of an ActionStep: links to Entities, each with its state in backticks, if any.
+    /// The `- outcomes:` sub-bullet of an ActionStep: links to Entities, each with `new` or `deleted`, its fields, and its state in
+    /// backticks, if any.
     fn outcomes(&mut self, line: usize, text: &str, step: usize) {
         let Some(caps) = OUTCOMES.captures(text).filter(|_| self.items[step].kind == Kind::ActionStep) else {
             self.problem(line, "Outcome-BR-1", "the only sub-bullet of a step is `- outcomes:`, under an ActionStep");
@@ -379,13 +416,30 @@ impl File<'_> {
         }
         let value = caps.get(1).map_or("", |value| value.as_str()).trim().to_string();
         if !OUTCOME_LIST.is_match(&value) {
-            self.problem(line, "Outcome-BR-1", "`- outcomes:` is links to Entities separated by commas, each with its state in backticks, if any");
+            self.problem(
+                line,
+                "Outcome-BR-1",
+                "`- outcomes:` is links to Entities separated by commas, each with `new` or `deleted` before it when it creates or deletes, its field after a dot, or two or more in parentheses after a dot, and its state in backticks, if any",
+            );
             return;
         }
         let item = &mut self.items[step];
         item.outcomes = OUTCOME
             .captures_iter(&value)
-            .map(|outcome| Outcome { entity: format!("`{}`", &outcome[1]), state: outcome.get(2).map(|state| state.as_str().to_string()), line })
+            .map(|outcome| {
+                let fields = match (outcome.get(3), outcome.get(4)) {
+                    (Some(field), _) => vec![field.as_str().to_string()],
+                    (None, Some(fields)) => fields.as_str().split(", ").map(str::to_string).collect(),
+                    (None, None) => Vec::new(),
+                };
+                Outcome {
+                    entity: format!("`{}`", &outcome[2]),
+                    state: outcome.get(5).map(|state| state.as_str().to_string()),
+                    line,
+                    fields,
+                    change: outcome.get(1).map(|change| change.as_str().to_string()),
+                }
+            })
             .collect();
         item.end = line;
     }

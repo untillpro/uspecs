@@ -6,10 +6,18 @@ use std::path::{Path, PathBuf};
 
 use uspecs_model::{Kind, Loader};
 
-const FILES: [(&str, &str); 10] = [
-    ("README.md", "# Shop\n\nA small shop.\n\n- status: proposed\n\n## Contents\n\n- [Goals](goals/README.md): goals\n- [Contexts](contexts/README.md): contexts\n"),
+const FILES: [(&str, &str); 12] = [
+    (
+        "README.md",
+        "---\nspecshub: 0.6\n---\n\n# Shop\n\nA small shop.\n\n- status: proposed\n\n## Contents\n\n- [Goals](goals/README.md): goals\n- [Contexts](contexts/README.md): contexts\n",
+    ),
     ("goals/README.md", "# Goals\n\nWhat the shop is for.\n"),
     ("goals/G-1.md", "# G-1: Sell online\n\nCustomers buy online.\n\n- status: proposed\n"),
+    ("normative/README.md", "# Normative\n\nThe rules of the shop.\n"),
+    (
+        "normative/AR-1.md",
+        "# AR-1: Staff and refunds\n\nWhat staff may not do with orders.\n\n- status: proposed\n\n## Restrictions\n\n### AR-1-1: No refund\n\nStaff refunds no order.\n\n- status: proposed\n- entities: [`Order`]\n- operations: delete\n",
+    ),
     ("contexts/README.md", "# Contexts\n\nThe areas of the shop.\n\n- [`shop`] Selling\n\n[`shop`]: shop/README.md\n"),
     ("contexts/shop/README.md", "# shop\n\nSelling.\n\n- status: proposed\n"),
     ("contexts/shop/model/README.md", "# Model\n\nThe terms of selling.\n"),
@@ -20,9 +28,12 @@ const FILES: [(&str, &str); 10] = [
     ("contexts/shop/uc/README.md", "# Use cases\n\nThe use cases of selling.\n"),
     (
         "contexts/shop/uc/UC-1.md",
-        "# UC-1: Pay an order\n\n- upstreams: [G-1]\n- status: proposed\n- precondition: The [`Order`] is `Open`\n\n## main\n\n1. System takes the payment ([G-1])\n2. System closes the [`Order`]\n   - outcomes: [`Order`] `Paid`\n\n- ending: success\n\n## 1a. Payment fails ([G-9])\n\n1. System shows why\n\n- ending: fail\n",
+        "# UC-1: Pay an order\n\n- upstreams: [G-1]\n- status: proposed\n- precondition: The [`Order`] is `Open`\n\n## main\n\n1. System takes the payment ([G-1])\n2. System closes the [`Order`]\n   - outcomes: [`Order`].total `Paid`\n\n- ending: success\n\n## 1a. Payment fails ([G-9])\n\n1. System shows why\n\n- ending: fail\n",
     ),
-    ("contexts/shop/uc/UC-2.md", "# UC-2: Refund an order\n\n- status: proposed\n\n## main\n\n1. [UC-1] Pay an order\n\n- ending: success\n"),
+    (
+        "contexts/shop/uc/UC-2.md",
+        "# UC-2: Refund an order\n\n- status: proposed\n\n## main\n\n1. [UC-1] Pay an order\n2. System deletes the [`Order`]\n   - outcomes: deleted [`Order`]\n\n- ending: success\n",
+    ),
 ];
 
 fn write_spec(root: &Path) {
@@ -47,10 +58,21 @@ fn small_specification() {
     let model = loader.load();
 
     let ids: Vec<&str> = model.items.iter().map(|item| item.qid.as_str()).collect();
-    assert_eq!(ids, ["G-1", "shop", "Order", "Order-BR-1", "UC-1", "UC-1-main", "UC-1-1", "UC-1-2", "UC-1-1a", "UC-1-1a1", "UC-2", "UC-2-main", "UC-2-1"]);
+    assert_eq!(
+        ids,
+        ["G-1", "AR-1", "AR-1-1", "shop", "Order", "Order-BR-1", "UC-1", "UC-1-main", "UC-1-1", "UC-1-2", "UC-1-1a", "UC-1-1a1", "UC-2", "UC-2-main", "UC-2-1", "UC-2-2"]
+    );
     assert_eq!(model.product.as_ref().map(|product| product.title.as_str()), Some("Shop"));
+    assert_eq!(model.product.as_ref().and_then(|product| product.specshub.as_deref()), Some("0.6"));
 
     let item = |qid: &str| model.by_qid[qid];
+    // The line of an AccessRule is a part of it, as a step is of its use case
+    assert_eq!(model.items[item("AR-1-1")].kind, Kind::AccessLine);
+    assert_eq!(model.top(item("AR-1-1")), item("AR-1"));
+    // An outcome with the field it writes, and one that deletes its Entity
+    let paid = &model.items[item("UC-1-2")].outcomes[0];
+    assert_eq!((paid.fields.as_slice(), paid.change.as_deref(), paid.state.as_deref()), (&["total".to_string()][..], None, Some("Paid")));
+    assert_eq!(model.items[item("UC-2-2")].outcomes[0].change.as_deref(), Some("deleted"));
     assert_eq!(model.items[item("Order")].context, Some(item("shop")));
     assert_eq!(model.items[item("UC-1-2")].context, Some(item("shop")));
     assert_eq!(model.top(item("UC-1-1a1")), item("UC-1"));

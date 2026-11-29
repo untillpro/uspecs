@@ -506,6 +506,11 @@ ul.rows {
   display: inline-flex;
 }
 
+/* the version of the format on the Product page, in warning when uspecsui reads an older one */
+.sh-head .kindline .version.newer {
+  color: var(--warning);
+}
+
 .sh-head h1 .acts .sh-star {
   opacity: 1;
 }

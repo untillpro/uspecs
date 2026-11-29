@@ -14,6 +14,7 @@ pub enum Kind {
     ProductGoal,
     ProductNonGoal,
     Role,
+    RoleGroup,
     ExternalSystem,
     Actor,
     Channel,
@@ -21,6 +22,8 @@ pub enum Kind {
     ModelElement,
     BusinessRule,
     ProductRequirement,
+    AccessRule,
+    AccessLine,
     Knowledge,
     ArchitectureConstraint,
     UIUXConstraint,
@@ -43,6 +46,7 @@ impl Kind {
             Kind::ProductGoal => "ProductGoal",
             Kind::ProductNonGoal => "ProductNonGoal",
             Kind::Role => "Role",
+            Kind::RoleGroup => "RoleGroup",
             Kind::ExternalSystem => "ExternalSystem",
             Kind::Actor => "Actor",
             Kind::Channel => "Channel",
@@ -50,6 +54,8 @@ impl Kind {
             Kind::ModelElement => "ModelElement",
             Kind::BusinessRule => "BusinessRule",
             Kind::ProductRequirement => "ProductRequirement",
+            Kind::AccessRule => "AccessRule",
+            Kind::AccessLine => "AccessLine",
             Kind::Knowledge => "Knowledge",
             Kind::ArchitectureConstraint => "ArchitectureConstraint",
             Kind::UIUXConstraint => "UIUXConstraint",
@@ -66,7 +72,7 @@ impl Kind {
 
     /// A LanguageItem, linked by its qualified ID in backticks, e.g. `` [`Bill`] ``.
     pub fn is_language(self) -> bool {
-        matches!(self, Kind::Role | Kind::ExternalSystem | Kind::Actor | Kind::ModelElement | Kind::Context | Kind::Channel | Kind::Variation)
+        matches!(self, Kind::Role | Kind::RoleGroup | Kind::ExternalSystem | Kind::Actor | Kind::ModelElement | Kind::Context | Kind::Channel | Kind::Variation)
     }
 
     /// A TraceableItem, linked by its ID, e.g. `[R-PAY-1]`.
@@ -76,6 +82,8 @@ impl Kind {
             Kind::UseCase
                 | Kind::BusinessRule
                 | Kind::ProductRequirement
+                | Kind::AccessRule
+                | Kind::AccessLine
                 | Kind::ProductGoal
                 | Kind::ProductNonGoal
                 | Kind::ArchitectureConstraint
@@ -93,9 +101,9 @@ impl Kind {
         )
     }
 
-    /// A part of a use case, or a rule of an element: shown on the page of what holds it, not in the browser.
+    /// A part of a use case, or a line of an AccessRule: shown on the page of what holds it, not in the browser.
     pub fn is_part(self) -> bool {
-        matches!(self, Kind::Path | Kind::ActionStep | Kind::ReferenceStep | Kind::UCRequirement)
+        matches!(self, Kind::Path | Kind::ActionStep | Kind::ReferenceStep | Kind::UCRequirement | Kind::AccessLine)
     }
 }
 
@@ -116,12 +124,15 @@ pub struct Field {
     pub children: Vec<Bullet>,
 }
 
-/// An outcome of a step: the label of the Entity it writes, and the state it moves into, if any.
+/// An outcome of a step: the label of the Entity it writes, the state it moves into, if any, the fields it writes, if the step names
+/// them, and `new` or `deleted` when it creates or deletes the Entity.
 #[derive(Clone, Debug)]
 pub struct Outcome {
     pub entity: String,
     pub state: Option<String>,
     pub line: usize,
+    pub fields: Vec<String>,
+    pub change: Option<String>,
 }
 
 /// An item of the specification.
@@ -218,6 +229,18 @@ pub struct Product {
     pub description: String,
     pub fields: Vec<Field>,
     pub file: usize,
+    /// The version of the format that the frontmatter of the root `README.md` names, `specshub`, if any (BR-29).
+    pub specshub: Option<String>,
+}
+
+/// The version of the specification format that this parser reads, `specshub`, as the typeprd skill writes it.
+pub const SPECSHUB: &str = "0.6";
+
+/// A version of the specification format, `major.minor`, as numbers to compare; none when it is not one.
+pub fn version_key(version: &str) -> Option<(u32, u32)> {
+    let (major, minor) = version.split_once('.')?;
+    let number = |part: &str| part.bytes().all(|byte| byte.is_ascii_digit()).then(|| part.parse::<u32>().ok()).flatten();
+    Some((number(major)?, number(minor)?))
 }
 
 /// The index of a collection or a topic, such as the actors or their topic `guests`: where it is, its title, and its text before its

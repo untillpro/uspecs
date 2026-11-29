@@ -21,12 +21,13 @@ const ROOT_ENTRIES: [&str; 12] = ["README.md", "origins", "goals", "actors", "ch
 /// The folders of the root whose items are of several kinds, told by the prefixes of their IDs.
 const PREFIXED: [(&str, &[(&str, Kind)]); 4] = [
     ("goals", &[("G", Kind::ProductGoal), ("NG", Kind::ProductNonGoal)]),
-    ("normative", &[("BR", Kind::BusinessRule), ("R", Kind::ProductRequirement), ("KB", Kind::Knowledge)]),
+    ("normative", &[("BR", Kind::BusinessRule), ("R", Kind::ProductRequirement), ("AR", Kind::AccessRule), ("KB", Kind::Knowledge)]),
     ("constraints", &[("AC", Kind::ArchitectureConstraint), ("UX", Kind::UIUXConstraint)]),
     ("verification", &[("RV", Kind::Review)]),
 ];
 /// The folders of the root whose items say their kind in `- type:`.
-const TYPED: [(&str, Kind, [Kind; 2]); 2] = [("origins", Kind::Origin, [Kind::Stakeholder, Kind::ExternalSpec]), ("actors", Kind::Actor, [Kind::Role, Kind::ExternalSystem])];
+const TYPED: [(&str, Kind, &[Kind]); 2] =
+    [("origins", Kind::Origin, &[Kind::Stakeholder, Kind::ExternalSpec]), ("actors", Kind::Actor, &[Kind::Role, Kind::RoleGroup, Kind::ExternalSystem])];
 /// The folders of the root whose subfolders are topics, each written as the folder itself.
 const TOPICS: [&str; 6] = ["origins", "actors", "model", "normative", "constraints", "verification"];
 
@@ -238,7 +239,7 @@ impl Walk {
             if name == "verification" && entry.has_extension("feature") {
                 self.push(entry.path, Role::Feature { product_level: true, context: None });
             } else if entry.has_extension("md") && let Some((_, kind, types)) = typed {
-                self.push(entry.path, Role::Typed { kind: *kind, types: *types });
+                self.push(entry.path, Role::Typed { kind: *kind, types });
             } else if entry.has_extension("md") && let Some((_, kind)) = prefixes.iter().find(|(known, _)| *known == prefix) {
                 self.push(entry.path, Role::Item { kind: *kind, container: Container::None });
             } else {

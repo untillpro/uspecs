@@ -5,7 +5,7 @@ A viewer of [uspecs](https://github.com/untillpro/uspecs) specifications for the
 ## Run
 
 ```text
-npx uspecsui path/to/spec                 the version on npm, 0.1, lists the files
+npx uspecsui path/to/spec                 the version on npm
 cargo run --release -- path/to/spec       this one, from the repository
 cargo run --release -- path/to/hub        every product of a spec hub
 cargo run --release -- --open shop:UC-3 path/to/hub
@@ -17,7 +17,8 @@ cargo run --release -- --list path/to/spec
 - The model browser, on the left: the items of the root by folder, then each context with its model, its use cases, and its Scenarios; each with its status, its problems, and its `// TODO` marks
 - The search, under the bar of the tree, in the same tree, over the product shown: Names finds the items by their ID or name, and Contents by their text, their descriptions, fields, steps, and rules, with the lines that match under each item; a click on a line opens the item with the match selected
 - The page of an item, on the right: its fields, with every link clickable; for an Entity, its states with the use cases that set them and those that need them; for a use case, its paths and steps; then what it links, the upstreams marked, and what links it, with the steps that do; its open questions and its problems
-- The page of a product: the items by kind, every problem, and every open question, and the star of the product
+- The page of a product: the items by kind, every problem, and every open question, and the star of the product; in its kind line, the version of the format it is written in, `specshub 0.6`, from the frontmatter of its `README.md`
+- TypePRD specshub 0.6: access rules with their lines, role groups, entity groups and lookups, and outcomes that create, delete, or name the fields they write; a specification of a newer version opens as far as uspecsui reads it, with a notification and the command that updates uspecsui, and one with no frontmatter gets BR-29 in Problems, as `check.py` reports it
 - Tabs, as a code editor has them, with the breadcrumbs of the page under them: a click on a row or a link opens the item in the preview tab, its title in italic, which the next click reuses; Ctrl+click opens it in a new regular tab; a click on an item already open goes to its tab, and a second click, or a double click on the tab, makes the preview a regular tab; a tab closes with its ×, or a middle click, but the last one; one strip for every product, the tree showing the product of the active tab
 - Back and Forward, Alt+Left and Alt+Right, and the back and forward buttons of a mouse, go through one history for the window, as VS Code's: the page before, in its tab, or in the preview tab when its tab was closed
 - The panel, under the page: the open questions and the problems of the product shown, of the items that the tree shows, as its search, Starred only, and the workset shown leave it, of all its items when nothing filters it; with a count of how many of all it shows
@@ -33,7 +34,7 @@ cargo run --release -- --list path/to/spec
 
 ## Layout
 
-- `crates/uspecs-model`: the parser, with no UI. It reads a TypePRD specification as the loader of `check.py` of the typeprd skill reads it, line by line, every file on a thread of its own, and keeps the files it read, so that a reload reads only those that changed; it links the items into a model, an immutable snapshot that the UI reads
+- `crates/uspecs-model`: the parser, with no UI. It reads a TypePRD specification of specshub 0.6, the version of the format, as the loader of `check.py` of the typeprd skill reads it, line by line, every file on a thread of its own, and keeps the files it read, so that a reload reads only those that changed; it links the items into a model, an immutable snapshot that the UI reads
 - `src`: the app; `hub.rs` finds the products of the folder opened and names their items; `watch.rs` reads the products off the UI thread, each with a loader of its own, and sends each hub of their models to the window; `state.rs` reads and writes the state between runs; `settings.rs` the settings; `icons.rs` the line icons of the design system; `uspecsui.css` is the stylesheet of the design system, as it has it, and `style.css` the layout of the app on it
 
 ## Build

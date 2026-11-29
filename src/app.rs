@@ -18,7 +18,7 @@ use dioxus::html::point_interaction::{InteractionElementOffset, InteractionLocat
 use dioxus::prelude::*;
 use serde::{Deserialize, Serialize};
 use uspecs_model::text::{segments, todo as parse_todo, Segment, Todo};
-use uspecs_model::{natural, Bullet, Container, Kind, Model};
+use uspecs_model::{natural, version_key, Bullet, Container, Kind, Model, SPECSHUB};
 
 use crate::hub::{self, key_of, name_of, Hub};
 use crate::icons::{folder_icon, icon, large_icon};
@@ -584,8 +584,20 @@ pub fn App() -> Element {
         let root = crate::ROOT.get().cloned().expect("ROOT is set before launch");
         std::thread::spawn(move || crate::watch::run(root, sender));
         let mut hub = hub;
+        let mut notice = notice;
         spawn(async move {
             while let Some(next) = receiver.recv().await {
+                // A product written in a version of the format newer than uspecsui reads says so once it is read, and again when its
+                // version changes
+                let version = |model: &Model| model.product.as_ref().and_then(|product| product.specshub.clone());
+                let before = hub.peek().clone();
+                let newer = next.products.iter().find(|model| {
+                    let was = before.as_ref().map(|before| before.product(&name_of(model)).and_then(|model| version(model)));
+                    version(model).as_deref().and_then(version_key) > version_key(SPECSHUB) && was != Some(version(model))
+                });
+                if let Some(model) = newer {
+                    notice.set(Some(Notice::Format { product: product_title(model), version: version(model).unwrap_or_default() }));
+                }
                 hub.set(Some(next));
             }
         });
@@ -1148,6 +1160,8 @@ enum Notice {
     Latest(String),
     Newer { latest: String, current: String },
     Failed(String),
+    /// A product written in a version of the format newer than uspecsui reads: its title, and its version.
+    Format { product: String, version: String },
 }
 
 /// The command that updates uspecsui, and the page of its package.
@@ -1199,7 +1213,7 @@ fn Notification() -> Element {
     let Some(said) = notice.read().clone() else {
         return rsx! {};
     };
-    let (tone, shape) = if matches!(said, Notice::Failed(_)) { ("ic warning", "error") } else { ("ic", "info") };
+    let (tone, shape) = if matches!(said, Notice::Failed(_) | Notice::Format { .. }) { ("ic warning", "error") } else { ("ic", "info") };
     rsx! {
         div { class: "sh-notice", role: "status",
             span { class: "{tone}", {icon(shape)} }
@@ -1208,6 +1222,30 @@ fn Notification() -> Element {
                     Notice::Checking => rsx! { div { "Checking for updates…" } },
                     Notice::Latest(current) => rsx! { div { "uspecsui {current} is the latest." } },
                     Notice::Failed(why) => rsx! { div { "npm could not be reached: {why}" } },
+                    Notice::Format { product, version } => rsx! {
+                        div { "{product} is written in specshub {version}; uspecsui reads {SPECSHUB}, and may miss what is new." }
+                        div { class: "sub",
+                            span { class: "sh-mono", "{UPDATE_COMMAND}" }
+                            " updates uspecsui."
+                        }
+                        div { class: "acts",
+                            button {
+                                class: "sh-btn sm primary",
+                                onclick: move |_| {
+                                    copy_text(UPDATE_COMMAND);
+                                    copied.set(true);
+                                },
+                                if *copied.read() { "Copied" } else { "Copy command" }
+                            }
+                            button {
+                                class: "sh-btn sm",
+                                onclick: move |_| {
+                                    let _ = std::process::Command::new("explorer").arg(PACKAGE_PAGE).spawn();
+                                },
+                                "npm page"
+                            }
+                        }
+                    },
                     Notice::Newer { latest, current } => rsx! {
                         div { "uspecsui {latest} is out; this is {current}." }
                         div { class: "sub",
@@ -2002,6 +2040,7 @@ fn kind_code(model: &Model, index: usize) -> String {
         Kind::ProductGoal => "G",
         Kind::ProductNonGoal => "NG",
         Kind::Role => "RL",
+        Kind::RoleGroup => "RG",
         Kind::ExternalSystem => "SYS",
         Kind::Actor => "A",
         Kind::Channel => "CH",
@@ -2009,6 +2048,8 @@ fn kind_code(model: &Model, index: usize) -> String {
         Kind::ModelElement => return element_code(item.element_type()),
         Kind::BusinessRule => "BR",
         Kind::ProductRequirement | Kind::UCRequirement => "R",
+        Kind::AccessRule => "AR",
+        Kind::AccessLine => "AL",
         Kind::Knowledge => "KB",
         Kind::ArchitectureConstraint | Kind::UIUXConstraint => "C",
         Kind::UseCase => "UC",
@@ -2027,6 +2068,7 @@ fn element_code(element_type: Option<&str>) -> String {
     match element_type {
         Some("Entity") => "E".to_string(),
         Some("ValueObject") => "VO".to_string(),
+        Some("Lookup") => "LK".to_string(),
         Some(other) => {
             let capitals: String = other.chars().filter(char::is_ascii_uppercase).collect();
             if capitals.len() >= 2 { capitals } else { other.chars().take(2).collect::<String>().to_uppercase() }
@@ -2868,6 +2910,9 @@ fn home(model: &Model, state: State, gone: Option<&str>) -> Element {
     // The star of the product, which has no row of its own in the tree
     let star = Star::Group(product_key(&name_of(model)));
     let starred = state.is_starred(&star);
+    // The version of the format it is written in, marked when uspecsui reads an older one
+    let specshub = model.product.as_ref().and_then(|product| product.specshub.clone());
+    let newer = specshub.as_deref().and_then(version_key) > version_key(SPECSHUB);
     rsx! {
         article {
             if let Some(gone) = gone { p { class: "sh-note notice", "{gone} is no longer in the specification." } }
@@ -2875,6 +2920,14 @@ fn home(model: &Model, state: State, gone: Option<&str>) -> Element {
                 div { class: "kindline",
                     span { class: "sh-kind product", title: "Product", "PRD" }
                     span { "Product" }
+                    if let Some(version) = specshub {
+                        span { "·" }
+                        if newer {
+                            span { class: "version newer", title: "uspecsui reads specshub {SPECSHUB}, and may miss what is new", "specshub {version}" }
+                        } else {
+                            span { class: "version", title: "The version of the format it is written in", "specshub {version}" }
+                        }
+                    }
                     span { class: "file", "{root}" }
                 }
                 h1 {
@@ -2925,7 +2978,13 @@ fn item_page(model: &Model, state: State, index: usize) -> Element {
     let parts: Vec<usize> = model.parts(index).collect();
     let mut own: Vec<usize> = vec![index];
     own.extend(&parts);
-    let requirements: Vec<usize> = parts.iter().copied().filter(|&part| matches!(model.items[part].kind, Kind::UCRequirement | Kind::BusinessRule)).collect();
+    let requirements: Vec<usize> =
+        parts.iter().copied().filter(|&part| matches!(model.items[part].kind, Kind::UCRequirement | Kind::BusinessRule | Kind::AccessLine)).collect();
+    let requirements_title = match item.kind {
+        Kind::UseCase => "Requirements",
+        Kind::AccessRule => "Restrictions",
+        _ => "Rules",
+    };
     // The marks of the item and of its parts, the one last clicked in the panel marked
     let focus = state.todo_focus.read().clone();
     let mut todos: Vec<(usize, String, bool)> = Vec::new();
@@ -2970,7 +3029,7 @@ fn item_page(model: &Model, state: State, index: usize) -> Element {
             if item.kind == Kind::Path { {path_view(model, state, index)} }
             if !requirements.is_empty() {
                 section { class: "sh-sec",
-                    h2 { if item.kind == Kind::UseCase { "Requirements" } else { "Rules" } }
+                    h2 { "{requirements_title}" }
                     for part in requirements { {statement(model, state, part)} }
                 }
             }
@@ -3167,12 +3226,19 @@ fn step_view(model: &Model, state: State, step: usize) -> Element {
         _ => item.name.clone().unwrap_or_default(),
     };
     let upstreams = labels_text(&item.upstreams);
+    // Each outcome as the step writes it: `new` or `deleted`, the Entity, the fields it writes, and its state
     let outcomes: Vec<String> = item
         .outcomes
         .iter()
-        .map(|outcome| match &outcome.state {
-            Some(state) => format!("[{}] `{state}`", outcome.entity),
-            None => format!("[{}]", outcome.entity),
+        .map(|outcome| {
+            let change = outcome.change.as_deref().map(|change| format!("{change} ")).unwrap_or_default();
+            let fields = match outcome.fields.as_slice() {
+                [] => String::new(),
+                [field] => format!(".{field}"),
+                fields => format!(".({})", fields.join(", ")),
+            };
+            let state = outcome.state.as_deref().map(|state| format!(" `{state}`")).unwrap_or_default();
+            format!("{change}[{}]{fields}{state}", outcome.entity)
         })
         .collect();
     let outcomes = outcomes.join(", ");
@@ -3196,12 +3262,15 @@ fn statement(model: &Model, state: State, part: usize) -> Element {
     let description = item.description.clone();
     let status = item.status().unwrap_or_default().to_string();
     let tone = tone(&status);
+    // A line of an AccessRule says what it restricts in its fields: its actors, its entities, and its operations
+    let fields: Vec<_> = if item.kind == Kind::AccessLine { item.fields.iter().filter(|field| field.key != "status").cloned().collect() } else { Vec::new() };
     rsx! {
         div { key: "{key}", class: "statement",
             {chip(model, state, part)}
             if !name.is_empty() { span { class: "title", "{name}" } }
             if !status.is_empty() { span { class: "sh-badge {tone}", "{status}" } }
             if !description.is_empty() { p { {rich(model, state, &description)} } }
+            if !fields.is_empty() { {fields_view(model, state, &fields)} }
         }
     }
 }
@@ -3763,6 +3832,8 @@ mod tests {
         assert_eq!(element_code(Some("ValueObject")), "VO");
         assert_eq!(element_code(Some("DomainEvent")), "DE");
         assert_eq!(element_code(Some("Enum")), "EN");
+        assert_eq!(element_code(Some("Lookup")), "LK");
+        assert_eq!(element_code(Some("EntityGroup")), "EG");
         assert_eq!(element_code(None), "ME");
     }
 
