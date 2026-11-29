@@ -5,7 +5,22 @@ use dioxus::prelude::*;
 
 /// An icon by its name; an unknown name draws nothing.
 pub fn icon(name: &str) -> Element {
+    draw(name, "sh-i")
+}
+
+/// An icon at 24px, as the Activity Bar has them.
+pub fn large_icon(name: &str) -> Element {
+    draw(name, "sh-i lg")
+}
+
+fn draw(name: &str, class: &str) -> Element {
     let inner = match name {
+        "spec-hub" => r#"<path d="M8 2.2 14 5.2 8 8.2 2 5.2Z"/><path d="M2 8.2l6 3 6-3"/><path d="M2 11.2l6 3 6-3"/>"#,
+        // The system's own gear, as VS Code has a gear for its Manage menu
+        "gear" => {
+            r#"<path d="M6.45 3.51L6.88 1.65L9.12 1.65L9.55 3.51L10.08 3.73L11.70 2.72L13.28 4.30L12.27 5.92L12.49 6.45L14.35 6.88L14.35 9.12L12.49 9.55L12.27 10.08L13.28 11.70L11.70 13.28L10.08 12.27L9.55 12.49L9.12 14.35L6.88 14.35L6.45 12.49L5.92 12.27L4.30 13.28L2.72 11.70L3.73 10.08L3.51 9.55L1.65 9.12L1.65 6.88L3.51 6.45L3.73 5.92L2.72 4.30L4.30 2.72L5.92 3.73Z"/><circle cx="8" cy="8" r="2.2"/>"#
+        }
+        "info" => r#"<circle cx="8" cy="8" r="6"/><path d="M8 7.3v4M8 4.8v.1"/>"#,
         "twisty" => r#"<path d="M6 4l4 4-4 4"/>"#,
         "twisty-open" => r#"<path d="M4 6l4 4 4-4"/>"#,
         // A star off is an outline; on, filled
@@ -50,7 +65,7 @@ pub fn icon(name: &str) -> Element {
         _ => "",
     };
     rsx! {
-        svg { class: "sh-i", view_box: "0 0 16 16", "aria-hidden": "true", dangerous_inner_html: "{inner}" }
+        svg { class: "{class}", view_box: "0 0 16 16", "aria-hidden": "true", dangerous_inner_html: "{inner}" }
     }
 }
 

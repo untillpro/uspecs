@@ -78,15 +78,24 @@ header .summary {
 
 /* --- the settings */
 
-.settings-menu {
-  position: fixed;
-  z-index: 25;
+/* --- the Activity Bar, the Manage menu of its gear, and the notification, at the bottom of the window, which has no status bar yet */
+
+.sh-activity .act.open {
+  color: var(--text);
 }
 
-.settings-menu .check {
-  display: inline-grid;
-  width: 16px;
-  place-items: center;
+.app .sh-manage {
+  position: fixed;
+  bottom: 4px;
+}
+
+.app .sh-notice {
+  position: fixed;
+  bottom: 12px;
+}
+
+.sh-notice > .ic.warning {
+  color: var(--warning);
 }
 
 /* --- the body: the tree on the left, the whole height; on the right the page, with the panel under it; a sash between each two, and,
@@ -95,8 +104,13 @@ header .summary {
 .body {
   flex: 1;
   display: grid;
-  grid-template-columns: clamp(170px, var(--sidebar-w), 50%) var(--sash) 1fr;
+  grid-template-columns: var(--activitybar-w) clamp(170px, var(--sidebar-w), 50%) var(--sash) 1fr;
   min-height: 0;
+}
+
+/* the side bar hidden by the Spec Hub icon */
+.body.bare {
+  grid-template-columns: var(--activitybar-w) 1fr;
 }
 
 :root[data-look="warm"] .body {

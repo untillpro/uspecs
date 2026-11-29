@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 use uspecs_model::text::{segments, todo as parse_todo, Segment, Todo};
 use uspecs_model::{natural, Bullet, Container, Kind, Model};
 
-use crate::icons::{folder_icon, icon};
+use crate::icons::{folder_icon, icon, large_icon};
 use crate::settings::{self, Appearance, FolderIcons, Look, Settings};
 use crate::state::{self, Place};
 
@@ -76,6 +76,8 @@ struct State {
     /// The sizes that the sashes set, and the sash being dragged, if any.
     layout: Signal<state::Layout>,
     sash: Signal<Option<SashDrag>>,
+    /// The notification at the bottom right, if any.
+    notice: Signal<Option<Notice>>,
 }
 
 /// The sashes: between the side bar and the editor, and between the editor and the panel.
@@ -280,6 +282,7 @@ pub fn App() -> Element {
     let settings = use_signal(|| crate::SETTINGS.get().copied().unwrap_or_default());
     let layout = use_signal(|| crate::SAVED.get().map(|saved| saved.layout).unwrap_or_default());
     let sash = use_signal(|| None::<SashDrag>);
+    let notice = use_signal(|| None::<Notice>);
     let state = use_context_provider(|| State {
         model,
         page,
@@ -302,6 +305,7 @@ pub fn App() -> Element {
         settings,
         layout,
         sash,
+        notice,
     });
     let controls = use_context_provider(|| WorksetControls {
         menu: Signal::new(None),
@@ -309,7 +313,8 @@ pub fn App() -> Element {
         actions: Signal::new(None),
         dragged: Signal::new(None),
         over: Signal::new(None),
-        settings_menu: Signal::new(None),
+        manage: Signal::new(false),
+        themes: Signal::new(false),
     });
     // The scroll position of the page as it scrolls, for the state saved, and the one to restore once the model is read
     let mut scroll = use_signal(|| if restoring { saved.scroll } else { 0.0 });
@@ -407,9 +412,13 @@ pub fn App() -> Element {
             // A click anywhere else closes the menu Worksets and the menu of a right click
             onclick: move |_| controls.close_menus(),
             Header {}
-            div { class: "body", style: "--sidebar-w: {sizes.sidebar}px",
-                nav { class: "browser", Browser {} }
-                SashHandle { sash: Sash::Side }
+            // The Activity Bar, then the side bar and its sash, unless the Spec Hub icon hid them, then the editor
+            div { class: if sizes.sidebar_hidden { "body bare" } else { "body" }, style: "--sidebar-w: {sizes.sidebar}px",
+                ActivityBar {}
+                if !sizes.sidebar_hidden {
+                    nav { class: "browser", Browser {} }
+                    SashHandle { sash: Sash::Side }
+                }
                 div { class: "editor", style: "{panel_height}",
                     main { class: "page", PageView {} }
                     Panel {}
@@ -433,7 +442,8 @@ pub fn App() -> Element {
             }
             WorksetActions {}
             WorksetDialog {}
-            SettingsMenu {}
+            ManageMenu {}
+            Notification {}
         }
     }
 }
@@ -662,9 +672,6 @@ fn Header() -> Element {
     let problems_class = if open == Some(Tab::Problems) { "sh-btn sm on" } else { "sh-btn sm" };
     let todo_count = if todos > 0 { "sh-count warning" } else { "sh-count" };
     let problem_count = if problems > 0 { "sh-count danger" } else { "sh-count" };
-    let controls = use_context::<WorksetControls>();
-    let mut settings_menu = controls.settings_menu;
-    let settings_class = if settings_menu.read().is_some() { "sh-iconbtn on" } else { "sh-iconbtn" };
     rsx! {
         header {
             button { class: "sh-iconbtn", disabled: !can_go_back, title: "Back (Alt+Left)", onclick: move |_| state.go_back(), {icon("back")} }
@@ -691,19 +698,44 @@ fn Header() -> Element {
                 span { class: "{problem_count}", "{problems}" }
             }
             span { class: "summary", "{summary}" }
-            button {
-                class: "{settings_class}",
-                title: "Settings: the look, the appearance, and the colours of the folder icons",
+        }
+    }
+}
+
+/// The Activity Bar, as VS Code's: Spec Hub at its top, a click on which hides and shows the side bar, and the gear at its bottom,
+/// which opens the Manage menu.
+#[component]
+fn ActivityBar() -> Element {
+    let state = use_context::<State>();
+    let controls = use_context::<WorksetControls>();
+    let hidden = state.layout.read().sidebar_hidden;
+    let mut layout = state.layout;
+    let mut manage = controls.manage;
+    let open = *manage.read();
+    rsx! {
+        nav { class: "sh-activity",
+            div {
+                class: if hidden { "act" } else { "act on" },
+                role: "button",
+                title: if hidden { "Spec Hub: show the side bar" } else { "Spec Hub: hide the side bar" },
+                onclick: move |_| {
+                    let hidden = layout.peek().sidebar_hidden;
+                    layout.write().sidebar_hidden = !hidden;
+                },
+                {large_icon("spec-hub")}
+            }
+            div { class: "spacer" }
+            div {
+                class: if open { "act open" } else { "act" },
+                role: "button",
+                title: "Manage",
                 onclick: move |event| {
                     event.stop_propagation();
-                    let open = settings_menu.peek().is_some();
+                    let was = *manage.peek();
                     controls.close_menus();
-                    if !open {
-                        let (client, inside) = (event.client_coordinates(), event.element_coordinates());
-                        settings_menu.set(Some((client.x - inside.x, client.y - inside.y + 28.0)));
-                    }
+                    manage.set(!was);
                 },
-                {icon("settings")}
+                {large_icon("gear")}
             }
         }
     }
@@ -716,46 +748,188 @@ fn change_settings(mut settings: Signal<Settings>, next: Settings) {
     let _ = document::eval(&next.apply_script());
 }
 
-/// The menu of the settings: the look, the appearance, and the colours of the folder icons, each saved at once in `settings.json`.
+/// The Manage menu of the gear, as VS Code's: Themes, whose submenu opens to its right on hover or on a click, with the look, the
+/// appearance, and the colours of the folder icons, each saved at once in `settings.json`; then Check for Updates.
 #[component]
-fn SettingsMenu() -> Element {
+fn ManageMenu() -> Element {
     let state = use_context::<State>();
     let controls = use_context::<WorksetControls>();
-    let Some((_, y)) = *controls.settings_menu.read() else {
+    if !*controls.manage.read() {
         return rsx! {};
-    };
+    }
+    let mut themes = controls.themes;
+    let themes_open = *themes.read();
     let current = *state.settings.read();
     let settings = state.settings;
-    // The menu opens under its button, its right edge at the right of the window
     let option = move |label: &'static str, on: bool, next: Settings| {
         rsx! {
-            div { class: "mi", onclick: move |_| change_settings(settings, next),
+            div { class: "mi", role: "menuitemradio", "aria-checked": "{on}", onclick: move |_| change_settings(settings, next),
                 span { class: "check", if on { {icon("check")} } }
                 "{label}"
             }
         }
     };
     rsx! {
-        div {
-            class: "sh-menu settings-menu",
-            style: "right: 8px; top: {y}px",
-            onclick: move |event| event.stop_propagation(),
-            div { class: "grp", "Look" }
-            for look in Look::ALL {
-                {option(look.label(), current.look == look, Settings { look, ..current })}
+        div { class: "sh-menu sh-manage", role: "menu", onclick: move |event| event.stop_propagation(),
+            div {
+                class: if themes_open { "mi on" } else { "mi" },
+                role: "menuitem",
+                "aria-haspopup": "menu",
+                onmouseenter: move |_| themes.set(true),
+                onclick: move |_| themes.set(true),
+                "Themes"
+                span { class: "chev", {icon("twisty")} }
+            }
+            if themes_open {
+                div { class: "sh-menu sub", role: "menu",
+                    div { class: "grp", "Look" }
+                    for look in Look::ALL {
+                        {option(look.label(), current.look == look, Settings { look, ..current })}
+                    }
+                    hr {}
+                    div { class: "grp", "Appearance" }
+                    for appearance in Appearance::ALL {
+                        {option(appearance.label(), current.appearance == appearance, Settings { appearance, ..current })}
+                    }
+                    hr {}
+                    div { class: "grp", "Folder icons" }
+                    for folder_icons in FolderIcons::ALL {
+                        {option(folder_icons.label(), current.folder_icons == folder_icons, Settings { folder_icons, ..current })}
+                    }
+                }
             }
             hr {}
-            div { class: "grp", "Appearance" }
-            for appearance in Appearance::ALL {
-                {option(appearance.label(), current.appearance == appearance, Settings { appearance, ..current })}
-            }
-            hr {}
-            div { class: "grp", "Folder icons" }
-            for folder_icons in FolderIcons::ALL {
-                {option(folder_icons.label(), current.folder_icons == folder_icons, Settings { folder_icons, ..current })}
+            div {
+                class: "mi update",
+                role: "menuitem",
+                onmouseenter: move |_| themes.set(false),
+                onclick: move |_| {
+                    controls.close_menus();
+                    check_for_updates(state);
+                },
+                "Check for Updates…"
             }
         }
     }
+}
+
+/// What the notification at the bottom right says: that it asks npm, that this version is the latest, that a newer one is out, or
+/// that npm could not be reached, and why.
+#[derive(Clone, Debug, PartialEq)]
+enum Notice {
+    Checking,
+    Latest(String),
+    Newer { latest: String, current: String },
+    Failed(String),
+}
+
+/// The command that updates uspecsui, and the page of its package.
+const UPDATE_COMMAND: &str = "npm install -g uspecsui@latest";
+const PACKAGE_PAGE: &str = "https://www.npmjs.com/package/uspecsui";
+
+/// Asks npm for the latest uspecsui, as the page can, since the registry lets any page ask, and says what it answers.
+fn check_for_updates(state: State) {
+    let mut notice = state.notice;
+    notice.set(Some(Notice::Checking));
+    spawn(async move {
+        let answer = document::eval(
+            r#"try {
+                const response = await fetch('https://registry.npmjs.org/uspecsui/latest', { cache: 'no-store' });
+                if (!response.ok) return { error: 'npm answered ' + response.status };
+                return { version: (await response.json()).version };
+            } catch (error) {
+                return { error: String(error && error.message || error) };
+            }"#,
+        )
+        .join::<serde_json::Value>()
+        .await;
+        let current = env!("CARGO_PKG_VERSION").to_string();
+        let said = match answer {
+            Ok(value) => match (value.get("version").and_then(|version| version.as_str()), value.get("error").and_then(|error| error.as_str())) {
+                (Some(latest), _) if newer(latest, &current) => Notice::Newer { latest: latest.to_string(), current },
+                (Some(_), _) => Notice::Latest(current),
+                (None, error) => Notice::Failed(error.unwrap_or("no version in its answer").to_string()),
+            },
+            Err(error) => Notice::Failed(error.to_string()),
+        };
+        notice.set(Some(said));
+    });
+}
+
+/// Whether a version is newer than another, by their numbers, major first.
+fn newer(version: &str, than: &str) -> bool {
+    let numbers = |version: &str| version.split(['.', '-', '+']).take(3).map(|part| part.parse::<u64>().unwrap_or(0)).collect::<Vec<u64>>();
+    numbers(version) > numbers(than)
+}
+
+/// The notification at the bottom right, as VS Code's: an icon, what it says, its actions, and a close button; it stays until it is
+/// closed, or another takes its place.
+#[component]
+fn Notification() -> Element {
+    let state = use_context::<State>();
+    let mut copied = use_signal(|| false);
+    let mut notice = state.notice;
+    let Some(said) = notice.read().clone() else {
+        return rsx! {};
+    };
+    let (tone, shape) = if matches!(said, Notice::Failed(_)) { ("ic warning", "error") } else { ("ic", "info") };
+    rsx! {
+        div { class: "sh-notice", role: "status",
+            span { class: "{tone}", {icon(shape)} }
+            div { class: "msg",
+                match said {
+                    Notice::Checking => rsx! { div { "Checking for updates…" } },
+                    Notice::Latest(current) => rsx! { div { "uspecsui {current} is the latest." } },
+                    Notice::Failed(why) => rsx! { div { "npm could not be reached: {why}" } },
+                    Notice::Newer { latest, current } => rsx! {
+                        div { "uspecsui {latest} is out; this is {current}." }
+                        div { class: "sub",
+                            span { class: "sh-mono", "{UPDATE_COMMAND}" }
+                            " updates it, or "
+                            span { class: "sh-mono", "npx uspecsui@latest" }
+                            " runs it."
+                        }
+                        div { class: "acts",
+                            button {
+                                class: "sh-btn sm primary",
+                                onclick: move |_| {
+                                    copy_text(UPDATE_COMMAND);
+                                    copied.set(true);
+                                },
+                                if *copied.read() { "Copied" } else { "Copy command" }
+                            }
+                            button {
+                                class: "sh-btn sm",
+                                onclick: move |_| {
+                                    let _ = std::process::Command::new("explorer").arg(PACKAGE_PAGE).spawn();
+                                },
+                                "npm page"
+                            }
+                        }
+                    },
+                }
+            }
+            span {
+                class: "sh-iconbtn x",
+                role: "button",
+                title: "Close",
+                onclick: move |_| {
+                    copied.set(false);
+                    notice.set(None);
+                },
+                {icon("close")}
+            }
+        }
+    }
+}
+
+/// Copies a text to the clipboard, as the page can.
+fn copy_text(text: &str) {
+    let text = serde_json::to_string(text).unwrap_or_default();
+    let _ = document::eval(&format!(
+        "const area = document.createElement('textarea'); area.value = {text}; area.style.position = 'fixed'; area.style.opacity = '0'; \
+         document.body.appendChild(area); area.select(); document.execCommand('copy'); area.remove();"
+    ));
 }
 
 // --- the model browser
@@ -1454,8 +1628,9 @@ struct WorksetControls {
     dragged: Signal<Option<(Place, usize)>>,
     /// Where the workset dragged would go: before a workset, or at the end of a place.
     over: Signal<Option<(Place, Option<usize>)>>,
-    /// The menu of the settings, open at a point of the window.
-    settings_menu: Signal<Option<(f64, f64)>>,
+    /// The Manage menu of the gear, open, and its submenu Themes, open.
+    manage: Signal<bool>,
+    themes: Signal<bool>,
 }
 
 /// A workset, by where it is: its place, and its position there.
@@ -1477,8 +1652,11 @@ impl WorksetControls {
         if self.actions.peek().is_some() {
             self.actions.set(None);
         }
-        if self.settings_menu.peek().is_some() {
-            self.settings_menu.set(None);
+        if *self.manage.peek() {
+            self.manage.set(false);
+        }
+        if *self.themes.peek() {
+            self.themes.set(false);
         }
     }
 
@@ -2918,5 +3096,15 @@ mod tests {
         assert_eq!(element_code(Some("DomainEvent")), "DE");
         assert_eq!(element_code(Some("Enum")), "EN");
         assert_eq!(element_code(None), "ME");
+    }
+
+    #[test]
+    fn versions() {
+        assert!(newer("0.4.0", "0.3.0"));
+        assert!(newer("0.10.0", "0.9.3"));
+        assert!(newer("1.0.0", "0.99.0"));
+        assert!(!newer("0.3.0", "0.3.0"));
+        assert!(!newer("0.2.9", "0.3.0"));
+        assert!(!newer("0.3.0-beta.1", "0.3.0"));
     }
 }

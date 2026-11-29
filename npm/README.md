@@ -27,7 +27,7 @@ uspecsui path/to/spec
 - The page of the product: the items by kind, every problem, and every open question
 - The window follows the files: a change is read again within 50 ms, only the files that changed
 - Stars and worksets: star the items you work on, and make a workset of them with `+`, a named list that a click shows in the tree; Starred only shows what is starred, with the groups that hold it
-- Two looks, Warm and Code editor, each light or dark, chosen in Settings
+- Two looks, Warm and Code editor, each light or dark, chosen under Themes in the menu of the gear at the bottom left, as in VS Code, which also checks for updates
 - The tree and the panel resize by dragging the gaps between them, and a double click gives their sizes back
 - The window opens as it was closed: its position and its size, the width of the tree and the height of the panel, and, for each specification, the page, the tree, and the panel; kept in `~/.local/state/uspecsui/state.json`
 

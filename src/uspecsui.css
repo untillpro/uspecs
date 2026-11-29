@@ -614,6 +614,21 @@ svg.sh-i.lg{width:24px;height:24px;flex-basis:24px;stroke-width:1.5}
 .sh-menu .mi .kbd{margin-left:auto}
 .sh-menu .mi.danger{color:var(--danger)}
 .sh-menu hr{border:0;border-top:1px solid var(--line);margin:var(--space-1) 0}
+/* the Manage menu of the gear, as VS Code's: to the right of the gear, its bottom at the gear's; an item with more ends in a chevron,
+   and its submenu opens to its right; a choice is checked */
+.sh-menu .mi .chev{margin-left:auto;display:inline-flex;color:var(--text-muted)}
+.sh-menu .mi:hover .chev,.sh-menu .mi.on .chev{color:var(--on-accent)}
+.sh-menu .mi .check{display:inline-grid;place-items:center;flex:0 0 16px;width:16px}
+.sh-manage{position:absolute;left:calc(var(--activitybar-w) + 4px);bottom:calc(var(--statusbar-h) + 4px);z-index:30}
+/* the submenu opens to the right, its bottom at the menu's, as VS Code lifts a submenu that would run off the window */
+.sh-manage .sub{position:absolute;left:100%;bottom:0;margin-left:4px}
+/* a notification, as VS Code's: at the bottom right, over the status bar; an icon, the message, its actions, and a close button */
+.sh-notice{position:absolute;right:12px;bottom:calc(var(--statusbar-h) + 12px);z-index:30;display:flex;gap:var(--space-2);width:400px;padding:var(--space-3) var(--space-2) var(--space-3) var(--space-3);border:1px solid var(--line);border-radius:var(--radius-md);background:var(--raised);box-shadow:var(--shadow-popover);font-size:13px}
+.sh-notice>.ic{display:inline-flex;margin-top:2px;color:var(--info)}
+.sh-notice .msg{flex:1;min-width:0}
+.sh-notice .msg .sub{margin-top:2px;color:var(--text-muted);font-size:12px}
+.sh-notice .acts{display:flex;justify-content:flex-end;gap:var(--space-2);margin-top:var(--space-2)}
+.sh-notice>.x{align-self:flex-start;width:20px;height:20px}
 .sh-palette{width:600px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--raised);box-shadow:var(--shadow-popover);overflow:hidden}
 .sh-palette .q{display:flex;align-items:center;gap:var(--space-2);margin:var(--space-2);height:28px;padding:0 var(--space-2);border:2px solid var(--accent);border-radius:var(--radius-sm);background:var(--canvas)}
 .sh-palette .grp{padding:var(--space-1) var(--space-3) 2px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-faint)}

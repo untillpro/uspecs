@@ -26,17 +26,18 @@ pub struct Saved {
 pub const SIDEBAR: f64 = 288.0;
 
 /// The sizes that the sashes set, in pixels of the page: the width of the side bar, and the height of the panel, none for a third of
-/// the editor area.
+/// the editor area; and whether the side bar is hidden, as the Spec Hub icon of the Activity Bar leaves it.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(default)]
 pub struct Layout {
     pub sidebar: f64,
     pub panel: Option<f64>,
+    pub sidebar_hidden: bool,
 }
 
 impl Default for Layout {
     fn default() -> Self {
-        Self { sidebar: SIDEBAR, panel: None }
+        Self { sidebar: SIDEBAR, panel: None, sidebar_hidden: false }
     }
 }
 
@@ -361,8 +362,8 @@ mod tests {
     fn layout() {
         // The state of 0.3.0 has no layout: the side bar at its default width, and the panel at a third of the editor area
         let old: Saved = serde_json::from_str(r#"{ "window": null, "specs": [] }"#).unwrap();
-        assert_eq!(old.layout, Layout { sidebar: SIDEBAR, panel: None });
+        assert_eq!(old.layout, Layout { sidebar: SIDEBAR, panel: None, sidebar_hidden: false });
         let dragged: Saved = serde_json::from_str(r#"{ "layout": { "sidebar": 360.5, "panel": 240 } }"#).unwrap();
-        assert_eq!(dragged.layout, Layout { sidebar: 360.5, panel: Some(240.0) });
+        assert_eq!(dragged.layout, Layout { sidebar: 360.5, panel: Some(240.0), sidebar_hidden: false });
     }
 }
