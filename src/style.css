@@ -378,9 +378,15 @@ ul.rows {
   outline-offset: -1px;
 }
 
-.dialog .warning {
+.dialog .warning,
+.dialog .note {
   margin: var(--space-1) 0 0 82px;
   color: var(--warning);
+}
+
+.dialog .note {
+  color: var(--text-muted);
+  font-size: 12px;
 }
 
 .dialog-buttons {

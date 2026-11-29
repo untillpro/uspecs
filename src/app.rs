@@ -48,7 +48,7 @@ struct State {
     page: Signal<Page>,
     back: Signal<Vec<Entry>>,
     forward: Signal<Vec<Entry>>,
-    /// The search of the tree: the text of Names, the filter, which a view keeps; what it searches; and the text of Contents.
+    /// The search of the tree: the text of Names, the filter; what it searches; and the text of Contents; no workset keeps them.
     filter: Signal<String>,
     search_by: Signal<SearchBy>,
     contents: Signal<String>,
@@ -64,10 +64,10 @@ struct State {
     problem_text: Signal<String>,
     /// The `// TODO` mark last clicked in the panel: the qualified ID of the item that holds it, and its place among its marks.
     todo_focus: Signal<Option<(String, usize)>>,
-    /// The views of the tree, on its bar and in its menu.
-    views: Signal<state::Views>,
-    /// The items starred, by their qualified IDs; the groups starred, by their paths, which show whole; and whether the tree shows only
-    /// what is starred.
+    /// The worksets, on the bar of the tree and in its menu, with the one shown, whose items and groups the tree shows.
+    worksets: Signal<state::Worksets>,
+    /// Starred, the one set of stars: the items, by their qualified IDs, and the groups, by their paths, which show whole; and
+    /// whether the tree shows only what is starred.
     stars: Signal<BTreeSet<String>>,
     star_groups: Signal<BTreeSet<String>>,
     starred_only: Signal<bool>,
@@ -258,15 +258,24 @@ pub fn App() -> Element {
     let search_by = use_signal(|| saved.search.by);
     let contents = use_signal(|| saved.search.contents.clone());
     let folded = use_signal(HashSet::<String>::new);
-    let expanded = use_signal(|| saved.expanded.iter().cloned().collect::<HashSet<String>>());
+    // The tree opens with the product open, which 0.3.0 had no row for
+    let expanded = use_signal(|| {
+        let mut expanded: HashSet<String> = saved.expanded.iter().cloned().collect();
+        expanded.insert(PRODUCT_KEY.to_string());
+        expanded
+    });
     let panel = use_signal(|| saved.panel.tab);
     let todo_who = use_signal(|| saved.panel.who.clone());
     let todo_text = use_signal(|| saved.panel.todo_text.clone());
     let problem_text = use_signal(|| saved.panel.problem_text.clone());
     let todo_focus = use_signal(|| None::<(String, usize)>);
-    let views = use_signal(|| saved.views.clone());
-    let stars = use_signal(|| saved.stars.iter().cloned().collect::<BTreeSet<String>>());
-    let star_groups = use_signal(|| saved.star_groups.iter().cloned().collect::<BTreeSet<String>>());
+    // The stars of 0.3.0 stay, Starred; the worksets of the build whose worksets had stars of their own keep them as their items, and
+    // the stars of its default set go back to Starred
+    let (sets, before) = saved.worksets.clone().current();
+    let before = before.unwrap_or_default();
+    let worksets = use_signal(|| sets.clone());
+    let stars = use_signal(|| saved.stars.iter().chain(&before.items).cloned().collect::<BTreeSet<String>>());
+    let star_groups = use_signal(|| saved.star_groups.iter().chain(&before.groups).cloned().collect::<BTreeSet<String>>());
     let starred_only = use_signal(|| saved.starred_only);
     let settings = use_signal(|| crate::SETTINGS.get().copied().unwrap_or_default());
     let layout = use_signal(|| crate::SAVED.get().map(|saved| saved.layout).unwrap_or_default());
@@ -286,7 +295,7 @@ pub fn App() -> Element {
         todo_text,
         problem_text,
         todo_focus,
-        views,
+        worksets,
         stars,
         star_groups,
         starred_only,
@@ -294,7 +303,7 @@ pub fn App() -> Element {
         layout,
         sash,
     });
-    let controls = use_context_provider(|| ViewControls {
+    let controls = use_context_provider(|| WorksetControls {
         menu: Signal::new(None),
         dialog: Signal::new(None),
         actions: Signal::new(None),
@@ -306,7 +315,7 @@ pub fn App() -> Element {
     let mut scroll = use_signal(|| if restoring { saved.scroll } else { 0.0 });
     let mut restore = use_signal(|| restoring.then_some(saved.scroll));
     use_saver(state, scroll);
-    // Alt+Left and Alt+Right, and Escape, which closes the menus and the dialog of the views, wherever the focus is
+    // Alt+Left and Alt+Right, and Escape, which closes the menus and the dialog of the worksets, wherever the focus is
     use_hook(move || {
         spawn(async move {
             let mut keys = document::eval(
@@ -382,7 +391,7 @@ pub fn App() -> Element {
     rsx! {
         div {
             class: "app",
-            // The back and forward buttons of a mouse; a view dragged and let go of anywhere else stays where it was; a sash let go of
+            // The back and forward buttons of a mouse; a workset dragged and let go of anywhere else stays where it was; a sash let go of
             // before the cover of its drag is drawn stops there
             onmouseup: move |event| {
                 match event.trigger_button() {
@@ -395,7 +404,7 @@ pub fn App() -> Element {
                     state.end_sash();
                 }
             },
-            // A click anywhere else closes the menu Views and the menu of a right click
+            // A click anywhere else closes the menu Worksets and the menu of a right click
             onclick: move |_| controls.close_menus(),
             Header {}
             div { class: "body", style: "--sidebar-w: {sizes.sidebar}px",
@@ -422,8 +431,8 @@ pub fn App() -> Element {
                     onmouseup: move |_| state.end_sash(),
                 }
             }
-            ViewActions {}
-            ViewDialog {}
+            WorksetActions {}
+            WorksetDialog {}
             SettingsMenu {}
         }
     }
@@ -449,7 +458,7 @@ fn reveal(model: &Model, page: &Page) -> Vec<String> {
         Page::Collection(path) => path.clone(),
         Page::Product => return Vec::new(),
     };
-    let mut keys = Vec::new();
+    let mut keys = vec![PRODUCT_KEY.to_string()];
     let mut prefix = String::new();
     for part in path.split('/').filter(|part| !part.is_empty()) {
         if !prefix.is_empty() {
@@ -571,7 +580,7 @@ fn use_saver(state: State, mut scroll: Signal<f64>) {
                 todo_text: state.todo_text.read().clone(),
                 problem_text: state.problem_text.read().clone(),
             },
-            views: state.views.read().clone(),
+            worksets: state.worksets.read().clone(),
             stars: state.stars.read().iter().cloned().collect(),
             star_groups: state.star_groups.read().iter().cloned().collect(),
         };
@@ -653,7 +662,7 @@ fn Header() -> Element {
     let problems_class = if open == Some(Tab::Problems) { "sh-btn sm on" } else { "sh-btn sm" };
     let todo_count = if todos > 0 { "sh-count warning" } else { "sh-count" };
     let problem_count = if problems > 0 { "sh-count danger" } else { "sh-count" };
-    let controls = use_context::<ViewControls>();
+    let controls = use_context::<WorksetControls>();
     let mut settings_menu = controls.settings_menu;
     let settings_class = if settings_menu.read().is_some() { "sh-iconbtn on" } else { "sh-iconbtn" };
     rsx! {
@@ -711,7 +720,7 @@ fn change_settings(mut settings: Signal<Settings>, next: Settings) {
 #[component]
 fn SettingsMenu() -> Element {
     let state = use_context::<State>();
-    let controls = use_context::<ViewControls>();
+    let controls = use_context::<WorksetControls>();
     let Some((_, y)) = *controls.settings_menu.read() else {
         return rsx! {};
     };
@@ -762,6 +771,9 @@ struct Group {
     children: Vec<Group>,
 }
 
+/// The key of the row of the product, under the heading Products, which holds its collections; no path of the specification has it.
+const PRODUCT_KEY: &str = ":product";
+
 /// The collections of the Product, in the order of the format.
 const COLLECTIONS: [&str; 11] = ["origins", "goals", "actors", "channels", "variations", "model", "normative", "constraints", "journeys", "contexts", "verification"];
 /// The collections of a Context, in the order of the format.
@@ -777,27 +789,47 @@ struct Filter {
     found: Arc<HashMap<usize, Found>>,
     /// With Starred only: the items starred, by their qualified IDs, and the groups starred, by their paths.
     starred: Option<(BTreeSet<String>, BTreeSet<String>)>,
+    /// With a workset shown: its items, by their qualified IDs, and its groups, by their paths.
+    workset: Option<(BTreeSet<String>, BTreeSet<String>)>,
+}
+
+/// Where a group is: within a group starred, with Starred only, and within a group of the workset shown; either shows whole.
+#[derive(Clone, Copy, Default)]
+struct Within {
+    starred: bool,
+    workset: bool,
 }
 
 impl Filter {
     fn active(&self) -> bool {
-        !self.text.is_empty() || self.starred.is_some()
+        !self.text.is_empty() || self.starred.is_some() || self.workset.is_some()
     }
 
-    /// Whether a group is starred, with Starred only.
-    fn group_starred(&self, group: &Group) -> bool {
-        self.starred.as_ref().is_some_and(|(_, groups)| groups.contains(&group.key))
+    /// Where the groups and the items of a group are: within what holds it, or within it, when it is starred, with Starred only, or
+    /// in the workset shown.
+    fn inner(&self, group: &Group, within: Within) -> Within {
+        Within {
+            starred: within.starred || self.starred.as_ref().is_some_and(|(_, groups)| groups.contains(&group.key)),
+            workset: within.workset || self.workset.as_ref().is_some_and(|(_, groups)| groups.contains(&group.key)),
+        }
     }
 
-    /// Whether an item shows: it holds the text, and, with Starred only, it is starred, or it is `within` a group starred.
-    fn matches(&self, model: &Model, index: usize, within: bool) -> bool {
+    /// Whether a group shows whole, with no text: within what Starred only and the workset shown show whole, both, when both are on.
+    fn whole(&self, within: Within) -> bool {
+        self.text.is_empty() && (self.starred.is_none() || within.starred) && (self.workset.is_none() || within.workset)
+    }
+
+    /// Whether an item shows: it holds the text, and, with Starred only, it is starred, and, with a workset shown, it is in it; or it is
+    /// `within` a group starred, or in the workset.
+    fn matches(&self, model: &Model, index: usize, within: Within) -> bool {
         let item = &model.items[index];
         let text = self.text.is_empty()
             || match self.by {
                 SearchBy::Names => item.qid.to_lowercase().contains(&self.text) || item.name.as_deref().is_some_and(|name| name.to_lowercase().contains(&self.text)),
                 SearchBy::Contents => self.found.contains_key(&index),
             };
-        text && (within || self.starred.as_ref().is_none_or(|(items, _)| items.contains(&item.qid)))
+        let listed = |list: &Option<(BTreeSet<String>, BTreeSet<String>)>, inside: bool| inside || list.as_ref().is_none_or(|(items, _)| items.contains(&item.qid));
+        text && listed(&self.starred, within.starred) && listed(&self.workset, within.workset)
     }
 }
 
@@ -1024,13 +1056,12 @@ fn total(group: &Group) -> usize {
 }
 
 /// The items of a group that the filter shows, and whether the group shows: with an item that shows, with its Context matching, or,
-/// with Starred only and no text, starred itself; `within` a group starred, every item matches the stars.
-fn visible(view: &View, group: &Group, within: bool) -> (usize, bool) {
-    let starred = view.filter.group_starred(group);
-    let within = within || starred;
+/// with no text, whole, as a group starred, with Starred only, or in the workset shown is; `within` such a group, every item matches.
+fn visible(view: &View, group: &Group, within: Within) -> (usize, bool) {
+    let within = view.filter.inner(group, within);
     let matches = |index: usize| view.filter.matches(view.model, index, within);
     let mut count = group.rows.iter().filter(|&&index| matches(index)).count();
-    let mut shown = count > 0 || group.head.is_some_and(matches) || (starred && view.filter.text.is_empty());
+    let mut shown = count > 0 || group.head.is_some_and(matches) || view.filter.whole(within);
     for child in &group.children {
         let (more, child_shown) = visible(view, child, within);
         count += more;
@@ -1060,15 +1091,20 @@ fn Browser() -> Element {
     let by = *state.search_by.read();
     let mut text = if by == SearchBy::Names { state.filter } else { state.contents };
     let typed = text.read().clone();
-    let filter = Filter { text: typed.to_lowercase(), by, found: found.read().clone(), starred: starred_only.then(|| (stars.clone(), star_groups.clone())) };
+    // The workset shown, whose items and groups the tree shows, with Starred only, if on
+    let shown_set = state.worksets.read().shown().cloned();
+    let workset = shown_set.as_ref().map(|set| (set.items.iter().cloned().collect(), set.groups.iter().cloned().collect()));
+    let filter = Filter { text: typed.to_lowercase(), by, found: found.read().clone(), starred: starred_only.then(|| (stars.clone(), star_groups.clone())), workset };
     let page = state.page.read().clone();
     let expanded = state.expanded.read().clone();
     let folded = state.folded.read().clone();
-    let groups = groups(&model);
+    // The tree: the heading Products, which is no level, and under it the row of the product, which holds its collections
+    let title = model.product.as_ref().map_or_else(|| "Product".to_string(), |product| product.title.clone());
+    let product = Group { key: PRODUCT_KEY.to_string(), title, head: None, rows: Vec::new(), children: groups(&model) };
     let badges = badges(&model);
     let view = View { model: &model, state, filter: &filter, page: &page, expanded: &expanded, folded: &folded, badges: &badges, stars: &stars, star_groups: &star_groups };
     // The count at the end of the box: the rows that match, by names; the matches and the items, by contents
-    let rows: usize = groups.iter().map(|group| visible(&view, group, false).0).sum();
+    let (rows, shown) = visible(&view, &product, Within::default());
     let count = match by {
         SearchBy::Names => format!("{rows}"),
         SearchBy::Contents => {
@@ -1078,46 +1114,36 @@ fn Browser() -> Element {
     };
     let placeholder = if by == SearchBy::Names { "Find items by ID or name" } else { "Search the text of the items" };
     let mut search_by = state.search_by;
-    // The levels of the tree: 1 closes every group, 2 opens the collections of the Product, and each sets its level exactly
-    let collections: HashSet<String> = groups.iter().map(|group| group.key.clone()).collect();
+    // The levels of the tree, under the heading Products: 1 opens the product to its collections, closed, and 2 opens them too, to
+    // their topics and items; each sets its level exactly, and leaves every filter as it is
+    let collections: HashSet<String> = product.children.iter().map(|group| group.key.clone()).chain([PRODUCT_KEY.to_string()]).collect();
     let mut open = state.expanded;
     let mut only = state.starred_only;
     let only_class = if starred_only { "toggle level star-only on" } else { "toggle level star-only" };
-    let empty = filter.active() && groups.iter().all(|group| !visible(&view, group, false).1);
+    let empty = filter.active() && !shown;
     let nothing_starred = stars.is_empty() && star_groups.is_empty();
+    let empty_set = shown_set.as_ref().filter(|set| set.items.is_empty() && set.groups.is_empty()).map(|set| set.name.clone());
     // The folder icons, muted, or coloured by their realm, as an icon theme colours the types of files
     let tree_class = if state.settings.read().folder_icons == FolderIcons::Realm { "sh-tree tint" } else { "sh-tree" };
     rsx! {
         div { class: "tree-bar",
-            // Each sets the whole tree, as a view does, so Starred only goes off; the filter text, typed, stays
             button {
                 class: "toggle level",
-                title: "Collapse all",
-                onclick: move |_| {
-                    open.set(HashSet::new());
-                    only.set(false);
-                },
+                title: "The collections of the product, closed",
+                onclick: move |_| open.set(HashSet::from([PRODUCT_KEY.to_string()])),
                 "L1"
             }
-            button {
-                class: "toggle level",
-                title: "Open the collections",
-                onclick: move |_| {
-                    open.set(collections.clone());
-                    only.set(false);
-                },
-                "L2"
-            }
+            button { class: "toggle level", title: "The collections of the product, open", onclick: move |_| open.set(collections.clone()), "L2" }
             button {
                 class: "{only_class}",
                 title: "Starred only: the items starred, and the groups starred, whole, with the groups that hold them",
                 aria_label: "Starred only",
                 onclick: move |_| only.set(!starred_only),
-                {icon("star")}
+                {icon(if starred_only { "star-filled" } else { "star" })}
             }
-            ViewBar {}
+            WorksetBar {}
         }
-        // The search, under the views: by names, the filter that a view keeps, or by contents, the text of the items
+        // The search, under the worksets: by names, the filter, or by contents, the text of the items
         div { class: "sh-searchbar",
             div { class: "sh-seg", role: "group", aria_label: "Search by",
                 button { class: if by == SearchBy::Names { "on" } else { "" }, onclick: move |_| search_by.set(SearchBy::Names), "Names" }
@@ -1145,20 +1171,29 @@ fn Browser() -> Element {
         }
         if empty {
             p { class: "sh-empty",
-                if starred_only && nothing_starred { "Nothing is starred yet: the star of a row, or of a group, stars it." } else { "No item matches." }
+                if let Some(name) = empty_set {
+                    "{name} holds nothing yet: open an item, and right click {name} to add it."
+                } else if starred_only && nothing_starred {
+                    "Nothing is starred yet: the star of a row, or of a group, stars it."
+                } else {
+                    "No item matches."
+                }
             }
         }
         div { class: "{tree_class}",
-            for group in groups.iter() {
-                {group_view(&view, group, 0, false)}
+            div { class: "sh-row root", style: "padding-left: 4px",
+                span { class: "tw" }
+                span { class: "nm pri", "Products" }
+                span { class: "end", span { class: "sh-count", "1" } }
             }
+            {group_view(&view, &product, 1, Within::default())}
         }
     }
 }
 
 /// A group: its head, with its star, an arrow that opens or closes it, and its title, which opens its page; when open, its groups,
-/// then its items. `within` a group starred, with Starred only, the group keeps its own state, open or closed.
-fn group_view(view: &View, group: &Group, depth: usize, within: bool) -> Element {
+/// then its items. `within` a group starred, with Starred only, or in the workset shown, the group keeps its own state, open or closed.
+fn group_view(view: &View, group: &Group, depth: usize, within: Within) -> Element {
     let model = view.model;
     let state = view.state;
     let filtering = view.filter.active();
@@ -1166,15 +1201,20 @@ fn group_view(view: &View, group: &Group, depth: usize, within: bool) -> Element
     if !shown {
         return rsx! {};
     }
-    // With a text, every group with a match opens; with Starred only, the groups down to a star, and the group starred itself
-    let open = if !view.filter.text.is_empty() || (view.filter.starred.is_some() && !within) { true } else { view.expanded.contains(&group.key) };
-    let inner = within || view.filter.group_starred(group);
+    // With a text, every group with a match opens; with Starred only, or a workset shown, the groups down to what they show, and the
+    // group that shows whole itself
+    let listing = (view.filter.starred.is_some() && !within.starred) || (view.filter.workset.is_some() && !within.workset);
+    let open = if !view.filter.text.is_empty() || listing { true } else { view.expanded.contains(&group.key) };
+    let inner = view.filter.inner(group, within);
     let starred = view.star_groups.contains(&group.key);
     let key = group.key.clone();
     let toggle = group.key.clone();
     let title = group.title.clone();
+    // The product opens the Product, a Context its page, and a collection or a topic its own
+    let product = group.key == PRODUCT_KEY;
     let target = match group.head {
         Some(head) => Page::Item(model.items[head].qid.clone()),
+        None if product => Page::Product,
         None => Page::Collection(group.key.clone()),
     };
     let selected = if *view.page == target { " sel" } else { "" };
@@ -1183,9 +1223,10 @@ fn group_view(view: &View, group: &Group, depth: usize, within: bool) -> Element
     let twisty = if open { "twisty-open" } else { "twisty" };
     let indent = 4 + depth * 12;
     let rows: Vec<usize> = group.rows.iter().copied().filter(|&index| view.filter.matches(model, index, inner)).collect();
-    // A Context is marked by its kind tile, a collection or a topic by the icon of its folder
+    // The product and a Context are marked by their kind tiles, a collection or a topic by the icon of its folder
     let mark = match group.head {
         Some(head) => kind_tile(model, head, false),
+        None if product => rsx! { span { class: "sh-kind product", title: "Product", "PRD" } },
         None => rsx! { span { class: "fi product", {icon(folder_icon(&group.key))} } },
     };
     let name_class = if group.head.is_some() { "nm pri context" } else { "nm pri" };
@@ -1304,10 +1345,11 @@ fn hit_row(state: State, qid: &str, line: &str, text: &str, nth: usize, indent: 
     }
 }
 
-/// The star of an item or of a group, named in its label: filled in `star` when it is starred, and shown to star it while the mouse is
-/// over a row or the head of a group.
+/// The star of an item or of a group, named in its label: filled in `star` when it is starred, and an outline, shown to star it while
+/// the mouse is over a row or the head of a group.
 fn star_button(state: State, star: Star, name: &str, starred: bool) -> Element {
     let (class, label) = if starred { ("sh-star on", format!("Unstar {name}")) } else { ("sh-star", format!("Star {name}")) };
+    let shape = if starred { "star-filled" } else { "star" };
     rsx! {
         button {
             class: "{class}",
@@ -1317,7 +1359,7 @@ fn star_button(state: State, star: Star, name: &str, starred: bool) -> Element {
                 event.stop_propagation();
                 state.toggle_star(&star);
             },
-            {icon("star")}
+            {icon(shape)}
         }
     }
 }
@@ -1397,29 +1439,29 @@ fn type_of(model: &Model, index: usize) -> String {
     }
 }
 
-// --- the views of the tree
+// --- the worksets of the tree
 
-/// What the views of the tree have open: the menu Views, the menu of a right click on a view, and the dialog of `+` and of Rename;
-/// and the view dragged, with where it would go.
+/// What the worksets of the tree have open: the menu Worksets, the menu of a right click on a workset, and the dialog of `+` and of
+/// Rename; and the workset dragged, with where it would go.
 #[derive(Clone, Copy)]
-struct ViewControls {
-    /// The menu Views, open at a point of the window.
+struct WorksetControls {
+    /// The menu Worksets, open at a point of the window.
     menu: Signal<Option<(f64, f64)>>,
-    /// The menu of a right click: the view, and the point of the window clicked.
+    /// The menu of a right click: the workset, and the point of the window clicked.
     actions: Signal<Option<(At, f64, f64)>>,
     dialog: Signal<Option<Dialog>>,
-    /// The view pressed, which a drag moves; it shows as dragged only once over another place.
+    /// The workset pressed, which a drag moves; it shows as dragged only once over another place.
     dragged: Signal<Option<(Place, usize)>>,
-    /// Where the view dragged would go: before a view, or at the end of a place.
+    /// Where the workset dragged would go: before a workset, or at the end of a place.
     over: Signal<Option<(Place, Option<usize>)>>,
     /// The menu of the settings, open at a point of the window.
     settings_menu: Signal<Option<(f64, f64)>>,
 }
 
-/// A view, by where it is: its place, and its position there.
+/// A workset, by where it is: its place, and its position there.
 type At = (Place, usize);
 
-/// The dialog of a view: a new view, or one renamed, with its name and its location as typed.
+/// The dialog of a workset: a new one, made of the starred items, or one renamed, with its name and its location as typed.
 #[derive(Clone, Debug, PartialEq)]
 struct Dialog {
     editing: Option<(Place, usize)>,
@@ -1427,7 +1469,7 @@ struct Dialog {
     place: Place,
 }
 
-impl ViewControls {
+impl WorksetControls {
     fn close_menus(mut self) {
         if self.menu.peek().is_some() {
             self.menu.set(None);
@@ -1444,7 +1486,7 @@ impl ViewControls {
         self.close_menus();
         self.dialog.set(Some(dialog));
         // The name ready to type, all of it selected
-        let _ = document::eval("setTimeout(() => { const name = document.getElementById('view-name'); name?.focus(); name?.select(); }, 30);");
+        let _ = document::eval("setTimeout(() => { const name = document.getElementById('workset-name'); name?.focus(); name?.select(); }, 30);");
     }
 
     fn end_drag(mut self) {
@@ -1456,64 +1498,74 @@ impl ViewControls {
         }
     }
 
-    /// Marks where the view dragged would go, while one is dragged.
+    /// Marks where the workset dragged would go, while one is dragged.
     fn hover(mut self, place: Place, before: Option<usize>) {
         if self.dragged.peek().is_some() && *self.over.peek() != Some((place, before)) {
             self.over.set(Some((place, before)));
         }
     }
 
-    /// Drops the view dragged before a view, or at the end of a place; dropped on itself, it stays, and the click sets the tree to it.
+    /// Drops the workset dragged before a workset, or at the end of a place; dropped on itself, it stays, and the click shows it.
     fn drop_at(self, state: State, place: Place, before: Option<usize>) {
         if let Some(from) = *self.dragged.peek()
             && Some(from) != before.map(|at| (place, at))
         {
-            let mut views = state.views;
-            views.write().move_to(from, place, before);
+            let mut worksets = state.worksets;
+            worksets.write().move_to(from, place, before);
         }
         self.end_drag();
     }
 }
 
-/// The tree as it is, as a view with a name.
-fn current_view(state: State, name: String) -> state::View {
-    let mut expanded: Vec<String> = state.expanded.peek().iter().cloned().collect();
-    expanded.sort();
-    state::View { name, expanded, filter: state.filter.peek().clone(), starred_only: *state.starred_only.peek() }
+/// Shows a workset, its items and groups, or, with none, the whole tree; showing one turns Starred only off, since the stars that made
+/// it left Starred.
+fn show(state: State, name: Option<String>) {
+    if name.is_some() {
+        let mut only = state.starred_only;
+        only.set(false);
+    }
+    let mut worksets = state.worksets;
+    worksets.write().shown = name;
 }
 
-/// Sets the tree to a view, exactly.
-fn apply_view(state: State, view: &state::View) {
-    let mut expanded = state.expanded;
-    expanded.set(view.expanded.iter().cloned().collect());
-    let mut filter = state.filter;
-    filter.set(view.filter.clone());
-    let mut starred_only = state.starred_only;
-    starred_only.set(view.starred_only);
+/// What the page open puts into a workset: an item, by its qualified ID, or a group of the tree, by its path, which shows whole: a
+/// collection, a topic, or a Context; whether it is a group, its key, and its label; none for the Product.
+fn open_entry(model: &Model, page: &Page) -> Option<(bool, String, String)> {
+    match page {
+        Page::Item(qid) => match model.by_qid.get(qid) {
+            Some(&index) if model.items[index].kind == Kind::Context => Some((true, format!("contexts/{}", model.items[index].id), qid.clone())),
+            _ => Some((false, qid.clone(), qid.clone())),
+        },
+        Page::Collection(path) => Some((true, path.clone(), path.clone())),
+        Page::Product => None,
+    }
 }
 
-/// The views on the bar of the tree, after `1` and `2`, then the menu Views, with the number of its views, and `+`.
+/// The worksets on the bar of the tree, after L1, L2, and Starred only, the one shown marked; then the menu Worksets, with the number
+/// of its worksets, and `+`.
 #[component]
-fn ViewBar() -> Element {
+fn WorksetBar() -> Element {
     let state = use_context::<State>();
-    let controls = use_context::<ViewControls>();
-    let views = state.views.read().clone();
-    let expanded = state.expanded.read().clone();
-    let filter = state.filter.read().clone();
-    let starred_only = *state.starred_only.read();
+    let controls = use_context::<WorksetControls>();
+    let sets = state.worksets.read().clone();
+    let shown = sets.shown.clone();
     let over = *controls.over.read();
     let menu_at = *controls.menu.read();
-    // The view the tree is in is marked
-    let current = |view: &state::View| {
-        view.filter == filter && view.starred_only == starred_only && view.expanded.len() == expanded.len() && view.expanded.iter().all(|key| expanded.contains(key))
-    };
-    let bar: Vec<Element> = views.bar.iter().enumerate().map(|(at, view)| view_button(state, controls, (Place::Bar, at), view, current(view), over)).collect();
-    let menu: Vec<Element> = views.menu.iter().enumerate().map(|(at, view)| view_button(state, controls, (Place::Menu, at), view, current(view), over)).collect();
+    let is_shown = |set: &state::Workset| shown.as_deref() == Some(set.name.as_str());
+    let bar: Vec<Element> = sets.bar.iter().enumerate().map(|(at, set)| workset_button(state, controls, (Place::Bar, at), set, is_shown(set), over)).collect();
+    let menu: Vec<Element> = sets.menu.iter().enumerate().map(|(at, set)| workset_button(state, controls, (Place::Menu, at), set, is_shown(set), over)).collect();
     let bar_end = if over == Some((Place::Bar, None)) { "separator drop over" } else { "separator drop" };
     let menu_end = if over == Some((Place::Menu, None)) { "view-item end over" } else { "view-item end" };
-    let menu_class = if menu_at.is_some() || over == Some((Place::Menu, None)) { "toggle level on" } else { "toggle level" };
-    let menu_count = views.menu.len();
-    let empty = views.menu.is_empty();
+    // The workset shown from the menu names the menu's button, so that it is plain which one is shown
+    let in_menu = sets.menu.iter().find(|set| is_shown(set)).map(|set| set.name.clone());
+    let menu_class = if menu_at.is_some() || over == Some((Place::Menu, None)) || in_menu.is_some() { "toggle level on" } else { "toggle level" };
+    let menu_count = sets.menu.len();
+    let held = if menu_count == 1 { "1 workset".to_string() } else { format!("{menu_count} worksets") };
+    let menu_title = match &in_menu {
+        Some(name) => format!("{name} is shown; the menu holds {held}; drop a workset here to move it into the menu"),
+        None => "The other worksets; drop a workset here to move it into the menu".to_string(),
+    };
+    let empty = sets.menu.is_empty();
     let mut menu_signal = controls.menu;
     // The menu opens under its button
     let below = |event: &MouseEvent| {
@@ -1521,11 +1573,11 @@ fn ViewBar() -> Element {
         (client.x - inside.x, client.y - inside.y + 24.0)
     };
     rsx! {
-        if !views.bar.is_empty() { span { class: "separator", "|" } }
+        if !sets.bar.is_empty() { span { class: "separator", "|" } }
         {bar.into_iter()}
         span {
             class: "{bar_end}",
-            title: "Drop a view here to put it at the end of the bar",
+            title: "Drop a workset here to put it at the end of the bar",
             onmouseenter: move |_| controls.hover(Place::Bar, None),
             onmouseup: move |event| {
                 if controls.dragged.peek().is_some() {
@@ -1537,7 +1589,7 @@ fn ViewBar() -> Element {
         }
         button {
             class: "{menu_class}",
-            title: "The other views; drop a view here to move it into the menu",
+            title: "{menu_title}",
             onclick: move |event| {
                 event.stop_propagation();
                 let open = menu_signal.peek().is_some();
@@ -1546,7 +1598,7 @@ fn ViewBar() -> Element {
                     menu_signal.set(Some(below(&event)));
                 }
             },
-            // Dragged over, the menu opens, so that the view can go at its place in it
+            // Dragged over, the menu opens, so that the workset can go at its place in it
             onmouseenter: move |event| {
                 if controls.dragged.peek().is_some() {
                     controls.hover(Place::Menu, None);
@@ -1561,13 +1613,17 @@ fn ViewBar() -> Element {
                     controls.drop_at(state, Place::Menu, None);
                 }
             },
-            "Views "
-            span { class: "sh-count", "{menu_count}" }
-            " ▾"
+            if let Some(name) = in_menu {
+                "{name} ▾"
+            } else {
+                "Worksets "
+                span { class: "sh-count", "{menu_count}" }
+                " ▾"
+            }
         }
         button {
             class: "toggle level",
-            title: "Save the tree as a view",
+            title: "A new workset, of the items starred",
             onclick: move |event| {
                 event.stop_propagation();
                 controls.open_dialog(Dialog { editing: None, name: String::new(), place: Place::Bar });
@@ -1589,30 +1645,32 @@ fn ViewBar() -> Element {
                             controls.drop_at(state, Place::Menu, None);
                         }
                     },
-                    if empty { "No views here: drag one here, or save one with +" }
+                    if empty { "No worksets here: drag one here, or make one of the items starred with +" }
                 }
             }
         }
     }
 }
 
-/// A view on the bar, or in the menu: a click sets the tree to it, pressing drags it, and a right click opens its menu.
-fn view_button(state: State, controls: ViewControls, at: (Place, usize), view: &state::View, current: bool, over: Option<(Place, Option<usize>)>) -> Element {
-    let name = view.name.clone();
-    let applied = view.clone();
+/// A workset on the bar, or in the menu: a click shows it, and a click on the one shown shows the whole tree again; pressing drags
+/// it, and a right click opens its menu.
+fn workset_button(state: State, controls: WorksetControls, at: (Place, usize), set: &state::Workset, shown: bool, over: Option<(Place, Option<usize>)>) -> Element {
+    let name = set.name.clone();
+    let chosen = set.name.clone();
     let dragged = *controls.dragged.peek() == Some(at);
     let mut class = String::from(if at.0 == Place::Bar { "toggle level view" } else { "view-item" });
-    if current {
+    if shown {
         class.push_str(" on");
     }
     if over == Some((at.0, Some(at.1))) && !dragged {
         class.push_str(" over");
     }
+    let title = if shown { "Shown: a click shows the whole tree; drag to move it; right click to add the item open, and more" } else { "A click shows its items; drag to move it; right click to add the item open, and more" };
     rsx! {
         button {
             key: "{name}",
             class: "{class}",
-            title: "Drag to move it; right click for more",
+            title: "{title}",
             onmousedown: move |event| {
                 if event.trigger_button() == Some(MouseButton::Primary) {
                     // No text is selected as it is dragged
@@ -1629,7 +1687,7 @@ fn view_button(state: State, controls: ViewControls, at: (Place, usize), view: &
                 }
             },
             onclick: move |_| {
-                apply_view(state, &applied);
+                show(state, if shown { None } else { Some(chosen.clone()) });
                 controls.close_menus();
             },
             oncontextmenu: move |event| {
@@ -1644,25 +1702,47 @@ fn view_button(state: State, controls: ViewControls, at: (Place, usize), view: &
     }
 }
 
-/// The menu of a right click on a view: Rename, Update with the tree, Move, and Delete.
+/// The menu of a right click on a workset: Add or Remove the item open, then Rename, Move, and Delete; deleting it removes its list,
+/// never the items.
 #[component]
-fn ViewActions() -> Element {
+fn WorksetActions() -> Element {
     let state = use_context::<State>();
-    let controls = use_context::<ViewControls>();
+    let controls = use_context::<WorksetControls>();
     let Some((at, x, y)) = *controls.actions.read() else {
         return rsx! {};
     };
     let other = if at.0 == Place::Bar { Place::Menu } else { Place::Bar };
     let move_label = if other == Place::Menu { "Move to the menu" } else { "Move to the bar" };
-    let mut views = state.views;
+    let mut worksets = state.worksets;
+    // The item open, or its collection, topic, or Context, and whether the workset holds it
+    let entry = (*state.model.read()).clone().and_then(|model| open_entry(&model, &state.page.read()));
+    let held = entry.as_ref().is_some_and(|(group, key, _)| {
+        worksets.read().get(at).is_some_and(|set| if *group { set.groups.contains(key) } else { set.items.contains(key) })
+    });
     rsx! {
         div {
             class: "actions",
             style: "left: {x}px; top: {y}px",
             onclick: move |event| event.stop_propagation(),
+            if let Some((group, key, label)) = entry {
+                button {
+                    onclick: move |_| {
+                        if let Some(set) = worksets.write().get_mut(at) {
+                            let list = if group { &mut set.groups } else { &mut set.items };
+                            if held {
+                                list.retain(|other| *other != key);
+                            } else {
+                                list.push(key.clone());
+                            }
+                        }
+                        controls.close_menus();
+                    },
+                    if held { "Remove {label}" } else { "Add {label}" }
+                }
+            }
             button {
                 onclick: move |_| {
-                    let name = views.peek().get(at).map(|view| view.name.clone());
+                    let name = worksets.peek().get(at).map(|set| set.name.clone());
                     if let Some(name) = name {
                         controls.open_dialog(Dialog { editing: Some(at), name, place: at.0 });
                     }
@@ -1671,19 +1751,7 @@ fn ViewActions() -> Element {
             }
             button {
                 onclick: move |_| {
-                    let tree = current_view(state, String::new());
-                    if let Some(view) = views.write().get_mut(at) {
-                        view.expanded = tree.expanded;
-                        view.filter = tree.filter;
-                        view.starred_only = tree.starred_only;
-                    }
-                    controls.close_menus();
-                },
-                "Update with the tree"
-            }
-            button {
-                onclick: move |_| {
-                    views.write().move_to(at, other, None);
+                    worksets.write().move_to(at, other, None);
                     controls.close_menus();
                 },
                 "{move_label}"
@@ -1691,7 +1759,13 @@ fn ViewActions() -> Element {
             button {
                 class: "delete",
                 onclick: move |_| {
-                    views.write().remove(at);
+                    let mut sets = worksets.write();
+                    let shown = sets.get(at).is_some_and(|set| sets.shown.as_deref() == Some(set.name.as_str()));
+                    sets.remove(at);
+                    if shown {
+                        sets.shown = None;
+                    }
+                    drop(sets);
                     controls.close_menus();
                 },
                 "Delete"
@@ -1700,19 +1774,26 @@ fn ViewActions() -> Element {
     }
 }
 
-/// The dialog of `+`, and of Rename: the name of the view and its location; a name that another view has says so, and replaces it.
+/// The dialog of `+`, and of Rename: the name of the workset and its location; a new one takes the items starred, and says how many;
+/// a name that another workset has says so, and replaces it.
 #[component]
-fn ViewDialog() -> Element {
+fn WorksetDialog() -> Element {
     let state = use_context::<State>();
-    let controls = use_context::<ViewControls>();
+    let controls = use_context::<WorksetControls>();
     let Some(dialog) = controls.dialog.read().clone() else {
         return rsx! {};
     };
     let name = dialog.name.trim().to_string();
-    let taken = state.views.read().find(&name).is_some_and(|at| Some(at) != dialog.editing);
-    let title = if dialog.editing.is_some() { "Rename view" } else { "New view" };
+    let taken = state.worksets.read().find(&name).is_some_and(|at| Some(at) != dialog.editing);
+    let title = if dialog.editing.is_some() { "Rename workset" } else { "New workset" };
     let save_label = if taken { "Replace" } else { "Save" };
     let place = dialog.place;
+    let starred = state.stars.read().len() + state.star_groups.read().len();
+    let takes = match starred {
+        0 => "Nothing is starred: it starts empty, and the right click on its chip adds the item open".to_string(),
+        1 => "It takes the one row starred, which leaves Starred".to_string(),
+        count => format!("It takes the {count} rows starred, which leave Starred"),
+    };
     let mut typed = controls.dialog;
     rsx! {
         div { class: "overlay",
@@ -1721,7 +1802,7 @@ fn ViewDialog() -> Element {
                 label { class: "field",
                     span { class: "field-label", "Name" }
                     input {
-                        id: "view-name",
+                        id: "workset-name",
                         r#type: "text",
                         value: "{dialog.name}",
                         oninput: move |event| {
@@ -1731,7 +1812,7 @@ fn ViewDialog() -> Element {
                         },
                         onkeydown: move |event| {
                             if event.key() == Key::Enter {
-                                save_view(state, controls);
+                                save_workset(state, controls);
                             }
                         },
                     }
@@ -1741,7 +1822,7 @@ fn ViewDialog() -> Element {
                     label {
                         input {
                             r#type: "radio",
-                            name: "view-place",
+                            name: "workset-place",
                             checked: place == Place::Bar,
                             onchange: move |_| {
                                 if let Some(dialog) = typed.write().as_mut() {
@@ -1754,7 +1835,7 @@ fn ViewDialog() -> Element {
                     label {
                         input {
                             r#type: "radio",
-                            name: "view-place",
+                            name: "workset-place",
                             checked: place == Place::Menu,
                             onchange: move |_| {
                                 if let Some(dialog) = typed.write().as_mut() {
@@ -1762,36 +1843,49 @@ fn ViewDialog() -> Element {
                                 }
                             },
                         }
-                        "Menu Views"
+                        "Menu Worksets"
                     }
                 }
-                if taken { p { class: "warning", "A view named {name} exists" } }
+                if dialog.editing.is_none() { p { class: "note", "{takes}" } }
+                if taken { p { class: "warning", "A workset named {name} exists" } }
                 div { class: "dialog-buttons",
                     button { class: "toggle", onclick: move |_| typed.set(None), "Cancel" }
-                    button { class: "toggle on", disabled: name.is_empty(), onclick: move |_| save_view(state, controls), "{save_label}" }
+                    button { class: "toggle on", disabled: name.is_empty(), onclick: move |_| save_workset(state, controls), "{save_label}" }
                 }
             }
         }
     }
 }
 
-/// Saves the view of the dialog: a new one, with the tree as it is, or the one renamed; at the end of its location, or where it was.
-fn save_view(state: State, controls: ViewControls) {
+/// Saves the workset of the dialog: a new one, of the items and groups starred, which leave Starred, at the end of its location, and
+/// shown; or the one renamed, where it was, shown still if it was.
+fn save_workset(state: State, controls: WorksetControls) {
     let mut dialog = controls.dialog;
     let Some(typed) = dialog.peek().clone() else { return };
     let name = typed.name.trim().to_string();
     if name.is_empty() {
         return;
     }
-    let mut views = state.views;
-    let view = match typed.editing {
-        Some(at) => match views.peek().get(at) {
-            Some(view) => state::View { name, ..view.clone() },
-            None => return,
-        },
-        None => current_view(state, name),
-    };
-    views.write().store(typed.editing, typed.place, view);
+    let mut worksets = state.worksets;
+    match typed.editing {
+        Some(at) => {
+            let mut sets = worksets.write();
+            let Some(old) = sets.get(at).cloned() else { return };
+            let shown = sets.shown.as_deref() == Some(old.name.as_str());
+            sets.store(Some(at), typed.place, state::Workset { name: name.clone(), ..old });
+            if shown {
+                sets.shown = Some(name);
+            }
+        }
+        None => {
+            let (mut stars, mut star_groups) = (state.stars, state.star_groups);
+            let set = state::Workset { name: name.clone(), items: stars.peek().iter().cloned().collect(), groups: star_groups.peek().iter().cloned().collect() };
+            worksets.write().store(None, typed.place, set);
+            stars.set(BTreeSet::new());
+            star_groups.set(BTreeSet::new());
+            show(state, Some(name));
+        }
+    }
     dialog.set(None);
 }
 

@@ -4,7 +4,8 @@
 
 use std::path::{Path, PathBuf};
 
-use serde::{Deserialize, Serialize};
+use serde::de::DeserializeOwned;
+use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::app::{Page, SearchBy, Tab};
 
@@ -61,20 +62,22 @@ pub struct Status {
     pub scroll: f64,
     /// The groups of the tree that are open, by their paths.
     pub expanded: Vec<String>,
-    /// The filter of the tree, the text of the search by names.
+    /// The filter of the tree, the text of the search by names, which no workset keeps.
     pub filter: String,
     pub search: Search,
-    /// Whether the tree shows only the items starred.
+    /// Whether the tree shows only what is starred.
     pub starred_only: bool,
     pub panel: Panel,
-    pub views: Views,
-    /// The items starred, by their qualified IDs.
+    /// The worksets; `null`, as the build before wrote it for the specifications it did not show, reads as none.
+    #[serde(deserialize_with = "or_default")]
+    pub worksets: Worksets,
+    /// Starred, the one set of stars: the items, by their qualified IDs.
     pub stars: Vec<String>,
     /// The groups of the tree starred, a collection, a topic, or a Context, by their paths, e.g. `contexts/payment`.
     pub star_groups: Vec<String>,
 }
 
-/// The search of the tree: what it searches, the names or the contents, and the text of Contents, which no view keeps.
+/// The search of the tree: what it searches, the names or the contents, and the text of Contents; the text of Names is the filter.
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
 #[serde(default)]
 pub struct Search {
@@ -82,17 +85,25 @@ pub struct Search {
     pub contents: String,
 }
 
-/// A state of the tree saved under a name: the groups that are open, the filter, and whether it shows only the items starred.
-#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+/// A named list of items, by their qualified IDs, and of groups of the tree, by their paths, which show whole: what the tree shows
+/// while the workset is shown.
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(default)]
-pub struct View {
+pub struct Workset {
     pub name: String,
-    pub expanded: Vec<String>,
-    pub filter: String,
-    pub starred_only: bool,
+    /// The build before kept stars of its own in a workset: they read as its items and its groups.
+    #[serde(alias = "stars")]
+    pub items: Vec<String>,
+    #[serde(alias = "star_groups")]
+    pub groups: Vec<String>,
 }
 
-/// Where a view is: on the bar of the tree, or in its menu Views.
+/// A value, or its default when it is `null`.
+fn or_default<'de, D: Deserializer<'de>, T: Default + Deserialize<'de>>(deserializer: D) -> Result<T, D::Error> {
+    Ok(Option::<T>::deserialize(deserializer)?.unwrap_or_default())
+}
+
+/// Where a workset is: on the bar of the tree, or in its menu Worksets.
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Place {
@@ -100,60 +111,81 @@ pub enum Place {
     Menu,
 }
 
-/// The views of a specification, in their order: on the bar of the tree, and in its menu Views.
-#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+/// The worksets of a specification: the one shown, by its name, if any, and those made with `+`, in their order, on the bar of the
+/// tree and in its menu Worksets.
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(default)]
-pub struct Views {
-    pub bar: Vec<View>,
-    pub menu: Vec<View>,
+pub struct Worksets {
+    pub shown: Option<String>,
+    pub bar: Vec<Workset>,
+    pub menu: Vec<Workset>,
+    /// The default set, Starred, of the build before, whose worksets had stars of their own: there only in the worksets of that build;
+    /// read, never written.
+    #[serde(skip_serializing)]
+    default: Option<Workset>,
 }
 
-impl Views {
-    pub fn list(&self, place: Place) -> &[View] {
+impl Worksets {
+    pub fn list(&self, place: Place) -> &[Workset] {
         match place {
             Place::Bar => &self.bar,
             Place::Menu => &self.menu,
         }
     }
 
-    fn list_mut(&mut self, place: Place) -> &mut Vec<View> {
+    fn list_mut(&mut self, place: Place) -> &mut Vec<Workset> {
         match place {
             Place::Bar => &mut self.bar,
             Place::Menu => &mut self.menu,
         }
     }
 
-    /// Where the view with a name is, if any.
+    /// Where the workset with a name is, if any.
     pub fn find(&self, name: &str) -> Option<(Place, usize)> {
-        [Place::Bar, Place::Menu].into_iter().find_map(|place| self.list(place).iter().position(|view| view.name == name).map(|at| (place, at)))
+        [Place::Bar, Place::Menu].into_iter().find_map(|place| self.list(place).iter().position(|set| set.name == name).map(|at| (place, at)))
     }
 
-    pub fn get(&self, (place, at): (Place, usize)) -> Option<&View> {
+    pub fn get(&self, (place, at): (Place, usize)) -> Option<&Workset> {
         self.list(place).get(at)
     }
 
-    pub fn get_mut(&mut self, (place, at): (Place, usize)) -> Option<&mut View> {
+    pub fn get_mut(&mut self, (place, at): (Place, usize)) -> Option<&mut Workset> {
         self.list_mut(place).get_mut(at)
     }
 
-    pub fn remove(&mut self, (place, at): (Place, usize)) -> Option<View> {
+    /// The workset shown, if any; none when the one named is gone.
+    pub fn shown(&self) -> Option<&Workset> {
+        self.shown.as_deref().and_then(|name| self.find(name)).and_then(|at| self.get(at))
+    }
+
+    /// The worksets as read, and, from the build whose worksets had stars of their own, its default set, whose stars go to Starred; the
+    /// worksets of that build keep their stars as their items, and none is shown.
+    pub fn current(mut self) -> (Worksets, Option<Workset>) {
+        let starred = self.default.take();
+        if starred.is_some() {
+            self.shown = None;
+        }
+        (self, starred)
+    }
+
+    pub fn remove(&mut self, (place, at): (Place, usize)) -> Option<Workset> {
         let list = self.list_mut(place);
         (at < list.len()).then(|| list.remove(at))
     }
 
-    /// Moves a view before the view at a place, or to the end of a place.
+    /// Moves a workset before the workset at a place, or to the end of a place.
     pub fn move_to(&mut self, from: (Place, usize), to: Place, before: Option<usize>) {
-        let Some(view) = self.remove(from) else { return };
-        // Taken out of the same list before the place it goes to, the views after it moved up by one
+        let Some(set) = self.remove(from) else { return };
+        // Taken out of the same list before the place it goes to, the worksets after it moved up by one
         let before = before.map(|at| if from.0 == to && from.1 < at { at - 1 } else { at });
         let list = self.list_mut(to);
         let at = before.map_or(list.len(), |at| at.min(list.len()));
-        list.insert(at, view);
+        list.insert(at, set);
     }
 
-    /// Stores a view, new or renamed, at a place, replacing the view edited and the view whose name it takes: where one of them was,
-    /// when it was at that place, or else at its end.
-    pub fn store(&mut self, edited: Option<(Place, usize)>, place: Place, view: View) {
+    /// Stores a workset, new or renamed, at a place, replacing the workset edited and the workset whose name it takes: where one of
+    /// them was, when it was at that place, or else at its end.
+    pub fn store(&mut self, edited: Option<(Place, usize)>, place: Place, view: Workset) {
         let taken = self.find(&view.name).filter(|&at| Some(at) != edited);
         let gone: Vec<(Place, usize)> = [edited, taken].into_iter().flatten().collect();
         let kept = gone.iter().copied().find(|at| at.0 == place);
@@ -201,8 +233,17 @@ pub fn load() -> Saved {
     path().map_or_else(Saved::default, |path| read(&path))
 }
 
+/// What a file saved, each part on its own, and each specification, so that one that this build cannot read is lost alone.
 fn read(path: &Path) -> Saved {
-    std::fs::read_to_string(path).ok().and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default()
+    std::fs::read_to_string(path).ok().and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok()).map_or_else(Saved::default, |value| parts(&value))
+}
+
+fn parts(value: &serde_json::Value) -> Saved {
+    fn part<T: DeserializeOwned + Default>(value: &serde_json::Value, key: &str) -> T {
+        value.get(key).and_then(|part| T::deserialize(part).ok()).unwrap_or_default()
+    }
+    let specs = value.get("specs").and_then(|specs| specs.as_array()).map(|specs| specs.iter().filter_map(|spec| Status::deserialize(spec).ok()).collect());
+    Saved { window: part(value, "window"), layout: part(value, "layout"), specs: specs.unwrap_or_default() }
 }
 
 /// Saves the window, when known, the layout, and the status of a specification, first among the specifications; the others, which
@@ -230,12 +271,12 @@ pub fn save(window: Option<Window>, layout: Layout, status: &Status) {
 mod tests {
     use super::*;
 
-    fn views(bar: &[&str], menu: &[&str]) -> Views {
-        let named = |names: &[&str]| names.iter().map(|name| View { name: name.to_string(), ..View::default() }).collect();
-        Views { bar: named(bar), menu: named(menu) }
+    fn views(bar: &[&str], menu: &[&str]) -> Worksets {
+        let named = |names: &[&str]| names.iter().map(|name| Workset { name: name.to_string(), ..Workset::default() }).collect();
+        Worksets { bar: named(bar), menu: named(menu), ..Worksets::default() }
     }
 
-    fn names(views: &Views) -> (Vec<&str>, Vec<&str>) {
+    fn names(views: &Worksets) -> (Vec<&str>, Vec<&str>) {
         (views.bar.iter().map(|view| view.name.as_str()).collect(), views.menu.iter().map(|view| view.name.as_str()).collect())
     }
 
@@ -255,21 +296,65 @@ mod tests {
     #[test]
     fn store() {
         let mut stored = views(&["a", "b", "c"], &["d"]);
-        stored.store(None, Place::Bar, View { name: "e".into(), ..View::default() });
+        stored.store(None, Place::Bar, Workset { name: "e".into(), ..Workset::default() });
         assert_eq!(names(&stored), (vec!["a", "b", "c", "e"], vec!["d"]));
-        // A new view with a name that is taken replaces that view where it is
-        stored.store(None, Place::Bar, View { name: "b".into(), filter: "new".into(), ..View::default() });
+        // A new workset with a name that is taken replaces that workset where it is
+        stored.store(None, Place::Bar, Workset { name: "b".into(), items: vec!["new".into()], ..Workset::default() });
         assert_eq!(names(&stored), (vec!["a", "b", "c", "e"], vec!["d"]));
-        assert_eq!(stored.bar[1].filter, "new");
-        // Renamed, a view stays where it is
-        stored.store(Some((Place::Bar, 2)), Place::Bar, View { name: "x".into(), ..View::default() });
+        assert_eq!(stored.bar[1].items, ["new"]);
+        // Renamed, a workset stays where it is
+        stored.store(Some((Place::Bar, 2)), Place::Bar, Workset { name: "x".into(), ..Workset::default() });
         assert_eq!(names(&stored), (vec!["a", "b", "x", "e"], vec!["d"]));
         // Renamed to a name that is taken, it stays where it is, and the other is gone
-        stored.store(Some((Place::Bar, 3)), Place::Bar, View { name: "a".into(), ..View::default() });
+        stored.store(Some((Place::Bar, 3)), Place::Bar, Workset { name: "a".into(), ..Workset::default() });
         assert_eq!(names(&stored), (vec!["b", "x", "a"], vec!["d"]));
         // Renamed into the menu, it goes to its end
-        stored.store(Some((Place::Bar, 0)), Place::Menu, View { name: "y".into(), ..View::default() });
+        stored.store(Some((Place::Bar, 0)), Place::Menu, Workset { name: "y".into(), ..Workset::default() });
         assert_eq!(names(&stored), (vec!["x", "a"], vec!["d", "y"]));
+    }
+
+    #[test]
+    fn shown() {
+        let mut sets = views(&["a"], &["b"]);
+        assert_eq!(sets.shown(), None);
+        sets.shown = Some("b".into());
+        assert_eq!(sets.shown().map(|set| set.name.as_str()), Some("b"));
+        // A workset gone, none is shown
+        sets.remove((Place::Menu, 0));
+        assert_eq!(sets.shown(), None);
+    }
+
+    #[test]
+    fn carried() {
+        // 0.3.0: the views are dropped, and the stars stay, Starred
+        let old: Status = serde_json::from_str(
+            r#"{ "filter": "pay", "starred_only": true, "stars": ["UC-1"], "star_groups": ["contexts/payment"],
+                 "views": { "bar": [{ "name": "Payments", "expanded": ["contexts"], "filter": "", "starred_only": true }] } }"#,
+        )
+        .unwrap();
+        assert_eq!((old.stars, old.star_groups, old.filter, old.starred_only), (vec!["UC-1".into()], vec!["contexts/payment".into()], "pay".into(), true));
+        assert_eq!(old.worksets.current(), (Worksets::default(), None));
+        // The build whose worksets had stars of their own: each keeps its stars as its items, none is shown, and the stars of its
+        // default set go back to Starred
+        let before: Status = serde_json::from_str(
+            r#"{ "worksets": { "active": "Fiscal", "default": { "stars": ["UC-1"] },
+                 "bar": [{ "name": "Fiscal", "stars": ["UC-2"], "star_groups": ["actors"], "filter": "x", "starred_only": true }], "menu": [] } }"#,
+        )
+        .unwrap();
+        let (sets, starred) = before.worksets.current();
+        assert_eq!(sets, Worksets { bar: vec![Workset { name: "Fiscal".into(), items: vec!["UC-2".into()], groups: vec!["actors".into()] }], ..Worksets::default() });
+        assert_eq!(starred.map(|set| set.items), Some(vec!["UC-1".into()]));
+        // That build wrote `null` for the worksets of the specifications it did not show
+        let blank: Saved = serde_json::from_str(r#"{ "specs": [{ "folder": "a", "worksets": null }] }"#).unwrap();
+        assert_eq!(blank.specs[0].worksets, Worksets::default());
+        // A specification that this build cannot read is lost alone, and the window stays
+        let mixed = parts(&serde_json::json!({ "window": { "x": 1, "y": 2, "width": 3, "height": 4, "maximized": false }, "specs": [{ "folder": "a", "scroll": "much" }, { "folder": "b" }] }));
+        assert_eq!(mixed.window.map(|window| window.width), Some(3));
+        assert_eq!(mixed.specs.iter().map(|spec| spec.folder.to_string_lossy().into_owned()).collect::<Vec<_>>(), ["b"]);
+        // Written, the worksets of now are read back as they are
+        let now = Worksets { shown: Some("Fiscal".into()), bar: vec![Workset { name: "Fiscal".into(), items: vec!["UC-2".into()], groups: Vec::new() }], ..Worksets::default() };
+        let read: Worksets = serde_json::from_value(serde_json::to_value(&now).unwrap()).unwrap();
+        assert_eq!(read.current(), (now, None));
     }
 
     #[test]

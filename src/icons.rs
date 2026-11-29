@@ -8,7 +8,9 @@ pub fn icon(name: &str) -> Element {
     let inner = match name {
         "twisty" => r#"<path d="M6 4l4 4-4 4"/>"#,
         "twisty-open" => r#"<path d="M4 6l4 4 4-4"/>"#,
-        "star" => {
+        // A star off is an outline; on, filled
+        "star" => r#"<path d="M8 2.2l1.75 3.6 3.95.55-2.85 2.75.7 3.9L8 11.1 4.45 13l.7-3.9L2.3 6.35l3.95-.55Z"/>"#,
+        "star-filled" => {
             r#"<path d="M8 2.2l1.75 3.6 3.95.55-2.85 2.75.7 3.9L8 11.1 4.45 13l.7-3.9L2.3 6.35l3.95-.55Z" fill="currentColor"/>"#
         }
         "close" => r#"<path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>"#,

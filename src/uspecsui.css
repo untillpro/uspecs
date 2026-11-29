@@ -665,7 +665,7 @@ svg.sh-i.lg{width:24px;height:24px;flex-basis:24px;stroke-width:1.5}
 .sh-row .where{color:var(--text-faint);font-size:11px;overflow:hidden;text-overflow:ellipsis}
 
 /* Spec Hub: one view, one tree; Products and Projects are its two top-level groups */
-.sh-row.root{height:24px;margin-top:2px}
+.sh-row.root{height:24px;margin-top:2px;cursor:default}
 .sh-row.root>.nm{color:var(--text);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
 .sh-iconbtn.lv{width:24px;font:600 10.5px/1 var(--font-mono);letter-spacing:0}
 .sh-iconbtn.star-only.on{background:var(--accent-weak);color:var(--star)}
