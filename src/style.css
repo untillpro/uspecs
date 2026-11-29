@@ -148,15 +148,41 @@ header .summary {
   margin: 0 var(--space-2) 0 0;
 }
 
+/* the tabs and the breadcrumbs over the page; in the warm look, the top of the sheet of the page, which then has no top edge of its
+   own */
+.editor > .sh-tabs {
+  flex: 0 0 var(--tab-h);
+}
+
+.editor > .sh-crumbs {
+  flex: 0 0 22px;
+}
+
+.sh-crumbs .crumb {
+  color: inherit;
+  cursor: pointer;
+}
+
+.sh-crumbs .crumb:hover {
+  color: var(--text);
+}
+
+.sh-crumbs .sep {
+  display: inline-flex;
+}
+
+.sh-crumbs .sep svg {
+  width: 12px;
+  height: 12px;
+}
+
 :root[data-look="warm"] .page {
-  border: 1px solid var(--line);
-  border-bottom: 0;
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  border-inline: 1px solid var(--line);
 }
 
 :root[data-look="warm"] .editor:has(> .panel) > .page {
   border-bottom: 1px solid var(--line);
-  border-radius: var(--radius-lg);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
 }
 
 /* while a sash drags, over the whole window */

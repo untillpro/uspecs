@@ -6,6 +6,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use dioxus::desktop::tao;
@@ -87,11 +88,31 @@ struct Entry {
     scroll: f64,
 }
 
+/// Where a page opens, when no tab has it: in the preview tab, as a click opens it; in a new regular tab, as Ctrl+click opens it; or,
+/// as Back, Forward, a click on a tab, and a switch of products show it, in the preview tab, a tab that has it staying as it is.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Opening {
+    Preview,
+    Regular,
+    Show,
+}
+
+/// The tabs as they are made active, in order: the tab used last has the highest.
+static USES: AtomicU64 = AtomicU64::new(1);
+
+fn next_use() -> u64 {
+    USES.fetch_add(1, Ordering::Relaxed)
+}
+
 #[derive(Clone, Copy)]
 struct State {
     /// The products of the hub, as `watch` read them last.
     hub: Signal<Option<Arc<Hub>>>,
+    /// The page of the active tab, which the tree, the header, and the panel follow.
     page: Signal<Page>,
+    /// The tabs of the editor, never none, and the active one.
+    tabs: Signal<Vec<state::EditorTab>>,
+    active: Signal<usize>,
     back: Signal<Vec<Entry>>,
     forward: Signal<Vec<Entry>>,
     /// The page last left in each product, by its name, at its scroll position, which a switch to the product opens.
@@ -181,15 +202,25 @@ pub enum SearchBy {
 }
 
 impl State {
-    /// Opens a page from a link or the browser: the page left goes on Back at its scroll position, Forward empties, and the page
-    /// opened starts at its top.
+    /// Opens a page as a click on a row or a link does: in the preview tab, or in the tab that has it.
     fn open(self, page: Page) {
-        self.open_at(page, 0.0);
+        self.open_as(page, 0.0, Opening::Preview);
     }
 
-    /// Opens a page at a scroll position, as `open` does.
-    fn open_at(self, page: Page, top: f64) {
+    /// Opens a page as a click asks: Ctrl+click in a new regular tab, a click in the preview tab; either goes to the tab that has it.
+    fn click(self, event: &MouseEvent, page: Page) {
+        let opening = if event.modifiers().ctrl() { Opening::Regular } else { Opening::Preview };
+        self.open_as(page, 0.0, opening);
+    }
+
+    /// Opens a page: the page left goes on Back at its scroll position, Forward empties, and the page opened shows in its tab, or in
+    /// the tab that `opening` asks for, at `top`; the page open again, by a second click or a double click, makes its preview tab a
+    /// regular tab.
+    fn open_as(self, page: Page, top: f64, opening: Opening) {
         if *self.page.peek() == page {
+            if opening != Opening::Show {
+                self.keep(*self.active.peek());
+            }
             return;
         }
         spawn(async move {
@@ -199,26 +230,116 @@ impl State {
             state.leave(&current, scroll);
             state.back.write().push(Entry { page: current, scroll });
             state.forward.write().clear();
-            state.page.set(page);
-            scroll_page_to(top);
+            state.place(page, top, opening);
         });
     }
 
-    /// Keeps a page left as the last left in its product, which a switch to the product opens.
+    /// Makes a page the page of the active tab: the tab that has it, a regular one too, once a click asks for it again; else the
+    /// preview tab, which takes it, at `top`, unless a regular tab is asked for; else a new tab, after the active one. The tab shows at
+    /// its scroll position.
+    fn place(mut self, page: Page, top: f64, opening: Opening) {
+        let mut tabs = self.tabs.write();
+        let at = match tabs.iter().position(|tab| tab.page == page) {
+            Some(at) => {
+                if opening != Opening::Show {
+                    tabs[at].preview = false;
+                }
+                at
+            }
+            None => match tabs.iter().position(|tab| tab.preview).filter(|_| opening != Opening::Regular) {
+                Some(at) => {
+                    tabs[at].page = page.clone();
+                    tabs[at].scroll = top;
+                    at
+                }
+                None => {
+                    let at = (*self.active.peek() + 1).min(tabs.len());
+                    tabs.insert(at, state::EditorTab { page: page.clone(), scroll: top, preview: opening != Opening::Regular, used: 0 });
+                    at
+                }
+            },
+        };
+        tabs[at].used = next_use();
+        let top = tabs[at].scroll;
+        drop(tabs);
+        self.active.set(at);
+        self.page.set(page);
+        scroll_page_to(top);
+    }
+
+    /// Keeps a page left: its scroll position in its tab, and it as the page last left in its product, which a switch to the product
+    /// opens when no tab has the product.
     fn leave(mut self, page: &Page, scroll: f64) {
+        let active = *self.active.peek();
+        if let Some(tab) = self.tabs.write().get_mut(active).filter(|tab| tab.page == *page) {
+            tab.scroll = scroll;
+        }
         let product = product_of(page);
         if !product.is_empty() {
             self.left.write().insert(product.to_string(), state::Left { page: page.clone(), scroll });
         }
     }
 
-    /// Shows another product: the page last left in it, at its scroll position, while it is there; else its Product page.
+    /// Makes a tab a regular tab, as a double click on it, or a second click on its item, does.
+    fn keep(mut self, at: usize) {
+        if let Some(tab) = self.tabs.write().get_mut(at).filter(|tab| tab.preview) {
+            tab.preview = false;
+        }
+    }
+
+    /// Closes a tab, but the last one; closing the active tab is a step of the history, to the tab used before it.
+    fn close_tab(self, at: usize) {
+        let mut state = self;
+        if state.tabs.peek().len() < 2 || at >= state.tabs.peek().len() {
+            return;
+        }
+        let active = *state.active.peek();
+        if at != active {
+            state.tabs.write().remove(at);
+            if at < active {
+                state.active.set(active - 1);
+            }
+            return;
+        }
+        spawn(async move {
+            let scroll = page_scroll().await;
+            let current = state.page.peek().clone();
+            state.leave(&current, scroll);
+            state.back.write().push(Entry { page: current, scroll });
+            state.forward.write().clear();
+            let next = {
+                let mut tabs = state.tabs.write();
+                tabs.remove(at);
+                tabs.iter().enumerate().max_by_key(|(_, tab)| tab.used).map_or(0, |(next, _)| next)
+            };
+            let page = state.tabs.peek()[next].page.clone();
+            state.place(page, 0.0, Opening::Show);
+        });
+    }
+
+    /// Puts a page in place of the page of the active tab, with no step of the history: the page that `--open` names more exactly, or
+    /// the one that the hub names by its name.
+    fn replace_active(mut self, page: Page) {
+        let active = *self.active.peek();
+        if let Some(tab) = self.tabs.write().get_mut(active) {
+            tab.page = page.clone();
+        }
+        self.page.set(page);
+    }
+
+    /// Shows another product: the tab last active in it; else the page last left in it, at its scroll position, while it is there,
+    /// or its Product page, in the preview tab.
     fn switch(self, product: &str) {
+        let tab = self.tabs.peek().iter().filter(|tab| product_of(&tab.page) == product).max_by_key(|tab| tab.used).map(|tab| tab.page.clone());
+        if let Some(page) = tab {
+            self.open_as(page, 0.0, Opening::Show);
+            return;
+        }
         let left = self.left.peek().get(product).cloned();
         let there = |left: &state::Left| self.hub.peek().as_ref().is_some_and(|hub| exists(hub, &left.page));
         match left.filter(there) {
-            Some(left) => self.open_at(left.page, left.scroll),
-            None => self.open(Page::Product(product.to_string())),
+            Some(left) => self.open_as(left.page, left.scroll, Opening::Show),
+            None => self.open_as(Page::Product(product.to_string()), 0.0, Opening::Show),
         }
     }
 
@@ -230,17 +351,17 @@ impl State {
         self.step(self.forward, self.back);
     }
 
-    /// Back or Forward: the page left goes on the other stack at its scroll position, and the page returned to opens where it was left.
+    /// Back or Forward, through one history for the window: the page left goes on the other stack at its scroll position, and the page
+    /// returned to shows in its tab, or in the preview tab, where it was left.
     fn step(self, mut from: Signal<Vec<Entry>>, mut to: Signal<Vec<Entry>>) {
         spawn(async move {
             let scroll = page_scroll().await;
             let Some(entry) = from.write().pop() else { return };
-            let mut state = self;
+            let state = self;
             let current = state.page.peek().clone();
             state.leave(&current, scroll);
             to.write().push(Entry { page: current, scroll });
-            state.page.set(entry.page);
-            scroll_page_to(entry.scroll);
+            state.place(entry.page, entry.scroll, Opening::Show);
         });
     }
 
@@ -327,10 +448,33 @@ pub fn App() -> Element {
     // What the last run left for this specification; --open wins over its page, which then opens at its top
     let saved = use_hook(saved_status);
     let opened = crate::OPEN.get().cloned();
-    let restoring = opened.is_none();
     let hub = use_signal(|| None::<Arc<Hub>>);
     let first = first_product();
-    let page = use_signal(|| opened.map_or_else(|| saved.page.clone(), |key| Page::Item(hub::qualify(&key, &first))));
+    // The tabs the last run left, or its page in the preview tab, as a build before the tabs left it; --open opens its page in the
+    // tab that has it, or in the active tab, at its top
+    let (start_tabs, start_active) = use_hook(|| {
+        let mut tabs = saved.tabs.clone();
+        if tabs.is_empty() {
+            tabs.push(state::EditorTab { page: saved.page.clone(), scroll: saved.scroll, preview: true, used: 0 });
+        }
+        let mut active = saved.active_tab.min(tabs.len() - 1);
+        if let Some(key) = &opened {
+            let page = Page::Item(hub::qualify(key, &first));
+            match tabs.iter().position(|tab| tab.page == page) {
+                Some(at) => active = at,
+                None => tabs[active].page = page,
+            }
+            tabs[active].scroll = 0.0;
+        }
+        for tab in tabs.iter_mut() {
+            tab.used = next_use();
+        }
+        tabs[active].used = next_use();
+        (tabs, active)
+    });
+    let page = use_signal(|| start_tabs[start_active].page.clone());
+    let tabs = use_signal(|| start_tabs.clone());
+    let active = use_signal(|| start_active);
     let back = use_signal(Vec::<Entry>::new);
     let forward = use_signal(Vec::<Entry>::new);
     let left = use_signal(|| saved.left.clone());
@@ -369,6 +513,8 @@ pub fn App() -> Element {
     let state = use_context_provider(|| State {
         hub,
         page,
+        tabs,
+        active,
         back,
         forward,
         left,
@@ -403,8 +549,8 @@ pub fn App() -> Element {
         products: Signal::new(None),
     });
     // The scroll position of the page as it scrolls, for the state saved, and the one to restore once the model is read
-    let mut scroll = use_signal(|| if restoring { saved.scroll } else { 0.0 });
-    let mut restore = use_signal(|| restoring.then_some(saved.scroll));
+    let scroll = use_signal(|| start_tabs[start_active].scroll);
+    let mut restore = use_signal(|| Some(start_tabs[start_active].scroll));
     use_saver(state, scroll);
     // Alt+Left and Alt+Right, and Escape, which closes the menus and the dialog of the worksets, wherever the focus is
     use_hook(move || {
@@ -453,28 +599,50 @@ pub fn App() -> Element {
             && hub.item(key).is_none()
             && hub.resolve(key).is_some_and(|(model, path)| find_group(&groups(model), path).is_some())
         {
-            let mut current = state.page;
-            current.set(Page::Collection(key.clone()));
+            state.replace_active(Page::Collection(key.clone()));
             return;
         }
-        // The page saved by the last run, once, at its scroll position; and any page whose product or item is gone, such as by a switch
-        // of the branch, gives way to the Product page of the first product
-        let gone = !exists(&hub, &page);
-        if gone {
-            let mut current = state.page;
-            current.set(Page::Product(String::new()));
-            scroll.set(0.0);
-            restore.write().take();
-            return;
+        // A tab whose product, item, collection, or topic is gone, such as by a switch of the branch, is dropped, and the tab used before
+        // it becomes active, or, with none left, the Product page of the first product; the Product page of the first product, with
+        // nothing saved, takes its name, so that the switch of the tree names it
+        let first = hub.products.first().map(|model| name_of(model)).unwrap_or_default();
+        let named = |page: &Page| match page {
+            Page::Product(name) if name.is_empty() => Page::Product(first.clone()),
+            _ => page.clone(),
+        };
+        if state.tabs.peek().iter().any(|tab| !exists(&hub, &tab.page) || named(&tab.page) != tab.page) {
+            let mut tabs = state.tabs;
+            let mut tabs = tabs.write();
+            tabs.retain(|tab| exists(&hub, &tab.page));
+            let mut seen: Vec<Page> = Vec::new();
+            tabs.retain_mut(|tab| {
+                tab.page = named(&tab.page);
+                let again = seen.contains(&tab.page);
+                seen.push(tab.page.clone());
+                !again
+            });
+            if tabs.is_empty() {
+                tabs.push(state::EditorTab { page: Page::Product(first.clone()), scroll: 0.0, preview: true, used: next_use() });
+            }
+            let at = tabs
+                .iter()
+                .position(|tab| tab.page == named(&page))
+                .unwrap_or_else(|| tabs.iter().enumerate().max_by_key(|(_, tab)| tab.used).map_or(0, |(at, _)| at));
+            let (next, top) = (tabs[at].page.clone(), tabs[at].scroll);
+            drop(tabs);
+            let mut active = state.active;
+            active.set(at);
+            if next != page {
+                let mut current = state.page;
+                current.set(next);
+                if !exists(&hub, &page) {
+                    restore.write().take();
+                    scroll_page_to(top);
+                }
+                return;
+            }
         }
-        // The Product page of the first product, with nothing saved or after a page gone, by its name, so that its row is selected
-        if page == Page::Product(String::new())
-            && let Some(first) = hub.products.first().map(|model| name_of(model)).filter(|name| !name.is_empty())
-        {
-            let mut current = state.page;
-            current.set(Page::Product(first));
-            return;
-        }
+        // The page saved by the last run, once, at its scroll position
         if let Some(top) = restore.write().take() {
             scroll_page_to(top);
         }
@@ -517,6 +685,7 @@ pub fn App() -> Element {
                     SashHandle { sash: Sash::Side }
                 }
                 div { class: "editor", style: "{panel_height}",
+                    EditorTabs {}
                     main { class: "page", PageView {} }
                     Panel {}
                 }
@@ -719,6 +888,12 @@ fn use_saver(state: State, mut scroll: Signal<f64>) {
     use_effect(move || {
         let mut expanded: Vec<String> = state.expanded.read().iter().cloned().collect();
         expanded.sort();
+        // The tabs, the active one at the scroll position of the page now
+        let active_tab = *state.active.read();
+        let mut tabs = state.tabs.read().clone();
+        if let Some(tab) = tabs.get_mut(active_tab) {
+            tab.scroll = *scroll.read();
+        }
         let next = state::Status {
             folder: saver.status.peek().folder.clone(),
             repo: saver.status.peek().repo.clone(),
@@ -739,6 +914,8 @@ fn use_saver(state: State, mut scroll: Signal<f64>) {
             stars: state.stars.read().iter().cloned().collect(),
             star_groups: state.star_groups.read().iter().cloned().collect(),
             left: state.left.read().clone(),
+            tabs,
+            active_tab,
         };
         let mut status = saver.status;
         status.set(next);
@@ -826,7 +1003,7 @@ fn Header() -> Element {
         header {
             button { class: "sh-iconbtn", disabled: !can_go_back, title: "Back (Alt+Left)", onclick: move |_| state.go_back(), {icon("back")} }
             button { class: "sh-iconbtn", disabled: !can_go_forward, title: "Forward (Alt+Right)", onclick: move |_| state.go_forward(), {icon("forward")} }
-            a { class: "product", title: "The product of the page open", onclick: move |_| state.open(Page::Product(product.clone())), "{title}" }
+            a { class: "product", title: "The product of the page open", onclick: move |event| state.click(&event, Page::Product(product.clone())), "{title}" }
             button {
                 class: "{todo_class}",
                 title: "The open questions, the // TODO marks, in the panel at the bottom",
@@ -1668,7 +1845,7 @@ fn group_view(view: &View, group: &Group, depth: usize, within: Within) -> Eleme
     let name_class = if group.head.is_some() { "nm pri context" } else { "nm pri" };
     rsx! {
         div { key: "{key}", class: "group",
-            div { class: "sh-row cat{selected}", style: "padding-left: {indent}px", onclick: move |_| state.open(target.clone()),
+            div { class: "sh-row cat{selected}", style: "padding-left: {indent}px", onclick: move |event| state.click(&event, target.clone()),
                 span {
                     class: "tw",
                     onclick: move |event| {
@@ -1730,7 +1907,7 @@ fn row(view: &View, index: usize, depth: usize) -> Element {
     let mut folds = state.folded;
     let in_row = view.filter.found_in(view.product, index).map_or(0, |found| found.in_row);
     rsx! {
-        li { key: "{key}", class: "sh-row{selected}", style: "padding-left: {indent}px", title: "{name}", onclick: move |_| state.open(open.clone()),
+        li { key: "{key}", class: "sh-row{selected}", style: "padding-left: {indent}px", title: "{name}", onclick: move |event| state.click(&event, open.clone()),
             span {
                 class: "tw",
                 onclick: move |event| {
@@ -2339,6 +2516,155 @@ fn save_workset(state: State, controls: WorksetControls) {
     dialog.set(None);
 }
 
+// --- the tabs of the editor, and the breadcrumbs under them
+
+/// The tabs of the editor, one strip for every product, with the breadcrumbs of the page of the active tab under them.
+#[component]
+fn EditorTabs() -> Element {
+    let state = use_context::<State>();
+    let Some(hub) = (*state.hub.read()).clone() else {
+        return rsx! {};
+    };
+    let tabs = state.tabs.read().clone();
+    let active = *state.active.read();
+    let closable = tabs.len() > 1;
+    let shown: Vec<Element> = tabs.iter().enumerate().map(|(at, tab)| tab_view(&hub, state, at, tab, at == active, closable)).collect();
+    let page = state.page.read().clone();
+    rsx! {
+        div { class: "sh-tabs", role: "tablist", {shown.into_iter()} }
+        {crumbs(&hub, state, &page)}
+    }
+}
+
+/// What a tab names: the mark of its page, its label, and its title, which names its product too.
+fn tab_label(hub: &Hub, page: &Page) -> (Element, String, String) {
+    let Some(model) = shown_product(hub, page) else {
+        return (rsx! {}, String::new(), String::new());
+    };
+    let product = product_title(model);
+    match page {
+        Page::Product(_) => (rsx! { span { class: "sh-kind product", title: "Product", "PRD" } }, product.clone(), format!("{product}, its Product page")),
+        Page::Item(key) => match hub.item(key) {
+            Some((model, index)) => {
+                let item = &model.items[index];
+                let label = match &item.name {
+                    Some(name) if *name != item.qid => format!("{} {name}", item.qid),
+                    _ => item.qid.clone(),
+                };
+                (kind_tile(model, index, false), label.clone(), format!("{label}, of {product}"))
+            }
+            None => (rsx! {}, hub::split(key).1.to_string(), String::new()),
+        },
+        Page::Collection(key) => {
+            let path = hub::split(key).1;
+            let title = find_group(&groups(model), path).map_or_else(|| path.to_string(), |group| group.title.clone());
+            (rsx! { span { class: "fi product", {icon(folder_icon(path))} } }, title.clone(), format!("{title}, of {product}"))
+        }
+    }
+}
+
+/// A tab: a click shows its page, a double click makes a preview tab a regular tab, and its ×, or a middle click, closes it, but the
+/// last tab, which has no ×.
+fn tab_view(hub: &Hub, state: State, at: usize, tab: &state::EditorTab, on: bool, closable: bool) -> Element {
+    let (mark, label, title) = tab_label(hub, &tab.page);
+    let class = match (on, tab.preview) {
+        (true, true) => "sh-tab on preview",
+        (true, false) => "sh-tab on",
+        (false, true) => "sh-tab preview",
+        (false, false) => "sh-tab",
+    };
+    let page = tab.page.clone();
+    rsx! {
+        div {
+            key: "{at}",
+            class: "{class}",
+            role: "tab",
+            "aria-selected": "{on}",
+            title: "{title}",
+            onclick: move |_| state.open_as(page.clone(), 0.0, Opening::Show),
+            ondoubleclick: move |_| state.keep(at),
+            // A middle click closes it, with no scrolling of the page that a middle button starts
+            onmousedown: move |event| {
+                if event.trigger_button() == Some(MouseButton::Auxiliary) {
+                    event.prevent_default();
+                }
+            },
+            onmouseup: move |event| {
+                if closable && event.trigger_button() == Some(MouseButton::Auxiliary) {
+                    event.stop_propagation();
+                    state.close_tab(at);
+                }
+            },
+            {mark}
+            span { class: "lbl", "{label}" }
+            if closable {
+                span {
+                    class: "x",
+                    role: "button",
+                    title: "Close",
+                    onclick: move |event| {
+                        event.stop_propagation();
+                        state.close_tab(at);
+                    },
+                    {icon("close")}
+                }
+            }
+        }
+    }
+}
+
+/// The breadcrumbs of a page: its product, then the collections, the topics, and the Context down to it, then its item, the part of
+/// an item after the item; each opens its page, as a link does.
+fn crumbs(hub: &Hub, state: State, page: &Page) -> Element {
+    let Some(model) = shown_product(hub, page) else {
+        return rsx! {};
+    };
+    let name = name_of(model);
+    let mut parts: Vec<(String, Page)> = vec![(product_title(model), Page::Product(name.clone()))];
+    let (path, items) = match page {
+        Page::Product(_) => (String::new(), Vec::new()),
+        Page::Item(key) => match hub.item(key) {
+            Some((model, index)) => {
+                let top = model.top(index);
+                let items = if top == index { vec![index] } else { vec![top, index] };
+                (model.collection_of(top).to_string(), items)
+            }
+            None => (String::new(), Vec::new()),
+        },
+        Page::Collection(key) => (hub::split(key).1.to_string(), Vec::new()),
+    };
+    let groups = groups(model);
+    let mut prefix = String::new();
+    for part in path.split('/').filter(|part| !part.is_empty()) {
+        if !prefix.is_empty() {
+            prefix.push('/');
+        }
+        prefix.push_str(part);
+        if let Some(group) = find_group(&groups, &prefix) {
+            let target = group.head.map_or_else(|| collection_page_of(model, &prefix), |head| page_of(model, head));
+            parts.push((group.title.clone(), target));
+        }
+    }
+    for index in items {
+        let item = &model.items[index];
+        let label = if item.label.is_empty() || index == model.top(index) { item.qid.clone() } else { item.label.clone() };
+        parts.push((label, page_of(model, index)));
+    }
+    let last = parts.len() - 1;
+    rsx! {
+        div { class: "sh-crumbs",
+            for (at, (label, target)) in parts.into_iter().enumerate() {
+                if at > 0 { span { class: "sep", {icon("twisty")} } }
+                if at == last {
+                    span { class: "cur", "{label}" }
+                } else {
+                    a { class: "crumb", onclick: move |event| state.click(&event, target.clone()), "{label}" }
+                }
+            }
+        }
+    }
+}
+
 // --- the pages
 
 #[component]
@@ -2443,7 +2769,7 @@ fn topic_row(model: &Model, state: State, group: &Group) -> Element {
     };
     rsx! {
         tr { key: "{key}",
-            td { a { class: "chip", onclick: move |_| state.open(target.clone()), {mark} span { "{title}" } } }
+            td { a { class: "chip", onclick: move |event| state.click(&event, target.clone()), {mark} span { "{title}" } } }
             td { class: "nm", {rich(model, state, &sentence)} }
             td { span { class: "sh-count", "{count}" } }
         }
@@ -2816,7 +3142,7 @@ fn path_view(model: &Model, state: State, path: usize) -> Element {
     rsx! {
         div { key: "{key}", class: "sh-path",
             h3 {
-                a { class: "label", onclick: move |_| state.open(Page::Item(open.clone())), "{label}" }
+                a { class: "label", onclick: move |event| state.click(&event, Page::Item(open.clone())), "{label}" }
                 if !condition.is_empty() { span { class: "condition", {rich(model, state, &condition)} } }
                 if !upstreams.is_empty() { span { class: "upstreams", "(" {rich(model, state, &upstreams)} ")" } }
             }
@@ -2997,7 +3323,7 @@ fn chip(model: &Model, state: State, index: usize) -> Element {
     let open = key_of(model, index);
     let name = item.name.clone().unwrap_or_default();
     rsx! {
-        a { class: "chip", title: "{name}", onclick: move |_| state.open(Page::Item(open.clone())),
+        a { class: "chip", title: "{name}", onclick: move |event| state.click(&event, Page::Item(open.clone())),
             {kind_tile(model, index, false)}
             span { class: "sh-ref", "{qid}" }
         }
@@ -3041,7 +3367,7 @@ fn part_chip(model: &Model, state: State, index: usize) -> Element {
     let label = if item.label.is_empty() { item.qid.clone() } else { item.label.clone() };
     let name = item.name.clone().unwrap_or_default();
     rsx! {
-        a { key: "{open}", class: "part", title: "{name}", onclick: move |_| state.open(Page::Item(open.clone())), "{label}" }
+        a { key: "{open}", class: "part", title: "{name}", onclick: move |event| state.click(&event, Page::Item(open.clone())), "{label}" }
     }
 }
 
@@ -3065,7 +3391,7 @@ fn segment_view(model: &Model, state: State, position: usize, segment: Segment) 
             // A term of the product's language is underlined with dots; any other item is named by its ID, a link in mono
             let class = if model.items[target].kind.is_language() { "sh-term" } else { "sh-ref" };
             rsx! {
-                a { key: "{position}", class: "{class}", title: "{title}", onclick: move |_| state.open(Page::Item(open.clone())), "{text}" }
+                a { key: "{position}", class: "{class}", title: "{title}", onclick: move |event| state.click(&event, Page::Item(open.clone())), "{text}" }
             }
         }
         Segment::Link { text, target: None, .. } => rsx! { span { key: "{position}", class: "broken", title: "names no item", "{text}" } },

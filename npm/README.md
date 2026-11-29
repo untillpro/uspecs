@@ -27,12 +27,13 @@ uspecsui path/to/spec
 - The search, in the same tree, over the product shown: by names, the ID or the name of an item, or by contents, its text, with the lines that match under it
 - The page of an item: its fields, with every link clickable; for an Entity, its states with the use cases that set them and those that need them; for a use case, its paths and steps; what it links, the upstreams marked, and what links it
 - The page of a product: the items by kind, every problem, and every open question
+- Tabs, as a code editor has them: a click opens an item in the preview tab, which the next click reuses, and Ctrl+click in a new tab; Back and Forward go through one history for the window
 - The panel: the open questions and the problems of the product shown, of what the tree shows of it
 - The window follows the files: a change is read again within 50 ms, only the files that changed
 - Stars and worksets: star the items you work on, and make a workset of them with `+`, a named list that a click shows in the tree; Starred only shows what is starred, with the groups that hold it
 - Two looks, Warm and Code editor, each light or dark, chosen under Themes in the menu of the gear at the bottom left, as in VS Code, which also checks for updates
 - The tree and the panel resize by dragging the gaps between them, and a double click gives their sizes back
-- The window opens as it was closed: its position and its size, the width of the tree and the height of the panel, and, for each specification, the page, the tree, and the panel; kept in `~/.local/state/uspecsui/state.json`
+- The window opens as it was closed: its position and its size, the width of the tree and the height of the panel, and, for each specification, the tabs, the tree, and the panel; kept in `~/.local/state/uspecsui/state.json`
 
 It needs Node.js, and WebView2, which Windows 11 has.
 

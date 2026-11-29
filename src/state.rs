@@ -84,6 +84,11 @@ pub struct Status {
     /// The page last left in each product of a hub, by the name of the product, which a switch to the product opens.
     #[serde(deserialize_with = "or_default")]
     pub left: BTreeMap<String, Left>,
+    /// The tabs of the editor, in their order, and the active one; a status of a build before the tabs has none, and its page opens
+    /// in the preview tab.
+    #[serde(deserialize_with = "or_default")]
+    pub tabs: Vec<EditorTab>,
+    pub active_tab: usize,
 }
 
 /// A page left, at its scroll position.
@@ -92,6 +97,18 @@ pub struct Status {
 pub struct Left {
     pub page: Page,
     pub scroll: f64,
+}
+
+/// A tab of the editor: its page, at its scroll position, and whether it is the preview tab, which the next click reuses; and, while
+/// the window is open, when it was last active, which picks the tab that a close and a switch of products go to.
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
+#[serde(default)]
+pub struct EditorTab {
+    pub page: Page,
+    pub scroll: f64,
+    pub preview: bool,
+    #[serde(skip)]
+    pub used: u64,
 }
 
 /// The search of the tree: what it searches, the names or the contents, and the text of Contents; the text of Names is the filter.
