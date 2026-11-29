@@ -491,14 +491,13 @@ fn exists(model: &Model, page: &Page) -> bool {
 
 // --- the state between runs
 
-/// The status that the last run saved for this specification, or none.
+/// The status that a run saved for this specification, from this checkout or another of its repo, or none; with the folder, the repo,
+/// and the path of now, which are its key when it is saved.
 fn saved_status() -> state::Status {
     let root = crate::ROOT.get().expect("ROOT is set before launch");
-    crate::SAVED
-        .get()
-        .and_then(|saved| saved.status(root))
-        .cloned()
-        .unwrap_or_else(|| state::Status { folder: root.clone(), ..Default::default() })
+    let (repo, path) = crate::REPO.get().cloned().flatten().map_or((None, String::new()), |(repo, path)| (Some(repo), path));
+    let found = crate::SAVED.get().and_then(|saved| saved.status(root, repo.as_deref(), &path)).cloned();
+    state::Status { folder: root.clone(), repo, path, ..found.unwrap_or_default() }
 }
 
 /// What the window saves between runs, and when.
@@ -578,6 +577,8 @@ fn use_saver(state: State, mut scroll: Signal<f64>) {
         expanded.sort();
         let next = state::Status {
             folder: saver.status.peek().folder.clone(),
+            repo: saver.status.peek().repo.clone(),
+            path: saver.status.peek().path.clone(),
             page: state.page.read().clone(),
             scroll: *scroll.read(),
             expanded,

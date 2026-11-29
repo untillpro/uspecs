@@ -34,6 +34,8 @@ pub static ROOT: OnceLock<PathBuf> = OnceLock::new();
 pub static OPEN: OnceLock<String> = OnceLock::new();
 /// What the last run saved, read once before the window opens.
 pub static SAVED: OnceLock<state::Saved> = OnceLock::new();
+/// The repo of the specification and its path in it, the key of its status between runs; none outside a repo with an `origin`.
+pub static REPO: OnceLock<Option<(String, String)>> = OnceLock::new();
 /// The settings, read once before the window opens.
 pub static SETTINGS: OnceLock<settings::Settings> = OnceLock::new();
 /// The size of the window on a first run, in logical pixels.
@@ -79,6 +81,7 @@ fn main() -> ExitCode {
     }
 
     let title = format!("uspecsui -- {}", root.display());
+    REPO.set(state::repo_of(&root)).expect("REPO is set once");
     ROOT.set(root).expect("ROOT is set once");
     if let Some(open) = open {
         OPEN.set(open).expect("OPEN is set once");
