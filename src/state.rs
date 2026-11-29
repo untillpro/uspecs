@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::app::{Page, Tab};
+use crate::app::{Page, SearchBy, Tab};
 
 /// The number of specifications whose status is kept, those saved last.
 const KEPT: usize = 20;
@@ -15,8 +15,28 @@ const KEPT: usize = 20;
 #[serde(default)]
 pub struct Saved {
     pub window: Option<Window>,
+    /// The sizes that the sashes set, one for the app, as the window.
+    pub layout: Layout,
     /// The status of each specification, the one saved last first.
     pub specs: Vec<Status>,
+}
+
+/// The width of the side bar until a sash is dragged, in pixels of the page.
+pub const SIDEBAR: f64 = 288.0;
+
+/// The sizes that the sashes set, in pixels of the page: the width of the side bar, and the height of the panel, none for a third of
+/// the editor area.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(default)]
+pub struct Layout {
+    pub sidebar: f64,
+    pub panel: Option<f64>,
+}
+
+impl Default for Layout {
+    fn default() -> Self {
+        Self { sidebar: SIDEBAR, panel: None }
+    }
 }
 
 /// The window, in pixels of the screen: its position and its size as it was last neither maximized nor minimized, and whether it is
@@ -41,8 +61,9 @@ pub struct Status {
     pub scroll: f64,
     /// The groups of the tree that are open, by their paths.
     pub expanded: Vec<String>,
-    /// The filter of the tree.
+    /// The filter of the tree, the text of the search by names.
     pub filter: String,
+    pub search: Search,
     /// Whether the tree shows only the items starred.
     pub starred_only: bool,
     pub panel: Panel,
@@ -51,6 +72,14 @@ pub struct Status {
     pub stars: Vec<String>,
     /// The groups of the tree starred, a collection, a topic, or a Context, by their paths, e.g. `contexts/payment`.
     pub star_groups: Vec<String>,
+}
+
+/// The search of the tree: what it searches, the names or the contents, and the text of Contents, which no view keeps.
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+#[serde(default)]
+pub struct Search {
+    pub by: SearchBy,
+    pub contents: String,
 }
 
 /// A state of the tree saved under a name: the groups that are open, the filter, and whether it shows only the items starred.
@@ -176,16 +205,17 @@ fn read(path: &Path) -> Saved {
     std::fs::read_to_string(path).ok().and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default()
 }
 
-/// Saves the window, when known, and the status of a specification, first among the specifications; the others, which another window
-/// may have saved since this one started, stay as the file has them. A temporary file is renamed over `state.json`, so that a crash never
-/// leaves half a file; a failure is ignored, since the state is a convenience.
-pub fn save(window: Option<Window>, status: &Status) {
+/// Saves the window, when known, the layout, and the status of a specification, first among the specifications; the others, which
+/// another window may have saved since this one started, stay as the file has them. A temporary file is renamed over `state.json`, so
+/// that a crash never leaves half a file; a failure is ignored, since the state is a convenience.
+pub fn save(window: Option<Window>, layout: Layout, status: &Status) {
     let Some(path) = path() else { return };
     let Some(dir) = path.parent() else { return };
     let mut saved = read(&path);
     if window.is_some() {
         saved.window = window;
     }
+    saved.layout = layout;
     saved.specs.retain(|other| other.folder != status.folder);
     saved.specs.insert(0, status.clone());
     saved.specs.truncate(KEPT);
@@ -240,5 +270,14 @@ mod tests {
         // Renamed into the menu, it goes to its end
         stored.store(Some((Place::Bar, 0)), Place::Menu, View { name: "y".into(), ..View::default() });
         assert_eq!(names(&stored), (vec!["x", "a"], vec!["d", "y"]));
+    }
+
+    #[test]
+    fn layout() {
+        // The state of 0.3.0 has no layout: the side bar at its default width, and the panel at a third of the editor area
+        let old: Saved = serde_json::from_str(r#"{ "window": null, "specs": [] }"#).unwrap();
+        assert_eq!(old.layout, Layout { sidebar: SIDEBAR, panel: None });
+        let dragged: Saved = serde_json::from_str(r#"{ "layout": { "sidebar": 360.5, "panel": 240 } }"#).unwrap();
+        assert_eq!(dragged.layout, Layout { sidebar: 360.5, panel: Some(240.0) });
     }
 }

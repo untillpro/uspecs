@@ -11,18 +11,21 @@ cargo run --release -- --open UC-3 path/to/spec
 cargo run --release -- --list path/to/spec
 ```
 
-- The model browser, on the left: the items of the root by folder, then each context with its model, its use cases, and its Scenarios; each with its status, its problems, and its `// TODO` marks; the filter finds an item by its ID or its name
+- The model browser, on the left: the items of the root by folder, then each context with its model, its use cases, and its Scenarios; each with its status, its problems, and its `// TODO` marks
+- The search, under the bar of the tree, in the same tree: Names finds the items by their ID or name, and Contents by their text, their descriptions, fields, steps, and rules, with the lines that match under each item; a click on a line opens the item with the match selected
 - The page of an item, on the right: its fields, with every link clickable; for an Entity, its states with the use cases that set them and those that need them; for a use case, its paths and steps; then what it links, the upstreams marked, and what links it, with the steps that do; its open questions and its problems
 - The page of the product: the items by kind, every problem, and every open question
 - The window follows the files: a change is read again within 50 ms of the last write, only the files that changed
 - Stars: the `☆` of a row, of the head of a group, or of a page stars an item, a collection, a topic, or a Context, and `★` on the bar of the tree shows only what is starred, a group whole, with the groups that hold it
 - Views: a state of the tree saved under a name, its open groups, its filter, and whether it shows only the items starred, on the bar of the tree or in its menu `Views ▾`; `+` saves one, a click sets the tree to it, dragging reorders the views and moves them between the bar and the menu, and a right click renames, updates, moves, or deletes one
-- The window opens as it was closed: its position, its size, and maximized or not; for each specification, the page at its scroll position, the groups of the tree that are open and its filter, and the panel with its filters; kept in `~/.local/state/uspecsui/state.json`, the place of the [XDG Base Directory Specification](https://specifications.freedesktop.org/basedir-spec/latest/) for the state of an app, or in `$XDG_STATE_HOME/uspecsui`
+- The look of its design system: two looks, Warm, the default, and Code editor, each light or dark, from the system or set, with kind tiles, line icons, and the icons of the folders; chosen in Settings, the button at the right of the header, and kept in `~/.config/uspecsui/settings.json`, or in `$XDG_CONFIG_HOME/uspecsui`
+- Sashes: the gaps between the tree and the page, and between the page and the panel, with a grip; dragged, they resize the tree, from 170px to half the window, and the panel, from 100px to all of the right side but 160px; a double click gives the default back, the tree 288px wide and the panel a third of the right side
+- The window opens as it was closed: its position, its size, and maximized or not; the width of the tree and the height of the panel; for each specification, the page at its scroll position, the groups of the tree that are open and its filter, and the panel with its filters; kept in `~/.local/state/uspecsui/state.json`, the place of the [XDG Base Directory Specification](https://specifications.freedesktop.org/basedir-spec/latest/) for the state of an app, or in `$XDG_STATE_HOME/uspecsui`
 
 ## Layout
 
 - `crates/uspecs-model`: the parser, with no UI. It reads a TypePRD specification as the loader of `check.py` of the typeprd skill reads it, line by line, every file on a thread of its own, and keeps the files it read, so that a reload reads only those that changed; it links the items into a model, an immutable snapshot that the UI reads
-- `src`: the app; `watch.rs` reads the specification off the UI thread and sends each model to the window; `state.rs` reads and writes the state between runs
+- `src`: the app; `watch.rs` reads the specification off the UI thread and sends each model to the window; `state.rs` reads and writes the state between runs; `settings.rs` the settings; `icons.rs` the line icons of the design system; `uspecsui.css` is the stylesheet of the design system, as it has it, and `style.css` the layout of the app on it
 
 ## Build
 

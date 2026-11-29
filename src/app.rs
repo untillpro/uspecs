@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use dioxus::desktop::tao;
 use dioxus::desktop::tao::dpi::PhysicalPosition;
@@ -17,9 +17,13 @@ use serde::{Deserialize, Serialize};
 use uspecs_model::text::{segments, todo as parse_todo, Segment, Todo};
 use uspecs_model::{natural, Bullet, Container, Kind, Model};
 
+use crate::icons::{folder_icon, icon};
+use crate::settings::{self, Appearance, FolderIcons, Look, Settings};
 use crate::state::{self, Place};
 
-const CSS: &str = include_str!("style.css");
+/// The tokens, the type, and the components of the design system, then the layout of the app on them, in the head of the page.
+pub const TOKENS: &str = include_str!("uspecsui.css");
+pub const CSS: &str = include_str!("style.css");
 
 /// What the right side shows: the Product, an item by its qualified ID, or a collection or a topic by its path.
 #[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
@@ -44,7 +48,12 @@ struct State {
     page: Signal<Page>,
     back: Signal<Vec<Entry>>,
     forward: Signal<Vec<Entry>>,
+    /// The search of the tree: the text of Names, the filter, which a view keeps; what it searches; and the text of Contents.
     filter: Signal<String>,
+    search_by: Signal<SearchBy>,
+    contents: Signal<String>,
+    /// The items whose lines that match in Contents are folded, by their qualified IDs.
+    folded: Signal<HashSet<String>>,
     /// The groups of the browser that are open, by their paths; every group starts closed.
     expanded: Signal<HashSet<String>>,
     /// The panel at the bottom, open on a tab, or closed.
@@ -62,7 +71,37 @@ struct State {
     stars: Signal<BTreeSet<String>>,
     star_groups: Signal<BTreeSet<String>>,
     starred_only: Signal<bool>,
+    /// The look, the appearance, and the colours of the folder icons.
+    settings: Signal<Settings>,
+    /// The sizes that the sashes set, and the sash being dragged, if any.
+    layout: Signal<state::Layout>,
+    sash: Signal<Option<SashDrag>>,
 }
+
+/// The sashes: between the side bar and the editor, and between the editor and the panel.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Sash {
+    Side,
+    Panel,
+}
+
+/// A sash being dragged: where the pointer started, on the axis of the sash, and, once measured on the page, the size its part started
+/// from and the largest it may take.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct SashDrag {
+    sash: Sash,
+    from: f64,
+    size: Option<(f64, f64)>,
+}
+
+/// The least a side bar, a panel, and the editor above a panel may take, and the width of a sash, in pixels of the page.
+const SIDEBAR_MIN: f64 = 170.0;
+const PANEL_MIN: f64 = 100.0;
+const EDITOR_MIN: f64 = 160.0;
+const SASH: f64 = 6.0;
+
+/// The longest between the two presses of a double click, as Windows has it by default.
+const DOUBLE_CLICK: Duration = Duration::from_millis(500);
 
 /// What a star stars: an item, by its qualified ID, or a group of the tree, by its path.
 #[derive(Clone, Debug, PartialEq)]
@@ -77,6 +116,15 @@ enum Star {
 pub enum Tab {
     Todo,
     Problems,
+}
+
+/// What the search of the tree searches: the IDs and the names of the items, or their text.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SearchBy {
+    #[default]
+    Names,
+    Contents,
 }
 
 impl State {
@@ -142,6 +190,58 @@ impl State {
             Star::Group(path) => self.star_groups.read().contains(path),
         }
     }
+
+    /// Starts to drag a sash from where the pointer is, on its axis; the size its part starts from, and the largest it may take, half
+    /// the window for the side bar and all of the editor area but its least for the panel, are measured on the page a moment later.
+    fn start_sash(self, sash: Sash, from: f64) {
+        let mut drag = self.sash;
+        drag.set(Some(SashDrag { sash, from, size: None }));
+        spawn(async move {
+            let measure = document::eval(
+                "const body = document.querySelector('.body').getBoundingClientRect();
+                const editor = document.querySelector('.editor').getBoundingClientRect();
+                const panel = document.querySelector('.panel')?.getBoundingClientRect();
+                return [body.width, editor.height, panel ? panel.height : 0];",
+            );
+            let Ok([width, height, panel]) = measure.join::<[f64; 3]>().await else { return };
+            let size = match sash {
+                Sash::Side => (self.layout.peek().sidebar.min(width / 2.0).max(SIDEBAR_MIN), width / 2.0),
+                Sash::Panel => (panel, height - EDITOR_MIN - SASH),
+            };
+            let mut drag = drag.write();
+            if let Some(current) = drag.as_mut()
+                && current.sash == sash
+            {
+                current.size = Some(size);
+            }
+        });
+    }
+
+    /// Drags the sash to where the pointer is, within the sizes its part may take.
+    fn drag_sash(self, x: f64, y: f64) {
+        let Some(SashDrag { sash, from, size: Some((size, largest)) }) = *self.sash.peek() else { return };
+        let mut layout = self.layout;
+        match sash {
+            Sash::Side => layout.write().sidebar = (size + x - from).min(largest).max(SIDEBAR_MIN),
+            Sash::Panel => layout.write().panel = Some((size - (y - from)).min(largest).max(PANEL_MIN)),
+        }
+    }
+
+    fn end_sash(self) {
+        let mut drag = self.sash;
+        drag.set(None);
+    }
+
+    /// Gives the part of a sash its default size back: the side bar its width, and the panel a third of the editor area; a drag that the
+    /// first press of the double click started stops.
+    fn reset_sash(self, sash: Sash) {
+        self.end_sash();
+        let mut layout = self.layout;
+        match sash {
+            Sash::Side => layout.write().sidebar = state::SIDEBAR,
+            Sash::Panel => layout.write().panel = None,
+        }
+    }
 }
 
 #[component]
@@ -155,6 +255,9 @@ pub fn App() -> Element {
     let back = use_signal(Vec::<Entry>::new);
     let forward = use_signal(Vec::<Entry>::new);
     let filter = use_signal(|| saved.filter.clone());
+    let search_by = use_signal(|| saved.search.by);
+    let contents = use_signal(|| saved.search.contents.clone());
+    let folded = use_signal(HashSet::<String>::new);
     let expanded = use_signal(|| saved.expanded.iter().cloned().collect::<HashSet<String>>());
     let panel = use_signal(|| saved.panel.tab);
     let todo_who = use_signal(|| saved.panel.who.clone());
@@ -165,12 +268,18 @@ pub fn App() -> Element {
     let stars = use_signal(|| saved.stars.iter().cloned().collect::<BTreeSet<String>>());
     let star_groups = use_signal(|| saved.star_groups.iter().cloned().collect::<BTreeSet<String>>());
     let starred_only = use_signal(|| saved.starred_only);
+    let settings = use_signal(|| crate::SETTINGS.get().copied().unwrap_or_default());
+    let layout = use_signal(|| crate::SAVED.get().map(|saved| saved.layout).unwrap_or_default());
+    let sash = use_signal(|| None::<SashDrag>);
     let state = use_context_provider(|| State {
         model,
         page,
         back,
         forward,
         filter,
+        search_by,
+        contents,
+        folded,
         expanded,
         panel,
         todo_who,
@@ -181,6 +290,9 @@ pub fn App() -> Element {
         stars,
         star_groups,
         starred_only,
+        settings,
+        layout,
+        sash,
     });
     let controls = use_context_provider(|| ViewControls {
         menu: Signal::new(None),
@@ -188,6 +300,7 @@ pub fn App() -> Element {
         actions: Signal::new(None),
         dragged: Signal::new(None),
         over: Signal::new(None),
+        settings_menu: Signal::new(None),
     });
     // The scroll position of the page as it scrolls, for the state saved, and the one to restore once the model is read
     let mut scroll = use_signal(|| if restoring { saved.scroll } else { 0.0 });
@@ -261,12 +374,16 @@ pub fn App() -> Element {
         }
         let _ = document::eval("setTimeout(() => document.querySelector('.browser .selected')?.scrollIntoView({ block: 'nearest' }), 60);");
     });
+    // The sizes that the sashes set, as the page reads them: the panel takes a third of the editor area until its sash is dragged
+    let sizes = *state.layout.read();
+    let panel_height = sizes.panel.map(|height| format!("--panel-h: {height}px")).unwrap_or_default();
+    let dragged = *state.sash.read();
 
     rsx! {
-        style { {CSS} }
         div {
             class: "app",
-            // The back and forward buttons of a mouse; a view dragged and let go of anywhere else stays where it was
+            // The back and forward buttons of a mouse; a view dragged and let go of anywhere else stays where it was; a sash let go of
+            // before the cover of its drag is drawn stops there
             onmouseup: move |event| {
                 match event.trigger_button() {
                     Some(MouseButton::Fourth) => state.go_back(),
@@ -274,17 +391,40 @@ pub fn App() -> Element {
                     _ => {}
                 }
                 controls.end_drag();
+                if state.sash.peek().is_some() {
+                    state.end_sash();
+                }
             },
             // A click anywhere else closes the menu Views and the menu of a right click
             onclick: move |_| controls.close_menus(),
             Header {}
-            div { class: "body",
+            div { class: "body", style: "--sidebar-w: {sizes.sidebar}px",
                 nav { class: "browser", Browser {} }
-                main { class: "page", PageView {} }
+                SashHandle { sash: Sash::Side }
+                div { class: "editor", style: "{panel_height}",
+                    main { class: "page", PageView {} }
+                    Panel {}
+                }
             }
-            Panel {}
+            // While a sash drags, a cover over the window takes the pointer, so that nothing under it hovers or selects; a button let go
+            // of outside the window ends the drag when the pointer comes back
+            if let Some(drag) = dragged {
+                div {
+                    class: if drag.sash == Sash::Side { "sash-cover ew" } else { "sash-cover ns" },
+                    onmousemove: move |event| {
+                        if !event.held_buttons().contains(MouseButton::Primary) {
+                            state.end_sash();
+                            return;
+                        }
+                        let at = event.client_coordinates();
+                        state.drag_sash(at.x, at.y);
+                    },
+                    onmouseup: move |_| state.end_sash(),
+                }
+            }
             ViewActions {}
             ViewDialog {}
+            SettingsMenu {}
         }
     }
 }
@@ -349,6 +489,8 @@ struct Saver {
     status: Signal<state::Status>,
     /// The window, with its position and its size as it was last neither maximized nor minimized.
     window: Signal<Option<state::Window>>,
+    /// The sizes that the sashes set.
+    layout: Signal<state::Layout>,
     /// The save that waits for the changes to stop.
     pending: Signal<Option<Task>>,
 }
@@ -369,7 +511,7 @@ impl Saver {
     fn save(mut self) {
         let window = window_bounds(&dioxus::desktop::window().window, *self.window.peek());
         self.window.set(window);
-        state::save(window, &self.status.peek());
+        state::save(window, *self.layout.peek(), &self.status.peek());
     }
 }
 
@@ -392,7 +534,7 @@ fn use_saver(state: State, mut scroll: Signal<f64>) {
         window_bounds(window, saved)
     });
     let pending = use_signal(|| None::<Task>);
-    let saver = Saver { status, window, pending };
+    let saver = Saver { status, window, layout: state.layout, pending };
     // The page reports its scroll position as it scrolls, a moment after it stops
     use_hook(move || {
         spawn(async move {
@@ -421,6 +563,7 @@ fn use_saver(state: State, mut scroll: Signal<f64>) {
             scroll: *scroll.read(),
             expanded,
             filter: state.filter.read().clone(),
+            search: state::Search { by: *state.search_by.read(), contents: state.contents.read().clone() },
             starred_only: *state.starred_only.read(),
             panel: state::Panel {
                 tab: *state.panel.read(),
@@ -434,6 +577,11 @@ fn use_saver(state: State, mut scroll: Signal<f64>) {
         };
         let mut status = saver.status;
         status.set(next);
+        saver.schedule();
+    });
+    // The sizes that the sashes set, apart from the status, which a drag would build again at every move
+    use_effect(move || {
+        let _ = state.layout.read();
         saver.schedule();
     });
     use_wry_event_handler(move |event, _| {
@@ -485,7 +633,6 @@ fn Header() -> Element {
     let model = (*state.model.read()).clone();
     let can_go_back = !state.back.read().is_empty();
     let can_go_forward = !state.forward.read().is_empty();
-    let mut filter = state.filter;
     let title = model.as_ref().and_then(|model| model.product.as_ref()).map_or("uspecsui".to_string(), |product| product.title.clone());
     let summary = match &model {
         Some(model) => format!(
@@ -502,20 +649,18 @@ fn Header() -> Element {
     let (todos, problems) = model.as_ref().map_or((0, 0), |model| (model.todo_count(), model.problems.len()));
     let mut panel = state.panel;
     let open = *panel.read();
-    let todo_class = if open == Some(Tab::Todo) { "toggle on" } else { "toggle" };
-    let problems_class = if open == Some(Tab::Problems) { "toggle on" } else { "toggle" };
+    let todo_class = if open == Some(Tab::Todo) { "sh-btn sm on" } else { "sh-btn sm" };
+    let problems_class = if open == Some(Tab::Problems) { "sh-btn sm on" } else { "sh-btn sm" };
+    let todo_count = if todos > 0 { "sh-count warning" } else { "sh-count" };
+    let problem_count = if problems > 0 { "sh-count danger" } else { "sh-count" };
+    let controls = use_context::<ViewControls>();
+    let mut settings_menu = controls.settings_menu;
+    let settings_class = if settings_menu.read().is_some() { "sh-iconbtn on" } else { "sh-iconbtn" };
     rsx! {
         header {
-            button { class: "back", disabled: !can_go_back, title: "Back (Alt+Left)", onclick: move |_| state.go_back(), "←" }
-            button { class: "back", disabled: !can_go_forward, title: "Forward (Alt+Right)", onclick: move |_| state.go_forward(), "→" }
+            button { class: "sh-iconbtn", disabled: !can_go_back, title: "Back (Alt+Left)", onclick: move |_| state.go_back(), {icon("back")} }
+            button { class: "sh-iconbtn", disabled: !can_go_forward, title: "Forward (Alt+Right)", onclick: move |_| state.go_forward(), {icon("forward")} }
             a { class: "product", title: "The product", onclick: move |_| state.open(Page::Product), "{title}" }
-            input {
-                class: "filter",
-                r#type: "search",
-                placeholder: "Filter by ID or name",
-                value: "{filter}",
-                oninput: move |event| filter.set(event.value()),
-            }
             button {
                 class: "{todo_class}",
                 title: "The open questions, the // TODO marks, in the panel at the bottom",
@@ -523,8 +668,8 @@ fn Header() -> Element {
                     let current = *panel.peek();
                     panel.set(if current == Some(Tab::Todo) { None } else { Some(Tab::Todo) });
                 },
-                "TODO "
-                span { class: "count", "{todos}" }
+                "Open questions"
+                span { class: "{todo_count}", "{todos}" }
             }
             button {
                 class: "{problems_class}",
@@ -533,10 +678,73 @@ fn Header() -> Element {
                     let current = *panel.peek();
                     panel.set(if current == Some(Tab::Problems) { None } else { Some(Tab::Problems) });
                 },
-                "Problems "
-                span { class: "count", "{problems}" }
+                "Problems"
+                span { class: "{problem_count}", "{problems}" }
             }
             span { class: "summary", "{summary}" }
+            button {
+                class: "{settings_class}",
+                title: "Settings: the look, the appearance, and the colours of the folder icons",
+                onclick: move |event| {
+                    event.stop_propagation();
+                    let open = settings_menu.peek().is_some();
+                    controls.close_menus();
+                    if !open {
+                        let (client, inside) = (event.client_coordinates(), event.element_coordinates());
+                        settings_menu.set(Some((client.x - inside.x, client.y - inside.y + 28.0)));
+                    }
+                },
+                {icon("settings")}
+            }
+        }
+    }
+}
+
+/// Sets the settings: on the page at once, and in `settings.json`.
+fn change_settings(mut settings: Signal<Settings>, next: Settings) {
+    settings.set(next);
+    settings::save(next);
+    let _ = document::eval(&next.apply_script());
+}
+
+/// The menu of the settings: the look, the appearance, and the colours of the folder icons, each saved at once in `settings.json`.
+#[component]
+fn SettingsMenu() -> Element {
+    let state = use_context::<State>();
+    let controls = use_context::<ViewControls>();
+    let Some((_, y)) = *controls.settings_menu.read() else {
+        return rsx! {};
+    };
+    let current = *state.settings.read();
+    let settings = state.settings;
+    // The menu opens under its button, its right edge at the right of the window
+    let option = move |label: &'static str, on: bool, next: Settings| {
+        rsx! {
+            div { class: "mi", onclick: move |_| change_settings(settings, next),
+                span { class: "check", if on { {icon("check")} } }
+                "{label}"
+            }
+        }
+    };
+    rsx! {
+        div {
+            class: "sh-menu settings-menu",
+            style: "right: 8px; top: {y}px",
+            onclick: move |event| event.stop_propagation(),
+            div { class: "grp", "Look" }
+            for look in Look::ALL {
+                {option(look.label(), current.look == look, Settings { look, ..current })}
+            }
+            hr {}
+            div { class: "grp", "Appearance" }
+            for appearance in Appearance::ALL {
+                {option(appearance.label(), current.appearance == appearance, Settings { appearance, ..current })}
+            }
+            hr {}
+            div { class: "grp", "Folder icons" }
+            for folder_icons in FolderIcons::ALL {
+                {option(folder_icons.label(), current.folder_icons == folder_icons, Settings { folder_icons, ..current })}
+            }
         }
     }
 }
@@ -559,9 +767,14 @@ const COLLECTIONS: [&str; 11] = ["origins", "goals", "actors", "channels", "vari
 /// The collections of a Context, in the order of the format.
 const CONTEXT_COLLECTIONS: [&str; 3] = ["model", "uc", "verification"];
 
-/// What the browser shows: the items whose ID or name holds the text, and, with Starred only, those starred, or within a group starred.
+/// What the browser shows: the items whose ID or name holds the text, by names, or whose text holds it, by contents; and, with
+/// Starred only, those starred, or within a group starred.
 struct Filter {
+    /// The text searched, in lower case.
     text: String,
+    by: SearchBy,
+    /// By contents: what matches, by the item of the tree that it is in.
+    found: Arc<HashMap<usize, Found>>,
     /// With Starred only: the items starred, by their qualified IDs, and the groups starred, by their paths.
     starred: Option<(BTreeSet<String>, BTreeSet<String>)>,
 }
@@ -579,9 +792,156 @@ impl Filter {
     /// Whether an item shows: it holds the text, and, with Starred only, it is starred, or it is `within` a group starred.
     fn matches(&self, model: &Model, index: usize, within: bool) -> bool {
         let item = &model.items[index];
-        let text = self.text.is_empty() || item.qid.to_lowercase().contains(&self.text) || item.name.as_deref().is_some_and(|name| name.to_lowercase().contains(&self.text));
+        let text = self.text.is_empty()
+            || match self.by {
+                SearchBy::Names => item.qid.to_lowercase().contains(&self.text) || item.name.as_deref().is_some_and(|name| name.to_lowercase().contains(&self.text)),
+                SearchBy::Contents => self.found.contains_key(&index),
+            };
         text && (within || self.starred.as_ref().is_none_or(|(items, _)| items.contains(&item.qid)))
     }
+}
+
+/// What matches the search by contents in an item of the tree and its parts: the matches in its ID and its name, which its row
+/// highlights, and its other lines that match, as plain text.
+#[derive(Clone, Debug, Default, PartialEq)]
+struct Found {
+    in_row: usize,
+    lines: Vec<String>,
+}
+
+impl Found {
+    fn matches(&self, text: &str) -> usize {
+        self.in_row + self.lines.iter().map(|line| occurrences(line, text)).sum::<usize>()
+    }
+}
+
+/// The items of the tree whose text holds a text, in lower case: their IDs and names, their descriptions, their fields, their open
+/// questions, and the names, the descriptions, and the fields of their parts, such as the paths and the steps of a use case.
+fn search_contents(model: &Model, text: &str) -> HashMap<usize, Found> {
+    let mut found: HashMap<usize, Found> = HashMap::new();
+    for (index, item) in model.items.iter().enumerate() {
+        let top = model.top(index);
+        let mut lines: Vec<String> = Vec::new();
+        let mut in_row = 0;
+        if index == top {
+            in_row = occurrences(&item.qid, text) + item.name.as_deref().map_or(0, |name| occurrences(name, text));
+        } else if let Some(name) = &item.name {
+            let name = plain(model, name);
+            lines.push(match item.kind {
+                Kind::Path => format!("{}. {name}", item.label),
+                Kind::ActionStep | Kind::ReferenceStep => format!("step {}: {name}", item.label),
+                _ => format!("{}: {name}", item.id),
+            });
+        }
+        lines.extend(item.description.lines().map(|line| plain(model, line.trim())));
+        for field in &item.fields {
+            lines.push(format!("{}: {}", spell_key(&field.key), plain(model, &field.value)));
+            bullet_lines(model, &field.children, &mut lines);
+        }
+        lines.extend(item.todos.iter().map(|todo| format!("TODO {}", plain(model, todo))));
+        lines.retain(|line| occurrences(line, text) > 0);
+        if in_row > 0 || !lines.is_empty() {
+            let entry = found.entry(top).or_default();
+            entry.in_row += in_row;
+            entry.lines.extend(lines);
+        }
+    }
+    found
+}
+
+fn bullet_lines(model: &Model, bullets: &[Bullet], lines: &mut Vec<String>) {
+    for bullet in bullets {
+        lines.push(plain(model, &bullet.text));
+        bullet_lines(model, &bullet.children, lines);
+    }
+}
+
+/// How many times a text, in lower case, is in another, with no regard to case.
+fn occurrences(haystack: &str, text: &str) -> usize {
+    if text.is_empty() { 0 } else { haystack.to_lowercase().matches(text).count() }
+}
+
+/// The parts of a text, each marked whether it is the text searched, in lower case; the whole text, unmarked, when its lower case is
+/// not as long as it is.
+fn split_matches(haystack: &str, text: &str) -> Vec<(String, bool)> {
+    let lower = haystack.to_lowercase();
+    if text.is_empty() || lower.len() != haystack.len() {
+        return vec![(haystack.to_string(), false)];
+    }
+    let mut parts = Vec::new();
+    let mut at = 0;
+    for (start, _) in lower.match_indices(text) {
+        let end = start + text.len();
+        if !haystack.is_char_boundary(start) || !haystack.is_char_boundary(end) {
+            continue;
+        }
+        if start > at {
+            parts.push((haystack[at..start].to_string(), false));
+        }
+        parts.push((haystack[start..end].to_string(), true));
+        at = end;
+    }
+    if at < haystack.len() {
+        parts.push((haystack[at..].to_string(), false));
+    }
+    parts
+}
+
+/// A text with the text searched marked, wherever it is.
+fn highlighted(haystack: &str, text: &str) -> Element {
+    rsx! {
+        for (position, (part, hit)) in split_matches(haystack, text).into_iter().enumerate() {
+            if hit {
+                mark { key: "{position}", "{part}" }
+            } else {
+                span { key: "{position}", "{part}" }
+            }
+        }
+    }
+}
+
+/// A line that matches, from a little before its first match, so that a long line still shows where it matches.
+fn excerpt(line: &str, text: &str) -> String {
+    let lower = line.to_lowercase();
+    let Some(at) = lower.find(text).filter(|&at| at > 16 && lower.len() == line.len()) else {
+        return line.to_string();
+    };
+    let mut start = at - 12;
+    while !line.is_char_boundary(start) {
+        start -= 1;
+    }
+    format!("…{}", &line[start..])
+}
+
+/// Selects the match of a text, in lower case, the how-manyeth one on the page of an item, and scrolls it into view, once the page
+/// has been drawn; the first, when the page has fewer.
+fn select_on_page(text: &str, nth: usize) {
+    let text = serde_json::to_string(text).unwrap_or_default();
+    let _ = document::eval(&format!(
+        r#"setTimeout(() => {{
+            const page = document.querySelector('main.page');
+            if (!page) return;
+            const text = {text};
+            let left = {nth}, first = null, chosen = null;
+            const walker = document.createTreeWalker(page, NodeFilter.SHOW_TEXT);
+            for (let node = walker.nextNode(); node && !chosen; node = walker.nextNode()) {{
+                const lower = node.nodeValue.toLowerCase();
+                for (let at = lower.indexOf(text); at >= 0 && !chosen; at = lower.indexOf(text, at + 1)) {{
+                    first = first || [node, at];
+                    if (left === 0) chosen = [node, at]; else left -= 1;
+                }}
+            }}
+            const [node, at] = chosen || first || [];
+            if (!node) return;
+            const range = document.createRange();
+            range.setStart(node, at);
+            range.setEnd(node, at + text.length);
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+            node.parentElement.scrollIntoView({{ block: 'center' }});
+        }}, 300);"#
+    ));
 }
 
 /// What the views of the browser share.
@@ -591,6 +951,7 @@ struct View<'a> {
     filter: &'a Filter,
     page: &'a Page,
     expanded: &'a HashSet<String>,
+    folded: &'a HashSet<String>,
     badges: &'a Badges,
     stars: &'a BTreeSet<String>,
     star_groups: &'a BTreeSet<String>,
@@ -681,25 +1042,51 @@ fn visible(view: &View, group: &Group, within: bool) -> (usize, bool) {
 #[component]
 fn Browser() -> Element {
     let state = use_context::<State>();
+    // What matches the search by contents, found again only when the model or the text changes
+    let found = use_memo(move || {
+        let model = (*state.model.read()).clone();
+        let text = state.contents.read().to_lowercase();
+        match model {
+            Some(model) if *state.search_by.read() == SearchBy::Contents && !text.is_empty() => Arc::new(search_contents(&model, &text)),
+            _ => Arc::new(HashMap::new()),
+        }
+    });
     let Some(model) = (*state.model.read()).clone() else {
         return rsx! { p { class: "status", "Reading..." } };
     };
     let stars = state.stars.read().clone();
     let star_groups = state.star_groups.read().clone();
     let starred_only = *state.starred_only.read();
-    let filter = Filter { text: state.filter.read().to_lowercase(), starred: starred_only.then(|| (stars.clone(), star_groups.clone())) };
+    let by = *state.search_by.read();
+    let mut text = if by == SearchBy::Names { state.filter } else { state.contents };
+    let typed = text.read().clone();
+    let filter = Filter { text: typed.to_lowercase(), by, found: found.read().clone(), starred: starred_only.then(|| (stars.clone(), star_groups.clone())) };
     let page = state.page.read().clone();
     let expanded = state.expanded.read().clone();
+    let folded = state.folded.read().clone();
     let groups = groups(&model);
     let badges = badges(&model);
-    let view = View { model: &model, state, filter: &filter, page: &page, expanded: &expanded, badges: &badges, stars: &stars, star_groups: &star_groups };
+    let view = View { model: &model, state, filter: &filter, page: &page, expanded: &expanded, folded: &folded, badges: &badges, stars: &stars, star_groups: &star_groups };
+    // The count at the end of the box: the rows that match, by names; the matches and the items, by contents
+    let rows: usize = groups.iter().map(|group| visible(&view, group, false).0).sum();
+    let count = match by {
+        SearchBy::Names => format!("{rows}"),
+        SearchBy::Contents => {
+            let matches: usize = filter.found.values().map(|found| found.matches(&filter.text)).sum();
+            format!("{matches} in {rows} items")
+        }
+    };
+    let placeholder = if by == SearchBy::Names { "Find items by ID or name" } else { "Search the text of the items" };
+    let mut search_by = state.search_by;
     // The levels of the tree: 1 closes every group, 2 opens the collections of the Product, and each sets its level exactly
     let collections: HashSet<String> = groups.iter().map(|group| group.key.clone()).collect();
     let mut open = state.expanded;
     let mut only = state.starred_only;
-    let only_class = if starred_only { "toggle level on" } else { "toggle level" };
+    let only_class = if starred_only { "toggle level star-only on" } else { "toggle level star-only" };
     let empty = filter.active() && groups.iter().all(|group| !visible(&view, group, false).1);
     let nothing_starred = stars.is_empty() && star_groups.is_empty();
+    // The folder icons, muted, or coloured by their realm, as an icon theme colours the types of files
+    let tree_class = if state.settings.read().folder_icons == FolderIcons::Realm { "sh-tree tint" } else { "sh-tree" };
     rsx! {
         div { class: "tree-bar",
             // Each sets the whole tree, as a view does, so Starred only goes off; the filter text, typed, stays
@@ -710,7 +1097,7 @@ fn Browser() -> Element {
                     open.set(HashSet::new());
                     only.set(false);
                 },
-                "1"
+                "L1"
             }
             button {
                 class: "toggle level",
@@ -719,24 +1106,52 @@ fn Browser() -> Element {
                     open.set(collections.clone());
                     only.set(false);
                 },
-                "2"
+                "L2"
             }
             button {
                 class: "{only_class}",
                 title: "Starred only: the items starred, and the groups starred, whole, with the groups that hold them",
                 aria_label: "Starred only",
                 onclick: move |_| only.set(!starred_only),
-                "★"
+                {icon("star")}
             }
             ViewBar {}
         }
-        if empty {
-            p { class: "status",
-                if starred_only && nothing_starred { "Nothing is starred yet: the ☆ of a row, or of a group, stars it." } else { "No item matches." }
+        // The search, under the views: by names, the filter that a view keeps, or by contents, the text of the items
+        div { class: "sh-searchbar",
+            div { class: "sh-seg", role: "group", aria_label: "Search by",
+                button { class: if by == SearchBy::Names { "on" } else { "" }, onclick: move |_| search_by.set(SearchBy::Names), "Names" }
+                button { class: if by == SearchBy::Contents { "on" } else { "" }, onclick: move |_| search_by.set(SearchBy::Contents), "Contents" }
+            }
+            label { class: if typed.is_empty() { "sh-find" } else { "sh-find has" },
+                {icon("filter")}
+                input {
+                    id: "tree-search",
+                    r#type: "text",
+                    placeholder: "{placeholder}",
+                    value: "{typed}",
+                    oninput: move |event| text.set(event.value()),
+                    onkeydown: move |event| {
+                        if event.key() == Key::Escape {
+                            text.set(String::new());
+                        }
+                    },
+                }
+                if !typed.is_empty() {
+                    span { class: "n", "{count}" }
+                    button { class: "sh-iconbtn x", title: "Clear", onclick: move |_| text.set(String::new()), {icon("close")} }
+                }
             }
         }
-        for group in groups.iter() {
-            {group_view(&view, group, 0, false)}
+        if empty {
+            p { class: "sh-empty",
+                if starred_only && nothing_starred { "Nothing is starred yet: the star of a row, or of a group, stars it." } else { "No item matches." }
+            }
+        }
+        div { class: "{tree_class}",
+            for group in groups.iter() {
+                {group_view(&view, group, 0, false)}
+            }
         }
     }
 }
@@ -762,20 +1177,36 @@ fn group_view(view: &View, group: &Group, depth: usize, within: bool) -> Element
         Some(head) => Page::Item(model.items[head].qid.clone()),
         None => Page::Collection(group.key.clone()),
     };
-    let head_class = if *view.page == target { "group-head selected" } else { "group-head" };
-    let title_class = if group.head.is_some() { "title context" } else { "title" };
+    let selected = if *view.page == target { " sel" } else { "" };
     let status = group.head.and_then(|head| model.items[head].status()).unwrap_or_default().to_string();
-    let chevron = if open { "▾" } else { "▸" };
-    let indent = 4 + depth * 14;
+    let tone = tone(&status);
+    let twisty = if open { "twisty-open" } else { "twisty" };
+    let indent = 4 + depth * 12;
     let rows: Vec<usize> = group.rows.iter().copied().filter(|&index| view.filter.matches(model, index, inner)).collect();
+    // A Context is marked by its kind tile, a collection or a topic by the icon of its folder
+    let mark = match group.head {
+        Some(head) => kind_tile(model, head, false),
+        None => rsx! { span { class: "fi product", {icon(folder_icon(&group.key))} } },
+    };
+    let name_class = if group.head.is_some() { "nm pri context" } else { "nm pri" };
     rsx! {
         div { key: "{key}", class: "group",
-            div { class: "{head_class}", style: "padding-left: {indent}px",
-                {star_button(state, Star::Group(group.key.clone()), &group.title, starred)}
-                span { class: "chevron", onclick: move |_| state.toggle(&toggle), "{chevron}" }
-                a { class: "{title_class}", onclick: move |_| state.open(target.clone()), "{title}" }
-                if !status.is_empty() { span { class: "status {status}", "{status}" } }
-                span { class: "count", "{count}" }
+            div { class: "sh-row cat{selected}", style: "padding-left: {indent}px", onclick: move |_| state.open(target.clone()),
+                span {
+                    class: "tw",
+                    onclick: move |event| {
+                        event.stop_propagation();
+                        state.toggle(&toggle);
+                    },
+                    {icon(twisty)}
+                }
+                {mark}
+                span { class: "{name_class}", "{title}" }
+                span { class: "end",
+                    if !status.is_empty() { span { class: "sh-dot {tone}", title: "{status}" } }
+                    span { class: "sh-count", "{count}" }
+                    {star_button(state, Star::Group(group.key.clone()), &group.title, starred)}
+                }
             }
             if open {
                 for child in group.children.iter() {
@@ -798,32 +1229,85 @@ fn row(view: &View, index: usize, depth: usize) -> Element {
     let item = &view.model.items[index];
     let qid = item.qid.clone();
     let open = Page::Item(item.qid.clone());
-    let class = if *view.page == open { "row selected" } else { "row" };
+    let selected = if *view.page == open { " sel" } else { "" };
     let name = item.name.clone().unwrap_or_default();
     let status = item.status().unwrap_or_default().to_string();
+    let tone = tone(&status);
     let problems = view.badges.problems[index];
     let todos = view.badges.todos[index];
-    let type_name = type_of(view.model, index);
     let starred = view.stars.contains(&qid);
-    // The star takes the room the indent gave the ID before
-    let indent = depth * 14;
+    let indent = 4 + depth * 12;
+    // By contents, the lines that match go under the row, and its twisty folds them; the matches in its ID and name are its own
+    let text = view.filter.text.clone();
+    let found = match view.filter.by {
+        SearchBy::Contents if !text.is_empty() => view.filter.found.get(&index).cloned(),
+        _ => None,
+    };
+    let matches = found.as_ref().map_or(0, |found| found.matches(&text));
+    let lines = found.map(|found| found.lines).unwrap_or_default();
+    let folded = view.folded.contains(&qid);
+    let twisty = if folded { "twisty" } else { "twisty-open" };
+    let fold = qid.clone();
+    let mut folds = state.folded;
+    let in_row = view.filter.found.get(&index).map_or(0, |found| found.in_row);
     rsx! {
-        li { key: "{qid}", class: "{class}", style: "padding-left: {indent}px", title: "{name}", onclick: move |_| state.open(open.clone()),
-            {star_button(state, Star::Item(qid.clone()), &qid, starred)}
-            span { class: "id", "{qid}" }
-            span { class: "name", "{name}" }
-            span { class: "detail", "{type_name}" }
-            if problems > 0 { span { class: "badge problem", title: "problems", "{problems}" } }
-            if todos > 0 { span { class: "badge todo", title: "// TODO marks", "{todos}" } }
-            if !status.is_empty() { span { class: "status {status}", "{status}" } }
+        li { key: "{qid}", class: "sh-row{selected}", style: "padding-left: {indent}px", title: "{name}", onclick: move |_| state.open(open.clone()),
+            span {
+                class: "tw",
+                onclick: move |event| {
+                    event.stop_propagation();
+                    let mut folds = folds.write();
+                    if !folds.remove(&fold) {
+                        folds.insert(fold.clone());
+                    }
+                },
+                if !lines.is_empty() { {icon(twisty)} }
+            }
+            {kind_tile(view.model, index, false)}
+            span { class: "id", {highlighted(&qid, &text)} }
+            span { class: "nm", {highlighted(&name, &text)} }
+            span { class: "end",
+                if matches > 0 { span { class: "sh-count", title: "matches", "{matches}" } }
+                if problems > 0 { span { class: "sh-count danger", title: "problems", "{problems}" } }
+                if todos > 0 { span { class: "sh-count warning", title: "open questions, the // TODO marks", "{todos}" } }
+                if !status.is_empty() { span { class: "sh-dot {tone}", title: "{status}" } }
+                {star_button(state, Star::Item(qid.clone()), &qid, starred)}
+            }
+        }
+        if !folded {
+            for (n, line) in lines.iter().enumerate() {
+                {hit_row(state, &qid, line, &text, in_row + lines[..n].iter().map(|line| occurrences(line, &text)).sum::<usize>(), indent + 12)}
+            }
         }
     }
 }
 
-/// The star of an item or of a group, named in its label: `★` when it is starred, and `☆` to star it, which a row and the head of a
-/// group show while the mouse is over them.
+/// A line of an item that matches the search by contents, under its row: a click opens the item, with the match selected, the
+/// how-manyeth on its page.
+fn hit_row(state: State, qid: &str, line: &str, text: &str, nth: usize, indent: usize) -> Element {
+    let open = Page::Item(qid.to_string());
+    let search = text.to_string();
+    let shown = excerpt(line, text);
+    rsx! {
+        li {
+            key: "{qid}#{nth}",
+            class: "sh-row hit",
+            style: "padding-left: {indent}px",
+            title: "{line}",
+            onclick: move |_| {
+                state.open(open.clone());
+                select_on_page(&search, nth);
+            },
+            span { class: "tw" }
+            span { class: "ln", {highlighted(&shown, text)} }
+        }
+    }
+}
+
+/// The star of an item or of a group, named in its label: filled in `star` when it is starred, and shown to star it while the mouse is
+/// over a row or the head of a group.
 fn star_button(state: State, star: Star, name: &str, starred: bool) -> Element {
-    let (class, label, glyph) = if starred { ("star on", format!("Unstar {name}"), "★") } else { ("star", format!("Star {name}"), "☆") };
+    let (class, label) = if starred { ("sh-star on", format!("Unstar {name}")) } else { ("sh-star", format!("Star {name}")) };
     rsx! {
         button {
             class: "{class}",
@@ -833,8 +1317,74 @@ fn star_button(state: State, star: Star, name: &str, starred: bool) -> Element {
                 event.stop_propagation();
                 state.toggle_star(&star);
             },
-            "{glyph}"
+            {icon("star")}
         }
+    }
+}
+
+/// The colour of a status, in the design system's words: approved and verified a success, proposed an information, rejected a danger,
+/// and anything else neutral; a status is always shown with its word, in a badge or the title of a dot.
+fn tone(status: &str) -> &'static str {
+    match status {
+        "approved" | "verified" | "pass" | "success" => "success",
+        "proposed" | "in progress" => "info",
+        "rejected" | "fail" => "danger",
+        "in review" => "warning",
+        _ => "",
+    }
+}
+
+/// The letters of the kind tile of an item, the colour of its realm being the product's: the codes of the design system, e.g. `UC`, `E`,
+/// `CTX`, and short ones of their own for the kinds it does not name, e.g. `SH` for a Stakeholder.
+fn kind_code(model: &Model, index: usize) -> String {
+    let item = &model.items[index];
+    let code = match item.kind {
+        Kind::Stakeholder => "SH",
+        Kind::ExternalSpec => "ES",
+        Kind::Origin => "ORG",
+        Kind::ProductGoal => "G",
+        Kind::ProductNonGoal => "NG",
+        Kind::Role => "RL",
+        Kind::ExternalSystem => "SYS",
+        Kind::Actor => "A",
+        Kind::Channel => "CH",
+        Kind::Variation => "VAR",
+        Kind::ModelElement => return element_code(item.element_type()),
+        Kind::BusinessRule => "BR",
+        Kind::ProductRequirement | Kind::UCRequirement => "R",
+        Kind::Knowledge => "KB",
+        Kind::ArchitectureConstraint | Kind::UIUXConstraint => "C",
+        Kind::UseCase => "UC",
+        Kind::Path => "PTH",
+        Kind::ActionStep | Kind::ReferenceStep => "STP",
+        Kind::Context => "CTX",
+        Kind::Review => "RV",
+        Kind::Scenario => "SC",
+    };
+    code.to_string()
+}
+
+/// The letters of a model element by its type: `E` an Entity, `VO` a ValueObject, and the capitals of any other type, e.g. `DE` a
+/// DomainEvent, or its first two letters.
+fn element_code(element_type: Option<&str>) -> String {
+    match element_type {
+        Some("Entity") => "E".to_string(),
+        Some("ValueObject") => "VO".to_string(),
+        Some(other) => {
+            let capitals: String = other.chars().filter(char::is_ascii_uppercase).collect();
+            if capitals.len() >= 2 { capitals } else { other.chars().take(2).collect::<String>().to_uppercase() }
+        }
+        None => "ME".to_string(),
+    }
+}
+
+/// The kind tile of an item, before its ID in every row, tab, link, and chip; large in the head of its page.
+fn kind_tile(model: &Model, index: usize, large: bool) -> Element {
+    let code = kind_code(model, index);
+    let title = type_of(model, index);
+    let class = if large { "sh-kind product lg" } else { "sh-kind product" };
+    rsx! {
+        span { class: "{class}", title: "{title}", "{code}" }
     }
 }
 
@@ -862,6 +1412,8 @@ struct ViewControls {
     dragged: Signal<Option<(Place, usize)>>,
     /// Where the view dragged would go: before a view, or at the end of a place.
     over: Signal<Option<(Place, Option<usize>)>>,
+    /// The menu of the settings, open at a point of the window.
+    settings_menu: Signal<Option<(f64, f64)>>,
 }
 
 /// A view, by where it is: its place, and its position there.
@@ -882,6 +1434,9 @@ impl ViewControls {
         }
         if self.actions.peek().is_some() {
             self.actions.set(None);
+        }
+        if self.settings_menu.peek().is_some() {
+            self.settings_menu.set(None);
         }
     }
 
@@ -1007,7 +1562,7 @@ fn ViewBar() -> Element {
                 }
             },
             "Views "
-            span { class: "count", "{menu_count}" }
+            span { class: "sh-count", "{menu_count}" }
             " ▾"
         }
         button {
@@ -1278,20 +1833,23 @@ fn collection_page(model: &Model, state: State, path: &str) -> Element {
     let starred = state.is_starred(&star);
     rsx! {
         article {
-            div { class: "kind", "{label}" }
-            h1 {
-                {star_button(state, star, &title, starred)}
-                "{title}"
-            }
-            p { class: "meta",
-                if let Some(context) = in_context { span { "of " } {chip(model, state, context)} }
-                span { class: "file", "{path}" }
+            div { class: "sh-head",
+                div { class: "kindline",
+                    span { class: "fi product", {icon(folder_icon(path))} }
+                    span { "{label}" }
+                    if let Some(context) = in_context { span { "of" } {chip(model, state, context)} }
+                    span { class: "file", "{path}" }
+                }
+                h1 {
+                    span { "{title}" }
+                    span { class: "acts", {star_button(state, star, &title, starred)} }
+                }
             }
             {text_view(model, state, &text)}
             if !group.children.is_empty() {
-                section {
-                    h2 { "{children_title}" span { class: "count", "{group.children.len()}" } }
-                    table { class: "links",
+                section { class: "sh-sec",
+                    h2 { "{children_title}" span { class: "sh-count", "{group.children.len()}" } }
+                    table { class: "sh-links",
                         for child in group.children.iter() {
                             {topic_row(model, state, child)}
                         }
@@ -1299,9 +1857,9 @@ fn collection_page(model: &Model, state: State, path: &str) -> Element {
                 }
             }
             if item_count > 0 {
-                section {
-                    h2 { "Items" span { class: "count", "{item_count}" } }
-                    table { class: "links",
+                section { class: "sh-sec",
+                    h2 { "Items" span { class: "sh-count", "{item_count}" } }
+                    table { class: "sh-links",
                         tr { th { "ID" } th { "Name" } th { "Type" } th { "Status" } }
                         for &index in group.rows.iter() {
                             {item_row(model, state, index)}
@@ -1326,11 +1884,16 @@ fn topic_row(model: &Model, state: State, group: &Group) -> Element {
         }
     };
     let count = total(group);
+    // A Context is marked by its kind tile, a topic by the icon of its folder
+    let mark = match group.head {
+        Some(head) => kind_tile(model, head, false),
+        None => rsx! { span { class: "fi product", {icon(folder_icon(&group.key))} } },
+    };
     rsx! {
         tr { key: "{key}",
-            td { a { class: "chip", onclick: move |_| state.open(target.clone()), "{title}" } }
-            td { class: "name", {rich(model, state, &sentence)} }
-            td { class: "number", "{count}" }
+            td { a { class: "chip", onclick: move |_| state.open(target.clone()), {mark} span { "{title}" } } }
+            td { class: "nm", {rich(model, state, &sentence)} }
+            td { span { class: "sh-count", "{count}" } }
         }
     }
 }
@@ -1339,14 +1902,15 @@ fn item_row(model: &Model, state: State, index: usize) -> Element {
     let item = &model.items[index];
     let key = item.qid.clone();
     let name = item.name.clone().unwrap_or_default();
-    let type_name = type_of(model, index);
+    let words = kind_words(model, index);
     let status = item.status().unwrap_or_default().to_string();
+    let tone = tone(&status);
     rsx! {
         tr { key: "{key}",
             td { {chip(model, state, index)} }
-            td { class: "name", "{name}" }
-            td { class: "detail", "{type_name}" }
-            td { if !status.is_empty() { span { class: "status {status}", "{status}" } } }
+            td { class: "nm", "{name}" }
+            td { class: "rel", "{words}" }
+            td { if !status.is_empty() { span { class: "sh-badge {tone}", "{status}" } } }
         }
     }
 }
@@ -1399,7 +1963,7 @@ fn text_view(model: &Model, state: State, lines: &[String]) -> Element {
 fn text_block(model: &Model, state: State, position: usize, list: bool, entries: Vec<(usize, String)>) -> Element {
     if !list {
         let text = entries.into_iter().next().map(|(_, text)| text).unwrap_or_default();
-        return rsx! { p { key: "{position}", class: "description", {rich(model, state, &text)} } };
+        return rsx! { p { key: "{position}", class: "sh-desc", {rich(model, state, &text)} } };
     }
     rsx! {
         ul { key: "{position}", class: "bullets",
@@ -1415,9 +1979,9 @@ fn home(model: &Model, state: State, gone: Option<&str>) -> Element {
     let title = model.product.as_ref().map_or(String::new(), |product| product.title.clone());
     let description = model.product.as_ref().map_or(String::new(), |product| product.description.clone());
     let fields = model.product.as_ref().map_or(Vec::new(), |product| product.fields.clone());
-    let mut kinds: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut kinds: BTreeMap<String, usize> = BTreeMap::new();
     for item in &model.items {
-        *kinds.entry(item.kind.name()).or_default() += 1;
+        *kinds.entry(spell(item.kind.name())).or_default() += 1;
     }
     let root = model.root.display().to_string();
     let problem_count = model.problems.len();
@@ -1425,22 +1989,27 @@ fn home(model: &Model, state: State, gone: Option<&str>) -> Element {
     let todo_count = todos.len();
     rsx! {
         article {
-            if let Some(gone) = gone { p { class: "notice", "{gone} is no longer in the specification." } }
-            div { class: "kind", "Product" }
-            h1 { "{title}" }
-            p { class: "meta", span { class: "file", "{root}" } }
-            if !description.is_empty() { p { class: "description", {rich(model, state, &description)} } }
+            if let Some(gone) = gone { p { class: "sh-note notice", "{gone} is no longer in the specification." } }
+            div { class: "sh-head",
+                div { class: "kindline",
+                    span { class: "sh-kind product", title: "Product", "PRD" }
+                    span { "Product" }
+                    span { class: "file", "{root}" }
+                }
+                h1 { span { "{title}" } }
+            }
+            if !description.is_empty() { p { class: "sh-desc", {rich(model, state, &description)} } }
             {fields_view(model, state, &fields)}
-            section {
+            section { class: "sh-sec",
                 h2 { "Items" }
-                table { class: "counts",
+                table { class: "sh-links counts",
                     for (kind, count) in kinds {
                         tr { key: "{kind}", td { "{kind}" } td { class: "number", "{count}" } }
                     }
                 }
             }
-            section {
-                h2 { "Problems" span { class: "count", "{problem_count}" } }
+            section { class: "sh-sec",
+                h2 { "Problems" span { class: "sh-count", "{problem_count}" } }
                 if problem_count == 0 { p { class: "status", "None." } }
                 ul { class: "plain",
                     for position in 0..problem_count {
@@ -1448,8 +2017,8 @@ fn home(model: &Model, state: State, gone: Option<&str>) -> Element {
                     }
                 }
             }
-            section {
-                h2 { "Open questions" span { class: "count", "{todo_count}" } }
+            section { class: "sh-sec",
+                h2 { "Open questions" span { class: "sh-count", "{todo_count}" } }
                 if todos.is_empty() { p { class: "status", "None." } }
                 ul { class: "plain",
                     for (position, (index, todo)) in todos.iter().enumerate() {
@@ -1463,8 +2032,6 @@ fn home(model: &Model, state: State, gone: Option<&str>) -> Element {
 
 fn item_page(model: &Model, state: State, index: usize) -> Element {
     let item = &model.items[index];
-    let kind = item.kind.name();
-    let element_type = if item.kind == Kind::ModelElement { item.element_type().unwrap_or_default().to_string() } else { String::new() };
     let qid = item.qid.clone();
     let name = item.name.clone().unwrap_or_default();
     let status = item.status().unwrap_or_default().to_string();
@@ -1491,30 +2058,34 @@ fn item_page(model: &Model, state: State, index: usize) -> Element {
     let starrable = !item.kind.is_part() && !item.is_element_rule();
     let star = if item.kind == Kind::Context { Star::Group(format!("contexts/{}", item.id)) } else { Star::Item(qid.clone()) };
     let starred = state.is_starred(&star);
+    let words = kind_words(model, index);
+    let tone = tone(&status);
+    let product = model.product.as_ref().map(|product| product.title.clone()).unwrap_or_default();
     rsx! {
         article {
-            div { class: "kind",
-                "{kind}"
-                if !element_type.is_empty() { " · {element_type}" }
+            div { class: "sh-head",
+                div { class: "kindline",
+                    {kind_tile(model, index, false)}
+                    span { "{words}" }
+                    if let Some(parent) = item.parent { span { "of" } {chip(model, state, parent)} }
+                    if let Some(context) = item.context { span { "·" } {chip(model, state, context)} }
+                    if !product.is_empty() { span { "·" } span { "{product}" } }
+                    span { class: "file", "{file}" }
+                }
+                h1 {
+                    span { class: "id", "{qid}" }
+                    if !name.is_empty() { span { "{name}" } }
+                    if !status.is_empty() { span { class: "sh-badge {tone}", "{status}" } }
+                    if starrable { span { class: "acts", {star_button(state, star, &qid, starred)} } }
+                }
             }
-            h1 {
-                if starrable { {star_button(state, star, &qid, starred)} }
-                span { class: "id", "{qid}" }
-                if !name.is_empty() { span { class: "title", "{name}" } }
-            }
-            p { class: "meta",
-                if !status.is_empty() { span { class: "status {status}", "{status}" } }
-                if let Some(context) = item.context { span { "in " } {chip(model, state, context)} }
-                if let Some(parent) = item.parent { span { "of " } {chip(model, state, parent)} }
-                span { class: "file", "{file}" }
-            }
-            if !description.is_empty() { p { class: "description", {rich(model, state, &description)} } }
+            if !description.is_empty() { p { class: "sh-desc", {rich(model, state, &description)} } }
             {fields_view(model, state, &fields)}
             {states_view(model, state, index)}
             if item.kind == Kind::UseCase { {paths_view(model, state, index)} }
             if item.kind == Kind::Path { {path_view(model, state, index)} }
             if !requirements.is_empty() {
-                section {
+                section { class: "sh-sec",
                     h2 { if item.kind == Kind::UseCase { "Requirements" } else { "Rules" } }
                     for part in requirements { {statement(model, state, part)} }
                 }
@@ -1522,8 +2093,8 @@ fn item_page(model: &Model, state: State, index: usize) -> Element {
             {links_view(model, state, &own)}
             {linked_by_view(model, state, index, &own)}
             if todo_count > 0 {
-                section {
-                    h2 { "Open questions" span { class: "count", "{todo_count}" } }
+                section { class: "sh-sec",
+                    h2 { "Open questions" span { class: "sh-count", "{todo_count}" } }
                     ul { class: "plain",
                         for (position, (part, todo, focused)) in todos.iter().enumerate() {
                             li { key: "{position}", class: if *focused { "focus" } else { "" }, id: if *focused { "todo-focus" } else { "" },
@@ -1535,8 +2106,8 @@ fn item_page(model: &Model, state: State, index: usize) -> Element {
                 }
             }
             if problem_count > 0 {
-                section { id: "problems",
-                    h2 { "Problems" span { class: "count", "{problem_count}" } }
+                section { class: "sh-sec", id: "problems",
+                    h2 { "Problems" span { class: "sh-count", "{problem_count}" } }
                     ul { class: "plain",
                         for position in problems {
                             {problem_line(model, state, position, false)}
@@ -1557,10 +2128,11 @@ fn problem_line(model: &Model, state: State, position: usize, with_item: bool) -
     let owner = model.problem_items[position].filter(|_| with_item).map(|owner| model.top(owner));
     rsx! {
         li { key: "{position}", class: "problem",
+            span { class: "err", {icon("error")} }
             if let Some(owner) = owner { {chip(model, state, owner)} }
+            span { "{message}" }
             span { class: "file", "{place}" }
             span { class: "rule", "{rule}" }
-            span { "{message}" }
         }
     }
 }
@@ -1570,7 +2142,7 @@ fn fields_view(model: &Model, state: State, fields: &[uspecs_model::Field]) -> E
         return rsx! {};
     }
     rsx! {
-        table { class: "fields",
+        dl { class: "sh-fields",
             for field in fields.iter() {
                 {field_row(model, state, field)}
             }
@@ -1580,14 +2152,23 @@ fn fields_view(model: &Model, state: State, fields: &[uspecs_model::Field]) -> E
 
 fn field_row(model: &Model, state: State, field: &uspecs_model::Field) -> Element {
     let key = field.key.clone();
+    let term = spell_key(&key);
     rsx! {
-        tr { key: "{key}",
-            th { "{key}" }
-            td {
-                {rich(model, state, &field.value)}
-                {bullets_view(model, state, &field.children)}
-            }
+        dt { key: "{key}-term", "{term}" }
+        dd {
+            span { {rich(model, state, &field.value)} }
+            {bullets_view(model, state, &field.children)}
         }
+    }
+}
+
+/// The key of a field as a label in sentence case: `success_guarantee` as Success guarantee.
+fn spell_key(key: &str) -> String {
+    let words = key.replace('_', " ");
+    let mut chars = words.chars();
+    match chars.next() {
+        Some(first) => first.to_uppercase().chain(chars).collect(),
+        None => String::new(),
     }
 }
 
@@ -1620,9 +2201,9 @@ fn states_view(model: &Model, state: State, index: usize) -> Element {
         return rsx! {};
     };
     rsx! {
-        section {
+        section { class: "sh-sec",
             h2 { "States" }
-            table { class: "states",
+            table { class: "sh-links",
                 tr { th { "State" } th { "Set by" } th { "Needed by" } }
                 for row in rows.iter() {
                     {state_row(model, state, row)}
@@ -1639,7 +2220,7 @@ fn state_row(model: &Model, state: State, row: &uspecs_model::StateRow) -> Eleme
         tr { key: "{name}",
             td {
                 code { "{name}" }
-                if !declared { span { class: "badge problem", title: "a step sets it, and the Entity does not declare it", "undeclared" } }
+                if !declared { span { class: "sh-badge danger", title: "a step sets it, and the Entity does not declare it", "undeclared" } }
             }
             td { for &use_case in row.set_by.iter() { {chip(model, state, use_case)} } }
             td { for &use_case in row.needed_by.iter() { {chip(model, state, use_case)} } }
@@ -1653,7 +2234,7 @@ fn paths_view(model: &Model, state: State, use_case: usize) -> Element {
         return rsx! {};
     }
     rsx! {
-        section {
+        section { class: "sh-sec",
             h2 { "Paths" }
             for path in paths {
                 {path_view(model, state, path)}
@@ -1670,19 +2251,25 @@ fn path_view(model: &Model, state: State, path: usize) -> Element {
     let condition = item.name.clone().unwrap_or_default();
     let upstreams = labels_text(&item.upstreams);
     let steps: Vec<usize> = (0..model.items.len()).filter(|&step| model.items[step].path == Some(path)).collect();
-    let ending: Vec<String> = ["ending", "back_to", "applies_in"].iter().filter_map(|key| item.field(key).map(|field| format!("{}: {}", field.key, field.value))).collect();
+    // How the path ends, as a badge, `success`, `fail`, or `back`; then where it goes back to, and where it applies
+    let ending = item.field("ending").map(|field| field.value.clone()).unwrap_or_default();
+    let ending_tone = tone(&ending);
+    let more: Vec<String> = ["back_to", "applies_in"].iter().filter_map(|key| item.field(key).map(|field| format!("{}: {}", spell_key(&field.key), field.value))).collect();
     rsx! {
-        div { key: "{key}", class: "path",
+        div { key: "{key}", class: "sh-path",
             h3 {
                 a { class: "label", onclick: move |_| state.open(Page::Item(open.clone())), "{label}" }
                 if !condition.is_empty() { span { class: "condition", {rich(model, state, &condition)} } }
                 if !upstreams.is_empty() { span { class: "upstreams", "(" {rich(model, state, &upstreams)} ")" } }
             }
-            ol { class: "steps",
+            ol { class: "sh-steps",
                 for step in steps { {step_view(model, state, step)} }
             }
-            for (position, line) in ending.iter().enumerate() {
-                p { key: "{position}", class: "ending", {rich(model, state, line)} }
+            if !ending.is_empty() {
+                div { class: "sh-ending", span { class: "sh-badge {ending_tone}", "{ending}" } "ending" }
+            }
+            for (position, line) in more.iter().enumerate() {
+                div { key: "{position}", class: "sh-ending", {rich(model, state, line)} }
             }
         }
     }
@@ -1707,10 +2294,12 @@ fn step_view(model: &Model, state: State, step: usize) -> Element {
     let outcomes = outcomes.join(", ");
     rsx! {
         li { key: "{label}",
-            span { class: "label", "{label}" }
-            span { class: "text", {rich(model, state, &text)} }
-            if !upstreams.is_empty() { span { class: "upstreams", "(" {rich(model, state, &upstreams)} ")" } }
-            if !outcomes.is_empty() { div { class: "outcomes", "outcomes: " {rich(model, state, &outcomes)} } }
+            span { class: "n", "{label}" }
+            span {
+                {rich(model, state, &text)}
+                if !upstreams.is_empty() { span { class: "upstreams", " (" {rich(model, state, &upstreams)} ")" } }
+                if !outcomes.is_empty() { span { class: "out", "outcomes: " {rich(model, state, &outcomes)} } }
+            }
         }
     }
 }
@@ -1722,11 +2311,12 @@ fn statement(model: &Model, state: State, part: usize) -> Element {
     let name = item.name.clone().unwrap_or_default();
     let description = item.description.clone();
     let status = item.status().unwrap_or_default().to_string();
+    let tone = tone(&status);
     rsx! {
         div { key: "{key}", class: "statement",
             {chip(model, state, part)}
             if !name.is_empty() { span { class: "title", "{name}" } }
-            if !status.is_empty() { span { class: "status {status}", "{status}" } }
+            if !status.is_empty() { span { class: "sh-badge {tone}", "{status}" } }
             if !description.is_empty() { p { {rich(model, state, &description)} } }
         }
     }
@@ -1761,9 +2351,9 @@ fn links_view(model: &Model, state: State, own: &[usize]) -> Element {
     rows.sort_by_cached_key(|&(target, _)| link_order(model, target));
     let count = rows.len();
     rsx! {
-        section {
-            h2 { "Links" span { class: "count", "{count}" } }
-            table { class: "links",
+        section { class: "sh-sec",
+            h2 { "Links" span { class: "sh-count", "{count}" } }
+            table { class: "sh-links",
                 tr { th { "Context" } th { "ID" } th { "Name" } th { "Upstream" } }
                 for (target, upstream) in rows {
                     {link_row(model, state, target, Some(upstream), &[])}
@@ -1799,9 +2389,9 @@ fn linked_by_view(model: &Model, state: State, index: usize, own: &[usize]) -> E
     }
     let count = rows.len();
     rsx! {
-        section {
-            h2 { "Linked by" span { class: "count", "{count}" } }
-            table { class: "links",
+        section { class: "sh-sec",
+            h2 { "Linked by" span { class: "sh-count", "{count}" } }
+            table { class: "sh-links",
                 tr { th { "Context" } th { "ID" } th { "Name" } th { "Steps" } }
                 for (top, via) in rows {
                     {link_row(model, state, top, None, &via)}
@@ -1820,7 +2410,7 @@ fn link_row(model: &Model, state: State, index: usize, upstream: Option<bool>, s
         tr { key: "{key}",
             td { if let Some(context) = context { {chip(model, state, context)} } }
             td { {chip(model, state, index)} }
-            td { class: "name", "{name}" }
+            td { class: "nm", "{name}" }
             td {
                 match upstream {
                     Some(true) => rsx! { span { class: "upstream-mark", "yes" } },
@@ -1842,16 +2432,48 @@ fn labels_text(labels: &[(String, usize)]) -> String {
     labels.iter().map(|(label, _)| format!("[{label}]")).collect::<Vec<_>>().join(", ")
 }
 
-/// A link to an item: its qualified ID, and its name as a tooltip.
+/// A link to an item: its kind tile and its qualified ID, and its name as a tooltip.
 fn chip(model: &Model, state: State, index: usize) -> Element {
     let item = &model.items[index];
     let qid = item.qid.clone();
     let open = item.qid.clone();
     let name = item.name.clone().unwrap_or_default();
-    let class = if item.kind.is_language() { "chip code" } else { "chip" };
     rsx! {
-        a { class: "{class}", title: "{name}", onclick: move |_| state.open(Page::Item(open.clone())), "{qid}" }
+        a { class: "chip", title: "{name}", onclick: move |_| state.open(Page::Item(open.clone())),
+            {kind_tile(model, index, false)}
+            span { class: "sh-ref", "{qid}" }
+        }
     }
+}
+
+/// The kind of an item in words, as the kind line of its page has it: the type of a model element, e.g. Entity, or the kind spelled
+/// out, e.g. Use case.
+fn kind_words(model: &Model, index: usize) -> String {
+    let item = &model.items[index];
+    match (item.kind, item.element_type()) {
+        (Kind::ModelElement, Some(element_type)) => element_type.to_string(),
+        (kind, _) => spell(kind.name()),
+    }
+}
+
+/// A name in camel case as words, in sentence case, its acronyms kept: `UseCase` as Use case, `UIUXConstraint` as UIUX constraint.
+fn spell(name: &str) -> String {
+    let chars: Vec<char> = name.chars().collect();
+    let mut words: Vec<String> = Vec::new();
+    for (at, &char) in chars.iter().enumerate() {
+        let after_lower = at > 0 && chars[at - 1].is_lowercase();
+        let acronym_ends = at > 0 && chars[at - 1].is_uppercase() && chars.get(at + 1).is_some_and(|next| next.is_lowercase());
+        if words.is_empty() || (char.is_uppercase() && (after_lower || acronym_ends)) {
+            words.push(String::new());
+        }
+        words.last_mut().expect("a word was pushed").push(char);
+    }
+    words
+        .into_iter()
+        .enumerate()
+        .map(|(at, word)| if at > 0 && !word.chars().all(char::is_uppercase) { word.to_lowercase() } else { word })
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 /// A link to a part, by its label within the item that holds it, e.g. `3a1` for a step.
@@ -1879,11 +2501,13 @@ fn segment_view(model: &Model, state: State, position: usize, segment: Segment) 
     match segment {
         Segment::Text(text) => rsx! { span { key: "{position}", "{text}" } },
         Segment::Code(code) => rsx! { code { key: "{position}", "{code}" } },
-        Segment::Link { text, code, target: Some(target) } => {
+        Segment::Link { text, target: Some(target), .. } => {
             let open = model.items[target].qid.clone();
             let title = model.items[target].name.clone().unwrap_or_default();
+            // A term of the product's language is underlined with dots; any other item is named by its ID, a link in mono
+            let class = if model.items[target].kind.is_language() { "sh-term" } else { "sh-ref" };
             rsx! {
-                a { key: "{position}", class: if code { "ref code" } else { "ref" }, title: "{title}", onclick: move |_| state.open(Page::Item(open.clone())), "{text}" }
+                a { key: "{position}", class: "{class}", title: "{title}", onclick: move |_| state.open(Page::Item(open.clone())), "{text}" }
             }
         }
         Segment::Link { text, target: None, .. } => rsx! { span { key: "{position}", class: "broken", title: "names no item", "{text}" } },
@@ -1907,9 +2531,9 @@ fn scroll_to(id: &str) {
     let _ = document::eval(&format!("setTimeout(() => document.getElementById('{id}')?.scrollIntoView({{ block: 'center' }}), 200);"));
 }
 
-// --- the panel at the bottom
+// --- the panel under the page
 
-/// The panel at the bottom, under the tree and the page, open on its tab: the open questions, or the problems.
+/// The panel under the page, the tree keeping the whole height, open on its tab: the open questions, or the problems.
 #[component]
 fn Panel() -> Element {
     let state = use_context::<State>();
@@ -1924,7 +2548,47 @@ fn Panel() -> Element {
         Tab::Problems => problems_panel(&model, state),
     };
     rsx! {
+        SashHandle { sash: Sash::Panel }
         div { class: "panel", {content} }
+    }
+}
+
+/// A sash: the gap between two parts, dragged to resize them, and double-clicked to give them their default size back.
+#[component]
+fn SashHandle(sash: Sash) -> Element {
+    let state = use_context::<State>();
+    let dragging = state.sash.read().is_some_and(|drag| drag.sash == sash);
+    // When it was last pressed: the second press of a double click, since the cover of the drag that the first one starts takes the
+    // double click from the sash
+    let mut pressed = use_signal(|| None::<Instant>);
+    let (class, orientation, label) = match sash {
+        Sash::Side => ("sh-sash v", "vertical", "Resize the side bar"),
+        Sash::Panel => ("sh-sash h", "horizontal", "Resize the panel"),
+    };
+    rsx! {
+        div {
+            class: if dragging { "{class} on" } else { "{class}" },
+            role: "separator",
+            "aria-orientation": orientation,
+            "aria-label": label,
+            onmousedown: move |event| {
+                if event.trigger_button() != Some(MouseButton::Primary) {
+                    return;
+                }
+                // No text is selected as it drags
+                event.prevent_default();
+                let now = Instant::now();
+                let last = *pressed.peek();
+                if last.is_some_and(|last| now - last < DOUBLE_CLICK) {
+                    pressed.set(None);
+                    state.reset_sash(sash);
+                    return;
+                }
+                pressed.set(Some(now));
+                let at = event.client_coordinates();
+                state.start_sash(sash, if sash == Sash::Side { at.x } else { at.y });
+            },
+        }
     }
 }
 
@@ -2001,7 +2665,7 @@ fn todo_panel(model: &Model, state: State) -> Element {
     rsx! {
         div { class: "panel-bar",
             span { class: "panel-title", "Open questions" }
-            span { class: "count", "{shown_count} of {total}" }
+            span { class: "sh-count", "{shown_count} of {total}" }
             span { class: "panel-label", "Who" }
             button { class: "{all_class}", onclick: move |_| who_signal.set(None), "All" }
             for (name, count) in whos {
@@ -2034,7 +2698,7 @@ fn who_button(state: State, name: String, count: usize, selected: Option<&str>) 
     rsx! {
         button { key: "{label}", class: "{class}", onclick: move |_| who.set(Some(name.clone())),
             "{label} "
-            span { class: "count", "{count}" }
+            span { class: "sh-count", "{count}" }
         }
     }
 }
@@ -2094,7 +2758,7 @@ fn problems_panel(model: &Model, state: State) -> Element {
     rsx! {
         div { class: "panel-bar",
             span { class: "panel-title", "Problems" }
-            span { class: "count", "{shown_count} of {total}" }
+            span { class: "sh-count", "{shown_count} of {total}" }
             span { class: "panel-label", "what the parser finds wrong in the files: links, the places of the format, unique IDs" }
             input {
                 class: "filter",
@@ -2138,5 +2802,27 @@ fn problem_row(model: &Model, state: State, position: usize) -> Element {
             td { "{message}" }
             td { class: "mono", "{item}" }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn spelled() {
+        assert_eq!(spell("UseCase"), "Use case");
+        assert_eq!(spell("UIUXConstraint"), "UIUX constraint");
+        assert_eq!(spell("ProductNonGoal"), "Product non goal");
+        assert_eq!(spell_key("success_guarantee"), "Success guarantee");
+    }
+
+    #[test]
+    fn element_codes() {
+        assert_eq!(element_code(Some("Entity")), "E");
+        assert_eq!(element_code(Some("ValueObject")), "VO");
+        assert_eq!(element_code(Some("DomainEvent")), "DE");
+        assert_eq!(element_code(Some("Enum")), "EN");
+        assert_eq!(element_code(None), "ME");
     }
 }

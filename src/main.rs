@@ -2,6 +2,8 @@
 #![cfg_attr(all(not(debug_assertions), windows), windows_subsystem = "windows")]
 
 mod app;
+mod icons;
+mod settings;
 mod state;
 mod watch;
 
@@ -32,6 +34,8 @@ pub static ROOT: OnceLock<PathBuf> = OnceLock::new();
 pub static OPEN: OnceLock<String> = OnceLock::new();
 /// What the last run saved, read once before the window opens.
 pub static SAVED: OnceLock<state::Saved> = OnceLock::new();
+/// The settings, read once before the window opens.
+pub static SETTINGS: OnceLock<settings::Settings> = OnceLock::new();
 /// The size of the window on a first run, in logical pixels.
 pub const WINDOW_SIZE: (f64, f64) = (1280.0, 820.0);
 
@@ -97,9 +101,20 @@ fn main() -> ExitCode {
             .with_inner_size(PhysicalSize::new(bounds.width, bounds.height));
     }
     SAVED.set(saved).expect("SAVED is set once");
+    // The look and the appearance are on <html> and the stylesheets in its head from the first paint, so that the window never shows
+    // another look while it loads
+    let settings = settings::load();
+    SETTINGS.set(settings).expect("SETTINGS is set once");
+    let index = format!(
+        "<!DOCTYPE html>\n<html{}>\n<head>\n<title>uspecsui</title>\n<meta charset=\"utf-8\">\n<style>{}</style>\n<style>{}</style>\n</head>\n<body>\n<div id=\"main\"></div>\n</body>\n</html>\n",
+        settings.html_attributes(),
+        app::TOKENS,
+        app::CSS
+    );
     let config = Config::new()
         .with_window(window)
         .with_data_directory(data_dir)
+        .with_custom_index(index)
         .with_menu(None);
     dioxus::LaunchBuilder::desktop().with_cfg(config).launch(app::App);
     ExitCode::SUCCESS
