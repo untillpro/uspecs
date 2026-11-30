@@ -630,6 +630,12 @@ table.counts {
   margin: 0;
 }
 
+/* the fields of a grant, under its title, whether a description comes between or not */
+.statement .sh-fields {
+  flex-basis: 100%;
+  margin: 0;
+}
+
 .problem {
   display: flex;
   align-items: center;

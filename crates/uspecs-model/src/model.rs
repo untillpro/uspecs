@@ -23,7 +23,7 @@ pub enum Kind {
     BusinessRule,
     ProductRequirement,
     AccessRule,
-    AccessLine,
+    Grant,
     Knowledge,
     ArchitectureConstraint,
     UIUXConstraint,
@@ -55,7 +55,7 @@ impl Kind {
             Kind::BusinessRule => "BusinessRule",
             Kind::ProductRequirement => "ProductRequirement",
             Kind::AccessRule => "AccessRule",
-            Kind::AccessLine => "AccessLine",
+            Kind::Grant => "Grant",
             Kind::Knowledge => "Knowledge",
             Kind::ArchitectureConstraint => "ArchitectureConstraint",
             Kind::UIUXConstraint => "UIUXConstraint",
@@ -83,7 +83,7 @@ impl Kind {
                 | Kind::BusinessRule
                 | Kind::ProductRequirement
                 | Kind::AccessRule
-                | Kind::AccessLine
+                | Kind::Grant
                 | Kind::ProductGoal
                 | Kind::ProductNonGoal
                 | Kind::ArchitectureConstraint
@@ -101,9 +101,9 @@ impl Kind {
         )
     }
 
-    /// A part of a use case, or a line of an AccessRule: shown on the page of what holds it, not in the browser.
+    /// A part of a use case, or a grant of an AccessRule: shown on the page of what holds it, not in the browser.
     pub fn is_part(self) -> bool {
-        matches!(self, Kind::Path | Kind::ActionStep | Kind::ReferenceStep | Kind::UCRequirement | Kind::AccessLine)
+        matches!(self, Kind::Path | Kind::ActionStep | Kind::ReferenceStep | Kind::UCRequirement | Kind::Grant)
     }
 }
 
@@ -234,7 +234,7 @@ pub struct Product {
 }
 
 /// The version of the specification format that this parser reads, `specshub`, as the typeprd skill writes it.
-pub const SPECSHUB: &str = "0.6";
+pub const SPECSHUB: &str = "0.7";
 
 /// A version of the specification format, `major.minor`, as numbers to compare; none when it is not one.
 pub fn version_key(version: &str) -> Option<(u32, u32)> {

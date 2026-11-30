@@ -2049,7 +2049,7 @@ fn kind_code(model: &Model, index: usize) -> String {
         Kind::BusinessRule => "BR",
         Kind::ProductRequirement | Kind::UCRequirement => "R",
         Kind::AccessRule => "AR",
-        Kind::AccessLine => "AL",
+        Kind::Grant => "GR",
         Kind::Knowledge => "KB",
         Kind::ArchitectureConstraint | Kind::UIUXConstraint => "C",
         Kind::UseCase => "UC",
@@ -2986,10 +2986,10 @@ fn item_page(model: &Model, state: State, index: usize) -> Element {
     let mut own: Vec<usize> = vec![index];
     own.extend(&parts);
     let requirements: Vec<usize> =
-        parts.iter().copied().filter(|&part| matches!(model.items[part].kind, Kind::UCRequirement | Kind::BusinessRule | Kind::AccessLine)).collect();
+        parts.iter().copied().filter(|&part| matches!(model.items[part].kind, Kind::UCRequirement | Kind::BusinessRule | Kind::Grant)).collect();
     let requirements_title = match item.kind {
         Kind::UseCase => "Requirements",
-        Kind::AccessRule => "Restrictions",
+        Kind::AccessRule => "Grants",
         _ => "Rules",
     };
     // The marks of the item and of its parts, the one last clicked in the panel marked
@@ -3348,8 +3348,9 @@ fn statement(model: &Model, state: State, part: usize) -> Element {
     let description = item.description.clone();
     let status = item.status().unwrap_or_default().to_string();
     let tone = tone(&status);
-    // A line of an AccessRule says what it restricts in its fields: its actors, its entities, and its operations
-    let fields: Vec<_> = if item.kind == Kind::AccessLine { item.fields.iter().filter(|field| field.key != "status").cloned().collect() } else { Vec::new() };
+    // A grant of an AccessRule says what it allows in its fields: its actors, its entities, what it leaves out of them, and its
+    // operations
+    let fields: Vec<_> = if item.kind == Kind::Grant { item.fields.iter().filter(|field| field.key != "status").cloned().collect() } else { Vec::new() };
     rsx! {
         div { key: "{key}", class: "statement",
             {chip(model, state, part)}

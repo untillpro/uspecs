@@ -27,7 +27,7 @@ uspecsui path/to/spec
 - The search, in the same tree, over the product shown: by names, the ID or the name of an item, or by contents, its text, with the lines that match under it
 - The page of an item: its fields, with every link clickable; for an Entity, its states with the use cases that set them and those that need them; for a use case, its paths and steps; what it links, the upstreams marked, and what links it
 - The page of a product: the items by kind, every problem, and every open question, with the version of the format it is written in
-- TypePRD specshub 0.6; a specification of a newer version opens with a notice that uspecsui is behind
+- TypePRD specshub 0.7; a specification of a newer version opens with a notice that uspecsui is behind
 - Tabs, as a code editor has them: a click opens an item in the preview tab, which the next click reuses, and Ctrl+click in a new tab; Back and Forward go through one history for the window
 - The panel: the open questions and the problems of the product shown, of what the tree shows of it
 - The window follows the files: a change is read again within 50 ms, only the files that changed

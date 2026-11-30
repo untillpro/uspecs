@@ -239,30 +239,30 @@ impl File<'_> {
                 }
             }
         }
-        // The own rules of a ModelElement, under `## Rules`, and the lines of an AccessRule, under `## Restrictions`, a `###` item each
+        // The own rules of a ModelElement, under `## Rules`, and the grants of an AccessRule, under `## Grants`, a `###` item each
         let mut in_rules = false;
-        let mut in_lines = false;
+        let mut in_grants = false;
         for section in self.doc.sections[1..].iter().cloned() {
             if kind == Kind::ModelElement && !in_rules && section.level == 2 && section.title == "Rules" {
                 in_rules = true;
             } else if in_rules && section.level == 3 {
                 let rule = self.make_item(&section, Kind::BusinessRule);
                 self.items[rule].parent = Some(index);
-            } else if kind == Kind::AccessRule && !in_lines && section.level == 2 && section.title == "Restrictions" {
-                in_lines = true;
-            } else if in_lines && section.level == 3 {
-                let line = self.make_item(&section, Kind::AccessLine);
-                self.items[line].parent = Some(index);
+            } else if kind == Kind::AccessRule && !in_grants && section.level == 2 && section.title == "Grants" {
+                in_grants = true;
+            } else if in_grants && section.level == 3 {
+                let grant = self.make_item(&section, Kind::Grant);
+                self.items[grant].parent = Some(index);
             } else {
                 self.problem(
                     section.line,
                     "BR-16",
-                    "the file of an item holds its title, its description, its fields, and its body; a ModelElement adds `## Rules`, a `###` rule each, and an AccessRule `## Restrictions`, a `###` line each",
+                    "the file of an item holds its title, its description, its fields, and its body; a ModelElement adds `## Rules`, a `###` rule each, and an AccessRule `## Grants`, a `###` grant each",
                 );
             }
         }
-        if kind == Kind::AccessRule && !in_lines {
-            self.problem(title.line, "AccessRule-BR-1", "an AccessRule holds `## Restrictions`, with a `###` line each");
+        if kind == Kind::AccessRule && !in_grants {
+            self.problem(title.line, "AccessRule-BR-1", "an AccessRule holds `## Grants`, with a `###` grant each");
         }
     }
 
