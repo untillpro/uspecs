@@ -273,8 +273,9 @@ pub fn repo_of(folder: &Path) -> Option<(String, String)> {
         // No console window flashes up, as one would for a program of the console started by a window
         #[cfg(windows)]
         std::os::windows::process::CommandExt::creation_flags(&mut command, 0x0800_0000);
-        let output = command.output().ok().filter(|output| output.status.success())?;
-        Some(String::from_utf8_lossy(&output.stdout).trim().to_string())
+        // git that cannot be run is logged; a folder in no repo, or a repo with no `origin`, is not a failure
+        let output = command.output().inspect_err(|error| tracing::warn!("git cannot be run, so the state is kept by the folder: {error}")).ok()?;
+        output.status.success().then(|| String::from_utf8_lossy(&output.stdout).trim().to_string())
     };
     let url = git(&["remote", "get-url", "origin"]).filter(|url| !url.is_empty())?;
     let path = git(&["rev-parse", "--show-prefix"]).unwrap_or_default();
@@ -312,14 +313,19 @@ pub fn normalize(url: &str) -> String {
     if path.is_empty() { host } else { format!("{host}/{}", path.trim_start_matches('/')) }
 }
 
-/// `state.json`; none with no home folder.
-fn path() -> Option<PathBuf> {
+/// The folder of the state of uspecsui, which holds `state.json` and the logs; none with no home folder.
+pub fn dir() -> Option<PathBuf> {
     // A relative path in XDG_STATE_HOME is ignored, as the specification has it
     let base = std::env::var_os("XDG_STATE_HOME")
         .map(PathBuf::from)
         .filter(|base| base.is_absolute())
         .or_else(|| std::env::home_dir().map(|home| home.join(".local").join("state")))?;
-    Some(base.join("uspecsui").join("state.json"))
+    Some(base.join("uspecsui"))
+}
+
+/// `state.json`; none with no home folder.
+fn path() -> Option<PathBuf> {
+    dir().map(|dir| dir.join("state.json"))
 }
 
 /// What the last run saved; nothing when the file is missing or unreadable, which the next save replaces.
@@ -327,9 +333,17 @@ pub fn load() -> Saved {
     path().map_or_else(Saved::default, |path| read(&path))
 }
 
-/// What a file saved, each part on its own, and each specification, so that one that this build cannot read is lost alone.
+/// What a file saved, each part on its own, and each specification, so that one that this build cannot read is lost alone; a file
+/// that is there and cannot be read is logged.
 fn read(path: &Path) -> Saved {
-    std::fs::read_to_string(path).ok().and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok()).map_or_else(Saved::default, |value| parts(&value))
+    let Ok(text) = std::fs::read_to_string(path) else { return Saved::default() };
+    match serde_json::from_str::<serde_json::Value>(&text) {
+        Ok(value) => parts(&value),
+        Err(error) => {
+            tracing::warn!("{} not read, and replaced by the next save: {error}", path.display());
+            Saved::default()
+        }
+    }
 }
 
 fn parts(value: &serde_json::Value) -> Saved {
@@ -342,7 +356,7 @@ fn parts(value: &serde_json::Value) -> Saved {
 
 /// Saves the window, when known, the layout, and the status of a specification, first among the specifications; the others, which
 /// another window may have saved since this one started, stay as the file has them. A temporary file is renamed over `state.json`, so
-/// that a crash never leaves half a file; a failure is ignored, since the state is a convenience.
+/// that a crash never leaves half a file; a failure is logged, and the window goes on, since the state is a convenience.
 pub fn save(window: Option<Window>, layout: Layout, status: &Status) {
     let Some(path) = path() else { return };
     let Some(dir) = path.parent() else { return };
@@ -356,7 +370,8 @@ pub fn save(window: Option<Window>, layout: Layout, status: &Status) {
     saved.specs.truncate(KEPT);
     let Ok(text) = serde_json::to_string_pretty(&saved) else { return };
     let temp = dir.join(format!("state.{}.tmp", std::process::id()));
-    if std::fs::create_dir_all(dir).is_err() || std::fs::write(&temp, text).is_err() || std::fs::rename(&temp, &path).is_err() {
+    if let Err(error) = std::fs::create_dir_all(dir).and_then(|()| std::fs::write(&temp, text)).and_then(|()| std::fs::rename(&temp, &path)) {
+        tracing::error!("{} not saved: {error}", path.display());
         let _ = std::fs::remove_file(&temp);
     }
 }

@@ -4,6 +4,7 @@
 mod app;
 mod hub;
 mod icons;
+mod log;
 mod settings;
 mod state;
 mod watch;
@@ -18,7 +19,7 @@ use dioxus::desktop::{Config, LogicalSize, WindowBuilder};
 use uspecs_model::{Loader, Model};
 
 const HELP: &str = "\
-Usage: uspecsui [--list] [--open <id>] [<folder>]
+Usage: uspecsui [--list] [--open <id>] [--verbose] [<folder>]
 
 Opens a TypePRD specification, the current folder by default: its model, by context and by type, and the page of each item, with
 what it links and what links it. A folder of products, or a folder with products/, as a spec hub has them, opens its products, one at a
@@ -27,6 +28,8 @@ time, which the heading Products of the tree switches. The window follows the fi
   --list        print the items of each product by kind, and its problems, with no window
   --open <id>   open the page of an item, by its product and its qualified ID, e.g. shop:UC-3 or shop:payment/Payment, or
                 of a collection or a topic, by its product and its path, e.g. shop:actors/guests; with no product, the first
+  --verbose     write the debug lines to the log too, as USPECSUI_LOG=debug does; the log is a file a day in
+                ~/.local/state/uspecsui/logs, or $XDG_STATE_HOME/uspecsui/logs, the last 7 kept
   --version     print the version
   --help        print this help";
 
@@ -45,6 +48,7 @@ pub const WINDOW_SIZE: (f64, f64) = (1280.0, 820.0);
 
 fn main() -> ExitCode {
     let mut list = false;
+    let mut verbose = std::env::var("USPECSUI_LOG").is_ok_and(|level| level.eq_ignore_ascii_case("debug"));
     let mut open = None;
     let mut path = None;
     let mut args = std::env::args_os().skip(1);
@@ -61,6 +65,7 @@ fn main() -> ExitCode {
                 return ExitCode::SUCCESS;
             }
             Some("--list") => list = true,
+            Some("--verbose") => verbose = true,
             Some("--open") => open = args.next().map(|id| id.to_string_lossy().into_owned()),
             _ => path = Some(arg),
         }
@@ -91,8 +96,14 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
 
+    // The log, for the window only: what prints writes nothing to it; its first line names the run, its folder, and its repo
+    log::init(verbose);
+    let repo = state::repo_of(&root);
+    let named = repo.as_ref().map_or_else(|| "no repo".to_string(), |(repo, path)| if path.is_empty() { repo.clone() } else { format!("{repo}, {path}") });
+    tracing::info!("uspecsui {}, {}, {named}", env!("CARGO_PKG_VERSION"), root.display());
+
     let title = format!("uspecsui -- {}", root.display());
-    REPO.set(state::repo_of(&root)).expect("REPO is set once");
+    REPO.set(repo).expect("REPO is set once");
     ROOT.set(root).expect("ROOT is set once");
     if let Some(open) = open {
         OPEN.set(open).expect("OPEN is set once");

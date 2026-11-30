@@ -190,6 +190,7 @@ enum Star {
 pub enum Tab {
     Todo,
     Problems,
+    Output,
 }
 
 /// What the search of the tree searches: the IDs and the names of the items, or their text.
@@ -552,6 +553,21 @@ pub fn App() -> Element {
     let scroll = use_signal(|| start_tabs[start_active].scroll);
     let mut restore = use_signal(|| Some(start_tabs[start_active].scroll));
     use_saver(state, scroll);
+    // The errors of the JavaScript of the page, and the promises it does not handle, to the log
+    use_hook(move || {
+        spawn(async move {
+            let mut errors = document::eval(
+                r#"
+                window.addEventListener('error', (event) => dioxus.send(`${event.message} at ${event.filename || 'the page'}:${event.lineno || 0}`));
+                window.addEventListener('unhandledrejection', (event) => dioxus.send(`a promise not handled: ${event.reason}`));
+                await new Promise(() => {});
+                "#,
+            );
+            while let Ok(message) = errors.recv::<String>().await {
+                tracing::error!(target: "page", "{message}");
+            }
+        });
+    });
     // Alt+Left and Alt+Right, and Escape, which closes the menus and the dialog of the worksets, wherever the focus is
     use_hook(move || {
         spawn(async move {
@@ -596,7 +612,9 @@ pub fn App() -> Element {
                     version(model).as_deref().and_then(version_key) > version_key(SPECSHUB) && was != Some(version(model))
                 });
                 if let Some(model) = newer {
-                    notice.set(Some(Notice::Format { product: product_title(model), version: version(model).unwrap_or_default() }));
+                    let (product, version) = (product_title(model), version(model).unwrap_or_default());
+                    tracing::warn!("{product} is written in specshub {version}; uspecsui reads {SPECSHUB}, and may miss what is new");
+                    notice.set(Some(Notice::Format { product, version }));
                 }
                 hub.set(Some(next));
             }
@@ -1036,6 +1054,15 @@ fn Header() -> Element {
                 "Problems"
                 span { class: "{problem_count}", "{problems}" }
             }
+            button {
+                class: if open == Some(Tab::Output) { "sh-btn sm on" } else { "sh-btn sm" },
+                title: "The log of uspecsui, in the panel at the bottom",
+                onclick: move |_| {
+                    let current = *panel.peek();
+                    panel.set(if current == Some(Tab::Output) { None } else { Some(Tab::Output) });
+                },
+                "Output"
+            }
             span { class: "summary", "{summary}" }
         }
     }
@@ -1148,7 +1175,38 @@ fn ManageMenu() -> Element {
                 },
                 "Check for Updates…"
             }
+            // The log: the panel on Output, and the folder of its files
+            div {
+                class: "mi",
+                role: "menuitem",
+                onmouseenter: move |_| themes.set(false),
+                onclick: move |_| {
+                    controls.close_menus();
+                    let mut panel = state.panel;
+                    panel.set(Some(Tab::Output));
+                },
+                "Output"
+            }
+            div {
+                class: "mi",
+                role: "menuitem",
+                onmouseenter: move |_| themes.set(false),
+                onclick: move |_| {
+                    controls.close_menus();
+                    open_log_folder();
+                },
+                "Open Log Folder"
+            }
         }
+    }
+}
+
+/// Opens the folder of the log in the file manager, made first if no line is written yet.
+fn open_log_folder() {
+    let Some(dir) = crate::log::dir() else { return };
+    let _ = std::fs::create_dir_all(&dir);
+    if let Err(error) = std::process::Command::new("explorer").arg(&dir).spawn() {
+        tracing::warn!("{} not opened: {error}", dir.display());
     }
 }
 
@@ -1193,6 +1251,12 @@ fn check_for_updates(state: State) {
             },
             Err(error) => Notice::Failed(error.to_string()),
         };
+        match &said {
+            Notice::Newer { latest, current } => tracing::info!("Check for Updates: uspecsui {latest} is out; this is {current}"),
+            Notice::Latest(current) => tracing::info!("Check for Updates: uspecsui {current} is the latest"),
+            Notice::Failed(why) => tracing::warn!("Check for Updates: npm could not be reached: {why}"),
+            _ => {}
+        }
         notice.set(Some(said));
     });
 }
@@ -3580,6 +3644,13 @@ fn Panel() -> Element {
     let Some(tab) = *state.panel.read() else {
         return rsx! {};
     };
+    // The log needs no specification
+    if tab == Tab::Output {
+        return rsx! {
+            SashHandle { sash: Sash::Panel }
+            div { class: "panel", OutputPanel {} }
+        };
+    }
     let Some(hub) = (*state.hub.read()).clone() else {
         return rsx! {};
     };
@@ -3592,10 +3663,145 @@ fn Panel() -> Element {
     let content = match tab {
         Tab::Todo => todo_panel(&model, state, tree.as_ref()),
         Tab::Problems => problems_panel(&model, state, tree.as_ref()),
+        Tab::Output => rsx! {},
     };
     rsx! {
         SashHandle { sash: Sash::Panel }
         div { class: "panel", {content} }
+    }
+}
+
+/// The interval of Output: the lines of this run, of the last hour, of today, or of the 7 days that the log keeps.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Interval {
+    ThisRun,
+    LastHour,
+    Today,
+    Week,
+}
+
+impl Interval {
+    const ALL: [(Interval, &'static str); 4] = [(Interval::ThisRun, "This run"), (Interval::LastHour, "Last hour"), (Interval::Today, "Today"), (Interval::Week, "7 days")];
+}
+
+/// The levels that Output shows: all, the warnings and the errors, or the errors.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Levels {
+    All,
+    Warnings,
+    Errors,
+}
+
+impl Levels {
+    const ALL: [(Levels, &'static str); 3] = [(Levels::All, "All"), (Levels::Warnings, "Warnings"), (Levels::Errors, "Errors")];
+
+    fn shows(self, level: &str) -> bool {
+        match self {
+            Levels::All => true,
+            Levels::Warnings => level == "WARN" || level == "ERROR",
+            Levels::Errors => level == "ERROR",
+        }
+    }
+}
+
+/// The most lines that Output shows, the newest.
+const OUTPUT_LINES: usize = 2000;
+
+/// The lines of the log in an interval, the oldest first; those of this run are those of this process since it started.
+fn read_log(interval: Interval) -> Vec<crate::log::Entry> {
+    let since = match interval {
+        Interval::ThisRun => crate::log::started().to_string(),
+        Interval::LastHour => crate::log::ago(3600),
+        Interval::Today => format!("{} 00:00:00.000", crate::log::now().get(..10).unwrap_or_default()),
+        Interval::Week => String::new(),
+    };
+    let mut entries = crate::log::entries(&since);
+    if interval == Interval::ThisRun {
+        let pid = std::process::id();
+        entries.retain(|entry| entry.pid == pid);
+    }
+    entries
+}
+
+/// The tab Output: the log of uspecsui, live, read again every second, over an interval, by its levels, the newest at the end; Copy
+/// copies the lines shown, the version and the folder first, for a report.
+#[component]
+fn OutputPanel() -> Element {
+    let mut interval = use_signal(|| Interval::ThisRun);
+    let mut levels = use_signal(|| Levels::All);
+    let mut entries = use_signal(|| read_log(Interval::ThisRun));
+    let mut copied = use_signal(|| false);
+    use_future(move || async move {
+        loop {
+            tokio::time::sleep(Duration::from_secs(1)).await;
+            let read = read_log(*interval.peek());
+            if *entries.peek() != read {
+                entries.set(read);
+            }
+        }
+    });
+    // The end of the log in view, as it grows
+    use_effect(move || {
+        let _ = entries.read().len();
+        let _ = document::eval("setTimeout(() => { const body = document.getElementById('output-body'); if (body) body.scrollTop = body.scrollHeight; }, 30);");
+    });
+    let this_run = *interval.read() == Interval::ThisRun;
+    let shown_levels = *levels.read();
+    let all = entries.read().clone();
+    let shown: Vec<crate::log::Entry> = all.into_iter().filter(|entry| shown_levels.shows(&entry.level)).collect();
+    let shown: Vec<crate::log::Entry> = shown[shown.len().saturating_sub(OUTPUT_LINES)..].to_vec();
+    let count = shown.len();
+    let text = {
+        let root = crate::ROOT.get().map(|root| root.display().to_string()).unwrap_or_default();
+        let lines: Vec<String> = shown.iter().map(crate::log::Entry::line).collect();
+        format!("uspecsui {}, {root}\n{}", env!("CARGO_PKG_VERSION"), lines.join("\n"))
+    };
+    let current = *interval.read();
+    rsx! {
+        div { class: "panel-bar",
+            span { class: "panel-title", "Output" }
+            span { class: "sh-count", title: "the lines shown", "{count}" }
+            for (value, label) in Interval::ALL {
+                button {
+                    key: "{label}",
+                    class: if current == value { "toggle on" } else { "toggle" },
+                    onclick: move |_| {
+                        interval.set(value);
+                        entries.set(read_log(value));
+                    },
+                    "{label}"
+                }
+            }
+            span { class: "panel-label", "Levels" }
+            for (value, label) in Levels::ALL {
+                button {
+                    key: "{label}",
+                    class: if shown_levels == value { "toggle on" } else { "toggle" },
+                    onclick: move |_| levels.set(value),
+                    "{label}"
+                }
+            }
+            button {
+                class: "sh-btn sm",
+                title: "Copies the lines shown, the version and the folder first",
+                onclick: move |_| {
+                    copy_text(&text);
+                    copied.set(true);
+                },
+                if *copied.read() { "Copied" } else { "Copy" }
+            }
+        }
+        div { class: "panel-body output", id: "output-body",
+            if shown.is_empty() { p { class: "status", "No line in this interval." } }
+            for (at, entry) in shown.into_iter().enumerate() {
+                div { key: "{at}", class: "line {entry.level.to_lowercase()}",
+                    span { class: "time", "{entry.time}" }
+                    if !this_run { span { class: "pid", "pid {entry.pid}" } }
+                    span { class: "level", "{entry.level}" }
+                    span { class: "msg", "{entry.message}" }
+                }
+            }
+        }
     }
 }
 

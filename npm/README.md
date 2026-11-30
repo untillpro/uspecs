@@ -34,6 +34,7 @@ uspecsui path/to/spec
 - Stars and worksets: star the items you work on, and make a workset of them with `+`, a named list that a click shows in the tree; Starred only shows what is starred, with the groups that hold it
 - Two looks, Warm and Code editor, each light or dark, chosen under Themes in the menu of the gear at the bottom left, as in VS Code, which also checks for updates
 - The tree and the panel resize by dragging the gaps between them, and a double click gives their sizes back
+- The terminal is free once the window opens; a log, a file a day in `~/.local/state/uspecsui/logs`, shown in Output, a tab of the panel, with Copy for a report
 - The window opens as it was closed: its position and its size, the width of the tree and the height of the panel, and, for each specification, the tabs, the tree, and the panel; kept in `~/.local/state/uspecsui/state.json`
 
 It needs Node.js, and WebView2, which Windows 11 has.

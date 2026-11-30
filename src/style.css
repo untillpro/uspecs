@@ -739,6 +739,46 @@ table.counts {
   padding: 0 var(--space-4) var(--space-2);
 }
 
+/* Output: a line of the log each, its time and its process faint, its level coloured when it warns or fails, the lines under a message,
+   such as a backtrace, kept as they are */
+.panel-body.output {
+  padding-top: var(--space-1);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.output .line {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.output .time,
+.output .pid {
+  flex: none;
+  color: var(--text-faint);
+}
+
+.output .level {
+  flex: none;
+  width: 5ch;
+  color: var(--text-muted);
+}
+
+.output .line.warn .level {
+  color: var(--warning);
+}
+
+.output .line.error .level {
+  color: var(--danger);
+}
+
+.output .msg {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 table.panel-table {
   width: 100%;
   border-collapse: collapse;

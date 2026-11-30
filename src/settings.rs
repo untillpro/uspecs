@@ -138,16 +138,24 @@ pub fn load() -> Settings {
     Settings { look, appearance, folder_icons }
 }
 
+/// The keys of the file; none when it is missing, and none, logged, when it is there and cannot be read.
 fn read(path: &Path) -> Option<Map<String, Value>> {
     let text = std::fs::read_to_string(path).ok()?;
-    match serde_json::from_str(&text).ok()? {
-        Value::Object(map) => Some(map),
-        _ => None,
+    match serde_json::from_str(&text) {
+        Ok(Value::Object(map)) => Some(map),
+        Ok(_) => {
+            tracing::warn!("{} is not an object of settings, and the defaults are taken", path.display());
+            None
+        }
+        Err(error) => {
+            tracing::warn!("{} not read, and the defaults are taken: {error}", path.display());
+            None
+        }
     }
 }
 
 /// Saves the settings, keeping the keys of the file that uspecsui does not know; a temporary file is renamed over `settings.json`, so
-/// that a crash never leaves half a file, and a failure is ignored.
+/// that a crash never leaves half a file, and a failure is logged.
 pub fn save(settings: Settings) {
     let Some(path) = path() else { return };
     let Some(dir) = path.parent() else { return };
@@ -157,7 +165,8 @@ pub fn save(settings: Settings) {
     map.insert("folder_icons".into(), settings.folder_icons.key().into());
     let Ok(text) = serde_json::to_string_pretty(&Value::Object(map)) else { return };
     let temp = dir.join(format!("settings.{}.tmp", std::process::id()));
-    if std::fs::create_dir_all(dir).is_err() || std::fs::write(&temp, text).is_err() || std::fs::rename(&temp, &path).is_err() {
+    if let Err(error) = std::fs::create_dir_all(dir).and_then(|()| std::fs::write(&temp, text)).and_then(|()| std::fs::rename(&temp, &path)) {
+        tracing::error!("{} not saved: {error}", path.display());
         let _ = std::fs::remove_file(&temp);
     }
 }
