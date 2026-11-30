@@ -530,6 +530,19 @@ svg.sh-i.lg{width:24px;height:24px;flex-basis:24px;stroke-width:1.5}
 .sh-links.fields tr.identity .key{display:inline-flex;vertical-align:-2px;margin-right:var(--space-1)}
 .sh-links.fields tr.identity.none td+td{color:var(--text-faint)}
 
+/* the design of a product: the drawing of an interaction context, in a sandboxed frame of its own, with the switches of the themes and the layouts of its shell; its parts */
+.sh-drawing{padding:var(--space-4);border:1px dashed var(--line-strong);border-radius:var(--radius-md);overflow:hidden}
+.sh-drawing iframe{display:block;width:100%;height:240px;border:0;background:transparent}
+.sh-drawing-from{margin:var(--space-1-5) 0 0;color:var(--text-faint);font-size:12px}
+.sh-sec>h2 .switches{margin-left:auto;display:flex;align-items:center;gap:var(--space-3);font-weight:400}
+.sh-sec>h2 .switch{display:flex;align-items:center;gap:var(--space-1-5);color:var(--text-muted);font-size:12px}
+.sh-sec>h2 .sh-seg button{flex:0 0 auto;padding:0 var(--space-2)}
+.sh-links.parts td{height:auto;padding-top:var(--space-1);padding-bottom:var(--space-1);white-space:normal;vertical-align:top}
+.sh-links.parts td:first-child,.sh-links.parts td.steps{white-space:nowrap}
+.sh-links.parts td.nm{min-width:180px}
+/* a page that check.py --fix writes, older than its sources, before the button that opens it */
+.sh-sec>h2 .stale,.sh-head .acts .stale{align-self:center;color:var(--warning);font-size:12px;font-weight:400}
+
 /* boundary patterns */
 .sh-patterns{border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);font:12px/20px var(--font-mono);overflow:hidden}
 .sh-patterns .ln{display:flex;gap:var(--space-3);padding:0 var(--space-3) 0 0}

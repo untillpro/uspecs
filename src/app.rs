@@ -956,11 +956,18 @@ fn use_saver(state: State, mut scroll: Signal<f64>) {
         let _ = state.layout.read();
         saver.schedule();
     });
+    // The events of the main window, not of a window of a page; as it closes, the windows of the pages close with it
+    let main = dioxus::desktop::window().window.id();
     use_wry_event_handler(move |event, _| {
-        if let tao::event::Event::WindowEvent { event, .. } = event {
+        if let tao::event::Event::WindowEvent { event, window_id, .. } = event
+            && *window_id == main
+        {
             match event {
                 WindowEvent::Moved(_) | WindowEvent::Resized(_) => saver.schedule(),
-                WindowEvent::CloseRequested => saver.save(),
+                WindowEvent::CloseRequested => {
+                    saver.save();
+                    crate::anatomy::close_all();
+                }
                 _ => {}
             }
         }
@@ -1382,8 +1389,9 @@ fn product_key(name: &str) -> String {
     format!("{PRODUCT_KEY}:{name}")
 }
 
-/// The collections of the Product, in the order of the format.
-const COLLECTIONS: [&str; 11] = ["origins", "goals", "actors", "channels", "variations", "model", "normative", "constraints", "journeys", "contexts", "verification"];
+/// The collections of the Product, in the order of the format, its design last.
+const COLLECTIONS: [&str; 12] =
+    ["origins", "goals", "actors", "channels", "variations", "model", "normative", "constraints", "journeys", "contexts", "verification", "design"];
 /// The collections of a Context, in the order of the format.
 const CONTEXT_COLLECTIONS: [&str; 3] = ["model", "uc", "verification"];
 
@@ -1666,7 +1674,8 @@ fn collection_group(model: &Model, path: &str, rows: &HashMap<&str, Vec<usize>>)
     } else {
         let mut topics: Vec<&str> =
             model.indexes.iter().map(|index| index.path.as_str()).filter(|other| other.rsplit_once('/').is_some_and(|(parent, _)| parent == path)).collect();
-        topics.sort_by_key(|topic| natural(topic));
+        // By their names, but the shared design system before the channels, as the format has them
+        topics.sort_by_key(|topic| (*topic != "design/ds", natural(topic)));
         topics.into_iter().filter_map(|topic| collection_group(model, topic, rows)).collect()
     };
     let own = rows.get(path).cloned().unwrap_or_default();
@@ -1983,8 +1992,9 @@ fn group_view(view: &View, group: &Group, depth: usize, within: Within) -> Eleme
 fn row(view: &View, index: usize, depth: usize) -> Element {
     let state = view.state;
     let item = &view.model.items[index];
-    // The row shows the qualified ID; its page, its star, and its fold are by its key, its product before it
-    let qid = item.qid.clone();
+    // The row shows the qualified ID, but an item of the design its own, as its folder names its channel; its page, its star, and its
+    // fold are by its key, its product before it
+    let qid = if item.kind.is_design() { item.id.clone() } else { item.qid.clone() };
     let key = key_of(view.model, index);
     let open = Page::Item(key.clone());
     let selected = if *view.page == open { " sel" } else { "" };
@@ -2122,6 +2132,9 @@ fn kind_code(model: &Model, index: usize) -> String {
         Kind::Context => "CTX",
         Kind::Review => "RV",
         Kind::Scenario => "SC",
+        Kind::Shell => "SHL",
+        Kind::InteractionContext => "IC",
+        Kind::Component => "CMP",
     };
     code.to_string()
 }
@@ -2815,6 +2828,12 @@ fn collection_page(model: &Model, state: State, path: &str) -> Element {
     let item_count = group.rows.len();
     let star = Star::Group(format!("{}:{path}", name_of(model)));
     let starred = state.is_starred(&star);
+    // The navigation map of a channel, which `check.py --fix` writes in the folder of its design, opens in a window of its own
+    let channel = path.strip_prefix("design/channels/").filter(|rest| !rest.contains('/'));
+    let map = channel.map(|_| format!("{path}/index.html")).filter(|map| model.root.join(map).is_file());
+    let map_stale = channel.zip(map.as_ref()).and_then(|(channel, map)| newer_source(model, map, &map_sources(model, channel)));
+    let map_title = format!("{} · navigation map", channel.unwrap_or_default());
+    let root = model.root.to_string_lossy().into_owned();
     rsx! {
         article {
             div { class: "sh-head",
@@ -2826,7 +2845,10 @@ fn collection_page(model: &Model, state: State, path: &str) -> Element {
                 }
                 h1 {
                     span { "{title}" }
-                    span { class: "acts", {star_button(state, star, &title, starred)} }
+                    span { class: "acts",
+                        if let Some(map) = &map { {open_page_button(&root, map, &map_title, "Navigation map", map_stale.as_deref())} }
+                        {star_button(state, star, &title, starred)}
+                    }
                 }
             }
             {text_view(model, state, &text)}
@@ -3083,6 +3105,7 @@ fn item_page(model: &Model, state: State, index: usize) -> Element {
                     span { "{words}" }
                     if let Some(parent) = item.parent { span { "of" } {chip(model, state, parent)} }
                     if let Some(context) = item.context { span { "·" } {chip(model, state, context)} }
+                    if let Container::Design(design) = &item.container { span { "·" } {design_place(model, state, design)} }
                     if !product.is_empty() { span { "·" } span { "{product}" } }
                     span { class: "file", "{file}" }
                 }
@@ -3094,8 +3117,12 @@ fn item_page(model: &Model, state: State, index: usize) -> Element {
                 }
             }
             if !description.is_empty() { p { class: "sh-desc", {rich(model, state, &description)} } }
-            {fields_view(model, state, &fields)}
+            {fields_with(model, state, &fields, channel_design(model, state, index))}
             {fields_table(model, state, index)}
+            if item.kind == Kind::InteractionContext {
+                {drawing_view(model, index)}
+                {parts_view(model, state, index)}
+            }
             {states_view(model, state, index)}
             if item.kind == Kind::UseCase { {paths_view(model, state, index)} }
             if item.kind == Kind::Path { {path_view(model, state, index)} }
@@ -3134,6 +3161,351 @@ fn item_page(model: &Model, state: State, index: usize) -> Element {
     }
 }
 
+/// Where an item of the design is, in the kind line of its page: its channel, or the design system that the channels share.
+fn design_place(model: &Model, state: State, design: &str) -> Element {
+    if design == "ds" {
+        let open = collection_page_of(model, "design/ds");
+        return rsx! {
+            a { class: "sh-ref", onclick: move |event| state.click(&event, open.clone()), "Design system" }
+        };
+    }
+    match model.resolve(&format!("`{design}`")) {
+        Some(channel) => chip(model, state, channel),
+        None => rsx! { span { "{design}" } },
+    }
+}
+
+/// The design of a Channel of kind `ui`, a row of its fields that opens the folder of its design, with its shell and its interaction
+/// contexts; none for another item, or a channel with no design.
+fn channel_design(model: &Model, state: State, index: usize) -> Option<Element> {
+    let id = model.items[index].id.clone();
+    let path = format!("design/channels/{id}");
+    if model.items[index].kind != Kind::Channel || !model.index_by_path.contains_key(&path) {
+        return None;
+    }
+    let held: Vec<String> = model
+        .items
+        .iter()
+        .filter(|item| matches!(item.kind, Kind::Shell | Kind::InteractionContext) && item.container == Container::Design(id.clone()))
+        .map(|item| item.id.clone())
+        .collect();
+    let open = collection_page_of(model, &path);
+    Some(rsx! {
+        dt { "Design" }
+        dd {
+            a { class: "sh-ref", onclick: move |event| state.click(&event, open.clone()), "{path}" }
+            if !held.is_empty() { span { class: "nm", " {held.join(\", \")}" } }
+        }
+    })
+}
+
+/// The drawing of an interaction context, drawn by the design systems of its product as the anatomy that `check.py --fix` writes draws
+/// it: the shared design system, then the one of its channel, with the profile of the channel, and the themes and the layouts that the
+/// shell of the channel names. Its files are read with each drawing, so that it follows them as they change.
+fn drawing_view(model: &Model, index: usize) -> Element {
+    let item = &model.items[index];
+    let (Some(drawing), Container::Design(channel)) = (&item.drawing, &item.container) else {
+        return rsx! {};
+    };
+    let design = model.root.join("design");
+    let shared = design.join("ds");
+    let own = design.join("channels").join(channel).join("ds");
+    let read = |folder: &std::path::Path, name: &str| std::fs::read_to_string(folder.join(name)).unwrap_or_default();
+    let mut head = String::new();
+    for (folder, name) in [(&shared, "tokens.css"), (&shared, "assets.css"), (&shared, "components.css"), (&own, "assets.css"), (&own, "components.css")] {
+        let text = read(folder, name);
+        if !text.is_empty() {
+            head.push_str(&format!("<style>\n{text}\n</style>\n"));
+        }
+    }
+    for folder in [&shared, &own] {
+        let text = read(folder, "components.js");
+        if !text.is_empty() {
+            head.push_str(&format!("<script>\n{text}\n</script>\n"));
+        }
+    }
+    let mut from: Vec<String> = Vec::new();
+    if shared.is_dir() {
+        from.push("design/ds".to_string());
+    }
+    if own.is_dir() {
+        from.push(format!("design/channels/{channel}/ds"));
+    }
+    let shell = model.by_qid.get(&format!("{channel}/Shell")).map(|&shell| &model.items[shell]);
+    let names = |key: &str| -> Vec<String> {
+        shell
+            .and_then(|shell| shell.field(key))
+            .map(|field| field.value.split(',').map(|name| name.trim().to_string()).filter(|name| !name.is_empty()).collect())
+            .unwrap_or_default()
+    };
+    // The anatomy that `check.py --fix` writes beside the file of the interaction context, if it has, which opens in a window of its own
+    let anatomy = model.files[item.file].strip_suffix(".md").map(|stem| format!("{stem}.html")).filter(|page| model.root.join(page).is_file());
+    let stale = anatomy.as_ref().and_then(|page| newer_source(model, page, &anatomy_sources(model, index)));
+    rsx! {
+        DrawingView {
+            key: "{item.qid}",
+            id: format!("drawing-{}", item.qid.replace('/', "-")),
+            head,
+            html: drawing.html.clone(),
+            profile: channel.clone(),
+            themes: names("themes"),
+            layouts: names("layouts"),
+            from: from.join(" and "),
+            root: model.root.to_string_lossy().into_owned(),
+            anatomy,
+            stale,
+            title: item.qid.clone(),
+        }
+    }
+}
+
+/// The files that the anatomy of an interaction context is written from, beside the styles and the scripts that it loads as they are: the
+/// file of the interaction context, the shell of its channel, the components of its parts and of its shell, and the tokens.
+fn anatomy_sources(model: &Model, index: usize) -> Vec<String> {
+    let item = &model.items[index];
+    let mut sources = vec![model.files[item.file].clone()];
+    let Container::Design(channel) = &item.container else {
+        return sources;
+    };
+    let mut components: Vec<String> = item.parts.iter().map(|part| part.component.clone()).collect();
+    if let Some(&shell) = model.by_qid.get(&format!("{channel}/Shell")) {
+        sources.push(model.files[model.items[shell].file].clone());
+        if let Some(field) = model.items[shell].field("component") {
+            components.push(field.value.trim().trim_start_matches("[`").trim_end_matches("`]").to_string());
+        }
+    }
+    for component in components {
+        if let Some(found) = model.resolve(&format!("`{component}`")) {
+            sources.push(model.files[model.items[found].file].clone());
+        }
+    }
+    sources.push("design/ds/tokens.resolver.json".to_string());
+    sources
+}
+
+/// The files that the navigation map of a channel is written from: its shell and its interaction contexts.
+fn map_sources(model: &Model, channel: &str) -> Vec<String> {
+    let design = Container::Design(channel.to_string());
+    model.items.iter().filter(|item| matches!(item.kind, Kind::Shell | Kind::InteractionContext) && item.container == design).map(|item| model.files[item.file].clone()).collect()
+}
+
+/// The newest of the sources of a page that `check.py --fix` writes, by its name, when it is newer than the page; none when the page is up
+/// to date. A few seconds are allowed, since a checkout or a pull writes the page and its sources in any order.
+fn newer_source(model: &Model, page: &str, sources: &[String]) -> Option<String> {
+    let modified = |path: &str| std::fs::metadata(model.root.join(path)).and_then(|meta| meta.modified()).ok();
+    let written = modified(page)? + Duration::from_secs(5);
+    sources
+        .iter()
+        .filter_map(|source| modified(source).filter(|&time| time > written).map(|time| (time, source)))
+        .max()
+        .map(|(_, source)| source.rsplit('/').next().unwrap_or(source).to_string())
+}
+
+/// The button that opens a page that `check.py --fix` writes in a window of its own, with what it says when the page is older than its
+/// sources.
+fn open_page_button(root: &str, page: &str, title: &str, label: &str, stale: Option<&str>) -> Element {
+    let (root, page, title) = (std::path::PathBuf::from(root), page.to_string(), title.to_string());
+    let tip = format!("Opens {page}, which check.py --fix writes, in a window of its own");
+    rsx! {
+        if let Some(source) = stale {
+            span { class: "stale", title: "The page is older than {source}; check.py --fix writes it again", "older than {source}; run check.py --fix" }
+        }
+        button { class: "sh-btn ghost sm", title: "{tip}", onclick: move |_| crate::anatomy::open(&root, &page, &title),
+            {icon("popout")}
+            "{label}"
+        }
+    }
+}
+
+/// The page listens once for the heights that the frames of the drawings tell it.
+const DRAWING_HEIGHTS: &str = "if (!window.uspecsuiDrawings) { window.uspecsuiDrawings = true; window.addEventListener('message', (event) => { const data = event.data; if (data && data.uspecsuiDrawing) { const frame = document.getElementById(data.uspecsuiDrawing); if (frame) frame.style.height = data.height + 'px'; } }); }";
+
+/// The script of the frame of a drawing, its id and its zoom put in, `'fit'` or a scale: the drawing is laid out at the size its content
+/// needs, wider while a part of it scrolls sideways, or than the frame, such as the screen of a tablet, and taller while a part scrolls
+/// down, such as a form layer over its frame, so that nothing of it scrolls; then scaled, at Fit down to the width of the frame only; and
+/// the frame tells the page the height of what it draws, and the scale.
+const DRAWING_SCRIPT: &str = r#"(function () {
+  var id = '__ID__';
+  var zoom = __ZOOM__;
+  function drawings() {
+    return Array.prototype.filter.call(document.body.children, function (drawing) { return drawing.tagName !== 'SCRIPT'; });
+  }
+  function scrolls(value) { return value === 'auto' || value === 'scroll'; }
+  function unscroll(drawing) {
+    for (var round = 0; round < 6; round++) {
+      var wide = Math.max(0, drawing.scrollWidth - drawing.offsetWidth), tall = 0;
+      drawing.querySelectorAll('*').forEach(function (element) {
+        var style = getComputedStyle(element);
+        if (scrolls(style.overflowX)) wide = Math.max(wide, element.scrollWidth - element.clientWidth);
+        if (scrolls(style.overflowY)) tall = Math.max(tall, element.scrollHeight - element.clientHeight);
+      });
+      if (wide <= 1 && tall <= 1) return;
+      if (wide > 1) drawing.style.width = (drawing.offsetWidth + wide) + 'px';
+      if (tall > 1) drawing.style.height = (drawing.offsetHeight + tall) + 'px';
+    }
+  }
+  function fit() {
+    document.documentElement.style.overflowX = zoom === 'fit' ? 'hidden' : 'auto';
+    var room = document.documentElement.clientWidth;
+    var width = 0;
+    drawings().forEach(function (drawing) { drawing.style.zoom = ''; drawing.style.width = ''; drawing.style.height = ''; });
+    drawings().forEach(function (drawing) { unscroll(drawing); width = Math.max(width, drawing.offsetWidth); });
+    var scale = zoom === 'fit' ? Math.min(1, room / Math.max(width, 1)) : zoom;
+    drawings().forEach(function (drawing) { drawing.style.zoom = String(scale); });
+    var sideways = document.documentElement.scrollWidth > document.documentElement.clientWidth ? 18 : 0;
+    parent.postMessage({ uspecsuiDrawing: id, height: Math.ceil(document.body.getBoundingClientRect().height) + sideways, scale: scale, fit: zoom === 'fit' }, '*');
+  }
+  window.addEventListener('load', fit);
+  window.addEventListener('resize', fit);
+  setTimeout(fit, 250);
+  setTimeout(fit, 1000);
+  fit();
+})();"#;
+
+/// The section Drawing of an interaction context: a sandboxed frame of its own, which nothing of uspecsui reaches, with a switch of the
+/// theme and of the layout when the shell names several, the first on, and its zoom, Fit first, a choice drawing it again, none kept; and
+/// the button that opens its anatomy, where its parts are named under the mouse.
+#[component]
+fn DrawingView(
+    id: String,
+    head: String,
+    html: String,
+    profile: String,
+    themes: Vec<String>,
+    layouts: Vec<String>,
+    from: String,
+    root: String,
+    anatomy: Option<String>,
+    stale: Option<String>,
+    title: String,
+) -> Element {
+    let mut theme = use_signal(|| None::<String>);
+    let mut layout = use_signal(|| None::<String>);
+    // The zoom, none at Fit, and the scale that Fit comes to, which the frame tells the page as it draws
+    let mut zoom = use_signal(|| None::<f64>);
+    let mut fitted = use_signal(|| 1.0_f64);
+    use_hook(move || {
+        let _ = document::eval(DRAWING_HEIGHTS);
+        spawn(async move {
+            let mut scales = document::eval(
+                "window.addEventListener('message', (event) => { const data = event.data; if (data && data.uspecsuiDrawing && data.fit) dioxus.send(data.scale); }); await new Promise(() => {});",
+            );
+            while let Ok(scale) = scales.recv::<f64>().await {
+                fitted.set(scale);
+            }
+        });
+    });
+    let scale = zoom().unwrap_or(fitted());
+    let percent = (scale * 100.0).round() as i64;
+    // The steps of 25%, down and up from the scale, from 25% to 200%
+    let smaller = (((scale * 4.0) - 0.001).ceil() - 1.0).max(1.0) / 4.0;
+    let larger = (((scale * 4.0) + 0.001).floor() + 1.0).min(8.0) / 4.0;
+    let fit = zoom().is_none();
+    let chosen = |choice: Option<String>, names: &[String]| choice.filter(|name| names.contains(name)).or_else(|| names.first().cloned());
+    let theme_on = chosen(theme(), &themes);
+    let layout_on = chosen(layout(), &layouts);
+    let mut root_attributes = format!(r#"data-profile="{profile}""#);
+    if let Some(theme) = &theme_on {
+        root_attributes.push_str(&format!(r#" data-theme="{theme}""#));
+    }
+    if let Some(layout) = &layout_on {
+        root_attributes.push_str(&format!(r#" data-layout="{layout}""#));
+    }
+    let script = DRAWING_SCRIPT.replace("__ID__", &id).replace("__ZOOM__", &zoom().map_or_else(|| "'fit'".to_string(), |zoom| zoom.to_string()));
+    let srcdoc = format!(
+        "<!doctype html>\n<html lang=\"en\" {root_attributes}>\n<head>\n<meta charset=\"utf-8\">\n{head}<style>body{{margin:0}}</style>\n</head>\n<body>\n{html}\n<script>\n{script}\n</script>\n</body>\n</html>"
+    );
+    rsx! {
+        section { class: "sh-sec",
+            h2 {
+                "Drawing"
+                span { class: "switches",
+                    if themes.len() > 1 {
+                        span { class: "switch",
+                            "Theme"
+                            span { class: "sh-seg", role: "group", "aria-label": "Theme",
+                                for name in themes.iter().cloned() {
+                                    button {
+                                        key: "{name}",
+                                        class: if theme_on.as_ref() == Some(&name) { "on" } else { "" },
+                                        onclick: { let name = name.clone(); move |_| theme.set(Some(name.clone())) },
+                                        "{name}"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if layouts.len() > 1 {
+                        span { class: "switch",
+                            "Layout"
+                            span { class: "sh-seg", role: "group", "aria-label": "Layout",
+                                for name in layouts.iter().cloned() {
+                                    button {
+                                        key: "{name}",
+                                        class: if layout_on.as_ref() == Some(&name) { "on" } else { "" },
+                                        onclick: { let name = name.clone(); move |_| layout.set(Some(name.clone())) },
+                                        "{name}"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    span { class: "switch",
+                        "Zoom"
+                        span { class: "sh-seg", role: "group", "aria-label": "Zoom",
+                            button { class: if fit { "on" } else { "" }, title: "Scale the drawing to the width of the page", onclick: move |_| zoom.set(None), "Fit" }
+                            button { title: "Smaller", disabled: scale <= 0.25, onclick: move |_| zoom.set(Some(smaller)), "−" }
+                            button { class: if fit { "" } else { "on" }, title: "Its real size", onclick: move |_| zoom.set(Some(1.0)), "{percent}%" }
+                            button { title: "Larger", disabled: scale >= 2.0, onclick: move |_| zoom.set(Some(larger)), "+" }
+                        }
+                    }
+                    if let Some(page) = &anatomy {
+                        {open_page_button(&root, page, &format!("{title} · anatomy"), "Anatomy", stale.as_deref())}
+                    }
+                }
+            }
+            div { class: "sh-drawing",
+                iframe { id: "{id}", title: "The drawing of {profile}", "sandbox": "allow-scripts", srcdoc: "{srcdoc}" }
+            }
+            if !from.is_empty() { p { class: "sh-drawing-from", "Drawn from {from}, profile {profile}" } }
+        }
+    }
+}
+
+/// The parts of an interaction context: the components that its drawing uses, what each does there, the steps it serves, and the fields
+/// it shows.
+fn parts_view(model: &Model, state: State, index: usize) -> Element {
+    let parts = model.items[index].parts.clone();
+    if parts.is_empty() {
+        return rsx! {};
+    }
+    let count = parts.len();
+    rsx! {
+        section { class: "sh-sec",
+            h2 {
+                "Parts "
+                span { class: "sh-count", "{count}" }
+            }
+            table { class: "sh-links parts",
+                tr { th { "Component" } th { "Does" } th { "Steps" } th { "Shows" } }
+                for (at, part) in parts.iter().enumerate() {
+                    tr { key: "{at}",
+                        td {
+                            match model.resolve(&format!("`{}`", part.component)) {
+                                Some(component) => rsx! { span { class: "cell", {chip(model, state, component)} } },
+                                None => rsx! { span { class: "sh-mono", "{part.component}" } },
+                            }
+                        }
+                        td { class: "nm", "{part.does}" }
+                        td { class: "steps", {rich(model, state, &part.steps.iter().map(|step| format!("[{step}]")).collect::<Vec<_>>().join(", "))} }
+                        td { {rich(model, state, part.shows.as_deref().unwrap_or_default())} }
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// A problem, where it is, the rule it breaks, and its message; on the page of the product, with the item that holds it.
 fn problem_line(model: &Model, state: State, position: usize, with_item: bool) -> Element {
     let problem = &model.problems[position];
@@ -3153,7 +3525,12 @@ fn problem_line(model: &Model, state: State, position: usize, with_item: bool) -
 }
 
 fn fields_view(model: &Model, state: State, fields: &[uspecs_model::Field]) -> Element {
-    if fields.is_empty() {
+    fields_with(model, state, fields, None)
+}
+
+/// The fields, and rows of what the page adds to them, such as the design of a channel.
+fn fields_with(model: &Model, state: State, fields: &[uspecs_model::Field], more: Option<Element>) -> Element {
+    if fields.is_empty() && more.is_none() {
         return rsx! {};
     }
     rsx! {
@@ -3161,6 +3538,7 @@ fn fields_view(model: &Model, state: State, fields: &[uspecs_model::Field]) -> E
             for field in fields.iter() {
                 {field_row(model, state, field)}
             }
+            if let Some(more) = more { {more} }
         }
     }
 }
@@ -3392,6 +3770,11 @@ fn step_view(model: &Model, state: State, step: usize) -> Element {
         })
         .collect();
     let outcomes = outcomes.join(", ");
+    // The interaction contexts of the design in which the step is done, by their `supports` and their parts
+    let mut supported: Vec<usize> =
+        model.links_in[step].iter().map(|&link| model.links[link].from).filter(|&from| model.items[from].kind == Kind::InteractionContext).collect();
+    supported.sort_unstable();
+    supported.dedup();
     rsx! {
         li { key: "{label}",
             span { class: "n", "{label}" }
@@ -3399,6 +3782,12 @@ fn step_view(model: &Model, state: State, step: usize) -> Element {
                 {rich(model, state, &text)}
                 if !upstreams.is_empty() { span { class: "upstreams", " (" {rich(model, state, &upstreams)} ")" } }
                 if !outcomes.is_empty() { span { class: "out", "outcomes: " {rich(model, state, &outcomes)} } }
+                if !supported.is_empty() {
+                    span { class: "out supported",
+                        "supported by: "
+                        for context in supported { {chip(model, state, context)} }
+                    }
+                }
             }
         }
     }

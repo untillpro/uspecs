@@ -8,7 +8,7 @@ A specification in a folder of a hub, read into its model: a folder whose `READM
 - owner: [`Hub`]
 - fields:
   - name: string(255), the name of its folder, which the keys of its items begin with, e.g. `shop`
-  - specshub?: string(20), the version of specshub that it is written in, as the frontmatter of its `README.md` names it, e.g. `0.7`
+  - specshub?: string(20), the version of specshub that it is written in, as the frontmatter of its `README.md` names it, e.g. `0.11`
   - items*: [`Item`]
   - groups*: [`Group`], its collections, its topics, and its Contexts
   - problems*: [`Problem`]

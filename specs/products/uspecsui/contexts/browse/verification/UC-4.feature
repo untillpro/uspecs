@@ -12,7 +12,7 @@ Feature: Open an item
   Scenario: Ctrl+click opens the Product page in a new tab
     Given the active tab shows shop:UC-3
     When the analyst Ctrl+clicks the first crumb of the breadcrumbs, the product shop
-    Then a new regular tab after it shows the Product page of shop, with its items by kind, its problems, its open questions, and specshub 0.7
+    Then a new regular tab after it shows the Product page of shop, with its items by kind, its problems, its open questions, and specshub 0.11
     And the tab of UC-3 stays
 
   @SC-9 @approved @UC-4-1b @UC-4-R4
@@ -20,3 +20,11 @@ Feature: Open an item
     Given a product shop with the topic actors/guests
     When the analyst runs uspecsui --open shop:actors/guests on its folder
     Then the active tab shows the page of actors/guests, with the text of its index, and its items with their kinds and statuses
+
+  @SC-31 @approved @UC-4-main @UC-4-R6
+  Scenario: The page of an interaction context draws it
+    Given a product shop whose design has the channel Web, its shell naming the themes light and dark, and its interaction context Checkout
+    When the analyst opens shop:Web/Checkout
+    Then its page draws Checkout with the design systems of shop, in the theme light
+    And a click on dark draws it again in the theme dark
+    And its parts list each component with what it does, its steps, and the fields it shows

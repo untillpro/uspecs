@@ -7,7 +7,7 @@ use std::sync::LazyLock;
 use regex::Regex;
 
 use crate::md::{self, Bullet, Doc, Section, FIELD_LINE, FIELD_TEXT, TRAILING_LINKS};
-use crate::model::{version_key, Container, Field, Item, Kind, Outcome, Product, SPECSHUB};
+use crate::model::{version_key, Container, Drawing, Field, Item, Kind, Outcome, Part, Product, SPECSHUB};
 
 fn re(pattern: &str) -> Regex {
     Regex::new(pattern).expect("a valid pattern")
@@ -28,6 +28,9 @@ static UPSTREAM_CHILD: LazyLock<Regex> = LazyLock::new(|| re(r"^\[([^\]]+)\]$"))
 static ACTOR: LazyLock<Regex> = LazyLock::new(|| re(r"^\[`([^`]+)`\] "));
 static SCENARIO: LazyLock<Regex> = LazyLock::new(|| re(r"^(?:Scenario|Scenario Outline|Example):\s*(.*)"));
 static EXTERNAL: LazyLock<Regex> = LazyLock::new(|| re(r"^(?:[a-z]+:|#)"));
+// A part of an interaction context: its component, then what it does, its steps, and what it shows
+static PART: LazyLock<Regex> = LazyLock::new(|| re(r"^\[`([^`\]]+)`\]: (.+)$"));
+static TRAILING_STEPS: LazyLock<Regex> = LazyLock::new(|| re(r"^(.*?), (\[[^\]`]+\](?:, \[[^\]`]+\])*)$"));
 
 const DECIDED: [&str; 4] = ["approved", "proposed", "deferred", "rejected"];
 
@@ -239,11 +242,17 @@ impl File<'_> {
                 }
             }
         }
-        // The own rules of a ModelElement, under `## Rules`, and the grants of an AccessRule, under `## Grants`, a `###` item each
+        if kind == Kind::Channel && self.items[index].field("kind").is_none() {
+            self.problem(title.line, "SpecificationItem-BR-8", "a Channel needs `kind`");
+        }
+        // The own rules of a ModelElement, under `## Rules`, and the grants of an AccessRule, under `## Grants`, a `###` item each; the
+        // drawing and the parts of an InteractionContext
         let mut in_rules = false;
         let mut in_grants = false;
         for section in self.doc.sections[1..].iter().cloned() {
-            if kind == Kind::ModelElement && !in_rules && section.level == 2 && section.title == "Rules" {
+            if kind == Kind::InteractionContext && section.level == 2 && (section.title == "Drawing" || section.title == "Parts") {
+                self.design_section(&section, index);
+            } else if kind == Kind::ModelElement && !in_rules && section.level == 2 && section.title == "Rules" {
                 in_rules = true;
             } else if in_rules && section.level == 3 {
                 let rule = self.make_item(&section, Kind::BusinessRule);
@@ -257,13 +266,33 @@ impl File<'_> {
                 self.problem(
                     section.line,
                     "BR-16",
-                    "the file of an item holds its title, its description, its fields, and its body; a ModelElement adds `## Rules`, a `###` rule each, and an AccessRule `## Grants`, a `###` grant each",
+                    "the file of an item holds its title, its description, its fields, and its body; a ModelElement adds `## Rules`, a `###` rule each, an AccessRule `## Grants`, a `###` grant each, and an InteractionContext `## Drawing` and `## Parts`",
                 );
             }
         }
         if kind == Kind::AccessRule && !in_grants {
             self.problem(title.line, "AccessRule-BR-1", "an AccessRule holds `## Grants`, with a `###` grant each");
         }
+    }
+
+    /// `## Drawing` of an InteractionContext, its first `html` block, or its `## Parts`, a bullet each.
+    fn design_section(&mut self, section: &Section, item: usize) {
+        let lines = &self.lines()[section.start..section.end];
+        if section.title == "Drawing" {
+            let opening = lines.iter().position(|line| line.trim() == "```html");
+            let closing = opening.and_then(|opening| lines.iter().skip(opening + 1).position(|line| line.trim() == "```").map(|at| opening + 1 + at));
+            if let (Some(opening), Some(closing)) = (opening, closing)
+                && self.items[item].drawing.is_none()
+            {
+                let html = lines[opening + 1..closing].join("\n");
+                self.items[item].drawing = Some(Drawing { html, line: section.line });
+            }
+            return;
+        }
+        let Some(first) = lines.iter().position(|line| line.starts_with("- ")) else { return };
+        let (bullets, _) = md::parse_bullets(self.lines(), section.start + first, section.end);
+        let parts: Vec<Part> = bullets.iter().filter_map(part).collect();
+        self.items[item].parts.extend(parts);
     }
 
     fn context(&mut self, name: &str) {
@@ -443,6 +472,20 @@ impl File<'_> {
             .collect();
         item.end = line;
     }
+}
+
+/// A part of an interaction context: `` [`TableQR/BillLines`]: what it does, [UC-TAB-2-2]; shows [`BillLine`].(article, price) ``.
+fn part(bullet: &Bullet) -> Option<Part> {
+    let caps = PART.captures(&bullet.text)?;
+    let (head, shows) = match caps[2].split_once("; shows ") {
+        Some((head, shows)) => (head, Some(shows.to_string())),
+        None => (&caps[2], None),
+    };
+    let (does, steps) = match TRAILING_STEPS.captures(head) {
+        Some(trailing) => (trailing[1].to_string(), md::labels(&trailing[2]).into_iter().map(str::to_string).collect()),
+        None => (head.to_string(), Vec::new()),
+    };
+    Some(Part { component: caps[1].to_string(), does, steps, shows, line: bullet.line })
 }
 
 /// The labels that the `upstreams` field names, in its value or as sub-bullets, each with its line.

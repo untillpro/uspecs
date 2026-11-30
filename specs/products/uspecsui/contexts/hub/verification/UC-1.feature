@@ -15,7 +15,7 @@ Feature: Open a specification
 
   @SC-3 @approved @UC-1-2a
   Scenario: A product of a newer specshub opens with a notification
-    Given a product whose README.md names specshub 0.8
+    Given a product whose README.md names specshub 0.12
     When the analyst opens it
     Then the window shows it as far as uspecsui reads it
-    And a notification says that uspecsui reads 0.7, with npm install -g uspecsui@latest to copy
+    And a notification says that uspecsui reads 0.11, with npm install -g uspecsui@latest to copy

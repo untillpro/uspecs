@@ -17,7 +17,11 @@ use crate::parse::{parse, Parsed, Role};
 
 static LOWER_KEBAB: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$").expect("a valid pattern"));
 
-const ROOT_ENTRIES: [&str; 12] = ["README.md", "origins", "goals", "actors", "channels", "variations", "model", "normative", "constraints", "journeys", "contexts", "verification"];
+const ROOT_ENTRIES: [&str; 13] =
+    ["README.md", "origins", "goals", "actors", "channels", "variations", "model", "normative", "constraints", "journeys", "contexts", "verification", "design"];
+/// The files of the shared design system, `design/ds/`, beside its README.md and `components/`; a channel's own has them but the tokens.
+const DS_FILES: [&str; 5] = ["assets.css", "tokens.resolver.json", "tokens.css", "components.css", "components.js"];
+const CHANNEL_DS_FILES: [&str; 3] = ["assets.css", "components.css", "components.js"];
 /// The folders of the root whose items are of several kinds, told by the prefixes of their IDs.
 const PREFIXED: [(&str, &[(&str, Kind)]); 4] = [
     ("goals", &[("G", Kind::ProductGoal), ("NG", Kind::ProductNonGoal)]),
@@ -154,6 +158,10 @@ impl Walk {
         let contexts = root.join("contexts");
         if contexts.is_dir() {
             walk.contexts(&contexts);
+        }
+        let design = root.join("design");
+        if design.is_dir() {
+            walk.design(&design);
         }
         walk
     }
@@ -302,6 +310,79 @@ impl Walk {
                 _ => self.problem(&entry.path, "BR-12", "a context folder holds its README.md, `model/`, `uc/`, and `verification/`"),
             }
         }
+    }
+
+    /// `design/`: its README.md, the design system that the channels share, `ds/`, and `channels/`, a folder per channel of kind `ui`.
+    fn design(&mut self, folder: &Path) {
+        self.index(folder);
+        for entry in self.entries(folder) {
+            match (entry.name.as_str(), entry.is_dir) {
+                ("README.md", _) => {}
+                ("ds", true) => self.design_system(&entry.path, None),
+                ("channels", true) => self.channel_designs(&entry.path),
+                _ => self.problem(&entry.path, "BR-12", "`design/` holds its README.md, `ds/`, and `channels/`"),
+            }
+        }
+    }
+
+    /// A design system: its README.md, its files, and `components/`, a file per Component; the shared one, its components qualified by
+    /// `ds`, or the one of a channel, qualified by the channel.
+    fn design_system(&mut self, folder: &Path, channel: Option<&str>) {
+        self.index(folder);
+        let files: &[&str] = if channel.is_some() { &CHANNEL_DS_FILES } else { &DS_FILES };
+        let container = Container::Design(channel.unwrap_or("ds").to_string());
+        for entry in self.entries(folder) {
+            if entry.name == "components" && entry.is_dir {
+                self.item_folder(&entry.path, Kind::Component, false, container.clone());
+            } else if entry.name != "README.md" && !(entry.is_file && files.contains(&entry.name.as_str())) {
+                self.problem(&entry.path, "BR-12", "a design system holds its README.md, its styles, its scripts, the shared one its tokens, and `components/`");
+            }
+        }
+    }
+
+    /// `design/channels/`: its README.md, and a folder per channel.
+    fn channel_designs(&mut self, folder: &Path) {
+        self.index(folder);
+        for entry in self.entries(folder) {
+            if entry.is_dir {
+                self.channel_design(&entry.path, &entry.name);
+            } else if entry.name != "README.md" {
+                self.problem(&entry.path, "BR-12", "`channels/` of the design holds its README.md and a folder per channel");
+            }
+        }
+    }
+
+    /// The folder of a channel: its README.md, its Shell, its design system, `ds/`, its interaction contexts, `ic/`, and the pages that
+    /// `check.py --fix` writes, which are no part of the model.
+    fn channel_design(&mut self, folder: &Path, channel: &str) {
+        self.index(folder);
+        let container = Container::Design(channel.to_string());
+        for entry in self.entries(folder) {
+            match (entry.name.as_str(), entry.is_dir) {
+                ("README.md", _) => {}
+                ("Shell.md", false) => self.push(entry.path, Role::Item { kind: Kind::Shell, container: container.clone() }),
+                ("ds", true) => self.design_system(&entry.path, Some(channel)),
+                ("ic", true) => self.interaction_contexts(&entry.path, channel),
+                _ if entry.has_extension("html") => {}
+                _ => self.problem(&entry.path, "BR-12", "the folder of a channel holds its README.md, its Shell.md, its navigation map, `ds/`, and `ic/`"),
+            }
+        }
+    }
+
+    /// `ic/` of a channel: a file per InteractionContext, with the page of each that `check.py --fix` writes, and a README.md that indexes them.
+    fn interaction_contexts(&mut self, folder: &Path, channel: &str) {
+        let container = Container::Design(channel.to_string());
+        for entry in self.entries(folder) {
+            if entry.name == "README.md" || entry.has_extension("html") {
+                continue;
+            }
+            if entry.has_extension("md") {
+                self.push(entry.path, Role::Item { kind: Kind::InteractionContext, container: container.clone() });
+            } else {
+                self.problem(&entry.path, "BR-12", "`ic/` of a channel holds its README.md, a file per interaction context, and their pages");
+            }
+        }
+        self.index(folder);
     }
 
     fn features(&mut self, folder: &Path, context: &str) {

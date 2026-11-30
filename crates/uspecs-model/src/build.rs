@@ -88,21 +88,23 @@ fn container_qid(container: &Container) -> Option<String> {
     match container {
         Container::None => None,
         Container::ProductModel => Some("model".to_string()),
-        Container::Context(name) => Some(name.clone()),
+        Container::Context(name) | Container::Design(name) => Some(name.clone()),
     }
 }
 
 /// The qualified ID of each item: a LanguageItem whose ID is not unique gets the ID of its container, e.g. `payment/Payment`, and a
-/// rule of such an element gets it too, e.g. `ordering/Order-BR-1`.
+/// rule of such an element gets it too, e.g. `ordering/Order-BR-1`; a DesignItem always gets it, e.g. `TableQR/Bill`, and makes no other
+/// item take its own.
 fn qualify(model: &mut Model) {
     let mut counts: HashMap<String, usize> = HashMap::new();
-    for item in &model.items {
+    for item in model.items.iter().filter(|item| !item.kind.is_design()) {
         *counts.entry(item.id.clone()).or_insert(0) += 1;
     }
     for index in 0..model.items.len() {
         let item = &model.items[index];
         let container = container_qid(&item.container);
         let qid = match (&container, item.parent) {
+            (Some(container), _) if item.kind.is_design() => format!("{container}/{}", item.id),
             (Some(container), _) if item.kind.is_language() && counts[&item.id] > 1 => format!("{container}/{}", item.id),
             (_, Some(element)) if item.is_element_rule() => {
                 let element = &model.items[element];
@@ -125,7 +127,7 @@ fn qualify(model: &mut Model) {
         }
     }
     for (index, item) in model.items.iter().enumerate() {
-        if let (true, Some(container)) = (item.kind.is_language(), container_qid(&item.container)) {
+        if let (true, Some(container)) = (item.kind.is_language() || item.kind.is_design(), container_qid(&item.container)) {
             model.qualified.entry(format!("{container}/{}", item.id)).or_insert(index);
         }
     }

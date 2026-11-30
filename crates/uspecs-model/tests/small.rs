@@ -6,10 +6,30 @@ use std::path::{Path, PathBuf};
 
 use uspecs_model::{Kind, Loader};
 
-const FILES: [(&str, &str); 12] = [
+const FILES: [(&str, &str); 25] = [
     (
         "README.md",
-        "---\nspecshub: 0.7\n---\n\n# Shop\n\nA small shop.\n\n- status: proposed\n\n## Contents\n\n- [Goals](goals/README.md): goals\n- [Contexts](contexts/README.md): contexts\n",
+        "---\nspecshub: 0.11\n---\n\n# Shop\n\nA small shop.\n\n- status: proposed\n\n## Contents\n\n- [Goals](goals/README.md): goals\n- [Contexts](contexts/README.md): contexts\n",
+    ),
+    ("channels/README.md", "# Channels\n\nWhere customers reach the shop.\n"),
+    ("channels/Web.md", "# Web: Web shop\n\nThe shop in a browser.\n\n- status: proposed\n- kind: ui\n"),
+    ("design/README.md", "# Design\n\nHow the shop works.\n"),
+    ("design/ds/README.md", "# Design system\n\nWhat the channels share.\n"),
+    ("design/ds/tokens.css", ":root {}\n"),
+    // What check.py --fix writes for readers, in a dot-folder that neither reads
+    ("design/ds/.specshub/anatomy.js", "// the viewer\n"),
+    ("design/ds/components/README.md", "# Components\n\nThe shared components.\n"),
+    ("design/ds/components/Button.md", "# Button: Button\n\nA button.\n\n- status: proposed\n- tag: `shop-button`\n"),
+    ("design/channels/README.md", "# Channels\n\nThe design of each channel.\n"),
+    ("design/channels/Web/README.md", "# Web\n\nThe shell and the interaction contexts of the web shop.\n"),
+    (
+        "design/channels/Web/Shell.md",
+        "# Shell\n\nOne page.\n\n- status: proposed\n- component: [`ds/Button`]\n- start:\n  - [`Web/Order`], when the customer opens the shop\n- themes: light, dark\n",
+    ),
+    ("design/channels/Web/ic/README.md", "# Interaction contexts\n\nWhere customers do their tasks.\n"),
+    (
+        "design/channels/Web/ic/Order.md",
+        "# Order\n\nWhere the customer pays.\n\n- status: proposed\n- supports: [UC-1-1]\n\n## Drawing\n\n```html\n<shop-button label=\"Pay [now]\"></shop-button>\n```\n\n## Parts\n\n- [`ds/Button`]: pays the order, [UC-1-1]; shows [`Order`].total\n",
     ),
     ("goals/README.md", "# Goals\n\nWhat the shop is for.\n"),
     ("goals/G-1.md", "# G-1: Sell online\n\nCustomers buy online.\n\n- status: proposed\n"),
@@ -60,10 +80,13 @@ fn small_specification() {
     let ids: Vec<&str> = model.items.iter().map(|item| item.qid.as_str()).collect();
     assert_eq!(
         ids,
-        ["G-1", "AR-1", "AR-1-1", "shop", "Order", "Order-BR-1", "UC-1", "UC-1-main", "UC-1-1", "UC-1-2", "UC-1-1a", "UC-1-1a1", "UC-2", "UC-2-main", "UC-2-1", "UC-2-2"]
+        [
+            "G-1", "AR-1", "AR-1-1", "Web", "shop", "Order", "Order-BR-1", "UC-1", "UC-1-main", "UC-1-1", "UC-1-2", "UC-1-1a", "UC-1-1a1", "UC-2", "UC-2-main", "UC-2-1",
+            "UC-2-2", "Web/Shell", "Web/Order", "ds/Button"
+        ]
     );
     assert_eq!(model.product.as_ref().map(|product| product.title.as_str()), Some("Shop"));
-    assert_eq!(model.product.as_ref().and_then(|product| product.specshub.as_deref()), Some("0.7"));
+    assert_eq!(model.product.as_ref().and_then(|product| product.specshub.as_deref()), Some("0.11"));
 
     let item = |qid: &str| model.by_qid[qid];
     // The grant of an AccessRule is a part of it, as a step is of its use case
@@ -82,6 +105,21 @@ fn small_specification() {
     let linked_by: Vec<(&str, bool)> = model.links_in[item("G-1")].iter().map(|&link| (model.items[model.links[link].from].qid.as_str(), model.links[link].upstream)).collect();
     assert_eq!(linked_by, [("UC-1", true), ("UC-1-1", true)]);
     assert!(model.links_in[item("UC-1")].iter().any(|&link| model.items[model.links[link].from].qid == "UC-2-1"));
+
+    // A DesignItem is always qualified by its channel or `ds`, and leaves the Entity of the same ID as it is
+    let order = item("Web/Order");
+    assert_eq!(model.items[order].kind, Kind::InteractionContext);
+    assert_eq!(model.items[item("Order")].kind, Kind::ModelElement);
+    assert_eq!(model.resolve("`Web/Order`"), Some(order));
+    assert_eq!(model.items[order].drawing.as_ref().map(|drawing| drawing.html.as_str()), Some("<shop-button label=\"Pay [now]\"></shop-button>"));
+    let part = &model.items[order].parts[0];
+    assert_eq!((part.component.as_str(), part.does.as_str(), part.steps.as_slice()), ("ds/Button", "pays the order", &["UC-1-1".to_string()][..]));
+    assert_eq!(part.shows.as_deref(), Some("[`Order`].total"));
+    // The step that the interaction context supports, and the shell that starts at it
+    let from = |to: &str| -> Vec<&str> { model.links_in[item(to)].iter().map(|&link| model.items[model.links[link].from].qid.as_str()).collect() };
+    assert!(from("UC-1-1").contains(&"Web/Order"));
+    assert!(from("Web/Order").contains(&"Web/Shell"));
+    assert!(model.index_by_path.contains_key("design/channels/Web/ic"));
 
     let states = &model.states[&item("Order")];
     let open = states.iter().find(|row| row.state == "Open").expect("Open");

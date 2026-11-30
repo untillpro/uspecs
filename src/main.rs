@@ -1,6 +1,7 @@
 // No console window for the release build on Windows.
 #![cfg_attr(all(not(debug_assertions), windows), windows_subsystem = "windows")]
 
+mod anatomy;
 mod app;
 mod hub;
 mod icons;
@@ -45,6 +46,11 @@ pub static REPO: OnceLock<Option<(String, String)>> = OnceLock::new();
 pub static SETTINGS: OnceLock<settings::Settings> = OnceLock::new();
 /// The size of the window on a first run, in logical pixels.
 pub const WINDOW_SIZE: (f64, f64) = (1280.0, 820.0);
+
+/// Where WebView2 writes its data, for every window of the app, not next to the app, whose folder npm may install where it cannot write.
+pub fn data_dir() -> PathBuf {
+    std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir).join("uspecsui")
+}
 
 fn main() -> ExitCode {
     let mut list = false;
@@ -109,12 +115,6 @@ fn main() -> ExitCode {
         OPEN.set(open).expect("OPEN is set once");
     }
 
-    // WebView2 writes its data here, not next to the app, whose folder npm may install where it cannot write.
-    let data_dir = std::env::var_os("LOCALAPPDATA")
-        .map(PathBuf::from)
-        .unwrap_or_else(std::env::temp_dir)
-        .join("uspecsui");
-
     let mut window = WindowBuilder::new()
         .with_title(title)
         .with_inner_size(LogicalSize::new(WINDOW_SIZE.0, WINDOW_SIZE.1));
@@ -138,7 +138,7 @@ fn main() -> ExitCode {
     );
     let config = Config::new()
         .with_window(window)
-        .with_data_directory(data_dir)
+        .with_data_directory(data_dir())
         .with_custom_index(index)
         .with_menu(None);
     dioxus::LaunchBuilder::desktop().with_cfg(config).launch(app::App);

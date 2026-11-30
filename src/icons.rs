@@ -64,6 +64,19 @@ fn draw(name: &str, class: &str) -> Element {
         "journeys" => r#"<circle cx="4" cy="12.5" r="1.5"/><circle cx="12" cy="3.5" r="1.5"/><path d="M5.5 12.5h5a2 2 0 0 0 0-4h-5a2 2 0 0 1 0-4h5"/>"#,
         "verification" => r#"<circle cx="8" cy="8" r="5.8"/><path d="M5.5 8.2l1.8 1.8 3.3-3.6"/>"#,
         "use-cases" => r#"<circle cx="5" cy="4.5" r="2"/><path d="M1.8 12c.4-2 1.6-3.2 3.2-3.2s2.8 1.2 3.2 3.2"/><path d="M9.5 8h4.5M12 6l2 2-2 2"/>"#,
+        // The design of a product: a pen nib; a design system, a palette; its components, shapes; the folder of a channel, a window;
+        // its interaction contexts, two screens
+        "design" => r#"<path d="M5 2.5h6l1.8 4.3L8 13.8 3.2 6.8Z"/><path d="M8 13.8V8.6"/><circle cx="8" cy="7.4" r="1.2"/>"#,
+        "design-system" => {
+            r#"<path d="M8 2a6 6 0 1 0 0 12c1 0 1.6-.6 1.6-1.4 0-.9-.8-1.2-.8-2 0-.8.7-1.3 1.6-1.3H12a2 2 0 0 0 2-2C14 4.4 11.3 2 8 2Z"/><circle cx="5" cy="7.3" r=".8"/><circle cx="7.4" cy="4.9" r=".8"/><circle cx="10.6" cy="5.3" r=".8"/>"#
+        }
+        "components" => {
+            r#"<rect x="2.2" y="2.2" width="5" height="5" rx="1"/><circle cx="11.3" cy="4.7" r="2.5"/><path d="M4.7 8.8 7.2 13.5H2.2Z"/><rect x="8.8" y="8.8" width="5" height="5" rx="1.2"/>"#
+        }
+        "window" => r#"<rect x="2" y="2.5" width="12" height="11" rx="1.2"/><path d="M2 5.5h12"/>"#,
+        "interactions" => r#"<rect x="4.5" y="2" width="9.5" height="8" rx="1"/><path d="M2 5v7.5a1 1 0 0 0 1 1h8.5"/>"#,
+        // A page that opens in a window of its own: a window, and an arrow out of it
+        "popout" => r#"<path d="M7 3.5H3.5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V9"/><path d="M9.5 2.5h4v4M13.5 2.5 8 8"/>"#,
         _ => "",
     };
     rsx! {
@@ -71,16 +84,33 @@ fn draw(name: &str, class: &str) -> Element {
     }
 }
 
-/// The icon of a folder of a specification, by its path: a collection of the Product, a collection of a Context, or a topic, which has
-/// the plain folder icon.
+/// The icon of a folder of a specification, by its path: a collection of the Product, a collection of a Context, a folder of the design,
+/// or a topic, which has the plain folder icon.
 pub fn folder_icon(path: &str) -> &'static str {
     let last = path.rsplit('/').next().unwrap_or(path);
     let in_context = path.starts_with("contexts/") && path.matches('/').count() == 2;
+    if let Some(design) = path.strip_prefix("design/") {
+        return design_icon(design);
+    }
     match last {
         "uc" if in_context => "use-cases",
         "model" | "verification" if in_context => last_icon(last),
         _ if path.contains('/') => "folder",
         other => last_icon(other),
+    }
+}
+
+/// The icon of a folder of the design, by its path in `design/`: a design system, its components, the channels, the folder of a channel,
+/// and its interaction contexts.
+fn design_icon(path: &str) -> &'static str {
+    let parts: Vec<&str> = path.split('/').collect();
+    match parts.as_slice() {
+        ["ds"] | ["channels", _, "ds"] => "design-system",
+        ["ds", "components"] | ["channels", _, "ds", "components"] => "components",
+        ["channels"] => "channels",
+        ["channels", _] => "window",
+        ["channels", _, "ic"] => "interactions",
+        _ => "folder",
     }
 }
 
@@ -97,6 +127,7 @@ fn last_icon(name: &str) -> &'static str {
         "contexts" => "contexts",
         "journeys" => "journeys",
         "verification" => "verification",
+        "design" => "design",
         _ => "folder",
     }
 }

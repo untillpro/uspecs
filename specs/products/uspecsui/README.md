@@ -1,5 +1,5 @@
 ---
-specshub: 0.7
+specshub: 0.11
 ---
 
 # uspecsui

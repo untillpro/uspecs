@@ -35,6 +35,9 @@ pub enum Kind {
     Context,
     Review,
     Scenario,
+    Shell,
+    InteractionContext,
+    Component,
 }
 
 impl Kind {
@@ -67,12 +70,21 @@ impl Kind {
             Kind::Context => "Context",
             Kind::Review => "Review",
             Kind::Scenario => "Scenario",
+            Kind::Shell => "Shell",
+            Kind::InteractionContext => "InteractionContext",
+            Kind::Component => "Component",
         }
     }
 
     /// A LanguageItem, linked by its qualified ID in backticks, e.g. `` [`Bill`] ``.
     pub fn is_language(self) -> bool {
         matches!(self, Kind::Role | Kind::RoleGroup | Kind::ExternalSystem | Kind::Actor | Kind::ModelElement | Kind::Context | Kind::Channel | Kind::Variation)
+    }
+
+    /// A DesignItem: a Shell, an InteractionContext, or a Component, linked as a LanguageItem is, but always by its qualified ID, its
+    /// channel or `ds`, `/`, and its ID, e.g. `` [`TableQR/Bill`] ``.
+    pub fn is_design(self) -> bool {
+        matches!(self, Kind::Shell | Kind::InteractionContext | Kind::Component)
     }
 
     /// A TraceableItem, linked by its ID, e.g. `[R-PAY-1]`.
@@ -107,13 +119,15 @@ impl Kind {
     }
 }
 
-/// What holds a LanguageItem and qualifies its ID when the ID is not unique: the model of the product, or a context.
+/// What holds a LanguageItem and qualifies its ID when the ID is not unique: the model of the product, or a context; or what holds a
+/// DesignItem and always qualifies its ID: the design of a channel, by the ID of the channel, or the shared design system, `ds`.
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub enum Container {
     #[default]
     None,
     ProductModel,
     Context(String),
+    Design(String),
 }
 
 #[derive(Clone, Debug)]
@@ -133,6 +147,24 @@ pub struct Outcome {
     pub line: usize,
     pub fields: Vec<String>,
     pub change: Option<String>,
+}
+
+/// A part of an interaction context: the component that its drawing uses, what it does there, the steps it does it for, and the fields it
+/// shows, `[`BillLine`].(article, quantity)`, as written.
+#[derive(Clone, Debug)]
+pub struct Part {
+    pub component: String,
+    pub does: String,
+    pub steps: Vec<String>,
+    pub shows: Option<String>,
+    pub line: usize,
+}
+
+/// The drawing of an interaction context: its `html` block, of the custom elements of the design systems, and the line of its heading.
+#[derive(Clone, Debug)]
+pub struct Drawing {
+    pub html: String,
+    pub line: usize,
 }
 
 /// An item of the specification.
@@ -168,6 +200,9 @@ pub struct Item {
     pub journey: bool,
     pub product_level: bool,
     pub tagged_status: Option<String>,
+    /// The drawing and the parts of an interaction context.
+    pub drawing: Option<Drawing>,
+    pub parts: Vec<Part>,
 }
 
 impl Item {
@@ -196,6 +231,8 @@ impl Item {
             journey: false,
             product_level: false,
             tagged_status: None,
+            drawing: None,
+            parts: Vec::new(),
         }
     }
 
@@ -234,7 +271,7 @@ pub struct Product {
 }
 
 /// The version of the specification format that this parser reads, `specshub`, as the typeprd skill writes it.
-pub const SPECSHUB: &str = "0.7";
+pub const SPECSHUB: &str = "0.11";
 
 /// A version of the specification format, `major.minor`, as numbers to compare; none when it is not one.
 pub fn version_key(version: &str) -> Option<(u32, u32)> {
@@ -312,11 +349,12 @@ pub struct Model {
 }
 
 impl Model {
-    /// The item that a label names: a LanguageItem by its qualified ID in backticks, or a TraceableItem by its ID.
+    /// The item that a label names: a LanguageItem or a DesignItem by its qualified ID in backticks, or a TraceableItem by its ID.
     pub fn resolve(&self, label: &str) -> Option<usize> {
         if let Some(qid) = label.strip_prefix('`').and_then(|rest| rest.strip_suffix('`')) {
             let item = self.by_qid.get(qid).or_else(|| self.qualified.get(qid)).copied()?;
-            return self.items[item].kind.is_language().then_some(item);
+            let kind = self.items[item].kind;
+            return (kind.is_language() || kind.is_design()).then_some(item);
         }
         let item = *self.by_qid.get(label)?;
         self.items[item].kind.is_traceable().then_some(item)

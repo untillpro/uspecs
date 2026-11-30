@@ -59,7 +59,7 @@ The page of an item lists what it and its parts link, and what links them, in tw
 
 ### UC-4-R3: The Product page
 
-The Product page shows the fields of the product, its items by kind, every problem, every open question, its star, and the version of the format it is written in, `specshub 0.7`, marked when it is newer than uspecsui reads.
+The Product page shows the fields of the product, its items by kind, every problem, every open question, its star, and the version of the format it is written in, `specshub 0.11`, marked when it is newer than uspecsui reads.
 
 - upstreams:
   - [USPECSUI]
@@ -84,6 +84,16 @@ Each crumb of the breadcrumbs opens a menu of its siblings, as the breadcrumbs o
 - status: proposed
 
 Each crumb opens its page now, as a link does; the menus come later.
+
+### UC-4-R6: The design of a product
+
+The page of an interaction context of the design shows its drawing, drawn in a frame of its own by the design systems of the product, the shared one, then the one of its channel, with the profile of the channel, in each theme and layout that the shell of the channel names, laid out at the size its content needs and fitted to the width of the page, or zoomed from 25% to 200%, and drawn again as their files change; then its parts, each component with what it does there, the steps it serves, and the fields it shows. A step of a use case names the interaction contexts that support it, a component its tag, and a channel of kind `ui` the folder of its design.
+
+- upstreams:
+  - [Maxim]
+- status: approved
+
+The drawing is drawn as the anatomy that `check.py --fix` writes draws it, and scaled down to the width of the page when it is wider; rather than that anatomy itself, which is stale until `check.py --fix` runs. The anatomy opens in a window of its own, where the parts of the drawing are named under the mouse, from a button that says when the page is older than its sources, the file of the interaction context, its shell, its components, or the tokens; and the navigation map of a channel opens the same way, from the page of the folder of its design.
 
 [G-1]: ../../../goals/G-1.md
 [USPECSUI]: ../../../origins/USPECSUI.md

@@ -1,0 +1,118 @@
+//! A page that `check.py --fix` writes in a specification, the anatomy of an interaction context or the navigation map of a channel, in a
+//! window of its own beside the main one: the page and the files it loads served from the folder of the product, so that it works as it
+//! does in a browser, its parts named under the mouse; loaded again as a file of the design changes.
+
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::path::{Component, Path, PathBuf};
+use std::rc::{Rc, Weak};
+use std::time::{Duration, SystemTime};
+
+use dioxus::desktop::wry::http::Response;
+use dioxus::desktop::{use_asset_handler, Config, DesktopService, LogicalSize, WindowBuilder};
+use dioxus::prelude::*;
+
+thread_local! {
+    /// The windows open, by the page they show, so that a page opens in one window at most.
+    static WINDOWS: RefCell<HashMap<PathBuf, Weak<DesktopService>>> = RefCell::new(HashMap::new());
+}
+
+/// Opens a page of the folder of a product, by its path in it, in a window of its own, or brings the window that shows it to the front.
+pub fn open(root: &Path, page: &str, title: &str) {
+    let key = root.join(page);
+    if let Some(window) = WINDOWS.with(|windows| windows.borrow().get(&key).and_then(Weak::upgrade)) {
+        window.set_minimized(false);
+        window.set_focus();
+        return;
+    }
+    let props = PageWindowProps { root: root.to_path_buf(), page: page.to_string() };
+    let dom = VirtualDom::new_with_props(PageWindow, props);
+    let window = WindowBuilder::new().with_title(format!("{title} · uspecsui")).with_inner_size(LogicalSize::new(1200.0, 860.0));
+    let config = Config::new().with_window(window).with_data_directory(crate::data_dir()).with_menu(None);
+    let pending = dioxus::desktop::window().new_window(dom, config);
+    spawn(async move {
+        let window = pending.resolve().await;
+        WINDOWS.with(|windows| windows.borrow_mut().insert(key, Rc::downgrade(&window)));
+    });
+}
+
+/// Closes every window of a page, as the main window closes, so that none keeps the app running alone.
+pub fn close_all() {
+    let open: Vec<Rc<DesktopService>> = WINDOWS.with(|windows| windows.borrow_mut().drain().filter_map(|(_, window)| window.upgrade()).collect());
+    for window in open {
+        window.close();
+    }
+}
+
+/// The page in a frame that fills the window, served under `/anatomy/` from the folder of the product, so that the paths in it, such as
+/// `../../../ds/tokens.css`, find their files; drawn again as a file of the design of the product changes.
+#[component]
+fn PageWindow(root: PathBuf, page: String) -> Element {
+    let served = root.clone();
+    use_asset_handler("anatomy", move |request, responder| {
+        let response = match served_file(&served, request.uri().path()) {
+            Some((bytes, kind)) => Response::builder().header("Content-Type", kind).header("Cache-Control", "no-store").body(bytes),
+            None => Response::builder().status(404).body(Vec::new()),
+        };
+        if let Ok(response) = response {
+            responder.respond(response);
+        }
+    });
+    let mut version = use_signal(|| 0u64);
+    use_future(move || {
+        let design = root.join("design");
+        async move {
+            let mut last = latest(&design);
+            loop {
+                tokio::time::sleep(Duration::from_secs(1)).await;
+                let now = latest(&design);
+                if now != last {
+                    last = now;
+                    *version.write() += 1;
+                }
+            }
+        }
+    });
+    rsx! {
+        iframe { title: "{page}", src: "/anatomy/{page}?v={version}", style: "position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #fff" }
+    }
+}
+
+/// The file of the folder of a product that a request under `/anatomy/` asks for, with its type; none outside the folder.
+fn served_file(root: &Path, uri: &str) -> Option<(Vec<u8>, &'static str)> {
+    let rest = uri.trim_start_matches('/').strip_prefix("anatomy/")?.replace("%20", " ");
+    let relative = Path::new(&rest);
+    if !relative.components().all(|part| matches!(part, Component::Normal(_))) {
+        return None;
+    }
+    let file = root.join(relative);
+    let bytes = std::fs::read(&file).ok()?;
+    Some((bytes, content_type(&file)))
+}
+
+fn content_type(file: &Path) -> &'static str {
+    match file.extension().and_then(|extension| extension.to_str()) {
+        Some("html") => "text/html; charset=utf-8",
+        Some("css") => "text/css; charset=utf-8",
+        Some("js") => "text/javascript; charset=utf-8",
+        Some("json") => "application/json",
+        Some("svg") => "image/svg+xml",
+        Some("png") => "image/png",
+        Some("jpg" | "jpeg") => "image/jpeg",
+        Some("woff2") => "font/woff2",
+        Some("woff") => "font/woff",
+        Some("ttf") => "font/ttf",
+        _ => "application/octet-stream",
+    }
+}
+
+/// The time of the file changed last in a folder and its subfolders, which tells when the page needs loading again.
+fn latest(folder: &Path) -> Option<SystemTime> {
+    let mut newest: Option<SystemTime> = None;
+    for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+        let Ok(kind) = entry.file_type() else { continue };
+        let time = if kind.is_dir() { latest(&entry.path()) } else { entry.metadata().and_then(|meta| meta.modified()).ok() };
+        newest = newest.max(time);
+    }
+    newest
+}
