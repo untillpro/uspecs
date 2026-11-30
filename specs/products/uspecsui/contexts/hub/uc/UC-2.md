@@ -1,0 +1,38 @@
+# UC-2: Follow the changes of a specification
+
+The window shows each product as its files are now, while the analyst, or an agent, writes them.
+
+- upstreams:
+  - [G-2]
+  - [USPECSUI]
+    - part: README.md, The window follows the files, and A spec hub; src/watch.rs
+- status: approved
+- primary_actor: [`Analyst`]
+- channels: [`Window`]
+- precondition: The window is open on a [`Hub`]
+- success_guarantee: The window shows each [`Product`] as its files are now
+- minimal_guarantee: The window shows each [`Product`] as its files were last read
+
+## main
+
+1. [`Analyst`] changes files of a product, by hand or through a [`CodingAgent`]
+2. System reads again only the files that changed, once they have been quiet for 50 ms, but those under a name that starts with a dot, such as `.git` or `.overview.md`, and shows the [`Product`] as it is now ([R-1])
+   - outcomes: [`Product`]
+
+- ending: success
+
+## 1a. A product comes or goes, by a pull or a switch of the branch
+
+1. System adds the [`Product`] to the [`Hub`], with a model of its own, or drops it from the hub
+   - outcomes: [`Hub`].products
+
+- ending: success
+
+[G-2]: ../../../goals/G-2.md
+[USPECSUI]: ../../../origins/USPECSUI.md
+[`Analyst`]: ../../../actors/Analyst.md
+[`Window`]: ../../../channels/Window.md
+[`Hub`]: ../model/Hub.md
+[`Product`]: ../model/Product.md
+[`CodingAgent`]: ../../../actors/CodingAgent.md
+[R-1]: ../../../normative/R-1.md

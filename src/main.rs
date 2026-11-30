@@ -22,8 +22,8 @@ const HELP: &str = "\
 Usage: uspecsui [--list] [--open <id>] [--verbose] [<folder>]
 
 Opens a TypePRD specification, the current folder by default: its model, by context and by type, and the page of each item, with
-what it links and what links it. A folder of products, or a folder with products/, as a spec hub has them, opens its products, one at a
-time, which the heading Products of the tree switches. The window follows the files as they change.
+what it links and what links it. A folder of products, or a folder with products/ or specs/products/ that holds them, as a spec hub has
+them, opens its products, one at a time, which the heading Products of the tree switches. The window follows the files as they change.
 
   --list        print the items of each product by kind, and its problems, with no window
   --open <id>   open the page of an item, by its product and its qualified ID, e.g. shop:UC-3 or shop:payment/Payment, or
@@ -81,7 +81,7 @@ fn main() -> ExitCode {
         }
     };
 
-    // The folder of the products: the folder opened, or its `products/`, as a repository of specifications has them
+    // The folder of the products: the folder opened, or its `products/`, as a repository of specifications has them, or its `specs/products/`
     let root = hub::home(&root);
 
     if list {

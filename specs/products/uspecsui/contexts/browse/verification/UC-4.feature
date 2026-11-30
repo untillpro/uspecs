@@ -1,0 +1,22 @@
+Feature: Open an item
+
+  @SC-7 @approved @UC-4-main @UC-4-R1 @UC-4-R2
+  Scenario: A click opens an entity in the preview tab
+    Given the preview tab shows shop:UC-3
+    When the analyst clicks the entity Payment in the tree
+    Then the preview tab shows Payment, with its fields as a table, its identity first, and its states with the use cases that set them
+    And the page lists what Payment links and what links it, by context, then by ID
+    And no tab shows UC-3
+
+  @SC-8 @approved @UC-4-1a @UC-4-R3
+  Scenario: Ctrl+click opens the Product page in a new tab
+    Given the active tab shows shop:UC-3
+    When the analyst Ctrl+clicks the first crumb of the breadcrumbs, the product shop
+    Then a new regular tab after it shows the Product page of shop, with its items by kind, its problems, its open questions, and specshub 0.7
+    And the tab of UC-3 stays
+
+  @SC-9 @approved @UC-4-1b @UC-4-R4
+  Scenario: --open opens the page of a topic
+    Given a product shop with the topic actors/guests
+    When the analyst runs uspecsui --open shop:actors/guests on its folder
+    Then the active tab shows the page of actors/guests, with the text of its index, and its items with their kinds and statuses

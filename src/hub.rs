@@ -23,12 +23,16 @@ fn product_folders(folder: &Path) -> Vec<PathBuf> {
     found
 }
 
-/// The folder whose products a window shows, for the folder it was opened on: that folder, when it is a product or holds products; its
-/// `products/`, when that holds them, as a repository of specifications has its products.
+/// Where a folder may keep its products, tried in this order: `products/`, as a repository of specifications has them, and `specs/products/`, as a repo of
+/// code has them beside its code, as uspecsui does.
+const HOMES: [&str; 2] = ["products", "specs/products"];
+
+/// The folder whose products a window shows, for the folder it was opened on: that folder, when it is a product or holds products; else
+/// the first of its `products/` and `specs/products/` that holds them.
 pub fn home(folder: &Path) -> PathBuf {
     if !is_product(folder) && product_folders(folder).is_empty() {
-        let under = folder.join("products");
-        if !product_folders(&under).is_empty() {
+        let mut unders = HOMES.iter().map(|home| folder.join(home.split('/').collect::<PathBuf>()));
+        if let Some(under) = unders.find(|under| !product_folders(under).is_empty()) {
             return under;
         }
     }
@@ -106,5 +110,45 @@ mod tests {
         assert_eq!(split("UC-3"), ("", "UC-3"));
         assert_eq!(qualify("UC-3", "shop"), "shop:UC-3");
         assert_eq!(qualify("crm:UC-3", "shop"), "crm:UC-3");
+    }
+
+    /// Makes a product in a folder: a README and one collection.
+    fn product(folder: &Path) {
+        std::fs::create_dir_all(folder.join("goals")).unwrap();
+        std::fs::write(folder.join("README.md"), "# A product\n").unwrap();
+    }
+
+    #[test]
+    fn homes() {
+        let root = std::env::temp_dir().join(format!("uspecsui-homes-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+
+        // One product, and a folder of products, open as they are
+        let one = root.join("one");
+        product(&one);
+        assert_eq!(home(&one), one);
+        let hub = root.join("hub");
+        product(&hub.join("a"));
+        assert_eq!(home(&hub), hub);
+
+        // A repo of specs, with products/, and a repo of code, with specs/products/
+        let specs = root.join("specs-repo");
+        product(&specs.join("products/a"));
+        assert_eq!(home(&specs), specs.join("products"));
+        let code = root.join("code-repo");
+        product(&code.join("specs/products/a"));
+        assert_eq!(home(&code), code.join("specs/products"));
+        assert_eq!(home(&code.join("specs")), code.join("specs").join("products"));
+
+        // Both: products/ first
+        product(&code.join("products/b"));
+        assert_eq!(home(&code), code.join("products"));
+
+        // Neither: the folder as it is
+        let empty = root.join("empty");
+        std::fs::create_dir_all(&empty).unwrap();
+        assert_eq!(home(&empty), empty);
+
+        std::fs::remove_dir_all(&root).unwrap();
     }
 }

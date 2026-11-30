@@ -1,0 +1,104 @@
+# UC-4: Open an item
+
+The analyst opens the page of an item, of a group, or of a product, in a tab of the editor.
+
+- upstreams:
+  - [G-1]
+  - [USPECSUI]
+    - part: README.md, The page of an item, The page of a product, and Tabs
+- status: approved
+- primary_actor: [`Analyst`]
+- channels: [`Window`], [`CommandLine`]
+- precondition: The window is open on a specification
+- success_guarantee: The page shows in the active [`Tab`], and the [`Tree`] is open down to it
+- minimal_guarantee: Each page is in one [`Tab`] at most
+
+## main
+
+1. [`Analyst`] picks an [`Item`], a [`Group`], or a [`Product`]: a row of the tree, a link of a page, a crumb of the breadcrumbs, a line that the search found, or an [`OpenQuestion`] or a [`Problem`] in the panel
+2. System shows its page in the [`Tab`] that has it, or in the preview tab, which the next pick reuses, at its top, or at the mark or the match picked, makes a preview tab whose page is picked again a regular tab, and opens the [`Tree`] down to it ([Tab-BR-1], [UC-4-R1], [UC-4-R2], [UC-4-R3], [UC-4-R4])
+   - outcomes: [`Tab`], [`Tree`].open
+
+- ending: success
+
+## 1a. The analyst picks it with Ctrl
+
+1. System opens its page in a new regular [`Tab`], after the active one, unless a tab has it ([Tab-BR-1])
+   - outcomes: new [`Tab`] `Regular`
+
+- ending: success
+
+## 1b. The analyst names it with --open on the command line
+
+1. System opens its page in the [`Tab`] that has it, or in the active tab, at its top, over the page that the last run left ([Tab-BR-1])
+   - outcomes: [`Tab`]
+
+- ending: success
+
+## Requirements
+
+### UC-4-R1: The page of an item
+
+The page of an item shows its kind, its ID, its name, its status, and its fields, with every link clickable; then its parts, such as the paths and the steps of a use case, or the rules of an element; then its open questions and its problems.
+
+- upstreams:
+  - [USPECSUI]
+    - part: README.md, The page of an item
+- status: approved
+
+The fields of a model element are a table of Field, Type, and Note: the identity of an Entity first, after a key, or `a generated ID; none stated` when its file states none; then each field, with how many values it holds after its type, and the inner fields of an inline ValueObject under it. The states of an Entity show each with the use cases that set it and those that need it. The grants of an access rule show with their actors, their scope, what they leave out, and their operations.
+
+### UC-4-R2: What it links, and what links it
+
+The page of an item lists what it and its parts link, and what links them, in two tables of context, ID, and name, sorted by context, the items of the product first, then by ID; the first marks the upstreams, and the second names the steps that link.
+
+- upstreams:
+  - [USPECSUI]
+    - part: README.md, The page of an item
+- status: approved
+
+### UC-4-R3: The Product page
+
+The Product page shows the fields of the product, its items by kind, every problem, every open question, its star, and the version of the format it is written in, `specshub 0.7`, marked when it is newer than uspecsui reads.
+
+- upstreams:
+  - [USPECSUI]
+    - part: README.md, The page of a product
+- status: approved
+
+### UC-4-R4: The page of a group
+
+The page of a collection, a topic, or a Context shows its title, the text of its index before its first `##`, its topics, each with the first sentence of what it holds and its number of items, then its items, each with its kind and its status.
+
+- upstreams:
+  - [USPECSUI]
+    - part: src/app.rs, collection_page
+- status: approved
+
+### UC-4-R5: A menu of the siblings of a crumb
+
+Each crumb of the breadcrumbs opens a menu of its siblings, as the breadcrumbs of VS Code have it.
+
+- upstreams:
+  - [Maxim]
+- status: proposed
+
+Each crumb opens its page now, as a link does; the menus come later.
+
+[G-1]: ../../../goals/G-1.md
+[USPECSUI]: ../../../origins/USPECSUI.md
+[`Analyst`]: ../../../actors/Analyst.md
+[`Window`]: ../../../channels/Window.md
+[`CommandLine`]: ../../../channels/CommandLine.md
+[`Tab`]: ../model/Tab.md
+[`Tree`]: ../model/Tree.md
+[`Item`]: ../../hub/model/Item.md
+[`Group`]: ../../hub/model/Group.md
+[`OpenQuestion`]: ../../hub/model/OpenQuestion.md
+[`Problem`]: ../../hub/model/Problem.md
+[Tab-BR-1]: ../model/Tab.md#tab-br-1-one-tab-per-page
+[UC-4-R1]: #uc-4-r1-the-page-of-an-item
+[UC-4-R2]: #uc-4-r2-what-it-links-and-what-links-it
+[UC-4-R3]: #uc-4-r3-the-product-page
+[UC-4-R4]: #uc-4-r4-the-page-of-a-group
+[Maxim]: ../../../origins/Maxim.md

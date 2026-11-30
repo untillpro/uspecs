@@ -8,7 +8,7 @@ Windows only for now.
 
 ```text
 npx uspecsui path/to/spec
-npx uspecsui path/to/hub                   every product of a spec hub, a folder of products or with products/
+npx uspecsui path/to/hub                   every product of a spec hub, a folder of products, or with products/ or specs/products/
 npx uspecsui --open shop:UC-3 path/to/hub   open the page of an item, by its product and its ID
 npx uspecsui --list path/to/spec           print the items by kind, and the problems, with no window
 ```
@@ -36,6 +36,8 @@ uspecsui path/to/spec
 - The tree and the panel resize by dragging the gaps between them, and a double click gives their sizes back
 - The terminal is free once the window opens; a log, a file a day in `~/.local/state/uspecsui/logs`, shown in Output, a tab of the panel, with Copy for a report
 - The window opens as it was closed: its position and its size, the width of the tree and the height of the panel, and, for each specification, the tabs, the tree, and the panel; kept in `~/.local/state/uspecsui/state.json`
+
+What it does in full, with its use cases and its rules, is in its [specification](https://github.com/maxim-ge/uspecsui/tree/main/specs/products/uspecsui).
 
 It needs Node.js, and WebView2, which Windows 11 has.
 
