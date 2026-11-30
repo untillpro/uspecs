@@ -29,6 +29,8 @@ fn draw(name: &str, class: &str) -> Element {
             r#"<path d="M8 2.2l1.75 3.6 3.95.55-2.85 2.75.7 3.9L8 11.1 4.45 13l.7-3.9L2.3 6.35l3.95-.55Z" fill="currentColor"/>"#
         }
         "close" => r#"<path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>"#,
+        // The identity of an Entity, the key of its fields: a ring, and a blade with two bits
+        "key" => r#"<circle cx="5" cy="8" r="2.6"/><path d="M7.6 8h6.4"/><path d="M12 8v2.2"/><path d="M14 8v1.6"/>"#,
         "back" => r#"<path d="M10 3.5 5.5 8l4.5 4.5"/>"#,
         "forward" => r#"<path d="M6 3.5 10.5 8 6 12.5"/>"#,
         "search" => r#"<circle cx="7" cy="7" r="4.3"/><path d="M10.2 10.2 13.8 13.8"/>"#,

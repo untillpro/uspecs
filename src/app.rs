@@ -17,7 +17,7 @@ use dioxus::html::input_data::MouseButton;
 use dioxus::html::point_interaction::{InteractionElementOffset, InteractionLocation, PointerInteraction};
 use dioxus::prelude::*;
 use serde::{Deserialize, Serialize};
-use uspecs_model::text::{segments, todo as parse_todo, Segment, Todo};
+use uspecs_model::text::{self, segments, todo as parse_todo, Segment, Todo};
 use uspecs_model::{natural, version_key, Bullet, Container, Kind, Model, SPECSHUB};
 
 use crate::hub::{self, key_of, name_of, Hub};
@@ -2974,7 +2974,14 @@ fn item_page(model: &Model, state: State, index: usize) -> Element {
     let status = item.status().unwrap_or_default().to_string();
     let file = format!("{}:{}", model.files[item.file], item.line);
     let description = item.description.clone();
-    let fields: Vec<_> = item.fields.iter().filter(|field| field.key != "status" && field.key != "type").cloned().collect();
+    // The identity and the fields of a model element go in its table of fields, not in the list
+    let table = item.kind == Kind::ModelElement && item.field("fields").is_some();
+    let fields: Vec<_> = item
+        .fields
+        .iter()
+        .filter(|field| field.key != "status" && field.key != "type" && !(table && (field.key == "identity" || field.key == "fields")))
+        .cloned()
+        .collect();
     let parts: Vec<usize> = model.parts(index).collect();
     let mut own: Vec<usize> = vec![index];
     own.extend(&parts);
@@ -3024,6 +3031,7 @@ fn item_page(model: &Model, state: State, index: usize) -> Element {
             }
             if !description.is_empty() { p { class: "sh-desc", {rich(model, state, &description)} } }
             {fields_view(model, state, &fields)}
+            {fields_table(model, state, index)}
             {states_view(model, state, index)}
             if item.kind == Kind::UseCase { {paths_view(model, state, index)} }
             if item.kind == Kind::Path { {path_view(model, state, index)} }
@@ -3139,6 +3147,84 @@ fn bullet_view(model: &Model, state: State, bullet: &Bullet) -> Element {
 }
 
 /// The states of an Entity, each with the use cases whose steps set it, and those whose precondition needs it.
+/// The fields of a model element, `- fields:`, as a table of Field, Type, and Note: the identity of an Entity first, after a key, as
+/// the key of the table, `a generated ID; none stated` when its file states none; then each field, how many values it holds after its type, and the inner fields of an inline ValueObject under
+/// it, indented. Its count is the fields, the identity not among them.
+fn fields_table(model: &Model, state: State, index: usize) -> Element {
+    let item = &model.items[index];
+    let Some(fields) = item.field("fields").filter(|_| item.kind == Kind::ModelElement) else {
+        return rsx! {};
+    };
+    // An Entity has the row of the key, the identity its file states, or what none means in practice
+    let identity = item.field("identity").map(|identity| identity.value.clone());
+    let unstated = item.is_entity() && identity.is_none();
+    let count = fields.children.len();
+    let mut rows: Vec<Element> = Vec::new();
+    for (at, bullet) in fields.children.iter().enumerate() {
+        rows.push(attribute_row(model, state, &bullet.text, false, format!("{at}")));
+        for (inner, child) in bullet.children.iter().enumerate() {
+            rows.push(attribute_row(model, state, &child.text, true, format!("{at}.{inner}")));
+        }
+    }
+    rsx! {
+        section { class: "sh-sec",
+            h2 {
+                "Fields "
+                span { class: "sh-count", "{count}" }
+            }
+            table { class: "sh-links fields",
+                tr { th { "Field" } th { "Type" } th { "Note" } }
+                if let Some(identity) = identity {
+                    tr { class: "identity",
+                        td {
+                            span { class: "key", title: "The key of the table", {icon("key")} }
+                            "identity"
+                        }
+                        td { colspan: "2", {rich(model, state, &identity)} }
+                    }
+                }
+                if unstated {
+                    tr { class: "identity none",
+                        td {
+                            span { class: "key", title: "The key of the table", {icon("key")} }
+                            "identity"
+                        }
+                        td { colspan: "2", title: "The file of the Entity says nothing of how people tell one from another", "a generated ID; none stated" }
+                    }
+                }
+                {rows.into_iter()}
+            }
+        }
+    }
+}
+
+/// A row of the table of fields: the name, what it holds with how many, and its note; a text that is no attribute shows whole, as its
+/// note.
+fn attribute_row(model: &Model, state: State, text: &str, inner: bool, key: String) -> Element {
+    let (name, holds, mark, note) = match text::attribute(text) {
+        Some(found) => {
+            let mark = match found.mark {
+                Some('?') => "optional",
+                Some('+') => "one or more",
+                Some('*') => "any number",
+                _ => "",
+            };
+            (found.name, found.holds, mark, found.note)
+        }
+        None => (String::new(), String::new(), "", text.to_string()),
+    };
+    rsx! {
+        tr { key: "{key}", class: if inner { "inner" } else { "" },
+            td { class: "sh-mono", "{name}" }
+            td {
+                if !holds.is_empty() { {rich(model, state, &holds)} }
+                if !mark.is_empty() { " " span { class: "mark", "{mark}" } }
+            }
+            td { class: "nm", {rich(model, state, &note)} }
+        }
+    }
+}
+
 fn states_view(model: &Model, state: State, index: usize) -> Element {
     let Some(rows) = model.states.get(&index).filter(|rows| !rows.is_empty()) else {
         return rsx! {};
