@@ -21,7 +21,7 @@ What uspecsui does, and why, is in its specification, [specs/products/uspecsui](
 
 ## Layout
 
-- `crates/uspecs-model`: the parser, with no UI. It reads a TypePRD specification of specshub 0.11, the version of the format, its design too, as the loader of `check.py` of the typeprd skill reads it, line by line, every file on a thread of its own, and keeps the files it read, so that a reload reads only those that changed; it links the items into a model, an immutable snapshot that the UI reads
+- `crates/uspecs-model`: the parser, with no UI. It reads a TypePRD specification of specshub 0.14, the version of the format, its design too, as the loader of `check.py` of the typeprd skill reads it, line by line, every file on a thread of its own, and keeps the files it read, so that a reload reads only those that changed; it links the items into a model, an immutable snapshot that the UI reads
 - `src`: the app; `hub.rs` finds the products of the folder opened and names their items; `watch.rs` reads the products off the UI thread, each with a loader of its own, and sends each hub of their models to the window; `state.rs` reads and writes the state between runs; `settings.rs` the settings; `icons.rs` the line icons of the design system; `uspecsui.css` is the stylesheet of the design system, as it has it, and `style.css` the layout of the app on it
 - `specs/products/uspecsui`: the specification of uspecsui, in TypePRD
 

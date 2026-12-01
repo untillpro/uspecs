@@ -3201,10 +3201,11 @@ fn channel_design(model: &Model, state: State, index: usize) -> Option<Element> 
 
 /// The drawing of an interaction context, drawn by the design systems of its product as the anatomy that `check.py --fix` writes draws
 /// it: the shared design system, then the one of its channel, with the profile of the channel, and the themes and the layouts that the
-/// shell of the channel names. Its files are read with each drawing, so that it follows them as they change.
+/// shell of the channel names; one of its named drawings, when it has them. Its files are read with each drawing, so that it follows them
+/// as they change.
 fn drawing_view(model: &Model, index: usize) -> Element {
     let item = &model.items[index];
-    let (Some(drawing), Container::Design(channel)) = (&item.drawing, &item.container) else {
+    let (false, Container::Design(channel)) = (item.drawings.is_empty(), &item.container) else {
         return rsx! {};
     };
     let design = model.root.join("design");
@@ -3246,7 +3247,7 @@ fn drawing_view(model: &Model, index: usize) -> Element {
             key: "{item.qid}",
             id: format!("drawing-{}", item.qid.replace('/', "-")),
             head,
-            html: drawing.html.clone(),
+            drawings: item.drawings.iter().map(|drawing| (drawing.name.clone().unwrap_or_default(), drawing.html.clone())).collect::<Vec<_>>(),
             profile: channel.clone(),
             themes: names("themes"),
             layouts: names("layouts"),
@@ -3305,7 +3306,8 @@ fn newer_source(model: &Model, page: &str, sources: &[String]) -> Option<String>
 /// sources.
 fn open_page_button(root: &str, page: &str, title: &str, label: &str, stale: Option<&str>) -> Element {
     let (root, page, title) = (std::path::PathBuf::from(root), page.to_string(), title.to_string());
-    let tip = format!("Opens {page}, which check.py --fix writes, in a window of its own");
+    let file = page.split('#').next().unwrap_or(&page);
+    let tip = format!("Opens {file}, which check.py --fix writes, in a window of its own");
     rsx! {
         if let Some(source) = stale {
             span { class: "stale", title: "The page is older than {source}; check.py --fix writes it again", "older than {source}; run check.py --fix" }
@@ -3362,14 +3364,15 @@ const DRAWING_SCRIPT: &str = r#"(function () {
   fit();
 })();"#;
 
-/// The section Drawing of an interaction context: a sandboxed frame of its own, which nothing of uspecsui reaches, with a switch of the
-/// theme and of the layout when the shell names several, the first on, and its zoom, Fit first, a choice drawing it again, none kept; and
-/// the button that opens its anatomy, where its parts are named under the mouse.
+/// The section Drawing of an interaction context: a sandboxed frame of its own, which nothing of uspecsui reaches, with a switch of its
+/// named drawings when it has them, and of the theme and of the layout when the shell names several, the first on, and its zoom, Fit first,
+/// a choice drawing it again, none kept; and the button that opens its anatomy, at the named drawing shown, where its parts are named under
+/// the mouse. Its drawings are by their names, none for the one drawing of an interaction context that has no named ones.
 #[component]
 fn DrawingView(
     id: String,
     head: String,
-    html: String,
+    drawings: Vec<(String, String)>,
     profile: String,
     themes: Vec<String>,
     layouts: Vec<String>,
@@ -3379,6 +3382,7 @@ fn DrawingView(
     stale: Option<String>,
     title: String,
 ) -> Element {
+    let mut drawing = use_signal(|| None::<String>);
     let mut theme = use_signal(|| None::<String>);
     let mut layout = use_signal(|| None::<String>);
     // The zoom, none at Fit, and the scale that Fit comes to, which the frame tells the page as it draws
@@ -3402,6 +3406,11 @@ fn DrawingView(
     let larger = (((scale * 4.0) + 0.001).floor() + 1.0).min(8.0) / 4.0;
     let fit = zoom().is_none();
     let chosen = |choice: Option<String>, names: &[String]| choice.filter(|name| names.contains(name)).or_else(|| names.first().cloned());
+    let names: Vec<String> = drawings.iter().map(|(name, _)| name.clone()).filter(|name| !name.is_empty()).collect();
+    let drawing_on = chosen(drawing(), &names);
+    let html = drawings.iter().find(|(name, _)| Some(name) == drawing_on.as_ref()).or(drawings.first()).map(|(_, html)| html.clone()).unwrap_or_default();
+    // The anatomy opens at the named drawing shown, which its page takes after `#`
+    let page = anatomy.as_ref().map(|page| drawing_on.as_ref().map_or_else(|| page.clone(), |name| format!("{page}#{}", fragment(name))));
     let theme_on = chosen(theme(), &themes);
     let layout_on = chosen(layout(), &layouts);
     let mut root_attributes = format!(r#"data-profile="{profile}""#);
@@ -3419,6 +3428,19 @@ fn DrawingView(
         section { class: "sh-sec",
             h2 {
                 "Drawing"
+                // The named drawings right after the heading, which their names complete, with no label of their own
+                if names.len() > 1 {
+                    span { class: "sh-seg", role: "group", "aria-label": "Drawing",
+                        for name in names.iter().cloned() {
+                            button {
+                                key: "{name}",
+                                class: if drawing_on.as_ref() == Some(&name) { "on" } else { "" },
+                                onclick: { let name = name.clone(); move |_| drawing.set(Some(name.clone())) },
+                                "{name}"
+                            }
+                        }
+                    }
+                }
                 span { class: "switches",
                     if themes.len() > 1 {
                         span { class: "switch",
@@ -3459,7 +3481,7 @@ fn DrawingView(
                             button { title: "Larger", disabled: scale >= 2.0, onclick: move |_| zoom.set(Some(larger)), "+" }
                         }
                     }
-                    if let Some(page) = &anatomy {
+                    if let Some(page) = &page {
                         {open_page_button(&root, page, &format!("{title} · anatomy"), "Anatomy", stale.as_deref())}
                     }
                 }
@@ -3472,7 +3494,12 @@ fn DrawingView(
     }
 }
 
-/// The parts of an interaction context: the components that its drawing uses, what each does there, the steps it serves, and the fields
+/// A name in the address of a page, after `#`, its characters but letters, digits, and `-._~` escaped, as the page decodes them.
+fn fragment(name: &str) -> String {
+    name.bytes().map(|byte| if byte.is_ascii_alphanumeric() || b"-._~".contains(&byte) { (byte as char).to_string() } else { format!("%{byte:02X}") }).collect()
+}
+
+/// The parts of an interaction context: the components that its drawings use, what each does there, the steps it serves, and the fields
 /// it shows.
 fn parts_view(model: &Model, state: State, index: usize) -> Element {
     let parts = model.items[index].parts.clone();
@@ -4517,6 +4544,13 @@ mod tests {
         assert_eq!(element_code(Some("Lookup")), "LK");
         assert_eq!(element_code(Some("EntityGroup")), "EG");
         assert_eq!(element_code(None), "ME");
+    }
+
+    #[test]
+    fn fragments() {
+        assert_eq!(fragment("At a table"), "At%20a%20table");
+        assert_eq!(fragment("Partly paid by another guest"), "Partly%20paid%20by%20another%20guest");
+        assert_eq!(fragment("Café, 2"), "Caf%C3%A9%2C%202");
     }
 
     #[test]

@@ -160,9 +160,11 @@ pub struct Part {
     pub line: usize,
 }
 
-/// The drawing of an interaction context: its `html` block, of the custom elements of the design systems, and the line of its heading.
+/// A drawing of an interaction context: its `html` block, of the custom elements of the design systems, its name when it is one of the
+/// named drawings, a `###` under `## Drawing`, and the line of its heading.
 #[derive(Clone, Debug)]
 pub struct Drawing {
+    pub name: Option<String>,
     pub html: String,
     pub line: usize,
 }
@@ -200,8 +202,9 @@ pub struct Item {
     pub journey: bool,
     pub product_level: bool,
     pub tagged_status: Option<String>,
-    /// The drawing and the parts of an interaction context.
-    pub drawing: Option<Drawing>,
+    /// The drawings and the parts of an interaction context: the one of `## Drawing`, or each named one, in their order, the first the one
+    /// its page opens at.
+    pub drawings: Vec<Drawing>,
     pub parts: Vec<Part>,
 }
 
@@ -231,7 +234,7 @@ impl Item {
             journey: false,
             product_level: false,
             tagged_status: None,
-            drawing: None,
+            drawings: Vec::new(),
             parts: Vec::new(),
         }
     }
@@ -271,7 +274,7 @@ pub struct Product {
 }
 
 /// The version of the specification format that this parser reads, `specshub`, as the typeprd skill writes it.
-pub const SPECSHUB: &str = "0.11";
+pub const SPECSHUB: &str = "0.14";
 
 /// A version of the specification format, `major.minor`, as numbers to compare; none when it is not one.
 pub fn version_key(version: &str) -> Option<(u32, u32)> {

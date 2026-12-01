@@ -534,9 +534,10 @@ svg.sh-i.lg{width:24px;height:24px;flex-basis:24px;stroke-width:1.5}
 .sh-drawing{padding:var(--space-4);border:1px dashed var(--line-strong);border-radius:var(--radius-md);overflow:hidden}
 .sh-drawing iframe{display:block;width:100%;height:240px;border:0;background:transparent}
 .sh-drawing-from{margin:var(--space-1-5) 0 0;color:var(--text-faint);font-size:12px}
-.sh-sec>h2 .switches{margin-left:auto;display:flex;align-items:center;gap:var(--space-3);font-weight:400}
+.sh-sec>h2 .switches{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:var(--space-1-5) var(--space-3);font-weight:400}
 .sh-sec>h2 .switch{display:flex;align-items:center;gap:var(--space-1-5);color:var(--text-muted);font-size:12px}
 .sh-sec>h2 .sh-seg button{flex:0 0 auto;padding:0 var(--space-2)}
+.sh-sec>h2>.sh-seg{font-weight:400}
 .sh-links.parts td{height:auto;padding-top:var(--space-1);padding-bottom:var(--space-1);white-space:normal;vertical-align:top}
 .sh-links.parts td:first-child,.sh-links.parts td.steps{white-space:nowrap}
 .sh-links.parts td.nm{min-width:180px}
@@ -786,7 +787,7 @@ svg.sh-i.lg{width:24px;height:24px;flex-basis:24px;stroke-width:1.5}
 :is(:root[data-look="warm"],:root[data-theme^="warm"]) .sh-vchip,:is(:root[data-look="warm"],:root[data-theme^="warm"]) .sh-chip{border-radius:999px}
 :is(:root[data-look="warm"],:root[data-theme^="warm"]) .sh-kind{border-radius:5px}
 :is(:root[data-look="warm"],:root[data-theme^="warm"]) .sh-status .it.work{border-radius:999px;margin:2px 4px}
-:is(:root[data-look="warm"],:root[data-theme^="warm"]) .sh-head h1 .sh-badge,:is(:root[data-look="warm"],:root[data-theme^="warm"]) .sh-head h1 .acts,:is(:root[data-look="warm"],:root[data-theme^="warm"]) .sh-sec>h2 .tools,:is(:root[data-look="warm"],:root[data-theme^="warm"]) .sh-sec>h2 .sh-chip,:is(:root[data-look="warm"],:root[data-theme^="warm"]) .sh-sec>h2 .sh-count,:is(:root[data-look="warm"],:root[data-theme^="warm"]) .sh-sec>h2 .sh-diffstat{font-family:var(--font-sans);font-weight:400;letter-spacing:0}
+:is(:root[data-look="warm"],:root[data-theme^="warm"]) .sh-head h1 .sh-badge,:is(:root[data-look="warm"],:root[data-theme^="warm"]) .sh-head h1 .acts,:is(:root[data-look="warm"],:root[data-theme^="warm"]) .sh-sec>h2 .tools,:is(:root[data-look="warm"],:root[data-theme^="warm"]) .sh-sec>h2 .switches,:is(:root[data-look="warm"],:root[data-theme^="warm"]) .sh-sec>h2>.sh-seg,:is(:root[data-look="warm"],:root[data-theme^="warm"]) .sh-sec>h2 .sh-chip,:is(:root[data-look="warm"],:root[data-theme^="warm"]) .sh-sec>h2 .sh-count,:is(:root[data-look="warm"],:root[data-theme^="warm"]) .sh-sec>h2 .sh-diffstat{font-family:var(--font-sans);font-weight:400;letter-spacing:0}
 :is(:root[data-look="warm"],:root[data-theme^="warm"]) .sh-sec>h2 .sh-count,:is(:root[data-look="warm"],:root[data-theme^="warm"]) .sh-head h1 .sh-badge{font-weight:500}
 :is(:root[data-look="warm"],:root[data-theme^="warm"]) .sh-panehead{text-transform:none;letter-spacing:0;font-size:12px;color:var(--text-muted)}
 :is(:root[data-look="warm"],:root[data-theme^="warm"]) .sh-wi{margin:0 6px;border-radius:var(--radius-sm)}

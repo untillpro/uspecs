@@ -9,7 +9,7 @@ use uspecs_model::{Kind, Loader};
 const FILES: [(&str, &str); 25] = [
     (
         "README.md",
-        "---\nspecshub: 0.11\n---\n\n# Shop\n\nA small shop.\n\n- status: proposed\n\n## Contents\n\n- [Goals](goals/README.md): goals\n- [Contexts](contexts/README.md): contexts\n",
+        "---\nspecshub: 0.14\n---\n\n# Shop\n\nA small shop.\n\n- status: proposed\n\n## Contents\n\n- [Goals](goals/README.md): goals\n- [Contexts](contexts/README.md): contexts\n",
     ),
     ("channels/README.md", "# Channels\n\nWhere customers reach the shop.\n"),
     ("channels/Web.md", "# Web: Web shop\n\nThe shop in a browser.\n\n- status: proposed\n- kind: ui\n"),
@@ -29,7 +29,7 @@ const FILES: [(&str, &str); 25] = [
     ("design/channels/Web/ic/README.md", "# Interaction contexts\n\nWhere customers do their tasks.\n"),
     (
         "design/channels/Web/ic/Order.md",
-        "# Order\n\nWhere the customer pays.\n\n- status: proposed\n- supports: [UC-1-1]\n\n## Drawing\n\n```html\n<shop-button label=\"Pay [now]\"></shop-button>\n```\n\n## Parts\n\n- [`ds/Button`]: pays the order, [UC-1-1]; shows [`Order`].total\n",
+        "# Order\n\nWhere the customer pays.\n\n- status: proposed\n- supports: [UC-1-1]\n\n## Drawing\n\n### Open\n\n```html\n<shop-button label=\"Pay [now]\"></shop-button>\n```\n\n### Paid\n\n```html\n<shop-button label=\"Paid\"></shop-button>\n```\n\n## Parts\n\n- [`ds/Button`]: pays the order, [UC-1-1]; shows [`Order`].total\n",
     ),
     ("goals/README.md", "# Goals\n\nWhat the shop is for.\n"),
     ("goals/G-1.md", "# G-1: Sell online\n\nCustomers buy online.\n\n- status: proposed\n"),
@@ -86,7 +86,7 @@ fn small_specification() {
         ]
     );
     assert_eq!(model.product.as_ref().map(|product| product.title.as_str()), Some("Shop"));
-    assert_eq!(model.product.as_ref().and_then(|product| product.specshub.as_deref()), Some("0.11"));
+    assert_eq!(model.product.as_ref().and_then(|product| product.specshub.as_deref()), Some("0.14"));
 
     let item = |qid: &str| model.by_qid[qid];
     // The grant of an AccessRule is a part of it, as a step is of its use case
@@ -111,7 +111,9 @@ fn small_specification() {
     assert_eq!(model.items[order].kind, Kind::InteractionContext);
     assert_eq!(model.items[item("Order")].kind, Kind::ModelElement);
     assert_eq!(model.resolve("`Web/Order`"), Some(order));
-    assert_eq!(model.items[order].drawing.as_ref().map(|drawing| drawing.html.as_str()), Some("<shop-button label=\"Pay [now]\"></shop-button>"));
+    // Its named drawings, a `###` each under `## Drawing`, in their order
+    let drawings: Vec<(Option<&str>, &str)> = model.items[order].drawings.iter().map(|drawing| (drawing.name.as_deref(), drawing.html.as_str())).collect();
+    assert_eq!(drawings, [(Some("Open"), "<shop-button label=\"Pay [now]\"></shop-button>"), (Some("Paid"), "<shop-button label=\"Paid\"></shop-button>")]);
     let part = &model.items[order].parts[0];
     assert_eq!((part.component.as_str(), part.does.as_str(), part.steps.as_slice()), ("ds/Button", "pays the order", &["UC-1-1".to_string()][..]));
     assert_eq!(part.shows.as_deref(), Some("[`Order`].total"));

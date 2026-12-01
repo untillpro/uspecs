@@ -17,15 +17,17 @@ thread_local! {
     static WINDOWS: RefCell<HashMap<PathBuf, Weak<DesktopService>>> = RefCell::new(HashMap::new());
 }
 
-/// Opens a page of the folder of a product, by its path in it, in a window of its own, or brings the window that shows it to the front.
+/// Opens a page of the folder of a product, by its path in it, and what follows `#`, such as the named drawing that an anatomy opens at,
+/// in a window of its own, or brings the window that shows the page to the front.
 pub fn open(root: &Path, page: &str, title: &str) {
+    let (page, fragment) = page.split_once('#').map_or((page, String::new()), |(page, fragment)| (page, format!("#{fragment}")));
     let key = root.join(page);
     if let Some(window) = WINDOWS.with(|windows| windows.borrow().get(&key).and_then(Weak::upgrade)) {
         window.set_minimized(false);
         window.set_focus();
         return;
     }
-    let props = PageWindowProps { root: root.to_path_buf(), page: page.to_string() };
+    let props = PageWindowProps { root: root.to_path_buf(), page: page.to_string(), fragment };
     let dom = VirtualDom::new_with_props(PageWindow, props);
     let window = WindowBuilder::new().with_title(format!("{title} · uspecsui")).with_inner_size(LogicalSize::new(1200.0, 860.0));
     let config = Config::new().with_window(window).with_data_directory(crate::data_dir()).with_menu(None);
@@ -47,7 +49,7 @@ pub fn close_all() {
 /// The page in a frame that fills the window, served under `/anatomy/` from the folder of the product, so that the paths in it, such as
 /// `../../../ds/tokens.css`, find their files; drawn again as a file of the design of the product changes.
 #[component]
-fn PageWindow(root: PathBuf, page: String) -> Element {
+fn PageWindow(root: PathBuf, page: String, fragment: String) -> Element {
     let served = root.clone();
     use_asset_handler("anatomy", move |request, responder| {
         let response = match served_file(&served, request.uri().path()) {
@@ -74,7 +76,7 @@ fn PageWindow(root: PathBuf, page: String) -> Element {
         }
     });
     rsx! {
-        iframe { title: "{page}", src: "/anatomy/{page}?v={version}", style: "position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #fff" }
+        iframe { title: "{page}", src: "/anatomy/{page}?v={version}{fragment}", style: "position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #fff" }
     }
 }
 

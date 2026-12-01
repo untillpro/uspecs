@@ -246,11 +246,15 @@ impl File<'_> {
             self.problem(title.line, "SpecificationItem-BR-8", "a Channel needs `kind`");
         }
         // The own rules of a ModelElement, under `## Rules`, and the grants of an AccessRule, under `## Grants`, a `###` item each; the
-        // drawing and the parts of an InteractionContext
+        // drawing and the parts of an InteractionContext, and its named drawings, a `###` each under `## Drawing`
         let mut in_rules = false;
         let mut in_grants = false;
+        let mut in_drawing = false;
         for section in self.doc.sections[1..].iter().cloned() {
-            if kind == Kind::InteractionContext && section.level == 2 && (section.title == "Drawing" || section.title == "Parts") {
+            if section.level == 2 {
+                in_drawing = kind == Kind::InteractionContext && section.title == "Drawing";
+            }
+            if kind == Kind::InteractionContext && section.level == 2 && (section.title == "Drawing" || section.title == "Parts") || in_drawing && section.level == 3 {
                 self.design_section(&section, index);
             } else if kind == Kind::ModelElement && !in_rules && section.level == 2 && section.title == "Rules" {
                 in_rules = true;
@@ -266,7 +270,7 @@ impl File<'_> {
                 self.problem(
                     section.line,
                     "BR-16",
-                    "the file of an item holds its title, its description, its fields, and its body; a ModelElement adds `## Rules`, a `###` rule each, an AccessRule `## Grants`, a `###` grant each, and an InteractionContext `## Drawing` and `## Parts`",
+                    "the file of an item holds its title, its description, its fields, and its body; a ModelElement adds `## Rules`, a `###` rule each, an AccessRule `## Grants`, a `###` grant each, and an InteractionContext `## Drawing`, with a `###` per named drawing when it has them, and `## Parts`",
                 );
             }
         }
@@ -275,17 +279,17 @@ impl File<'_> {
         }
     }
 
-    /// `## Drawing` of an InteractionContext, its first `html` block, or its `## Parts`, a bullet each.
+    /// `## Drawing` of an InteractionContext, or a named drawing, a `###` under it, each with its first `html` block, or its `## Parts`, a
+    /// bullet each.
     fn design_section(&mut self, section: &Section, item: usize) {
         let lines = &self.lines()[section.start..section.end];
-        if section.title == "Drawing" {
+        if section.title == "Drawing" || section.level == 3 {
             let opening = lines.iter().position(|line| line.trim() == "```html");
             let closing = opening.and_then(|opening| lines.iter().skip(opening + 1).position(|line| line.trim() == "```").map(|at| opening + 1 + at));
-            if let (Some(opening), Some(closing)) = (opening, closing)
-                && self.items[item].drawing.is_none()
-            {
+            if let (Some(opening), Some(closing)) = (opening, closing) {
                 let html = lines[opening + 1..closing].join("\n");
-                self.items[item].drawing = Some(Drawing { html, line: section.line });
+                let name = (section.level == 3).then(|| section.title.clone());
+                self.items[item].drawings.push(Drawing { name, html, line: section.line });
             }
             return;
         }

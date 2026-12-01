@@ -12,7 +12,7 @@ Feature: Open an item
   Scenario: Ctrl+click opens the Product page in a new tab
     Given the active tab shows shop:UC-3
     When the analyst Ctrl+clicks the first crumb of the breadcrumbs, the product shop
-    Then a new regular tab after it shows the Product page of shop, with its items by kind, its problems, its open questions, and specshub 0.11
+    Then a new regular tab after it shows the Product page of shop, with its items by kind, its problems, its open questions, and specshub 0.14
     And the tab of UC-3 stays
 
   @SC-9 @approved @UC-4-1b @UC-4-R4
@@ -23,8 +23,9 @@ Feature: Open an item
 
   @SC-31 @approved @UC-4-main @UC-4-R6
   Scenario: The page of an interaction context draws it
-    Given a product shop whose design has the channel Web, its shell naming the themes light and dark, and its interaction context Checkout
+    Given a product shop whose design has the channel Web, its shell naming the themes light and dark, and its interaction context Checkout, with the named drawings Open and Paid
     When the analyst opens shop:Web/Checkout
-    Then its page draws Checkout with the design systems of shop, in the theme light
+    Then its page draws Checkout with the design systems of shop, its drawing Open, in the theme light
     And a click on dark draws it again in the theme dark
+    And a click on Paid draws the drawing Paid, and Anatomy opens its anatomy at Paid
     And its parts list each component with what it does, its steps, and the fields it shows
