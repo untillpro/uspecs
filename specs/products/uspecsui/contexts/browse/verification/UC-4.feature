@@ -29,3 +29,12 @@ Feature: Open an item
     And a click on dark draws it again in the theme dark
     And a click on Paid draws the drawing Paid, and Anatomy opens its anatomy at Paid
     And its parts list each component with what it does, its steps, and the fields it shows
+    And Navigation map opens the navigation map of Web in a window of its own
+
+  @SC-32 @approved @UC-4-main @UC-4-R6
+  Scenario: The page of a component draws it
+    Given the component Web/OrderLines of shop, which the drawings Open and Paid of Checkout place, and ds/Button, which only Web/OrderLines uses
+    When the analyst opens shop:Web/OrderLines
+    Then its page draws the lines of the order alone, as Checkout, Open, places them, in the face and the colours of the frame of the Web
+    And a click on Checkout · Paid draws them as Paid places them
+    And the page of ds/Button draws it inside Web/OrderLines, and says so

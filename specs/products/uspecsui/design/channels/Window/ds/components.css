@@ -682,10 +682,6 @@ win-drawing .seg .on {
   box-shadow: 0 0 0 var(--size-line) var(--line);
   color: var(--text);
 }
-win-drawing .stale {
-  color: var(--warning);
-  font: 400 var(--font-size-small)/var(--leading-small) var(--font-sans);
-}
 win-drawing .btn {
   display: inline-flex;
   align-items: center;

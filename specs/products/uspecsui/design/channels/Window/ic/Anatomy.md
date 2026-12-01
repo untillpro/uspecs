@@ -1,6 +1,6 @@
 # Anatomy
 
-A page that `check.py --fix` writes, the anatomy of an interaction context or the navigation map of a channel, in a window of uspecsui of its own beside the main one, where the analyst names the parts of a drawing under the mouse, and pins one by a click; opened by the button of the page of the interaction context, or of the folder of its channel, one window per page, and loaded again as a file of the design changes.
+A page that `check.py --fix` writes, the anatomy of an interaction context or the navigation map of a channel, in a window of uspecsui of its own beside the main one, where the analyst names the parts of a drawing under the mouse, and pins one by a click; opened by the buttons of the pages of the interaction context, of a component that it places, of the shell of its channel, and of the folder of its design, one window per page, and loaded again as a file of the design changes.
 
 - upstreams:
   - [USPECSUI]

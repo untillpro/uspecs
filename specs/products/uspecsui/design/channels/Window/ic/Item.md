@@ -1,6 +1,6 @@
 # Item
 
-The page of an item in a tab of the editor, where the analyst reads it: its kind, its context, and its product, its ID and its name, its status, and its star; its description and its fields; then what its kind holds, the paths and the steps of a use case, the fields of an entity, the grants of an access rule, or the drawing and the parts of an interaction context; and its links. A tab is closed by its ×, and Back and Forward go through the pages seen.
+The page of an item in a tab of the editor, where the analyst reads it: its kind, its context, and its product, its ID and its name, its status, and its star; its description and its fields; then what its kind holds, the paths and the steps of a use case, the fields of an entity, the grants of an access rule, the drawing and the parts of an interaction context, or the drawing of a component, alone, in each place that a drawing gives it; and its links. A tab is closed by its ×, and Back and Forward go through the pages seen.
 
 - upstreams:
   - [USPECSUI]
@@ -62,8 +62,22 @@ The page of an item in a tab of the editor, where the analyst reads it: its kind
   <win-spec-tree product="shop" count="42" selected="Checkout" rows="0 | v | Design | | 6; 1 | > | Design system | | 2; 1 | v | Channels | | 4; 2 | v | Web | | 4; 3 | v | Interaction contexts | | 2; 4 | IC | Checkout | | proposed; 4 | IC | Menu | | proposed; 3 | SHL | Shell | | proposed"></win-spec-tree>
   <win-editor-tabs tabs="PRD | shop; UC | UC-1; IC | Web/Checkout" active="Web/Checkout" crumbs="shop; Design; Channels; Web; Interaction contexts; Web/Checkout"></win-editor-tabs>
   <win-item-header kind="IC" kind-name="Interaction context" place="CH | Web" product="shop" file="design/channels/Web/ic/Checkout.md:1" item="Web/Checkout" status="proposed" description="Where the guest checks the order and pays it." fields="supports | {UC-1-2}; leads to | {Web/Paid}"></win-item-header>
-  <win-drawing drawings="Open; Paid" themes="light; dark" zoom="64" from="design/ds and design/channels/Web/ds, profile Web"></win-drawing>
+  <win-drawing drawings="Open; Paid" themes="light; dark" zoom="64" map from="design/ds and design/channels/Web/ds, profile Web"></win-drawing>
   <win-parts-table parts="Web/OrderLines | the lines of the order | {UC-1-2} | {Order}.lines; ds/PrimaryButton | pays the order | {UC-1-2} | "></win-parts-table>
+</win-frame>
+```
+
+### A component
+
+```html
+<win-frame product="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
+  <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
+  <win-spec-search></win-spec-search>
+  <win-spec-tree product="shop" count="42" selected="OrderLines" rows="0 | v | Design | | 6; 1 | > | Design system | | 2; 1 | v | Channels | | 4; 2 | v | Web | | 4; 3 | v | Design system of Web | | 2; 4 | CMP | OrderLines | Order lines | proposed; 4 | CMP | Tip | Tip | proposed; 3 | > | Interaction contexts | | 2"></win-spec-tree>
+  <win-editor-tabs tabs="PRD | shop; IC | Web/Checkout; CMP | Web/OrderLines" active="Web/OrderLines" crumbs="shop; Design; Channels; Web; Design system of Web; Components; Web/OrderLines"></win-editor-tabs>
+  <win-item-header kind="CMP" kind-name="Component" place="CH | Web" product="shop" file="design/channels/Web/ds/components/OrderLines.md:1" item="Web/OrderLines" name="Order lines" status="proposed" description="The lines of an order, each with its quantity, its article, and its price, and its total." fields="tag | web-order-lines; uses | {ds/Button}"></win-item-header>
+  <win-drawing drawings="Checkout · Open; Checkout · Paid" themes="light; dark" zoom="100" from="Checkout, Open, places it, from design/ds and design/channels/Web/ds, profile Web"></win-drawing>
+  <win-trace-links links="| IC | Web/Checkout | | ; | CMP | ds/Button | Button | "></win-trace-links>
 </win-frame>
 ```
 
@@ -78,7 +92,7 @@ The page of an item in a tab of the editor, where the analyst reads it: its kind
 - [`Window/FieldsTable`]: the fields of an entity, its identity first, [UC-4-2]
 - [`Window/ItemTable`]: the grants of an access rule, [UC-4-2]
 - [`Window/TraceLinks`]: what the item links, and what links it, [UC-4-2]; shows [`Item`].links
-- [`Window/Drawing`]: the drawing of an interaction context, in each of its named drawings, themes, and layouts, and the button of its anatomy, [UC-4-2]
+- [`Window/Drawing`]: the drawing of an interaction context, in each of its named drawings, themes, and layouts, or of a component, alone, in each of its places, with the buttons of the anatomy and of the navigation map, [UC-4-2]
 - [`Window/PartsTable`]: the parts of an interaction context, [UC-4-2]
 
 [USPECSUI]: ../../../../origins/USPECSUI.md

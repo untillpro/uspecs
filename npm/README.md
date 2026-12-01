@@ -28,7 +28,7 @@ uspecsui path/to/spec
 - The page of an item: its fields, with every link clickable; for an Entity, its states with the use cases that set them and those that need them; for a use case, its paths and steps; what it links, the upstreams marked, and what links it
 - The page of a product: the items by kind, every problem, and every open question, with the version of the format it is written in
 - TypePRD specshub 0.14; a specification of a newer version opens with a notice that uspecsui is behind
-- The design of a product: its design systems and its channels in the tree, and the drawing of each interaction context, drawn live by its design systems, in each theme and layout of its shell, with its parts; its anatomy and the navigation map of a channel, as check.py --fix writes them, each in a window of its own
+- The design of a product: its design systems and its channels in the tree, and the drawing of each interaction context, drawn live by its design systems, in each theme and layout of its shell, with its parts; each component drawn alone, in each place that a drawing gives it; its anatomy and the navigation map of a channel, as check.py --fix writes them, each in a window of its own, from the pages of its interaction contexts and of its shell
 - Tabs, as a code editor has them: a click opens an item in the preview tab, which the next click reuses, and Ctrl+click in a new tab; Back and Forward go through one history for the window
 - The panel: the open questions and the problems of the product shown, of what the tree shows of it
 - The window follows the files: a change is read again within 50 ms, only the files that changed

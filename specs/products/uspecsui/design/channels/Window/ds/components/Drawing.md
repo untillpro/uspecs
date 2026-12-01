@@ -1,6 +1,6 @@
 # Drawing: Drawing
 
-The drawing of an interaction context: its named drawings right after the heading, which their names complete; the switches of the themes and the layouts of the shell, and the zoom, Fit first; the button of its anatomy, with what it says when the page is older than its sources; then the screen of the product in a dashed frame, drawn by the design systems of the product, and what it is drawn from.
+The drawing of an interaction context or of a component: right after the heading, the named drawings of an interaction context, or the places of a component, each an interaction context and its named drawing, which their names complete; the switches of the themes and the layouts of the shell, and the zoom, Fit first; the buttons of the anatomy of the place shown and of the navigation map of its channel; then the screen of the product, or the component alone, with the width, the face, and the ground that it has where it is placed, in a dashed frame, drawn by the design systems of the product, and what it is drawn from, its place, and whether a component that uses it draws it there.
 
 - upstreams:
   - [USPECSUI]
