@@ -1,8 +1,9 @@
-/* uspecsui: tokens and workbench stylesheet, as the design system of uspecsui has it; change it there, and copy it here.
+/* uspecsui: tokens and workbench stylesheet. Its tokens are those of the design of its specification, specs/products/uspecsui/design, which scripts/tokens.mjs writes here; its rules are the app's.
    Two settings, on <html>:
      Look:       data-look="warm" for the warm look; absent for the code-editor look
      Appearance: data-theme="light" or "dark" to pin it; absent to follow the system (dark when it says nothing) */
 
+/* tokens: written by scripts/tokens.mjs from specs/products/uspecsui/design/ds/tokens.css; never edit them by hand */
 /* code-editor look */
 :root {
   --chrome: #111317;
@@ -37,9 +38,9 @@
   --danger-weak: #3e1d1c;
   --neutral-weak: #2a2e36;
   --star: #f0c24b;
-  --scrim: rgba(0, 0, 0, 0.5);
-  --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.5);
-  --shadow-dialog: 0 16px 48px rgba(0, 0, 0, 0.6);
+  --scrim: color(srgb 0 0 0 / 0.5);
+  --shadow-popover: 0px 8px 24px 0px color(srgb 0 0 0 / 0.5);
+  --shadow-dialog: 0px 16px 48px 0px color(srgb 0 0 0 / 0.6);
   --space-0-5: 2px;
   --space-1: 4px;
   --space-1-5: 6px;
@@ -65,6 +66,38 @@
   --font-sans: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-mono: "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
   --font-serif: "Iowan Old Style", Charter, "Source Serif 4", Cambria, Georgia, serif;
+  --font-size-kind: 9.5px;
+  --font-size-caps: 11px;
+  --font-size-small: 12px;
+  --font-size-body: 13px;
+  --font-size-prose: 14px;
+  --font-size-title: 20px;
+  --leading-kind: 14px;
+  --leading-small: 16px;
+  --leading-body: 20px;
+  --leading-prose: 22px;
+  --leading-title: 28px;
+  --size-line: 1px;
+  --size-focus: 2px;
+  --size-icon: 16px;
+  --size-icon-lg: 24px;
+  --size-tile-w: 22px;
+  --size-tile-h: 16px;
+  --size-tile-lg-w: 30px;
+  --size-tile-lg-h: 22px;
+  --size-dot: 6px;
+  --size-control: 24px;
+  --size-input: 28px;
+  --size-menu-w: 240px;
+  --size-notification-w: 380px;
+  --size-field-w: 120px;
+  --size-page-w: 880px;
+  --size-panel-h: 210px;
+  --size-window-w: 1280px;
+  --size-window-h: 800px;
+  --size-page-window-w: 620px;
+  --size-page-window-h: 420px;
+  --size-caps-tracking: 0.6px;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: light) {
@@ -82,7 +115,6 @@
     --text-faint: #6a707b;
     --accent: #1f5fd6;
     --accent-fill: #1f5fd6;
-    --on-accent: #ffffff;
     --accent-weak: #e2ebfb;
     --product: #0b7566;
     --product-weak: #daf1ec;
@@ -101,9 +133,9 @@
     --danger-weak: #fde3e1;
     --neutral-weak: #e8eaee;
     --star: #8f5e00;
-    --scrim: rgba(15, 18, 24, 0.32);
-    --shadow-popover: 0 8px 24px rgba(15, 18, 24, 0.16);
-    --shadow-dialog: 0 16px 48px rgba(15, 18, 24, 0.22);
+    --scrim: color(srgb 0.0588 0.0706 0.0941 / 0.32);
+    --shadow-popover: 0px 8px 24px 0px color(srgb 0.0588 0.0706 0.0941 / 0.16);
+    --shadow-dialog: 0px 16px 48px 0px color(srgb 0.0588 0.0706 0.0941 / 0.22);
     color-scheme: light;
   }
 }
@@ -121,7 +153,6 @@
   --text-faint: #6a707b;
   --accent: #1f5fd6;
   --accent-fill: #1f5fd6;
-  --on-accent: #ffffff;
   --accent-weak: #e2ebfb;
   --product: #0b7566;
   --product-weak: #daf1ec;
@@ -140,9 +171,9 @@
   --danger-weak: #fde3e1;
   --neutral-weak: #e8eaee;
   --star: #8f5e00;
-  --scrim: rgba(15, 18, 24, 0.32);
-  --shadow-popover: 0 8px 24px rgba(15, 18, 24, 0.16);
-  --shadow-dialog: 0 16px 48px rgba(15, 18, 24, 0.22);
+  --scrim: color(srgb 0.0588 0.0706 0.0941 / 0.32);
+  --shadow-popover: 0px 8px 24px 0px color(srgb 0.0588 0.0706 0.0941 / 0.16);
+  --shadow-dialog: 0px 16px 48px 0px color(srgb 0.0588 0.0706 0.0941 / 0.22);
   color-scheme: light;
 }
 :root[data-theme="dark"] {
@@ -159,7 +190,6 @@
   --text-faint: #868c97;
   --accent: #77aaff;
   --accent-fill: #2f6fe0;
-  --on-accent: #ffffff;
   --accent-weak: #1f3050;
   --product: #4cc2b0;
   --product-weak: #15332f;
@@ -178,12 +208,11 @@
   --danger-weak: #3e1d1c;
   --neutral-weak: #2a2e36;
   --star: #f0c24b;
-  --scrim: rgba(0, 0, 0, 0.5);
-  --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.5);
-  --shadow-dialog: 0 16px 48px rgba(0, 0, 0, 0.6);
+  --scrim: color(srgb 0 0 0 / 0.5);
+  --shadow-popover: 0px 8px 24px 0px color(srgb 0 0 0 / 0.5);
+  --shadow-dialog: 0px 16px 48px 0px color(srgb 0 0 0 / 0.6);
   color-scheme: dark;
 }
-
 /* warm look */
 :root[data-look="warm"] {
   --chrome: #23221f;
@@ -199,7 +228,6 @@
   --text-faint: #959085;
   --accent: #e38c6c;
   --accent-fill: #b3522e;
-  --on-accent: #ffffff;
   --accent-weak: #47302a;
   --product: #62c4b2;
   --product-weak: #1c3531;
@@ -218,9 +246,9 @@
   --danger-weak: #43231f;
   --neutral-weak: #37352f;
   --star: #eac35c;
-  --scrim: rgba(0, 0, 0, 0.5);
-  --shadow-popover: 0 10px 28px rgba(0, 0, 0, 0.45);
-  --shadow-dialog: 0 18px 52px rgba(0, 0, 0, 0.55);
+  --scrim: color(srgb 0 0 0 / 0.5);
+  --shadow-popover: 0px 10px 28px 0px color(srgb 0 0 0 / 0.45);
+  --shadow-dialog: 0px 18px 52px 0px color(srgb 0 0 0 / 0.55);
   color-scheme: dark;
 }
 @media (prefers-color-scheme: light) {
@@ -238,7 +266,6 @@
     --text-faint: #6d685e;
     --accent: #a4461e;
     --accent-fill: #a4461e;
-    --on-accent: #ffffff;
     --accent-weak: #f5e4dc;
     --product: #0c7060;
     --product-weak: #dcefe9;
@@ -257,9 +284,9 @@
     --danger-weak: #f8e2dd;
     --neutral-weak: #eae7e0;
     --star: #8c5c00;
-    --scrim: rgba(41, 38, 31, 0.3);
-    --shadow-popover: 0 10px 28px rgba(60, 50, 30, 0.14);
-    --shadow-dialog: 0 18px 52px rgba(60, 50, 30, 0.2);
+    --scrim: color(srgb 0.1608 0.149 0.1216 / 0.3);
+    --shadow-popover: 0px 10px 28px 0px color(srgb 0.2353 0.1961 0.1176 / 0.14);
+    --shadow-dialog: 0px 18px 52px 0px color(srgb 0.2353 0.1961 0.1176 / 0.2);
     color-scheme: light;
   }
 }
@@ -277,7 +304,6 @@
   --text-faint: #6d685e;
   --accent: #a4461e;
   --accent-fill: #a4461e;
-  --on-accent: #ffffff;
   --accent-weak: #f5e4dc;
   --product: #0c7060;
   --product-weak: #dcefe9;
@@ -296,9 +322,9 @@
   --danger-weak: #f8e2dd;
   --neutral-weak: #eae7e0;
   --star: #8c5c00;
-  --scrim: rgba(41, 38, 31, 0.3);
-  --shadow-popover: 0 10px 28px rgba(60, 50, 30, 0.14);
-  --shadow-dialog: 0 18px 52px rgba(60, 50, 30, 0.2);
+  --scrim: color(srgb 0.1608 0.149 0.1216 / 0.3);
+  --shadow-popover: 0px 10px 28px 0px color(srgb 0.2353 0.1961 0.1176 / 0.14);
+  --shadow-dialog: 0px 18px 52px 0px color(srgb 0.2353 0.1961 0.1176 / 0.2);
   color-scheme: light;
 }
 :root[data-look="warm"][data-theme="dark"] {
@@ -315,7 +341,6 @@
   --text-faint: #959085;
   --accent: #e38c6c;
   --accent-fill: #b3522e;
-  --on-accent: #ffffff;
   --accent-weak: #47302a;
   --product: #62c4b2;
   --product-weak: #1c3531;
@@ -334,11 +359,12 @@
   --danger-weak: #43231f;
   --neutral-weak: #37352f;
   --star: #eac35c;
-  --scrim: rgba(0, 0, 0, 0.5);
-  --shadow-popover: 0 10px 28px rgba(0, 0, 0, 0.45);
-  --shadow-dialog: 0 18px 52px rgba(0, 0, 0, 0.55);
+  --scrim: color(srgb 0 0 0 / 0.5);
+  --shadow-popover: 0px 10px 28px 0px color(srgb 0 0 0 / 0.45);
+  --shadow-dialog: 0px 18px 52px 0px color(srgb 0 0 0 / 0.55);
   color-scheme: dark;
 }
+/* end of the tokens */
 
 /* type styles */
 .t-item-title { font: 600 20px/28px var(--font-sans); }
@@ -537,7 +563,7 @@ svg.sh-i.lg{width:24px;height:24px;flex-basis:24px;stroke-width:1.5}
 .sh-sec>h2 .switches{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:var(--space-1-5) var(--space-3);font-weight:400}
 .sh-sec>h2 .switch{display:flex;align-items:center;gap:var(--space-1-5);color:var(--text-muted);font-size:12px}
 .sh-sec>h2 .sh-seg button{flex:0 0 auto;padding:0 var(--space-2)}
-.sh-sec>h2>.sh-seg{font-weight:400}
+.sh-sec>h2>.sh-seg{flex:none;font-weight:400}
 .sh-links.parts td{height:auto;padding-top:var(--space-1);padding-bottom:var(--space-1);white-space:normal;vertical-align:top}
 .sh-links.parts td:first-child,.sh-links.parts td.steps{white-space:nowrap}
 .sh-links.parts td.nm{min-width:180px}

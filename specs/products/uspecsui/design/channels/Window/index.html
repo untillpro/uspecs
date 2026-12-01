@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en" data-profile="Window">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Window · navigation map</title>
+<!-- Written by check.py --fix of the typeprd skill from the files of the design; never edit it by hand -->
+<link rel="stylesheet" href="../../ds/.specshub/anatomy.css">
+</head>
+<body>
+<header class="anatomy-head">
+<p class="anatomy-crumbs">Window · navigation map</p>
+<h1>Window</h1>
+<p>The window on a desktop: on the left, the activity bar, with Spec Hub, its one view, and the gear of the Manage menu at its foot, then the side bar, with the tree of the product shown, its worksets, and its search; on the right, the editor, the pages of items in tabs, with the breadcrumbs under them, and the panel under the editor when it is open, the open questions, the problems, or the log; over them, the header of the window, with Back and Forward, the product, and the buttons of the panel. The window opens as the last run left it for the specification, or at the Product page.</p>
+</header>
+<h2 class="anatomy-sub">Starts at</h2>
+<ul class="anatomy-map">
+<li><a href="ic/Product.html">Product</a>, when the window opens on a specification that no run has left a page of</li>
+</ul>
+<h2 class="anatomy-sub">Interaction contexts</h2>
+<ul class="anatomy-map">
+<li><a href="ic/Anatomy.html">Anatomy</a>: A page that `check.py --fix` writes, the anatomy of an interaction context or the navigation map of a channel, in a window of uspecsui of its own beside the main one, where the analyst names the parts of a drawing under the mouse, and pins one by a click; opened by the button of the page of the interaction context, or of the folder of its channel, one window per page, and loaded again as a file of the design changes.</li>
+<li><a href="ic/Collection.html">Collection</a>: The page of a collection, a topic, or a Context, where the analyst reads what it holds: its kind, the Context it is of, and its folder; its title and its star; the text of its index; its topics, each with the first sentence of what it holds; and its items, each with its name, its kind, and its status. → <a href="ic/Item.html">Item</a></li>
+<li><a href="ic/Item.html">Item</a>: The page of an item in a tab of the editor, where the analyst reads it: its kind, its context, and its product, its ID and its name, its status, and its star; its description and its fields; then what its kind holds, the paths and the steps of a use case, the fields of an entity, the grants of an access rule, or the drawing and the parts of an interaction context; and its links. A tab is closed by its ×, and Back and Forward go through the pages seen. → <a href="ic/Collection.html">Collection</a>, <a href="ic/Product.html">Product</a>, <a href="ic/Anatomy.html">Anatomy</a></li>
+<li><a href="ic/Manage.html">Manage</a>: The Manage menu of the gear, at the foot of the activity bar, where the analyst changes the look of the window, opens the log or its folder, and checks for updates. → <a href="ic/Panel.html">Panel</a></li>
+<li><a href="ic/Panel.html">Panel</a>: The panel under the editor, where the analyst goes through the open questions and the problems of the items that the tree shows, and reads the log of uspecsui: a tab each, opened from the header of the window. → <a href="ic/Item.html">Item</a></li>
+<li><a href="ic/Product.html">Product</a>: The Product page, where the analyst starts on a product: its name, the version of specshub that it is written in, its description, and its fields; its items by kind; its problems; and its open questions. → <a href="ic/Item.html">Item</a>, <a href="ic/Collection.html">Collection</a></li>
+<li><a href="ic/Tree.html">Tree</a>: The tree of the side bar, where the analyst finds and picks what to read: the hub and the product shown, with its switch, and its items, which a search by names or by contents, Starred only, or a workset narrows, in place; a pick opens the page of an item or a group. → <a href="ic/Item.html">Item</a>, <a href="ic/Collection.html">Collection</a>, <a href="ic/Product.html">Product</a></li>
+</ul>
+</body>
+</html>

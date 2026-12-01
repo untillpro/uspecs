@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en" data-profile="Window" data-theme="warm-light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Window · Collection</title>
+<!-- Written by check.py --fix of the typeprd skill from the files of the design; never edit it by hand -->
+<link rel="stylesheet" href="../../../ds/tokens.css">
+<link rel="stylesheet" href="../ds/components.css">
+<script src="../ds/components.js"></script>
+<link rel="stylesheet" href="../../../ds/.specshub/anatomy.css">
+</head>
+<body>
+<header class="anatomy-head">
+<p class="anatomy-crumbs"><a href="../index.html">Window</a> · interaction context</p>
+<div class="anatomy-switches" id="anatomy-switches"></div>
+<h1>Collection</h1>
+<p>The page of a collection, a topic, or a Context, where the analyst reads what it holds: its kind, the Context it is of, and its folder; its title and its star; the text of its index; its topics, each with the first sentence of what it holds; and its items, each with its name, its kind, and its status.</p>
+<p class="anatomy-meta">Supports: <b>UC-4-2</b> System shows its page in the Tab that has it, or in the preview tab, which the next pick reuses, at its top, or at the mark or the match picked, makes a preview tab whose page is picked again a regular tab, and opens the Tree down to it</p>
+<p class="anatomy-meta">Leads to: <a href="Item.html">Item</a></p>
+</header>
+<main class="anatomy-stage" id="anatomy-stage">
+<win-frame product="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
+  <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
+  <win-spec-search></win-spec-search>
+  <win-spec-tree product="shop" count="42" rows="0 | > | Goals and non-goals | | 2; 0 | v | Contexts | | 24; 1 | v | sales | | 14; 2 | > | Model | | 6; 2 | v | Use cases | | 2; 3 | UC | UC-1 | Place an order | approved; 3 | UC | UC-2 | Pay the order | proposed; 1 | > | payment | | 10; 0 | > | Design | | 6"></win-spec-tree>
+  <win-editor-tabs tabs="PRD | shop; folder | Use cases" active="Use cases" crumbs="shop; Contexts; sales; Use cases"></win-editor-tabs>
+  <win-item-header kind="folder" kind-name="Collection of" place="CTX | sales" file="contexts/sales/uc" name="Use cases" description="A use case is a goal of an actor that the product serves, by the steps of its paths."></win-item-header>
+  <win-item-table heading="Items" head="ID | Name | Type | Status" rows="[UC] UC-1 | Place an order | Use case | (approved); [UC] UC-2 | Pay the order | Use case | (proposed)"></win-item-table>
+</win-frame>
+</main>
+<h2 class="anatomy-sub">Parts</h2>
+<ul class="anatomy-parts" id="anatomy-parts"></ul>
+<div class="anatomy-outline" id="anatomy-outline"></div>
+<div class="anatomy-tip" id="anatomy-tip" role="tooltip"></div>
+<script>
+const ANATOMY = {
+ "parts": {
+  "win-frame": {
+   "name": "Window/Frame",
+   "is": "The window: its header, with Back and Forward, the product shown, the buttons of the open questions, the problems, and the log, with their counts, and what the last read took; the activity bar, with Spec Hub, its one view, and the gear of the Manage menu at its foot; the side bar; the editor; and the panel under it; a sash between the side bar and the editor, which a drag moves. In the warm look the editor is a rounded sheet on one ground.",
+   "does": "The window on a desktop: on the left, the activity bar, with Spec Hub, its one view, and the gear of the Manage menu at its foot, then the side bar, with the tree of the product shown, its worksets, and its search; on the right, the editor, the pages of items in tabs, with the breadcrumbs under them, and the panel under the editor when it is open, the open questions, the problems, or the log; over them, the header of the window, with Back and Forward, the product, and the buttons of the panel. The window opens as the last run left it for the specification, or at the Product page."
+  },
+  "win-worksets": {
+   "name": "Window/Worksets",
+   "is": "The bar over the tree: L1 and L2, which open the tree to that depth, Starred only, the worksets of the product as chips, the one shown in the accent, the menu Worksets, with their count, and a new one.",
+   "does": "the bar of the tree, over it"
+  },
+  "win-spec-search": {
+   "name": "Window/SpecSearch",
+   "is": "The search of the tree, under its bar: a switch, Names or Contents, and a box, always there, outlined in the accent while it holds a text.",
+   "does": "the search of the tree, empty"
+  },
+  "win-spec-tree": {
+   "name": "Window/SpecTree",
+   "is": "The tree of the side bar: the hub, the product shown, with its switch, and its folders and items, each row its kind tile, its ID in mono, its name, muted, and its count or the dot of its status; the row of the page open selected; a text that a search found marked, and the lines of an item that a search of the contents found, under it.",
+   "does": "the tree, open down to the collection"
+  },
+  "win-editor-tabs": {
+   "name": "Window/EditorTabs",
+   "is": "The tabs of the editor, a tab per page open, its kind tile and its label, the preview tab in italics, the active one on the canvas, with its edge in the accent and its close button; and the breadcrumbs of the page under them.",
+   "does": "the tab of the collection, with its folder icon, and its breadcrumbs, UC-4-2"
+  },
+  "win-item-header": {
+   "name": "Window/ItemHeader",
+   "is": "The head of a page: the kind line, the kind tile and the kind in words, its context or its channel, its product, and its file; the ID in mono and the name, its status, its actions, and its star; its description; and its fields, each a label and its value, the links in the accent.",
+   "does": "names the collection, its Context, and its folder, with the text of its index, UC-4-2"
+  },
+  "win-item-table": {
+   "name": "Window/ItemTable",
+   "is": "A section of a page that lists items or groups: its heading with its count, then a row each, the chip of an item or a group, its name or the first sentence of what it holds, its kind, and its status; None when it has none.",
+   "does": "its topics and its items, each with its name, its kind, and its status, UC-4-2; shows Item.status"
+  }
+ },
+ "themes": [
+  "warm-light",
+  "warm-dark",
+  "light",
+  "dark"
+ ],
+ "layouts": []
+};
+</script>
+<script src="../../../ds/.specshub/anatomy.js"></script>
+</body>
+</html>
