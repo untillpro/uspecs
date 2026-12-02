@@ -1,4 +1,4 @@
-// Written by check.py --fix of the typeprd skill from its viewer; never edit it by hand
+// Written by check.py --fix of the uspecs-specshub skill from its viewer; never edit it by hand
 // The viewer of the anatomy of an interaction context, which check.py --fix writes into design/ds/.specshub/anatomy.js, and each page links after
 // its own data, ANATOMY: it outlines the part under the mouse, and shows what its component is and what it does there; a click pins
 // a part, and the list under the drawing picks one. The outline and the tip follow a pinned part as anything on the page scrolls, cut to what of

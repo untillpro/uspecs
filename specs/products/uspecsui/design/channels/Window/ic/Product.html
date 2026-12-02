@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Window · Manage</title>
-<!-- Written by check.py --fix of the typeprd skill from the files of the design; never edit it by hand -->
+<title>Window · Product</title>
+<!-- Written by check.py --fix of the uspecs-specshub skill from the files of the design; never edit it by hand -->
 <link rel="stylesheet" href="../../../ds/tokens.css">
 <link rel="stylesheet" href="../ds/components.css">
 <script src="../ds/components.js"></script>
@@ -14,30 +14,33 @@
 <header class="anatomy-head">
 <p class="anatomy-crumbs"><a href="../index.html">Window</a> · interaction context</p>
 <div class="anatomy-switches" id="anatomy-switches"></div>
-<h1>Manage</h1>
-<p>The Manage menu of the gear, at the foot of the activity bar, where the analyst changes the look of the window, opens the log or its folder, and checks for updates.</p>
-<p class="anatomy-meta">Supports: <b>UC-12-1a1</b> System opens the folder of the log in the file manager, made first when no line is written yet; <b>UC-13-1</b> Analyst picks a look, an appearance, or the colours of the icons of the folders, under Themes in the Manage menu of the gear; <b>UC-13-2</b> System applies it at once, and keeps the Settings in `~/.config/uspecsui/settings.json`, which a person may edit by hand, or in `$XDG_CONFIG_HOME/uspecsui`; <b>UC-14-1</b> Analyst checks for updates, in the Manage menu of the gear; <b>UC-14-2</b> System asks Npm for the latest version of uspecsui; <b>UC-14-3</b> System says in a notification that this version is the latest; or that a newer one is out, with the command that updates it to copy, `npm install -g uspecsui@latest`, and the page of the package on npm; <b>UC-14-2a1</b> System says in a notification that npm could not be reached, and why</p>
-<p class="anatomy-meta">Leads to: <a href="Panel.html">Panel</a></p>
+<h1>Product</h1>
+<p>The Product page, where the analyst starts on a product: its name, the version of specshub that it is written in, its description, and its fields; its items by kind; its problems; and its open questions.</p>
+<p class="anatomy-meta">Supports: <b>UC-1-4</b> System shows the window as the last run left it for the specification, or the Product page of the first Product when nothing is kept; <b>UC-1-2a1</b> System opens the Product as far as it reads it, and says in a notification that uspecsui reads an older version, with the command that updates it to copy; <b>UC-4-2</b> System shows its page in the Tab that has it, or in the preview tab, which the next pick reuses, at its top, or at the mark or the match picked, makes a preview tab whose page is picked again a regular tab, and opens the Tree down to it; <b>UC-7-2</b> System shows the Tab last active in it; else the page that the Tree last left in it, at its scroll position, or its Product page, in the preview tab</p>
+<p class="anatomy-meta">Leads to: <a href="Item.html">Item</a>, <a href="Collection.html">Collection</a></p>
 </header>
 <main class="anatomy-stage" id="anatomy-stage">
-<div class="anatomy-drawing" data-drawing="Themes">
+<div class="anatomy-drawing" data-drawing="Opened">
 <win-frame product="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
   <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
-  <win-spec-tree product="shop" count="42" rows="0 | > | Origins | | 2; 0 | > | Goals and non-goals | | 2; 0 | > | Actors | | 3; 0 | > | Contexts | | 24; 0 | > | Design | | 6"></win-spec-tree>
+  <win-spec-tree product="shop" count="42" rows="0 | > | Origins | | 2; 0 | v | Goals and non-goals | | 2; 1 | G | G-1 | Sell online | approved; 1 | NG | NG-1 | No marketplace | approved; 0 | > | Actors | | 3; 0 | > | Channels | | 1; 0 | > | Rules, requirements, and knowledge | | 5; 0 | > | Contexts | | 24; 0 | > | Design | | 6"></win-spec-tree>
   <win-editor-tabs tabs="PRD | shop" active="shop" crumbs="shop"></win-editor-tabs>
-  <win-item-header kind="PRD" large kind-name="Product" version="0.14" file="C:\work\shop\products\shop" name="shop" description="An online shop of a restaurant: guests order from the menu of a location, and pay by card."></win-item-header>
-  <win-manage-menu open="Themes" look="Warm" appearance="System" icons="Muted"></win-manage-menu>
+  <win-item-header kind="PRD" large kind-name="Product" version="0.14" file="C:\work\shop\products\shop" name="shop" description="An online shop of a restaurant: guests order from the menu of a location, and pay by card." fields="purpose | Sell the menu of each location online; background | The locations take orders by phone today"></win-item-header>
+  <win-item-table heading="Items" count="" rows="Goal | 1; Non-goal | 1; Role | 2; Channel | 1; Use case | 4; Entity | 6; Interaction context | 2"></win-item-table>
+  <win-item-table heading="Problems" rows=""></win-item-table>
+  <win-item-table heading="Open questions" rows="[UC] UC-2 | Which cards does the shop take? TODO(Maxim)"></win-item-table>
 </win-frame>
 </div>
-<div class="anatomy-drawing" data-drawing="An update is out" hidden>
+<div class="anatomy-drawing" data-drawing="Of a newer specshub" hidden>
 <win-frame product="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
   <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
-  <win-spec-tree product="shop" count="42" rows="0 | > | Origins | | 2; 0 | > | Goals and non-goals | | 2; 0 | > | Actors | | 3; 0 | > | Contexts | | 24; 0 | > | Design | | 6"></win-spec-tree>
+  <win-spec-tree product="shop" count="42" rows="0 | > | Origins | | 2; 0 | > | Goals and non-goals | | 2; 0 | > | Actors | | 3; 0 | > | Channels | | 1; 0 | > | Contexts | | 24; 0 | > | Design | | 6"></win-spec-tree>
   <win-editor-tabs tabs="PRD | shop" active="shop" crumbs="shop"></win-editor-tabs>
-  <win-item-header kind="PRD" large kind-name="Product" version="0.14" file="C:\work\shop\products\shop" name="shop" description="An online shop of a restaurant: guests order from the menu of a location, and pay by card."></win-item-header>
-  <win-notification message="uspecsui 0.8.0 is out, and this is 0.7.0." command="npm install -g uspecsui@latest"></win-notification>
+  <win-item-header kind="PRD" large kind-name="Product" version="0.15" file="C:\work\shop\products\shop" name="shop" description="An online shop of a restaurant: guests order from the menu of a location, and pay by card."></win-item-header>
+  <win-item-table heading="Items" count="" rows="Goal | 1; Non-goal | 1; Role | 2; Channel | 1; Use case | 4; Entity | 6; Interaction context | 2"></win-item-table>
+  <win-notification message="shop is written in specshub 0.15; uspecsui reads 0.14, and may miss what is new." command="npm install -g uspecsui@latest"></win-notification>
 </win-frame>
 </div>
 </main>
@@ -66,27 +69,27 @@ const ANATOMY = {
   "win-spec-tree": {
    "name": "Window/SpecTree",
    "is": "The tree of the side bar: the hub, the product shown, with its switch, and its folders and items, each row its kind tile, its ID in mono, its name, muted, and its count or the dot of its status; the row of the page open selected; a text that a search found marked, and the lines of an item that a search of the contents found, under it.",
-   "does": "the tree of the product, at its first level"
+   "does": "the tree of the product, at its first level; shows Product.name"
   },
   "win-editor-tabs": {
    "name": "Window/EditorTabs",
    "is": "The tabs of the editor, a tab per page open, its kind tile and its label, the preview tab in italics, the active one on the canvas, with its edge in the accent and its close button; and the breadcrumbs of the page under them.",
-   "does": "the tab of the page open"
+   "does": "the tab of the Product page, UC-4-2"
   },
   "win-item-header": {
    "name": "Window/ItemHeader",
    "is": "The head of a page: the kind line, the kind tile and the kind in words, its context or its channel, its product, and its file; the ID in mono and the name, its status, its actions, and its star; its description; and its fields, each a label and its value, the links in the accent.",
-   "does": "the head of the page open"
+   "does": "names the product and the version of specshub it is written in, with its description and its fields, UC-1-4, UC-4-2, UC-7-2; shows Product.(name, specshub)"
   },
-  "win-manage-menu": {
-   "name": "Window/ManageMenu",
-   "is": "The menu of the gear, as VS Code's Manage: Output, Open Log Folder, Themes, and Check for Updates; Themes opens a submenu to its right, the look, the appearance, and the folder icons, the choice of each checked.",
-   "does": "Output, Open Log Folder, the look, the appearance, and the folder icons under Themes, each choice applied at once and kept, and Check for Updates, UC-12-1a1, UC-13-1, UC-13-2, UC-14-1, UC-14-2; shows Settings.(look, appearance, folder_icons)"
+  "win-item-table": {
+   "name": "Window/ItemTable",
+   "is": "A section of a page that lists items or groups: its heading with its count, then a row each, the chip of an item or a group, its name or the first sentence of what it holds, its kind, and its status; None when it has none.",
+   "does": "its items by kind, its problems, and its open questions, UC-1-4; shows Product.(items, problems)"
   },
   "win-notification": {
    "name": "Window/Notification",
    "is": "A notification at the bottom right of the window, over the editor: its icon, its message, the command it gives to copy, with Copy, and its close button.",
-   "does": "says that this version is the latest, or that a newer one is out, with the command that updates it to copy, or that npm could not be reached, UC-14-3, UC-14-2a1"
+   "does": "says that uspecsui reads an older specshub, with the command that updates it to copy, UC-1-2a1"
   }
  },
  "themes": [
@@ -97,8 +100,8 @@ const ANATOMY = {
  ],
  "layouts": [],
  "drawings": [
-  "Themes",
-  "An update is out"
+  "Opened",
+  "Of a newer specshub"
  ]
 };
 </script>

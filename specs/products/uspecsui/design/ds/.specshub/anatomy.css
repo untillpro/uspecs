@@ -1,4 +1,4 @@
-/* Written by check.py --fix of the typeprd skill from its viewer; never edit it by hand */
+/* Written by check.py --fix of the uspecs-specshub skill from its viewer; never edit it by hand */
 /* The frame of a page of the anatomy, around the drawing: its own colours, apart from the tokens of the design system, light or dark as the system is */
 :root {
   --anatomy-ground: #f4f4f2;

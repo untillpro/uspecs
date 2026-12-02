@@ -7,10 +7,11 @@
   "author": "Maxim Geraskin",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/maxim-ge/uspecsui.git"
+    "url": "git+https://github.com/untillpro/uspecs.git",
+    "directory": "projects/rust/uspecsui/npm"
   },
-  "homepage": "https://github.com/maxim-ge/uspecsui",
-  "bugs": "https://github.com/maxim-ge/uspecsui/issues",
+  "homepage": "https://github.com/untillpro/uspecs/tree/main/projects/rust/uspecsui",
+  "bugs": "https://github.com/untillpro/uspecs/issues",
   "bin": {
     "uspecsui": "bin/uspecsui.js"
   },

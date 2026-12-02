@@ -38,8 +38,8 @@ uspecsui path/to/spec
 - The terminal is free once the window opens; a log, a file a day in `~/.local/state/uspecsui/logs`, shown in Output, a tab of the panel, with Copy for a report
 - The window opens as it was closed: its position and its size, the width of the tree and the height of the panel, and, for each specification, the tabs, the tree, and the panel; kept in `~/.local/state/uspecsui/state.json`
 
-What it does in full, with its use cases and its rules, is in its [specification](https://github.com/maxim-ge/uspecsui/tree/main/specs/products/uspecsui).
+What it does in full, with its use cases and its rules, is in its [specification](https://github.com/untillpro/uspecs/tree/main/specs/products/uspecsui).
 
 It needs Node.js, and WebView2, which Windows 11 has.
 
-Source: <https://github.com/maxim-ge/uspecsui>
+Source: <https://github.com/untillpro/uspecs/tree/main/projects/rust/uspecsui>

@@ -17,13 +17,13 @@ A folder of TypePRD products, or a folder with `products/` or `specs/products/` 
 
 ## What it does
 
-What uspecsui does, and why, is in its specification, [specs/products/uspecsui](specs/products/uspecsui), written in TypePRD and opened by uspecsui itself: its goals, its use cases by context, the hub, browsing, worksets, the panel, and the Manage menu, with their Scenarios; its rules; and, as proposed items, what is planned, the terminals, the coding agents, and voice input. Its look is its design system, the stylesheet `src/uspecsui.css` and the line icons of `src/icons.rs`, and the design of its window is in its specification, [design](specs/products/uspecsui/design): its tokens, which `scripts/tokens.mjs` writes into the stylesheet after `check.py --fix`, its components, and the interaction contexts of the window, each drawn. A change of the app goes in one commit with the change of its specification.
+What uspecsui does, and why, is in its specification, [specs/products/uspecsui](../../../specs/products/uspecsui), written in TypePRD and opened by uspecsui itself: its goals, its use cases by context, the hub, browsing, worksets, the panel, and the Manage menu, with their Scenarios; its rules; and, as proposed items, what is planned, the terminals, the coding agents, and voice input. Its look is its design system, the stylesheet `src/uspecsui.css` and the line icons of `src/icons.rs`, and the design of its window is in its specification, [design](specs/products/uspecsui/design): its tokens, which `scripts/tokens.mjs` writes into the stylesheet after `check.py --fix`, its components, and the interaction contexts of the window, each drawn. A change of the app goes in one commit with the change of its specification.
 
 ## Layout
 
 - `crates/uspecs-model`: the parser, with no UI. It reads a TypePRD specification of specshub 0.14, the version of the format, its design too, as the loader of `check.py` of the typeprd skill reads it, line by line, every file on a thread of its own, and keeps the files it read, so that a reload reads only those that changed; it links the items into a model, an immutable snapshot that the UI reads
 - `src`: the app; `hub.rs` finds the products of the folder opened and names their items; `watch.rs` reads the products off the UI thread, each with a loader of its own, and sends each hub of their models to the window; `state.rs` reads and writes the state between runs; `settings.rs` the settings; `icons.rs` the line icons of the design system; `uspecsui.css` is the stylesheet of the design system, its tokens those of the design of the specification, and `style.css` the layout of the app on it
-- `specs/products/uspecsui`: the specification of uspecsui, in TypePRD
+- `specs/products/uspecsui`, at the root of the repository: the specification of uspecsui, in TypePRD
 
 ## Build
 

@@ -7,14 +7,16 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const source = join(root, "specs", "products", "uspecsui", "design", "ds", "tokens.css");
+// The specification is at the root of the repository, three folders up: specs/products/uspecsui
+const source = join(root, "..", "..", "..", "specs", "products", "uspecsui", "design", "ds", "tokens.css");
 const target = join(root, "src", "uspecsui.css");
 const START = "/* tokens: written by scripts/tokens.mjs";
 const END = "/* end of the tokens */";
 
 // The blocks of tokens.css by their selectors, each with its custom properties in their order
 const blocks = new Map();
-for (const [, selector, body] of readFileSync(source, "utf8").matchAll(/^(\S[^{\n]*?)\s*\{\n([\s\S]*?)^\}/gm)) {
+// Read with LF line ends, as a checkout on Windows may write CRLF
+for (const [, selector, body] of readFileSync(source, "utf8").replace(/\r\n/g, "\n").matchAll(/^(\S[^{\n]*?)\s*\{\n([\s\S]*?)^\}/gm)) {
   blocks.set(selector, [...body.matchAll(/^\s*(--[\w-]+):\s*(.+);$/gm)].map(([, name, value]) => [name, value]));
 }
 const base = new Map(blocks.get(":root"));

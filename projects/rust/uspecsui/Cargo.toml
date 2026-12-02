@@ -4,7 +4,7 @@ version = "0.8.0"
 edition = "2024"
 license = "MIT"
 description = "A viewer of uspecs specifications"
-repository = "https://github.com/maxim-ge/uspecsui"
+repository = "https://github.com/untillpro/uspecs"
 publish = false
 
 [workspace]
