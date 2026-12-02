@@ -2,5 +2,5 @@
 name = "uspecsui"
 
 [bundle]
-identifier = "io.github.maxim-ge.uspecsui"
-publisher = "Maxim Geraskin"
+identifier = "io.github.untillpro.uspecsui"
+publisher = "unTill Software Development Group B.V."

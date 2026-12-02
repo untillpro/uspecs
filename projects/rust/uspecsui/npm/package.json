@@ -4,7 +4,7 @@
   "description": "A viewer of uspecs specifications",
   "keywords": ["uspecs", "specification", "viewer"],
   "license": "MIT",
-  "author": "Maxim Geraskin",
+  "author": "unTill Software Development Group B.V.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/untillpro/uspecs.git",
