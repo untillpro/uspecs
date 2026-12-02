@@ -22,7 +22,7 @@ static BUILT_IN: LazyLock<Regex> = LazyLock::new(|| {
 static VALUES: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^one of (?:\[`[^`\]]+`\]|`[^`]+`)(?:, (?:\[`[^`\]]+`\]|`[^`]+`))*").expect("a valid pattern"));
 
-/// An attribute of a model element, a sub-bullet of its `fields`, as the typeprd skill writes it: its name; its mark, how many values
+/// An attribute of a model element, a sub-bullet of its `fields`, as the uspecs-specshub skill writes it: its name; its mark, how many values
 /// it holds, `?` one or none, `+` one or more, `*` any number, none for exactly one; what it holds, its type, which comes first: links
 /// joined by `|`, a built-in type, or `one of` with its values, none for an inline ValueObject; and the words after it, its note.
 #[derive(Clone, Debug, PartialEq)]

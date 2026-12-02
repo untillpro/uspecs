@@ -1,4 +1,4 @@
-//! Markdown, as the checker of TypePRD reads it: lines, headings, bullets, and links.
+//! Markdown, as the checker of specshub reads it: lines, headings, bullets, and links.
 
 use std::sync::LazyLock;
 

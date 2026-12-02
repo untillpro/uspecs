@@ -1,4 +1,4 @@
-//! The products of a specification hub, such as a repository of specifications: the subfolders of a folder of products, each a TypePRD product with a
+//! The products of a specification hub, such as a repository of specifications: the subfolders of a folder of products, each a specshub product with a
 //! model of its own; a folder that is one product is a hub of one. An item is named by its product and its qualified ID, `shop:UC-3`,
 //! and a group of the tree by its product and its path, `shop:actors/guests`.
 
@@ -10,7 +10,7 @@ use uspecs_model::Model;
 /// The collections of a product, one of which, with a README, makes a folder a product.
 const COLLECTIONS: [&str; 10] = ["origins", "goals", "actors", "channels", "model", "normative", "constraints", "journeys", "contexts", "verification"];
 
-/// Whether a folder is a TypePRD product: a README, and one of the collections of a product at least.
+/// Whether a folder is a specshub product: a README, and one of the collections of a product at least.
 pub fn is_product(folder: &Path) -> bool {
     folder.join("README.md").is_file() && COLLECTIONS.iter().any(|collection| folder.join(collection).is_dir())
 }

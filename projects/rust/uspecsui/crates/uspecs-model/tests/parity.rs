@@ -1,7 +1,7 @@
-//! The parser against `check.py` of the typeprd skill: on each specification, the same number of items, and no problem where
+//! The parser against `check.py` of the uspecs-specshub skill: on each specification, the same number of items, and no problem where
 //! `check.py` reports no error.
 //!
-//! `TYPEPRD_CHECK` names `check.py`, and `TYPEPRD_SPECS` the folders of the specifications, separated by `;`; the test does nothing
+//! `USPECS_SPECSHUB_CHECK` names `check.py`, and `USPECS_SPECSHUB_SPECS` the folders of the specifications, separated by `;`; the test does nothing
 //! when either is not set. It runs `check.py` with `uv run`.
 
 use std::env;
@@ -11,8 +11,8 @@ use uspecs_model::Loader;
 
 #[test]
 fn parity_with_check_py() {
-    let (Ok(check), Ok(specs)) = (env::var("TYPEPRD_CHECK"), env::var("TYPEPRD_SPECS")) else {
-        eprintln!("parity skipped: set TYPEPRD_CHECK and TYPEPRD_SPECS");
+    let (Ok(check), Ok(specs)) = (env::var("USPECS_SPECSHUB_CHECK"), env::var("USPECS_SPECSHUB_SPECS")) else {
+        eprintln!("parity skipped: set USPECS_SPECSHUB_CHECK and USPECS_SPECSHUB_SPECS");
         return;
     };
     for spec in specs.split(';').filter(|spec| !spec.is_empty()) {

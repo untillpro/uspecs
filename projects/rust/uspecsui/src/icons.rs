@@ -1,5 +1,5 @@
 //! The line icons of the design system: 16px on a 16px grid, a 1.4px stroke, round caps, in `currentColor`, as its anatomy draws them;
-//! and the icon of each folder of a TypePRD specification.
+//! and the icon of each folder of a specshub specification.
 
 use dioxus::prelude::*;
 

@@ -1,0 +1,38 @@
+# Checks uspecs 3 on every push to main and every pull request to it, and delivers nothing: the skill against its rules,
+# the specifications of the repository with its checker, and the parser of uspecsui against the checker.
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      CHECK: .claude/skills/uspecs-specshub/scripts/check.py
+      EXAMPLE: .claude/skills/uspecs-specshub/examples/ordering
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: The skill against its rules
+        run: uv run "$CHECK" --skill
+
+      - name: The specifications of the repository
+        run: |
+          uv run "$CHECK" "$EXAMPLE"
+          for spec in specs/products/*/; do uv run "$CHECK" "$spec"; done
+
+      - name: The parser of uspecsui against the checker
+        working-directory: projects/rust/uspecsui
+        run: |
+          specs="$GITHUB_WORKSPACE/$EXAMPLE"
+          for spec in "$GITHUB_WORKSPACE"/specs/products/*/; do specs="$specs;$spec"; done
+          USPECS_SPECSHUB_CHECK="$GITHUB_WORKSPACE/$CHECK" USPECS_SPECSHUB_SPECS="$specs" cargo test -p uspecs-model -- --nocapture

@@ -17,8 +17,11 @@ use crate::parse::{parse, Parsed, Role};
 
 static LOWER_KEBAB: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$").expect("a valid pattern"));
 
-const ROOT_ENTRIES: [&str; 13] =
-    ["README.md", "origins", "goals", "actors", "channels", "variations", "model", "normative", "constraints", "journeys", "contexts", "verification", "design"];
+/// The entries of the root, `glossary.md` among them since 0.15: the terms that the model does not define, which are no items.
+const ROOT_ENTRIES: [&str; 14] = [
+    "README.md", "glossary.md", "origins", "goals", "actors", "channels", "variations", "model", "normative", "constraints", "journeys", "contexts",
+    "verification", "design",
+];
 /// The files of the shared design system, `design/ds/`, beside its README.md and `components/`; a channel's own has them but the tokens.
 const DS_FILES: [&str; 5] = ["assets.css", "tokens.resolver.json", "tokens.css", "components.css", "components.js"];
 const CHANNEL_DS_FILES: [&str; 3] = ["assets.css", "components.css", "components.js"];
@@ -132,7 +135,7 @@ impl Walk {
         walk.push(readme, Role::Product);
         for entry in walk.entries(root) {
             if !ROOT_ENTRIES.contains(&entry.name.as_str()) {
-                walk.problem(&entry.path, "BR-12", "not part of the format of a TypePRD specification");
+                walk.problem(&entry.path, "BR-12", "not part of the format of a specshub specification");
             }
         }
         for name in ["goals", "normative", "constraints", "verification", "origins", "actors"] {
