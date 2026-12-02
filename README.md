@@ -4,7 +4,27 @@ uspecs is a framework for AI-assisted software engineering: it manages the desig
 
 ## uspecs 3
 
-uspecs 3 is built here, on `main`. Its first part is the skill `uspecs-specshub`, which manages product specifications in the specshub format.
+uspecs 3 is built here, on `main`. Its first part is the skill `uspecs-specshub`, which edits and checks specifications in specshub, a typed language for the specifications of products and of the software projects that implement them.
+
+It is the plugin `uspecs3`, and this repository is its marketplace. The plugin has no version: each commit to `main` is a new one, which an update brings.
+
+Claude Code:
+
+```sh
+claude plugin marketplace add untillpro/uspecs
+claude plugin install uspecs3@uspecs
+```
+
+Codex:
+
+```sh
+codex plugin marketplace add untillpro/uspecs
+codex plugin add uspecs3@uspecs
+```
+
+Augment Code: `auggie plugin marketplace add untillpro/uspecs`, then `"uspecs3@uspecs": true` in `enabledPlugins` of `~/.augment/settings.json`.
+
+To update: `claude plugin marketplace update uspecs`, then `claude plugin update uspecs3@uspecs`; in Codex, `codex plugin marketplace upgrade`.
 
 ## uspecs 2
 
