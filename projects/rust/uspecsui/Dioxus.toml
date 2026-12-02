@@ -1,0 +1,6 @@
+[application]
+name = "uspecsui"
+
+[bundle]
+identifier = "io.github.maxim-ge.uspecsui"
+publisher = "Maxim Geraskin"

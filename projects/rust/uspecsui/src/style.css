@@ -1,0 +1,822 @@
+/* The layout of the app, on the tokens, the type, and the components of uspecsui.css; no colour or face of
+   its own */
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow: hidden;
+}
+
+.id,
+.file,
+.label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: var(--canvas);
+}
+
+.status,
+.status-line {
+  color: var(--text-muted);
+}
+
+/* --- the header, until the title bar and the status bar take its parts */
+
+header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--titlebar-h);
+  padding: 0 var(--space-2);
+  border-bottom: 1px solid var(--line);
+  background: var(--chrome);
+  color: var(--text-muted);
+  font-size: 12px;
+  user-select: none;
+}
+
+header .product {
+  max-width: 30%;
+  overflow: hidden;
+  color: var(--text);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+header .sh-iconbtn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+header .summary {
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sh-btn.on {
+  border-color: var(--accent);
+  background: var(--accent-weak);
+  color: var(--text);
+}
+
+.sh-btn .sh-count {
+  margin-left: 2px;
+}
+
+/* --- the settings */
+
+/* --- the Activity Bar, the Manage menu of its gear, and the notification, at the bottom of the window, which has no status bar yet */
+
+.sh-activity .act.open {
+  color: var(--text);
+}
+
+.app .sh-manage {
+  position: fixed;
+  bottom: 4px;
+}
+
+/* The menu of the switch of the product shown, under the switch, each product's count at its end */
+
+.app .sh-products {
+  position: fixed;
+  z-index: 20;
+}
+
+/* The click is the switch's, wherever on it, so that the menu opens under its left edge */
+.sh-switch > * {
+  pointer-events: none;
+}
+
+.sh-products .mi .sh-count {
+  margin-left: auto;
+}
+
+.app .sh-notice {
+  position: fixed;
+  bottom: 12px;
+}
+
+.sh-notice > .ic.warning {
+  color: var(--warning);
+}
+
+/* --- the body: the tree on the left, the whole height; on the right the page, with the panel under it; a sash between each two, and,
+   in the warm look, the page and the panel two sheets on the ground */
+
+.body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: var(--activitybar-w) clamp(170px, var(--sidebar-w), 50%) var(--sash) 1fr;
+  min-height: 0;
+}
+
+/* the side bar hidden by the Spec Hub icon */
+.body.bare {
+  grid-template-columns: var(--activitybar-w) 1fr;
+}
+
+:root[data-look="warm"] .body {
+  background: var(--chrome);
+}
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.editor > .sh-sash {
+  flex: none;
+}
+
+:root[data-look="warm"] .editor {
+  margin: 0 var(--space-2) 0 0;
+}
+
+/* the tabs and the breadcrumbs over the page; in the warm look, the top of the sheet of the page, which then has no top edge of its
+   own */
+.editor > .sh-tabs {
+  flex: 0 0 var(--tab-h);
+}
+
+.editor > .sh-crumbs {
+  flex: 0 0 22px;
+}
+
+.sh-crumbs .crumb {
+  color: inherit;
+  cursor: pointer;
+}
+
+.sh-crumbs .crumb:hover {
+  color: var(--text);
+}
+
+.sh-crumbs .sep {
+  display: inline-flex;
+}
+
+.sh-crumbs .sep svg {
+  width: 12px;
+  height: 12px;
+}
+
+:root[data-look="warm"] .page {
+  border-inline: 1px solid var(--line);
+}
+
+:root[data-look="warm"] .editor:has(> .panel) > .page {
+  border-bottom: 1px solid var(--line);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+
+/* while a sash drags, over the whole window */
+.sash-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+}
+
+.sash-cover.ew {
+  cursor: ew-resize;
+}
+
+.sash-cover.ns {
+  cursor: ns-resize;
+}
+
+.browser {
+  overflow: auto;
+  padding: 0 0 24px;
+  background: var(--surface);
+}
+
+/* --- the tree */
+
+ul.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sh-row .nm.context {
+  font-weight: 600;
+}
+
+.sh-row .end .sh-dot {
+  width: 6px;
+  height: 6px;
+  flex-basis: 6px;
+}
+
+.sh-tree .fi.product {
+  display: inline-flex;
+  color: var(--text-muted);
+}
+
+.sh-tree.tint .fi.product {
+  color: var(--product);
+}
+
+/* The bar of the tree: L1, L2, Starred only, and the views */
+
+.tree-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1-5) var(--space-2);
+  background: var(--surface);
+  user-select: none;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 22px;
+  padding: 0 var(--space-1-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.toggle:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.toggle.on {
+  border-color: var(--accent);
+  background: var(--accent-weak);
+  color: var(--text);
+}
+
+.toggle.level {
+  min-width: 24px;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.toggle.star-only.on {
+  color: var(--star);
+}
+
+.toggle svg {
+  width: 14px;
+  height: 14px;
+}
+
+:root[data-look="warm"] .toggle {
+  border-radius: var(--radius-pill);
+}
+
+.tree-bar .separator {
+  padding: 0 2px;
+  color: var(--line-strong);
+}
+
+.tree-bar .separator.over {
+  border-radius: var(--radius-sm);
+  background: var(--accent-weak);
+  color: var(--accent);
+}
+
+.toggle.view.over {
+  box-shadow: -3px 0 0 var(--accent);
+}
+
+/* The menu Views, the menu of a right click, and the dialog of a view */
+
+.views-menu,
+.actions {
+  position: fixed;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  padding: var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--raised);
+  box-shadow: var(--shadow-popover);
+  user-select: none;
+}
+
+.view-item,
+.actions button {
+  height: 26px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.view-item:hover,
+.actions button:hover {
+  background: var(--accent-fill);
+  color: var(--on-accent);
+}
+
+.view-item.on {
+  color: var(--accent);
+}
+
+.view-item.over {
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.view-item.end {
+  height: auto;
+  min-height: 8px;
+  padding: 2px var(--space-2);
+  color: var(--text-muted);
+  font-size: 12px;
+  cursor: default;
+}
+
+.view-item.end:hover {
+  background: none;
+  color: var(--text-muted);
+}
+
+.actions button.delete {
+  color: var(--danger);
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 96px;
+  background: var(--scrim);
+}
+
+.dialog {
+  width: 440px;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: var(--shadow-dialog);
+}
+
+.dialog h3 {
+  margin: 0 0 var(--space-3);
+  font-size: 14px;
+}
+
+.dialog .field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-2) 0;
+}
+
+.dialog .field .field-label {
+  width: 70px;
+  color: var(--text-muted);
+}
+
+.dialog .field label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.dialog input[type="text"] {
+  flex: 1;
+  height: 26px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+}
+
+.dialog input[type="text"]:focus {
+  border-color: transparent;
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.dialog .warning,
+.dialog .note {
+  margin: var(--space-1) 0 0 82px;
+  color: var(--warning);
+}
+
+.dialog .note {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.dialog-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.dialog-buttons button {
+  height: 26px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.dialog-buttons button.on {
+  border-color: var(--accent-fill);
+  background: var(--accent-fill);
+  color: var(--on-accent);
+}
+
+.dialog-buttons button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* --- the page */
+
+.page {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-4) var(--space-8) 48px;
+  background: var(--canvas);
+}
+
+:root[data-look="warm"] .page {
+  padding: var(--space-6) 40px 56px;
+}
+
+.page article {
+  max-width: 880px;
+}
+
+.sh-head .kindline {
+  flex-wrap: wrap;
+}
+
+.sh-head .kindline .file {
+  margin-left: auto;
+  color: var(--text-faint);
+  font-size: 11px;
+}
+
+.sh-head .kindline .fi.product {
+  display: inline-flex;
+}
+
+/* the version of the format on the Product page, in warning when uspecsui reads an older one */
+.sh-head .kindline .version.newer {
+  color: var(--warning);
+}
+
+.sh-head h1 .acts .sh-star {
+  opacity: 1;
+}
+
+.sh-fields dd {
+  display: block;
+}
+
+.sh-fields ul.bullets {
+  margin: var(--space-1) 0 0;
+  padding-left: 18px;
+}
+
+.sh-sec h3 {
+  margin: var(--space-3) 0 var(--space-1);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+ul.bullets {
+  margin: var(--space-1) 0;
+  padding-left: 18px;
+}
+
+ul.plain {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+ul.plain > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 3px 0;
+}
+
+li.focus {
+  border-radius: var(--radius-sm);
+  background: var(--warning-weak);
+}
+
+/* A link to an item: its kind tile and its ID */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chip:hover {
+  text-decoration: none;
+}
+
+.chip:hover .sh-ref,
+.chip:hover > span:last-child {
+  text-decoration: underline;
+}
+
+.part {
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.via {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.upstream-mark {
+  color: var(--accent);
+}
+
+.sh-links .counts,
+table.counts {
+  width: auto;
+}
+
+.sh-links .number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.sh-links td {
+  height: auto;
+  min-height: 28px;
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+
+.sh-path h3 .label {
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.sh-path h3 .condition {
+  font-weight: 400;
+}
+
+.upstreams {
+  color: var(--text-muted);
+}
+
+.statement {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+}
+
+.statement p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* the fields of a grant, under its title, whether a description comes between or not */
+.statement .sh-fields {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.problem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.problem .err {
+  display: inline-flex;
+  color: var(--danger);
+}
+
+.problem .file {
+  color: var(--text-muted);
+}
+
+.problem .rule {
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.broken {
+  color: var(--danger);
+  text-decoration: underline wavy;
+}
+
+.external {
+  text-decoration: underline dotted;
+}
+
+.notice {
+  margin-bottom: var(--space-3);
+  color: var(--warning);
+}
+
+/* --- the panel under the page, until it becomes the panel of the design system */
+
+.panel {
+  flex: 0 0 var(--panel-h, 33%);
+  display: flex;
+  flex-direction: column;
+  min-height: 100px;
+  max-height: calc(100% - 166px);
+  background: var(--surface);
+}
+
+:root[data-look="warm"] .panel {
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  overflow: hidden;
+  background: var(--canvas);
+}
+
+:root[data-look="warm"] .panel-bar {
+  background: var(--surface);
+}
+
+.panel-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1-5) var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.panel-title {
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+:root[data-look="warm"] .panel-title {
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.panel-label {
+  margin-left: var(--space-2);
+  color: var(--text-muted);
+}
+
+.panel-bar .filter {
+  flex: 0 1 280px;
+  height: 24px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+}
+
+.panel-body {
+  flex: 1;
+  overflow: auto;
+  padding: 0 var(--space-4) var(--space-2);
+}
+
+/* Output: a line of the log each, its time and its process faint, its level coloured when it warns or fails, the lines under a message,
+   such as a backtrace, kept as they are */
+.panel-body.output {
+  padding-top: var(--space-1);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.output .line {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.output .time,
+.output .pid {
+  flex: none;
+  color: var(--text-faint);
+}
+
+.output .level {
+  flex: none;
+  width: 5ch;
+  color: var(--text-muted);
+}
+
+.output .line.warn .level {
+  color: var(--warning);
+}
+
+.output .line.error .level {
+  color: var(--danger);
+}
+
+.output .msg {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+table.panel-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+table.panel-table th {
+  position: sticky;
+  top: 0;
+  padding: var(--space-1) var(--space-3) var(--space-1) 0;
+  border-bottom: 1px solid var(--line);
+  background: inherit;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 400;
+  text-align: left;
+}
+
+table.panel-table td {
+  padding: 3px var(--space-3) 3px 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+table.panel-table tr {
+  cursor: pointer;
+}
+
+table.panel-table tr:hover td {
+  background: var(--hover);
+}
+
+table.panel-table tr.selected td {
+  background: var(--accent-weak);
+}
+
+td.mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: nowrap;
+}

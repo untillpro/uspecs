@@ -1,0 +1,397 @@
+//! The model of a specification: its items, the links between them both ways, the states of its entities, and its problems.
+
+use std::collections::HashMap;
+use std::path::PathBuf;
+
+use crate::md::Bullet;
+
+/// The kinds of item, as `check.py` names them; a use case is `UseCase` here, `UC` there.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum Kind {
+    Stakeholder,
+    ExternalSpec,
+    Origin,
+    ProductGoal,
+    ProductNonGoal,
+    Role,
+    RoleGroup,
+    ExternalSystem,
+    Actor,
+    Channel,
+    Variation,
+    ModelElement,
+    BusinessRule,
+    ProductRequirement,
+    AccessRule,
+    Grant,
+    Knowledge,
+    ArchitectureConstraint,
+    UIUXConstraint,
+    UseCase,
+    Path,
+    ActionStep,
+    ReferenceStep,
+    UCRequirement,
+    Context,
+    Review,
+    Scenario,
+    Shell,
+    InteractionContext,
+    Component,
+}
+
+impl Kind {
+    pub fn name(self) -> &'static str {
+        match self {
+            Kind::Stakeholder => "Stakeholder",
+            Kind::ExternalSpec => "ExternalSpec",
+            Kind::Origin => "Origin",
+            Kind::ProductGoal => "ProductGoal",
+            Kind::ProductNonGoal => "ProductNonGoal",
+            Kind::Role => "Role",
+            Kind::RoleGroup => "RoleGroup",
+            Kind::ExternalSystem => "ExternalSystem",
+            Kind::Actor => "Actor",
+            Kind::Channel => "Channel",
+            Kind::Variation => "Variation",
+            Kind::ModelElement => "ModelElement",
+            Kind::BusinessRule => "BusinessRule",
+            Kind::ProductRequirement => "ProductRequirement",
+            Kind::AccessRule => "AccessRule",
+            Kind::Grant => "Grant",
+            Kind::Knowledge => "Knowledge",
+            Kind::ArchitectureConstraint => "ArchitectureConstraint",
+            Kind::UIUXConstraint => "UIUXConstraint",
+            Kind::UseCase => "UseCase",
+            Kind::Path => "Path",
+            Kind::ActionStep => "ActionStep",
+            Kind::ReferenceStep => "ReferenceStep",
+            Kind::UCRequirement => "UCRequirement",
+            Kind::Context => "Context",
+            Kind::Review => "Review",
+            Kind::Scenario => "Scenario",
+            Kind::Shell => "Shell",
+            Kind::InteractionContext => "InteractionContext",
+            Kind::Component => "Component",
+        }
+    }
+
+    /// A LanguageItem, linked by its qualified ID in backticks, e.g. `` [`Bill`] ``.
+    pub fn is_language(self) -> bool {
+        matches!(self, Kind::Role | Kind::RoleGroup | Kind::ExternalSystem | Kind::Actor | Kind::ModelElement | Kind::Context | Kind::Channel | Kind::Variation)
+    }
+
+    /// A DesignItem: a Shell, an InteractionContext, or a Component, linked as a LanguageItem is, but always by its qualified ID, its
+    /// channel or `ds`, `/`, and its ID, e.g. `` [`TableQR/Bill`] ``.
+    pub fn is_design(self) -> bool {
+        matches!(self, Kind::Shell | Kind::InteractionContext | Kind::Component)
+    }
+
+    /// A TraceableItem, linked by its ID, e.g. `[R-PAY-1]`.
+    pub fn is_traceable(self) -> bool {
+        matches!(
+            self,
+            Kind::UseCase
+                | Kind::BusinessRule
+                | Kind::ProductRequirement
+                | Kind::AccessRule
+                | Kind::Grant
+                | Kind::ProductGoal
+                | Kind::ProductNonGoal
+                | Kind::ArchitectureConstraint
+                | Kind::UIUXConstraint
+                | Kind::Knowledge
+                | Kind::Scenario
+                | Kind::Review
+                | Kind::Stakeholder
+                | Kind::ExternalSpec
+                | Kind::Origin
+                | Kind::UCRequirement
+                | Kind::Path
+                | Kind::ActionStep
+                | Kind::ReferenceStep
+        )
+    }
+
+    /// A part of a use case, or a grant of an AccessRule: shown on the page of what holds it, not in the browser.
+    pub fn is_part(self) -> bool {
+        matches!(self, Kind::Path | Kind::ActionStep | Kind::ReferenceStep | Kind::UCRequirement | Kind::Grant)
+    }
+}
+
+/// What holds a LanguageItem and qualifies its ID when the ID is not unique: the model of the product, or a context; or what holds a
+/// DesignItem and always qualifies its ID: the design of a channel, by the ID of the channel, or the shared design system, `ds`.
+#[derive(Clone, Debug, PartialEq, Eq, Default)]
+pub enum Container {
+    #[default]
+    None,
+    ProductModel,
+    Context(String),
+    Design(String),
+}
+
+#[derive(Clone, Debug)]
+pub struct Field {
+    pub key: String,
+    pub value: String,
+    pub line: usize,
+    pub children: Vec<Bullet>,
+}
+
+/// An outcome of a step: the label of the Entity it writes, the state it moves into, if any, the fields it writes, if the step names
+/// them, and `new` or `deleted` when it creates or deletes the Entity.
+#[derive(Clone, Debug)]
+pub struct Outcome {
+    pub entity: String,
+    pub state: Option<String>,
+    pub line: usize,
+    pub fields: Vec<String>,
+    pub change: Option<String>,
+}
+
+/// A part of an interaction context: the component that its drawing uses, what it does there, the steps it does it for, and the fields it
+/// shows, `[`BillLine`].(article, quantity)`, as written.
+#[derive(Clone, Debug)]
+pub struct Part {
+    pub component: String,
+    pub does: String,
+    pub steps: Vec<String>,
+    pub shows: Option<String>,
+    pub line: usize,
+}
+
+/// A drawing of an interaction context: its `html` block, of the custom elements of the design systems, its name when it is one of the
+/// named drawings, a `###` under `## Drawing`, and the line of its heading.
+#[derive(Clone, Debug)]
+pub struct Drawing {
+    pub name: Option<String>,
+    pub html: String,
+    pub line: usize,
+}
+
+/// An item of the specification.
+#[derive(Clone, Debug)]
+pub struct Item {
+    pub kind: Kind,
+    pub id: String,
+    pub qid: String,
+    pub name: Option<String>,
+    pub description: String,
+    /// The index of its file in `Model::files`.
+    pub file: usize,
+    pub line: usize,
+    /// The last line of what it holds: its file, its section, or its step.
+    pub end: usize,
+    pub anchor: Option<String>,
+    pub container: Container,
+    /// The context it belongs to: an element, a use case and its parts, a rule of an element, a Scenario of a context.
+    pub context: Option<usize>,
+    /// The use case of a path, a step, or a UCRequirement; the element of a rule.
+    pub parent: Option<usize>,
+    /// The path of a step.
+    pub path: Option<usize>,
+    pub fields: Vec<Field>,
+    /// The labels it names as its upstreams, each with its line.
+    pub upstreams: Vec<(String, usize)>,
+    pub todos: Vec<String>,
+    pub outcomes: Vec<Outcome>,
+    /// The label of a path, e.g. `main` or `3a`, or of a step, e.g. `3` or `3a1`.
+    pub label: String,
+    pub actor: Option<String>,
+    pub target: Option<String>,
+    pub journey: bool,
+    pub product_level: bool,
+    pub tagged_status: Option<String>,
+    /// The drawings and the parts of an interaction context: the one of `## Drawing`, or each named one, in their order, the first the one
+    /// its page opens at.
+    pub drawings: Vec<Drawing>,
+    pub parts: Vec<Part>,
+}
+
+impl Item {
+    pub fn new(kind: Kind, id: impl Into<String>, line: usize) -> Item {
+        Item {
+            kind,
+            id: id.into(),
+            qid: String::new(),
+            name: None,
+            description: String::new(),
+            file: 0,
+            line,
+            end: line,
+            anchor: None,
+            container: Container::None,
+            context: None,
+            parent: None,
+            path: None,
+            fields: Vec::new(),
+            upstreams: Vec::new(),
+            todos: Vec::new(),
+            outcomes: Vec::new(),
+            label: String::new(),
+            actor: None,
+            target: None,
+            journey: false,
+            product_level: false,
+            tagged_status: None,
+            drawings: Vec::new(),
+            parts: Vec::new(),
+        }
+    }
+
+    pub fn field(&self, key: &str) -> Option<&Field> {
+        self.fields.iter().find(|field| field.key == key)
+    }
+
+    pub fn status(&self) -> Option<&str> {
+        self.tagged_status.as_deref().or_else(|| self.field("status").map(|field| field.value.as_str()))
+    }
+
+    /// The type that a ModelElement, an actor, or an origin says in `- type:`, e.g. `Entity`.
+    pub fn element_type(&self) -> Option<&str> {
+        self.field("type").map(|field| field.value.as_str())
+    }
+
+    pub fn is_entity(&self) -> bool {
+        self.kind == Kind::ModelElement && self.element_type() == Some("Entity")
+    }
+
+    /// A rule of a ModelElement, written in its file.
+    pub fn is_element_rule(&self) -> bool {
+        self.kind == Kind::BusinessRule && self.parent.is_some()
+    }
+}
+
+/// The Product, the `README.md` at the root.
+#[derive(Clone, Debug, Default)]
+pub struct Product {
+    pub title: String,
+    pub description: String,
+    pub fields: Vec<Field>,
+    pub file: usize,
+    /// The version of the format that the frontmatter of the root `README.md` names, `specshub`, if any (BR-29).
+    pub specshub: Option<String>,
+}
+
+/// The version of the specification format that this parser reads, `specshub`, as the typeprd skill writes it.
+pub const SPECSHUB: &str = "0.14";
+
+/// A version of the specification format, `major.minor`, as numbers to compare; none when it is not one.
+pub fn version_key(version: &str) -> Option<(u32, u32)> {
+    let (major, minor) = version.split_once('.')?;
+    let number = |part: &str| part.bytes().all(|byte| byte.is_ascii_digit()).then(|| part.parse::<u32>().ok()).flatten();
+    Some((number(major)?, number(minor)?))
+}
+
+/// The index of a collection or a topic, such as the actors or their topic `guests`: where it is, its title, and its text before its
+/// first `##`, which says what it holds.
+#[derive(Clone, Debug)]
+pub struct Index {
+    /// The path of the collection or the topic, relative to the root, with `/`, e.g. `actors/guests` or `contexts/payment/uc`.
+    pub path: String,
+    pub title: String,
+    pub text: Vec<String>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Link {
+    pub from: usize,
+    pub to: usize,
+    pub file: usize,
+    pub line: usize,
+    /// In an `upstreams` field, or in the parentheses at the end of a step or of a path heading.
+    pub upstream: bool,
+}
+
+#[derive(Clone, Debug)]
+pub struct Problem {
+    pub file: String,
+    pub line: usize,
+    pub rule: String,
+    pub message: String,
+}
+
+/// A state of an Entity, with the use cases whose steps set it, and those whose precondition needs it.
+#[derive(Clone, Debug)]
+pub struct StateRow {
+    pub state: String,
+    pub declared: bool,
+    pub set_by: Vec<usize>,
+    pub needed_by: Vec<usize>,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Stats {
+    pub files: usize,
+    pub parsed: usize,
+    pub millis: f64,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Model {
+    pub root: PathBuf,
+    /// The files read, relative to the root, with `/`.
+    pub files: Vec<String>,
+    pub product: Option<Product>,
+    /// The indexes of the collections and their topics, and of the collections of each context, by their path.
+    pub indexes: Vec<Index>,
+    pub index_by_path: HashMap<String, usize>,
+    pub items: Vec<Item>,
+    pub by_qid: HashMap<String, usize>,
+    pub qualified: HashMap<String, usize>,
+    pub links: Vec<Link>,
+    /// Per item, the indexes in `links` of the links it makes, and of those made to it.
+    pub links_out: Vec<Vec<usize>>,
+    pub links_in: Vec<Vec<usize>>,
+    /// Per Entity, its states.
+    pub states: HashMap<usize, Vec<StateRow>>,
+    pub problems: Vec<Problem>,
+    /// Per problem, the item whose lines hold it, if any.
+    pub problem_items: Vec<Option<usize>>,
+    pub stats: Stats,
+}
+
+impl Model {
+    /// The item that a label names: a LanguageItem or a DesignItem by its qualified ID in backticks, or a TraceableItem by its ID.
+    pub fn resolve(&self, label: &str) -> Option<usize> {
+        if let Some(qid) = label.strip_prefix('`').and_then(|rest| rest.strip_suffix('`')) {
+            let item = self.by_qid.get(qid).or_else(|| self.qualified.get(qid)).copied()?;
+            let kind = self.items[item].kind;
+            return (kind.is_language() || kind.is_design()).then_some(item);
+        }
+        let item = *self.by_qid.get(label)?;
+        self.items[item].kind.is_traceable().then_some(item)
+    }
+
+    /// The path of the collection or the topic that holds an item, e.g. `actors/guests` for a Role of the topic `guests`, or
+    /// `contexts/payment` for the Context `payment`.
+    pub fn collection_of(&self, item: usize) -> &str {
+        let file = &self.files[self.items[item].file];
+        file.rsplit_once('/').map_or("", |(path, _)| path)
+    }
+
+    /// The item that holds a part: the use case of a path or a step, the element of a rule; the item itself otherwise.
+    pub fn top(&self, item: usize) -> usize {
+        let mut current = item;
+        while let Some(parent) = self.items[current].parent {
+            current = parent;
+        }
+        current
+    }
+
+    /// The items that a part holds: the paths, steps, and requirements of a use case, the rules of an element.
+    pub fn parts(&self, item: usize) -> impl Iterator<Item = usize> + '_ {
+        (0..self.items.len()).filter(move |&other| other != item && self.top(other) == item)
+    }
+
+    /// The problems in the lines of an item.
+    pub fn problems_of(&self, item: usize) -> impl Iterator<Item = &Problem> + '_ {
+        let it = &self.items[item];
+        let file = &self.files[it.file];
+        self.problems.iter().filter(move |problem| &problem.file == file && problem.line >= it.line && problem.line <= it.end)
+    }
+
+    pub fn todo_count(&self) -> usize {
+        self.items.iter().map(|item| item.todos.len()).sum()
+    }
+}

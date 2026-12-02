@@ -1,0 +1,58 @@
+# uspecsui
+
+A viewer of [uspecs](https://github.com/untillpro/uspecs) specifications for the people who design systems, a desktop app in Rust with [Dioxus](https://dioxuslabs.com), distributed through npm as [`uspecsui`](https://www.npmjs.com/package/uspecsui). It reads the model of a specification, not its files: the items by context and by type, and the page of each item, with what it links and what links it. Windows only for now.
+
+## Run
+
+```text
+npx uspecsui path/to/spec                 the version on npm
+cargo run --release -- path/to/spec       this one, from the repository
+cargo run --release -- path/to/hub        every product of a spec hub
+cargo run --release -- --open shop:UC-3 path/to/hub
+cargo run --release -- --list path/to/spec
+cargo run --release -- --verbose path/to/spec    the debug lines in the log too
+```
+
+A folder of TypePRD products, or a folder with `products/` or `specs/products/` that holds them, opens every product, one at a time; a folder that is one product opens alone; `npx uspecsui` at the root of this repo opens its own specification.
+
+## What it does
+
+What uspecsui does, and why, is in its specification, [specs/products/uspecsui](specs/products/uspecsui), written in TypePRD and opened by uspecsui itself: its goals, its use cases by context, the hub, browsing, worksets, the panel, and the Manage menu, with their Scenarios; its rules; and, as proposed items, what is planned, the terminals, the coding agents, and voice input. Its look is its design system, the stylesheet `src/uspecsui.css` and the line icons of `src/icons.rs`, and the design of its window is in its specification, [design](specs/products/uspecsui/design): its tokens, which `scripts/tokens.mjs` writes into the stylesheet after `check.py --fix`, its components, and the interaction contexts of the window, each drawn. A change of the app goes in one commit with the change of its specification.
+
+## Layout
+
+- `crates/uspecs-model`: the parser, with no UI. It reads a TypePRD specification of specshub 0.14, the version of the format, its design too, as the loader of `check.py` of the typeprd skill reads it, line by line, every file on a thread of its own, and keeps the files it read, so that a reload reads only those that changed; it links the items into a model, an immutable snapshot that the UI reads
+- `src`: the app; `hub.rs` finds the products of the folder opened and names their items; `watch.rs` reads the products off the UI thread, each with a loader of its own, and sends each hub of their models to the window; `state.rs` reads and writes the state between runs; `settings.rs` the settings; `icons.rs` the line icons of the design system; `uspecsui.css` is the stylesheet of the design system, its tokens those of the design of the specification, and `style.css` the layout of the app on it
+- `specs/products/uspecsui`: the specification of uspecsui, in TypePRD
+
+## Build
+
+Needs Rust, and the Dioxus CLI 0.7, `cargo install dioxus-cli --version 0.7.10 --locked`.
+
+```text
+dx build --release --platform desktop
+```
+
+`.cargo/config.toml` links the Visual C++ runtime into the `.exe`, `+crt-static`, so that it starts on a Windows without the Visual C++ Redistributable; `objdump -p target/dx/uspecsui/release/windows/app/uspecsui.exe` lists no `VCRUNTIME140.dll`.
+
+## Test
+
+```text
+cargo test --workspace
+```
+
+The parity test compares the parser with `check.py`: the same number of items, and no problem where `check.py` reports no error. It runs when `TYPEPRD_CHECK` names `check.py`, and `TYPEPRD_SPECS` the folders of specifications, separated by `;`, and needs `uv`:
+
+```text
+TYPEPRD_CHECK=path/to/typeprd/scripts/check.py TYPEPRD_SPECS="spec1;spec2" cargo test --workspace -- --nocapture
+```
+
+## Package
+
+`npm pack` and `npm publish` in `npm/` first run `scripts/stage.mjs`, which copies the build and the license into `npm/`, and checks that `Cargo.toml` and `npm/package.json` have the same version.
+
+```text
+cd npm
+npm pack
+npm publish
+```

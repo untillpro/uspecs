@@ -1,0 +1,14 @@
+//! Reads a TypePRD specification into a model, with no UI: its items, their fields, and the links between them both ways.
+//!
+//! The reading mirrors the loader of `check.py` of the typeprd skill, line by line, so that both find the same items.
+
+mod build;
+mod load;
+mod md;
+mod model;
+mod parse;
+pub mod text;
+
+pub use load::Loader;
+pub use md::{natural, Bullet};
+pub use model::{version_key, Container, Drawing, Field, Index, Item, Kind, Link, Model, Outcome, Part, Problem, Product, StateRow, Stats, SPECSHUB};

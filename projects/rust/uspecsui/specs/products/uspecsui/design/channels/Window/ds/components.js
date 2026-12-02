@@ -1,0 +1,341 @@
+// The custom element of each component of the window of uspecsui, a classic script, so that a page opened from a file loads it; each draws
+// itself from its attributes, with example content. Lists are written `a; b`, and the cells of a row `a | b`; in a cell, `[UC] UC-4` is the
+// chip of an item, its kind tile and its ID, `{UC-4}` a link, and `(approved)` a status. The frame moves what is inside it into its side
+// bar, its editor, and its panel, by their tags, once the page is parsed.
+(function () {
+  var ICONS = {
+    'spec-hub': '<path d="M8 2.2 14 5.2 8 8.2 2 5.2Z"/><path d="M2 8.2l6 3 6-3"/><path d="M2 11.2l6 3 6-3"/>',
+    gear: '<path d="M6.45 3.51L6.88 1.65L9.12 1.65L9.55 3.51L10.08 3.73L11.70 2.72L13.28 4.30L12.27 5.92L12.49 6.45L14.35 6.88L14.35 9.12L12.49 9.55L12.27 10.08L13.28 11.70L11.70 13.28L10.08 12.27L9.55 12.49L9.12 14.35L6.88 14.35L6.45 12.49L5.92 12.27L4.30 13.28L2.72 11.70L3.73 10.08L3.51 9.55L1.65 9.12L1.65 6.88L3.51 6.45L3.73 5.92L2.72 4.30L4.30 2.72L5.92 3.73Z"/><circle cx="8" cy="8" r="2.2"/>',
+    back: '<path d="M10 3.5 5.5 8l4.5 4.5"/>',
+    forward: '<path d="M6 3.5 10.5 8 6 12.5"/>',
+    twisty: '<path d="M6 4l4 4-4 4"/>',
+    'twisty-open': '<path d="M4 6l4 4 4-4"/>',
+    star: '<path d="M8 2.2l1.75 3.6 3.95.55-2.85 2.75.7 3.9L8 11.1 4.45 13l.7-3.9L2.3 6.35l3.95-.55Z"/>',
+    'star-on': '<path d="M8 2.2l1.75 3.6 3.95.55-2.85 2.75.7 3.9L8 11.1 4.45 13l.7-3.9L2.3 6.35l3.95-.55Z" fill="currentColor"/>',
+    close: '<path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>',
+    filter: '<path d="M2.5 3.5h11l-4.3 5v4.3l-2.4 1.2V8.5Z"/>',
+    plus: '<path d="M8 3v10M3 8h10"/>',
+    folder: '<path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1Z"/>',
+    popout: '<path d="M7 3.5H3.5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V9"/><path d="M9.5 2.5h4v4M13.5 2.5 8 8"/>',
+    key: '<circle cx="5" cy="8" r="2.6"/><path d="M7.6 8h6.4"/><path d="M12 8v2.2"/><path d="M14 8v1.6"/>',
+    info: '<circle cx="8" cy="8" r="6"/><path d="M8 7.3v4M8 4.8v.1"/>',
+    check: '<path d="M3 8.5l3 3 7-7"/>',
+    minimize: '<path d="M3.5 8h9"/>',
+    maximize: '<rect x="3.5" y="3.5" width="9" height="9" rx=".5"/>'
+  };
+
+  function icon(name) {
+    return '<svg class="i" viewBox="0 0 16 16" aria-hidden="true">' + (ICONS[name] || '') + '</svg>';
+  }
+
+  function escape(text) {
+    return String(text || '').replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  function list(text) {
+    return String(text || '').split(';').map(function (item) { return item.trim(); }).filter(Boolean);
+  }
+
+  function rows(text) {
+    return list(text).map(function (row) {
+      return row.split('|').map(function (cell) { return cell.trim(); });
+    });
+  }
+
+  // A cell: the chip of an item, `[UC] UC-4`, its status, `(approved)`, or text with links, `{UC-4}`
+  function rich(text) {
+    var chip = /^\[([A-Z]+)\]\s*(.+)$/.exec(text);
+    if (chip) {
+      return '<span class="chip"><win-kind-tile kind="' + escape(chip[1]) + '"></win-kind-tile><span>' + escape(chip[2]) + '</span></span>';
+    }
+    var status = /^\((\w+)\)$/.exec(text);
+    if (status) {
+      return '<win-status-badge status="' + escape(status[1]) + '"></win-status-badge>';
+    }
+    return escape(text).replace(/\{([^}]+)\}/g, '<span class="ref">$1</span>');
+  }
+
+  function whenParsed(callback) {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', callback);
+    } else {
+      callback();
+    }
+  }
+
+  // The class of a custom element that draws itself once, when it is first connected; the frame moves it, which connects it again
+  function component(draw) {
+    return class extends HTMLElement {
+      connectedCallback() {
+        if (this.dataset.drawn) {
+          return;
+        }
+        this.dataset.drawn = 'true';
+        draw(this);
+      }
+    };
+  }
+
+  function attribute(element, name, fallback) {
+    var value = element.getAttribute(name);
+    return value === null ? (fallback || '') : value;
+  }
+
+  function section(title, count, body) {
+    return '<h2>' + escape(title) + (count === '' ? '' : ' <span class="count">' + escape(count) + '</span>') + '</h2>' + body;
+  }
+
+  function table(head, cells) {
+    return '<table>' + (head.length ? '<tr>' + head.map(function (name) { return '<th>' + escape(name) + '</th>'; }).join('') + '</tr>' : '') +
+      cells.map(function (row) {
+        return '<tr>' + row.map(function (cell) { return '<td>' + rich(cell) + '</td>'; }).join('') + '</tr>';
+      }).join('') + '</table>';
+  }
+
+  function segment(names, on) {
+    return '<span class="seg">' + names.map(function (name) {
+      return '<span class="' + (name === on ? 'on' : '') + '">' + escape(name) + '</span>';
+    }).join('') + '</span>';
+  }
+
+  var SIDE = ['win-worksets', 'win-spec-search', 'win-spec-tree'];
+  var OVER = ['win-manage-menu', 'win-notification', 'win-page-window'];
+
+  // The window: its header, the activity bar, the side bar, the editor, and the panel; what is inside it goes where its tag belongs
+  customElements.define('win-frame', component(function (element) {
+    whenParsed(function () {
+      var children = Array.prototype.slice.call(element.children);
+      var panel = attribute(element, 'panel');
+      function button(name, count) {
+        return '<span class="hbtn' + (panel === name ? ' on' : '') + '">' + escape(name) + (count ? ' <span class="count">' + escape(count) + '</span>' : '') + '</span>';
+      }
+      element.innerHTML =
+        '<div class="header"><span class="nav">' + icon('back') + '</span><span class="nav">' + icon('forward') + '</span><b>' + escape(attribute(element, 'product')) + '</b>' +
+        button('Open questions', attribute(element, 'questions')) + button('Problems', attribute(element, 'problems', '0')) + button('Output', '') +
+        '<span class="stats">' + escape(attribute(element, 'stats')) + '</span></div>' +
+        '<div class="body"><nav class="activity"><span class="view">' + icon('spec-hub') + '</span><span class="manage">' + icon('gear') + '</span></nav>' +
+        '<aside class="side"></aside><div class="sash"></div><main class="editor"><div class="page"></div></main></div>';
+      var side = element.querySelector('.side');
+      var editor = element.querySelector('.editor');
+      var page = element.querySelector('.page');
+      children.forEach(function (child) {
+        var tag = child.tagName.toLowerCase();
+        if (SIDE.indexOf(tag) >= 0) {
+          side.appendChild(child);
+        } else if (tag === 'win-editor-tabs') {
+          editor.insertBefore(child, page);
+        } else if (tag === 'win-panel') {
+          editor.appendChild(child);
+        } else if (OVER.indexOf(tag) >= 0) {
+          element.appendChild(child);
+        } else {
+          page.appendChild(child);
+        }
+      });
+    });
+  }));
+
+  // The bar of the tree: the levels, Starred only, the worksets, their menu, and a new one
+  customElements.define('win-worksets', component(function (element) {
+    var active = attribute(element, 'active');
+    element.innerHTML = '<span class="btn">L1</span><span class="btn">L2</span><span class="btn' + (element.hasAttribute('starred') ? ' on' : '') + '">' +
+      icon(element.hasAttribute('starred') ? 'star-on' : 'star') + '</span><span class="sep"></span>' +
+      list(attribute(element, 'sets')).map(function (name) {
+        return '<span class="set' + (name === active ? ' on' : '') + '">' + escape(name) + '</span>';
+      }).join('') +
+      '<span class="btn menu">Worksets <span class="count">' + escape(attribute(element, 'count', '0')) + '</span>' + icon('twisty-open') + '</span><span class="btn">' + icon('plus') + '</span>';
+  }));
+
+  // The search of the tree: by Names or by Contents, and its box
+  customElements.define('win-spec-search', component(function (element) {
+    var mode = attribute(element, 'mode', 'Names');
+    var text = attribute(element, 'text');
+    element.innerHTML = segment(['Names', 'Contents'], mode) + '<span class="box' + (text ? ' on' : '') + '">' + icon('filter') +
+      (text ? '<span>' + escape(text) + '</span>' : '<span class="hint">' + (mode === 'Names' ? 'Find items by ID or name' : 'Find items by their text') + '</span>') + '</span>';
+  }));
+
+  // The tree: the hub, the product shown, and its rows, `depth | kind | id | name | end`; a group is `v` open or `>` closed, a line that a
+  // search of the contents found is `line`, and the end is a count or the status of an item
+  customElements.define('win-spec-tree', component(function (element) {
+    var selected = attribute(element, 'selected');
+    var match = attribute(element, 'match');
+    function marked(text) {
+      var safe = escape(text);
+      return match ? safe.split(escape(match)).join('<mark>' + escape(match) + '</mark>') : safe;
+    }
+    var html = '<div class="row hub">' + icon('spec-hub') + '<span>Specification Hub</span></div>' +
+      '<div class="row products"><span>Products</span><span class="chip"><win-kind-tile kind="PRD"></win-kind-tile><span>' + escape(attribute(element, 'product')) +
+      '</span>' + icon('twisty-open') + '</span><span class="end"><span class="count">' + escape(attribute(element, 'count')) + '</span></span></div>';
+    rows(attribute(element, 'rows')).forEach(function (cells) {
+      var depth = Number(cells[0]) || 0, kind = cells[1] || '', id = cells[2] || '', name = cells[3] || '', end = cells[4] || '';
+      var pad = '<span class="indent" style="--depth: ' + depth + '"></span>';
+      var tail = /^\d+$/.test(end) ? '<span class="count">' + end + '</span>' : end ? '<span class="dot ' + escape(end) + '"></span>' : '';
+      if (kind === 'line') {
+        html += '<div class="row line">' + pad + '<span>' + marked(id) + '</span></div>';
+      } else if (kind === 'v' || kind === '>') {
+        html += '<div class="row group">' + pad + icon(kind === 'v' ? 'twisty-open' : 'twisty') + icon('folder') + '<span>' + marked(id) + '</span><span class="end">' + tail + '</span></div>';
+      } else {
+        html += '<div class="row item' + (id === selected ? ' selected' : '') + '">' + pad + '<win-kind-tile kind="' + escape(kind) + '"></win-kind-tile><span class="id">' +
+          marked(id) + '</span><span class="name">' + marked(name) + '</span><span class="end">' + tail + '</span></div>';
+      }
+    });
+    element.innerHTML = html;
+  }));
+
+  // A kind tile: the letters of the kind of an item, in the colours of its realm
+  customElements.define('win-kind-tile', component(function (element) {
+    element.textContent = attribute(element, 'kind');
+  }));
+
+  // A status, a word in its colour
+  customElements.define('win-status-badge', component(function (element) {
+    element.textContent = attribute(element, 'status');
+  }));
+
+  // The tabs of the editor, `kind | label`, the kind `folder` for a group, a third cell `preview` for the preview tab, and the breadcrumbs
+  // under them
+  customElements.define('win-editor-tabs', component(function (element) {
+    var active = attribute(element, 'active');
+    element.innerHTML = '<div class="tabs">' + rows(attribute(element, 'tabs')).map(function (cells) {
+      var on = cells[1] === active;
+      var mark = cells[0] === 'folder' ? icon('folder') : '<win-kind-tile kind="' + escape(cells[0]) + '"></win-kind-tile>';
+      return '<span class="tab' + (on ? ' on' : '') + (cells[2] === 'preview' ? ' preview' : '') + '">' + mark + '<span>' +
+        escape(cells[1]) + '</span>' + (on ? icon('close') : '') + '</span>';
+    }).join('') + '</div><div class="crumbs">' + list(attribute(element, 'crumbs')).map(function (crumb, index, all) {
+      return '<span' + (index === all.length - 1 ? ' class="last"' : '') + '>' + escape(crumb) + '</span>';
+    }).join(icon('twisty')) + '</div>';
+  }));
+
+  // The head of a page: the kind line, the ID and the name, its status and its star, its description, and its fields, `label | value`
+  customElements.define('win-item-header', component(function (element) {
+    var place = rows(attribute(element, 'place'))[0];
+    var kind = attribute(element, 'kind');
+    var version = attribute(element, 'version');
+    var status = attribute(element, 'status');
+    element.innerHTML = '<div class="kindline">' + (kind === 'folder' ? icon('folder') : '<win-kind-tile kind="' + escape(kind) + '"></win-kind-tile>') +
+      '<span>' + escape(attribute(element, 'kind-name')) + '</span>' +
+      (place ? '<span class="chip"><win-kind-tile kind="' + escape(place[0]) + '"></win-kind-tile><span>' + escape(place[1]) + '</span></span>' : '') +
+      (attribute(element, 'product') ? '<span>· ' + escape(attribute(element, 'product')) + '</span>' : '') +
+      (version ? '<span>· specshub ' + escape(version) + '</span>' : '') +
+      '<span class="file">' + escape(attribute(element, 'file')) + '</span></div>' +
+      '<h1><span class="id">' + escape(attribute(element, 'item')) + '</span><span class="name">' + escape(attribute(element, 'name')) + '</span>' +
+      (status ? '<win-status-badge status="' + escape(status) + '"></win-status-badge>' : '') +
+      '<span class="acts">' + (element.hasAttribute('action') ? '<span class="btn">' + icon('popout') + escape(attribute(element, 'action')) + '</span>' : '') +
+      '<span class="star' + (element.hasAttribute('starred') ? ' on' : '') + '">' + icon(element.hasAttribute('starred') ? 'star-on' : 'star') + '</span></span></h1>' +
+      (attribute(element, 'description') ? '<p class="desc">' + rich(attribute(element, 'description')) + '</p>' : '') +
+      '<dl>' + rows(attribute(element, 'fields')).map(function (cells) {
+        return '<dt>' + escape(cells[0]) + '</dt><dd>' + rich(cells[1] || '') + '</dd>';
+      }).join('') + '</dl>';
+  }));
+
+  // A section of a page that lists items or groups: its title, its count, its head, and its rows; None when it has none
+  customElements.define('win-item-table', component(function (element) {
+    var cells = rows(attribute(element, 'rows'));
+    var head = list(attribute(element, 'head').split('|').join(';'));
+    element.innerHTML = section(attribute(element, 'heading'), element.hasAttribute('count') ? attribute(element, 'count') : String(cells.length),
+      cells.length ? table(head, cells) : '<p class="none">None.</p>');
+  }));
+
+  // The fields of a model element, `field | type | note`, its identity first, the key of the table
+  customElements.define('win-fields-table', component(function (element) {
+    var cells = rows(attribute(element, 'fields'));
+    element.innerHTML = section('Fields', String(cells.length), '<table><tr><th>Field</th><th>Type</th><th>Note</th></tr>' + cells.map(function (row, index) {
+      return '<tr><td class="field">' + (index === 0 && element.hasAttribute('identity') ? icon('key') : '') + escape(row[0]) + '</td><td>' + rich(row[1] || '') + '</td><td class="note">' + rich(row[2] || '') + '</td></tr>';
+    }).join('') + '</table>');
+  }));
+
+  // A path of a use case, its steps, `label | text | interaction contexts`, each with the interaction contexts that support it
+  customElements.define('win-use-case-path', component(function (element) {
+    element.innerHTML = section(attribute(element, 'path'), '', '<ol>' + rows(attribute(element, 'steps')).map(function (cells) {
+      var contexts = list((cells[2] || '').split(',').join(';'));
+      return '<li><span class="label">' + escape(cells[0]) + '</span><span class="text">' + rich(cells[1] || '') + '</span>' + (contexts.length ? '<span class="supported">supported by: ' +
+        contexts.map(function (context) { return rich('[IC] ' + context); }).join('') + '</span>' : '') + '</li>';
+    }).join('') + '</ol>');
+  }));
+
+  // The links of an item, `context | kind | ID | name | upstream`
+  customElements.define('win-trace-links', component(function (element) {
+    var cells = rows(attribute(element, 'links'));
+    element.innerHTML = section('Links', String(cells.length), '<table><tr><th>Context</th><th>ID</th><th>Name</th><th>Upstream</th></tr>' + cells.map(function (row) {
+      return '<tr><td class="context">' + escape(row[0]) + '</td><td>' + rich('[' + row[1] + '] ' + row[2]) + '</td><td>' + escape(row[3]) + '</td><td class="upstream">' + escape(row[4]) + '</td></tr>';
+    }).join('') + '</table>');
+  }));
+
+  // The drawing of an interaction context or a component: its named drawings or its places after the heading, the switches of the
+  // themes and the layouts, the zoom, the button of its anatomy, and with `map` the one of the navigation map; then the screen of the product
+  // in its frame, here a stand-in, and what it is drawn from
+  customElements.define('win-drawing', component(function (element) {
+    var drawings = list(attribute(element, 'drawings'));
+    var themes = list(attribute(element, 'themes'));
+    var layouts = list(attribute(element, 'layouts'));
+    element.innerHTML = '<h2>Drawing' + (drawings.length > 1 ? segment(drawings, attribute(element, 'drawing', drawings[0])) : '') + '<span class="switches">' +
+      (themes.length > 1 ? '<span class="switch">Theme' + segment(themes, attribute(element, 'theme', themes[0])) + '</span>' : '') +
+      (layouts.length > 1 ? '<span class="switch">Layout' + segment(layouts, attribute(element, 'layout', layouts[0])) + '</span>' : '') +
+      '<span class="switch">Zoom' + segment(['Fit', '−', attribute(element, 'zoom', '100') + '%', '+'], 'Fit') + '</span>' +
+      '<span class="btn">' + icon('popout') + 'Anatomy</span>' + (element.hasAttribute('map') ? '<span class="btn">' + icon('popout') + 'Navigation map</span>' : '') + '</span></h2>' +
+      '<div class="frame"><div class="screen"><div class="nav"></div><div class="list"><i></i><i></i><i></i><i></i></div><div class="tiles"><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div>' +
+      '<p class="from">Drawn from ' + escape(attribute(element, 'from')) + '</p>';
+  }));
+
+  // The parts of an interaction context, `component | does | steps | shows`
+  customElements.define('win-parts-table', component(function (element) {
+    var cells = rows(attribute(element, 'parts'));
+    element.innerHTML = section('Parts', String(cells.length), '<table><tr><th>Component</th><th>Does</th><th>Steps</th><th>Shows</th></tr>' + cells.map(function (row) {
+      return '<tr><td>' + rich('[CMP] ' + row[0]) + '</td><td class="does">' + escape(row[1]) + '</td><td class="steps">' + rich(row[2] || '') + '</td><td>' + rich(row[3] || '') + '</td></tr>';
+    }).join('') + '</table>');
+  }));
+
+  // The panel under the editor: its tabs, the bar of the one open, and its lines; the open questions, `item | who | question`, the problems,
+  // `place | rule | message`, or the log, `time | level | message`
+  customElements.define('win-panel', component(function (element) {
+    var tab = attribute(element, 'tab', 'Open questions');
+    var cells = rows(attribute(element, 'lines'));
+    var bar = tab === 'Output'
+      ? segment(['This run', 'Last hour', 'Today', '7 days'], 'This run') + '<span class="label">Levels</span>' + segment(['All', 'Warnings', 'Errors'], 'All') + '<span class="btn">Copy</span>'
+      : tab === 'Open questions'
+        ? '<span class="label">Who</span>' + segment(['All', 'Maxim'], attribute(element, 'who', 'All')) + '<span class="box">' + icon('filter') + '<span class="hint">Filter</span></span>'
+        : '';
+    element.innerHTML = '<div class="head">' + ['Problems', 'Open questions', 'Output'].map(function (name) {
+      return '<span class="tab' + (name === tab ? ' on' : '') + '">' + escape(name) + (name !== 'Output' && name === tab ? ' <span class="count">' + cells.length + '</span>' : '') + '</span>';
+    }).join('') + '<span class="bar">' + bar + '</span>' + icon('close') + '</div><div class="lines">' + cells.map(function (row) {
+      var level = tab === 'Output' ? ' ' + escape(String(row[1]).toLowerCase()) : '';
+      return '<div class="line' + level + '">' + row.map(function (cell, index) {
+        return '<span class="c' + index + '">' + rich(cell) + '</span>';
+      }).join('') + '</div>';
+    }).join('') + '</div>';
+  }));
+
+  // The Manage menu of the gear, with its submenu Themes open when `open` names it
+  customElements.define('win-manage-menu', component(function (element) {
+    function choices(title, names, on) {
+      return '<div class="group">' + escape(title) + '</div>' + names.map(function (name) {
+        return '<div class="item">' + (name === on ? icon('check') : '<span class="gap"></span>') + escape(name) + '</div>';
+      }).join('');
+    }
+    var open = attribute(element, 'open') === 'Themes';
+    element.innerHTML = '<div class="menu"><div class="item">Output</div><div class="item">Open Log Folder</div><div class="sep"></div><div class="item' + (open ? ' on' : '') +
+      '">Themes' + icon('twisty') + '</div><div class="sep"></div><div class="item">Check for Updates</div></div>' +
+      (open ? '<div class="menu sub">' + choices('Look', ['Warm', 'Code editor'], attribute(element, 'look', 'Warm')) +
+        choices('Appearance', ['System', 'Light', 'Dark'], attribute(element, 'appearance', 'System')) +
+        choices('Folder icons', ['Muted', 'Tinted'], attribute(element, 'icons', 'Muted')) + '</div>' : '');
+  }));
+
+  // A notification at the bottom right: its icon, its message, the command it gives to copy, and its close button
+  customElements.define('win-notification', component(function (element) {
+    var command = attribute(element, 'command');
+    element.innerHTML = icon('info') + '<div class="message"><p>' + escape(attribute(element, 'message')) + '</p>' +
+      (command ? '<p class="command"><code>' + escape(command) + '</code><span class="btn">Copy</span></p>' : '') + '</div>' + icon('close');
+  }));
+
+  // A page of a product that check.py --fix writes, in a window of its own beside the main one: its title, and the page, here a stand-in
+  // of an anatomy, its switches, its drawing, and the tip of a part pinned
+  customElements.define('win-page-window', component(function (element) {
+    element.innerHTML = '<div class="title"><span>' + escape(attribute(element, 'caption')) + '</span>' + icon('minimize') + icon('maximize') + icon('close') + '</div>' +
+      '<div class="page"><p class="crumb">' + escape(attribute(element, 'channel')) + ' · interaction context</p><p class="switches">' +
+      list(attribute(element, 'switches')).map(function (name, index) { return '<span' + (index === 0 ? ' class="on"' : '') + '>' + escape(name) + '</span>'; }).join('') +
+      '</p><h3>' + escape(attribute(element, 'heading')) + '</h3><div class="screen"><i></i><i></i><i class="pinned"></i><i></i></div>' +
+      '<div class="tip"><b>' + escape(attribute(element, 'part')) + '</b><span>' + escape(attribute(element, 'tip')) + '</span></div></div>';
+  }));
+})();

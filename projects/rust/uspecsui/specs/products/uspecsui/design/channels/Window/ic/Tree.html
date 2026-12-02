@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en" data-profile="Window" data-theme="warm-light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Window · Tree</title>
+<!-- Written by check.py --fix of the typeprd skill from the files of the design; never edit it by hand -->
+<link rel="stylesheet" href="../../../ds/tokens.css">
+<link rel="stylesheet" href="../ds/components.css">
+<script src="../ds/components.js"></script>
+<link rel="stylesheet" href="../../../ds/.specshub/anatomy.css">
+</head>
+<body>
+<header class="anatomy-head">
+<p class="anatomy-crumbs"><a href="../index.html">Window</a> · interaction context</p>
+<div class="anatomy-switches" id="anatomy-switches"></div>
+<h1>Tree</h1>
+<p>The tree of the side bar, where the analyst finds and picks what to read: the hub and the product shown, with its switch, and its items, which a search by names or by contents, Starred only, or a workset narrows, in place; a pick opens the page of an item or a group.</p>
+<p class="anatomy-meta">Supports: <b>UC-4-1</b> Analyst picks an Item, a Group, or a Product: a row of the tree, a link of a page, a crumb of the breadcrumbs, a line that the search found, or an OpenQuestion or a Problem in the panel; <b>UC-4-1a1</b> System opens its page in a new regular Tab, after the active one, unless a tab has it; <b>UC-5-1</b> Analyst types a text in the search of the tree, by Names; <b>UC-5-2</b> System shows in the Tree only the Items whose ID or name holds it, in place, with the groups that lead to them open, a Group that matches whole, and how many rows match; <b>UC-5-1a1</b> System shows in the Tree the Items whose text holds it, case aside, their descriptions, fields, steps, and rules, each with its lines that match under it, and how many matches in how many items, e.g. `8 in 4 items`; <b>UC-7-1</b> Analyst picks another Product in the switch of the heading Products of the tree; <b>UC-9-1</b> Analyst stars an Item, a Group, or a Product, by the star of its row, of the head of its group, or of its page; <b>UC-9-2</b> System adds it to Starred, or takes it out when it is starred; <b>UC-9-1a1</b> System shows in the tree only what is Starred, a group whole, with the groups that hold it, open; or the whole tree again; <b>UC-10-1</b> Analyst picks a Workset, on the bar of the tree, or in its menu Worksets; <b>UC-10-2</b> System shows the Items and the groups of the Workset in place in the tree, a group whole, and turns Starred only off, as the stars that made it left Starred; or the whole tree again, when it was shown; a workset with nothing of the product shown says so; <b>UC-10-1a1</b> System makes the Workset of what is Starred, which leaves Starred, at the end of its place, and shows it; <b>UC-10-1b1</b> System adds the Item to the Workset, or its collection, its topic, or its Context, whole, or removes it; <b>UC-10-1c1</b> System keeps the Workset under its new name, at its new place, on the bar or in the menu; <b>UC-10-1d1</b> System deletes the Workset, its list, and never its items</p>
+<p class="anatomy-meta">Leads to: <a href="Item.html">Item</a>, <a href="Collection.html">Collection</a>, <a href="Product.html">Product</a></p>
+</header>
+<main class="anatomy-stage" id="anatomy-stage">
+<div class="anatomy-drawing" data-drawing="Searched by names">
+<win-frame product="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
+  <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
+  <win-spec-search mode="Names" text="order"></win-spec-search>
+  <win-spec-tree product="shop" count="42" match="order" selected="Order" rows="0 | v | Rules, requirements, and knowledge | | 1; 1 | BR | BR-1 | An order goes to one kitchen | approved; 0 | v | Contexts | | 3; 1 | v | sales | | 3; 2 | v | Model | | 2; 3 | E | Order | | approved; 3 | E | OrderLine | | approved; 2 | v | Use cases | | 1; 3 | UC | UC-1 | Place an order | approved"></win-spec-tree>
+  <win-editor-tabs tabs="PRD | shop; E | Order | preview" active="Order" crumbs="shop; Contexts; sales; Model; Order"></win-editor-tabs>
+  <win-item-header kind="E" kind-name="Entity" place="CTX | sales" product="shop" file="contexts/sales/model/Order.md:1" item="Order" status="approved" description="An order of a guest, from the menu of one location." fields="owner | {Location}"></win-item-header>
+</win-frame>
+</div>
+<div class="anatomy-drawing" data-drawing="Searched by contents" hidden>
+<win-frame product="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
+  <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
+  <win-spec-search mode="Contents" text="card"></win-spec-search>
+  <win-spec-tree product="shop" count="42" match="card" selected="UC-2" rows="0 | v | Goals and non-goals | | 1; 1 | G | G-1 | Sell online | approved; 2 | line | Guests order and pay by card online | ; 0 | v | Contexts | | 1; 1 | v | payment | | 1; 2 | v | Use cases | | 1; 3 | UC | UC-2 | Pay the order | proposed; 4 | line | 2. Guest pays by card at the checkout | ; 4 | line | Which cards does the shop take? | "></win-spec-tree>
+  <win-editor-tabs tabs="PRD | shop; UC | UC-2 | preview" active="UC-2" crumbs="shop; Contexts; payment; Use cases; UC-2"></win-editor-tabs>
+  <win-item-header kind="UC" kind-name="Use case" place="CTX | payment" product="shop" file="contexts/payment/uc/UC-2.md:1" item="UC-2" name="Pay the order" status="proposed" description="A guest pays an order by card at the checkout."></win-item-header>
+</win-frame>
+</div>
+<div class="anatomy-drawing" data-drawing="A workset" hidden>
+<win-frame product="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
+  <win-worksets sets="Checkout; Kitchen" active="Checkout" count="2"></win-worksets>
+  <win-spec-search></win-spec-search>
+  <win-spec-tree product="shop" count="42" selected="Checkout" rows="0 | v | Contexts | | 2; 1 | v | payment | | 2; 2 | v | Use cases | | 1; 3 | UC | UC-2 | Pay the order | proposed; 2 | v | Model | | 1; 3 | E | Payment | | proposed; 0 | v | Design | | 1; 1 | v | Channels | | 1; 2 | v | Web | | 1; 3 | IC | Checkout | | proposed"></win-spec-tree>
+  <win-editor-tabs tabs="PRD | shop; IC | Web/Checkout | preview" active="Web/Checkout" crumbs="shop; Design; Channels; Web; Interaction contexts; Web/Checkout"></win-editor-tabs>
+  <win-item-header kind="IC" kind-name="Interaction context" place="CH | Web" product="shop" file="design/channels/Web/ic/Checkout.md:1" item="Web/Checkout" status="proposed" description="Where the guest checks the order and pays it."></win-item-header>
+</win-frame>
+</div>
+</main>
+<h2 class="anatomy-sub">Parts</h2>
+<ul class="anatomy-parts" id="anatomy-parts"></ul>
+<div class="anatomy-outline" id="anatomy-outline"></div>
+<div class="anatomy-tip" id="anatomy-tip" role="tooltip"></div>
+<script>
+const ANATOMY = {
+ "parts": {
+  "win-frame": {
+   "name": "Window/Frame",
+   "is": "The window: its header, with Back and Forward, the product shown, the buttons of the open questions, the problems, and the log, with their counts, and what the last read took; the activity bar, with Spec Hub, its one view, and the gear of the Manage menu at its foot; the side bar; the editor; and the panel under it; a sash between the side bar and the editor, which a drag moves. In the warm look the editor is a rounded sheet on one ground.",
+   "does": "The window on a desktop: on the left, the activity bar, with Spec Hub, its one view, and the gear of the Manage menu at its foot, then the side bar, with the tree of the product shown, its worksets, and its search; on the right, the editor, the pages of items in tabs, with the breadcrumbs under them, and the panel under the editor when it is open, the open questions, the problems, or the log; over them, the header of the window, with Back and Forward, the product, and the buttons of the panel. The window opens as the last run left it for the specification, or at the Product page."
+  },
+  "win-worksets": {
+   "name": "Window/Worksets",
+   "is": "The bar over the tree: L1 and L2, which open the tree to that depth, Starred only, the worksets of the product as chips, the one shown in the accent, the menu Worksets, with their count, and a new one.",
+   "does": "the levels, Starred only, and the worksets of the product, the one shown in the accent, with their menu and a new one, UC-9-1a1, UC-10-1, UC-10-1a1, UC-10-1b1, UC-10-1c1, UC-10-1d1; shows Workset.name"
+  },
+  "win-spec-search": {
+   "name": "Window/SpecSearch",
+   "is": "The search of the tree, under its bar: a switch, Names or Contents, and a box, always there, outlined in the accent while it holds a text.",
+   "does": "the search of the tree, by names or by contents, UC-5-1, UC-5-1a1; shows Tree.search"
+  },
+  "win-spec-tree": {
+   "name": "Window/SpecTree",
+   "is": "The tree of the side bar: the hub, the product shown, with its switch, and its folders and items, each row its kind tile, its ID in mono, its name, muted, and its count or the dot of its status; the row of the page open selected; a text that a search found marked, and the lines of an item that a search of the contents found, under it.",
+   "does": "the items that the search, Starred only, or the workset shows, in place, with the groups that lead to them open, the text found marked, and the lines found under their item; a pick opens its page, with Ctrl in a new tab, and a star of a row stars it, UC-4-1, UC-4-1a1, UC-5-2, UC-7-1, UC-9-1, UC-9-2, UC-10-2; shows Item.status"
+  },
+  "win-editor-tabs": {
+   "name": "Window/EditorTabs",
+   "is": "The tabs of the editor, a tab per page open, its kind tile and its label, the preview tab in italics, the active one on the canvas, with its edge in the accent and its close button; and the breadcrumbs of the page under them.",
+   "does": "the preview tab of what was picked"
+  },
+  "win-item-header": {
+   "name": "Window/ItemHeader",
+   "is": "The head of a page: the kind line, the kind tile and the kind in words, its context or its channel, its product, and its file; the ID in mono and the name, its status, its actions, and its star; its description; and its fields, each a label and its value, the links in the accent.",
+   "does": "the head of the page of what was picked"
+  }
+ },
+ "themes": [
+  "warm-light",
+  "warm-dark",
+  "light",
+  "dark"
+ ],
+ "layouts": [],
+ "drawings": [
+  "Searched by names",
+  "Searched by contents",
+  "A workset"
+ ]
+};
+</script>
+<script src="../../../ds/.specshub/anatomy.js"></script>
+</body>
+</html>

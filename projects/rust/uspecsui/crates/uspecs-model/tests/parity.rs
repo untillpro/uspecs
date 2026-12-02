@@ -1,0 +1,38 @@
+//! The parser against `check.py` of the typeprd skill: on each specification, the same number of items, and no problem where
+//! `check.py` reports no error.
+//!
+//! `TYPEPRD_CHECK` names `check.py`, and `TYPEPRD_SPECS` the folders of the specifications, separated by `;`; the test does nothing
+//! when either is not set. It runs `check.py` with `uv run`.
+
+use std::env;
+use std::process::Command;
+
+use uspecs_model::Loader;
+
+#[test]
+fn parity_with_check_py() {
+    let (Ok(check), Ok(specs)) = (env::var("TYPEPRD_CHECK"), env::var("TYPEPRD_SPECS")) else {
+        eprintln!("parity skipped: set TYPEPRD_CHECK and TYPEPRD_SPECS");
+        return;
+    };
+    for spec in specs.split(';').filter(|spec| !spec.is_empty()) {
+        let output = Command::new("uv")
+            .args(["run", &check, spec])
+            .env("PYTHONUTF8", "1")
+            .env("PYTHONIOENCODING", "utf-8")
+            .output()
+            .expect("uv runs check.py");
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let summary = stdout.lines().rev().find(|line| line.ends_with(" errors")).unwrap_or_else(|| panic!("{spec}: no summary from check.py:\n{stdout}"));
+        let numbers: Vec<usize> = summary.split_whitespace().filter_map(|word| word.parse().ok()).collect();
+        let (items, errors) = (numbers[0], numbers[1]);
+
+        let model = Loader::new(spec).load();
+        assert_eq!(model.items.len(), items, "{spec}: the items, as check.py counts them");
+        if errors == 0 {
+            let problems: Vec<String> = model.problems.iter().map(|p| format!("{}:{}: {}: {}", p.file, p.line, p.rule, p.message)).collect();
+            assert!(problems.is_empty(), "{spec}: check.py reports no error, the parser reports:\n{}", problems.join("\n"));
+        }
+        eprintln!("{spec}: {items} items, {} links, {} problems, as check.py", model.links.len(), model.problems.len());
+    }
+}

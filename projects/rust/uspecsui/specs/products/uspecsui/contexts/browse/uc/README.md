@@ -1,0 +1,20 @@
+# Use cases
+
+The use cases of this context, each with what can go wrong.
+
+## Items
+
+| ID     | Name                     | Primary actor | Status   |
+| ------ | ------------------------ | ------------- | -------- |
+| [UC-4] | Open an item             | [`Analyst`]   | approved |
+| [UC-5] | Search the product shown | [`Analyst`]   | approved |
+| [UC-6] | Go back or forward       | [`Analyst`]   | approved |
+| [UC-7] | Switch the product shown | [`Analyst`]   | approved |
+| [UC-8] | Close a tab              | [`Analyst`]   | approved |
+
+[UC-4]: UC-4.md
+[`Analyst`]: ../../../actors/Analyst.md
+[UC-5]: UC-5.md
+[UC-6]: UC-6.md
+[UC-7]: UC-7.md
+[UC-8]: UC-8.md

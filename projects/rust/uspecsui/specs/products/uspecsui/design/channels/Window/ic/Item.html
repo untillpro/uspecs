@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en" data-profile="Window" data-theme="warm-light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Window · Item</title>
+<!-- Written by check.py --fix of the typeprd skill from the files of the design; never edit it by hand -->
+<link rel="stylesheet" href="../../../ds/tokens.css">
+<link rel="stylesheet" href="../ds/components.css">
+<script src="../ds/components.js"></script>
+<link rel="stylesheet" href="../../../ds/.specshub/anatomy.css">
+</head>
+<body>
+<header class="anatomy-head">
+<p class="anatomy-crumbs"><a href="../index.html">Window</a> · interaction context</p>
+<div class="anatomy-switches" id="anatomy-switches"></div>
+<h1>Item</h1>
+<p>The page of an item in a tab of the editor, where the analyst reads it: its kind, its context, and its product, its ID and its name, its status, and its star; its description and its fields; then what its kind holds, the paths and the steps of a use case, the fields of an entity, the grants of an access rule, the drawing and the parts of an interaction context, or the drawing of a component, alone, in each place that a drawing gives it; and its links. A tab is closed by its ×, and Back and Forward go through the pages seen.</p>
+<p class="anatomy-meta">Supports: <b>UC-4-2</b> System shows its page in the Tab that has it, or in the preview tab, which the next pick reuses, at its top, or at the mark or the match picked, makes a preview tab whose page is picked again a regular tab, and opens the Tree down to it; <b>UC-6-1</b> Analyst goes back or forward: Alt+Left or Alt+Right, the buttons of the header, or those of a mouse; <b>UC-6-2</b> System shows the page before, or after, in one history for the window: in its Tab, or in the preview tab when its tab was closed, at the scroll position it was left at; <b>UC-8-1</b> Analyst closes a Tab, by its × or a middle click; <b>UC-8-2</b> System closes the Tab, and, when it was the active one, shows the tab used before it; <b>UC-9-1</b> Analyst stars an Item, a Group, or a Product, by the star of its row, of the head of its group, or of its page; <b>UC-9-2</b> System adds it to Starred, or takes it out when it is starred</p>
+<p class="anatomy-meta">Leads to: <a href="Collection.html">Collection</a>, <a href="Product.html">Product</a>, <a href="Anatomy.html">Anatomy</a></p>
+</header>
+<main class="anatomy-stage" id="anatomy-stage">
+<div class="anatomy-drawing" data-drawing="A use case">
+<win-frame product="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
+  <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
+  <win-spec-search></win-spec-search>
+  <win-spec-tree product="shop" count="42" selected="UC-1" rows="0 | > | Goals and non-goals | | 2; 0 | v | Contexts | | 24; 1 | v | sales | | 14; 2 | > | Model | | 6; 2 | v | Use cases | | 2; 3 | UC | UC-1 | Place an order | approved; 3 | UC | UC-2 | Pay the order | proposed; 1 | > | payment | | 10; 0 | > | Design | | 6"></win-spec-tree>
+  <win-editor-tabs tabs="PRD | shop; UC | UC-1; E | Order | preview" active="UC-1" crumbs="shop; Contexts; sales; Use cases; UC-1"></win-editor-tabs>
+  <win-item-header kind="UC" kind-name="Use case" place="CTX | sales" product="shop" file="contexts/sales/uc/UC-1.md:1" item="UC-1" name="Place an order" status="approved" starred description="A guest orders from the menu of a location, and the order goes to its kitchen." fields="actor | {Guest}; channels | {Web}; upstreams | {G-1}"></win-item-header>
+  <win-use-case-path path="main" steps="1 | Guest adds articles of the menu to the order | Web/Menu; 2 | Guest confirms the order | Web/Checkout; 3 | System sends the order to the kitchen of the location |"></win-use-case-path>
+  <win-trace-links links="| G | G-1 | Sell online | yes; sales | E | Order | Order | ; sales | SC | SC-1 | A guest places an order | "></win-trace-links>
+</win-frame>
+</div>
+<div class="anatomy-drawing" data-drawing="An entity" hidden>
+<win-frame product="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
+  <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
+  <win-spec-search></win-spec-search>
+  <win-spec-tree product="shop" count="42" selected="Order" rows="0 | v | Contexts | | 24; 1 | v | sales | | 14; 2 | v | Model | | 6; 3 | E | Order | | approved; 3 | E | OrderLine | | approved; 3 | VO | Money | | approved; 2 | > | Use cases | | 2; 1 | > | payment | | 10"></win-spec-tree>
+  <win-editor-tabs tabs="PRD | shop; UC | UC-1; E | Order" active="Order" crumbs="shop; Contexts; sales; Model; Order"></win-editor-tabs>
+  <win-item-header kind="E" kind-name="Entity" place="CTX | sales" product="shop" file="contexts/sales/model/Order.md:1" item="Order" status="approved" description="An order of a guest, from the menu of one location." fields="owner | {Location}"></win-item-header>
+  <win-fields-table identity fields="number | int | its number, within its location; lines | [E] OrderLine | one or more; total | [VO] Money | the sum of its lines; state | one of Open, Sent, Paid | "></win-fields-table>
+  <win-trace-links links="sales | UC | UC-1 | Place an order | ; payment | UC | UC-2 | Pay the order | "></win-trace-links>
+</win-frame>
+</div>
+<div class="anatomy-drawing" data-drawing="An access rule" hidden>
+<win-frame product="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
+  <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
+  <win-spec-search></win-spec-search>
+  <win-spec-tree product="shop" count="42" selected="AR-1" rows="0 | > | Goals and non-goals | | 2; 0 | v | Rules, requirements, and knowledge | | 5; 1 | AR | AR-1 | Staff and orders | approved; 1 | BR | BR-1 | An order goes to one kitchen | approved; 1 | R | R-1 | Pay by card | proposed; 0 | > | Contexts | | 24"></win-spec-tree>
+  <win-editor-tabs tabs="PRD | shop; AR | AR-1" active="AR-1" crumbs="shop; Rules, requirements, and knowledge; AR-1"></win-editor-tabs>
+  <win-item-header kind="AR" kind-name="Access rule" product="shop" file="normative/AR-1.md:1" item="AR-1" name="Staff and orders" status="approved" description="What the staff of a location may do with its orders."></win-item-header>
+  <win-item-table heading="Grants" head="Grant | Actors | Entities | Operations" rows="[GR] AR-1-1 | Waiter | Order | see, change; [GR] AR-1-2 | Manager | Order | see, change, delete"></win-item-table>
+  <win-trace-links links="| G | G-1 | Sell online | yes"></win-trace-links>
+</win-frame>
+</div>
+<div class="anatomy-drawing" data-drawing="An interaction context" hidden>
+<win-frame product="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
+  <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
+  <win-spec-search></win-spec-search>
+  <win-spec-tree product="shop" count="42" selected="Checkout" rows="0 | v | Design | | 6; 1 | > | Design system | | 2; 1 | v | Channels | | 4; 2 | v | Web | | 4; 3 | v | Interaction contexts | | 2; 4 | IC | Checkout | | proposed; 4 | IC | Menu | | proposed; 3 | SHL | Shell | | proposed"></win-spec-tree>
+  <win-editor-tabs tabs="PRD | shop; UC | UC-1; IC | Web/Checkout" active="Web/Checkout" crumbs="shop; Design; Channels; Web; Interaction contexts; Web/Checkout"></win-editor-tabs>
+  <win-item-header kind="IC" kind-name="Interaction context" place="CH | Web" product="shop" file="design/channels/Web/ic/Checkout.md:1" item="Web/Checkout" status="proposed" description="Where the guest checks the order and pays it." fields="supports | {UC-1-2}; leads to | {Web/Paid}"></win-item-header>
+  <win-drawing drawings="Open; Paid" themes="light; dark" zoom="64" map from="design/ds and design/channels/Web/ds, profile Web"></win-drawing>
+  <win-parts-table parts="Web/OrderLines | the lines of the order | {UC-1-2} | {Order}.lines; ds/PrimaryButton | pays the order | {UC-1-2} | "></win-parts-table>
+</win-frame>
+</div>
+<div class="anatomy-drawing" data-drawing="A component" hidden>
+<win-frame product="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
+  <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
+  <win-spec-search></win-spec-search>
+  <win-spec-tree product="shop" count="42" selected="OrderLines" rows="0 | v | Design | | 6; 1 | > | Design system | | 2; 1 | v | Channels | | 4; 2 | v | Web | | 4; 3 | v | Design system of Web | | 2; 4 | CMP | OrderLines | Order lines | proposed; 4 | CMP | Tip | Tip | proposed; 3 | > | Interaction contexts | | 2"></win-spec-tree>
+  <win-editor-tabs tabs="PRD | shop; IC | Web/Checkout; CMP | Web/OrderLines" active="Web/OrderLines" crumbs="shop; Design; Channels; Web; Design system of Web; Components; Web/OrderLines"></win-editor-tabs>
+  <win-item-header kind="CMP" kind-name="Component" place="CH | Web" product="shop" file="design/channels/Web/ds/components/OrderLines.md:1" item="Web/OrderLines" name="Order lines" status="proposed" description="The lines of an order, each with its quantity, its article, and its price, and its total." fields="tag | web-order-lines; uses | {ds/Button}"></win-item-header>
+  <win-drawing drawings="Checkout · Open; Checkout · Paid" themes="light; dark" zoom="100" from="Checkout, Open, places it, from design/ds and design/channels/Web/ds, profile Web"></win-drawing>
+  <win-trace-links links="| IC | Web/Checkout | | ; | CMP | ds/Button | Button | "></win-trace-links>
+</win-frame>
+</div>
+</main>
+<h2 class="anatomy-sub">Parts</h2>
+<ul class="anatomy-parts" id="anatomy-parts"></ul>
+<div class="anatomy-outline" id="anatomy-outline"></div>
+<div class="anatomy-tip" id="anatomy-tip" role="tooltip"></div>
+<script>
+const ANATOMY = {
+ "parts": {
+  "win-frame": {
+   "name": "Window/Frame",
+   "is": "The window: its header, with Back and Forward, the product shown, the buttons of the open questions, the problems, and the log, with their counts, and what the last read took; the activity bar, with Spec Hub, its one view, and the gear of the Manage menu at its foot; the side bar; the editor; and the panel under it; a sash between the side bar and the editor, which a drag moves. In the warm look the editor is a rounded sheet on one ground.",
+   "does": "The window on a desktop: on the left, the activity bar, with Spec Hub, its one view, and the gear of the Manage menu at its foot, then the side bar, with the tree of the product shown, its worksets, and its search; on the right, the editor, the pages of items in tabs, with the breadcrumbs under them, and the panel under the editor when it is open, the open questions, the problems, or the log; over them, the header of the window, with Back and Forward, the product, and the buttons of the panel. The window opens as the last run left it for the specification, or at the Product page."
+  },
+  "win-worksets": {
+   "name": "Window/Worksets",
+   "is": "The bar over the tree: L1 and L2, which open the tree to that depth, Starred only, the worksets of the product as chips, the one shown in the accent, the menu Worksets, with their count, and a new one.",
+   "does": "the bar of the tree, over it"
+  },
+  "win-spec-search": {
+   "name": "Window/SpecSearch",
+   "is": "The search of the tree, under its bar: a switch, Names or Contents, and a box, always there, outlined in the accent while it holds a text.",
+   "does": "the search of the tree, empty"
+  },
+  "win-spec-tree": {
+   "name": "Window/SpecTree",
+   "is": "The tree of the side bar: the hub, the product shown, with its switch, and its folders and items, each row its kind tile, its ID in mono, its name, muted, and its count or the dot of its status; the row of the page open selected; a text that a search found marked, and the lines of an item that a search of the contents found, under it.",
+   "does": "the tree, open down to the item, its row selected"
+  },
+  "win-editor-tabs": {
+   "name": "Window/EditorTabs",
+   "is": "The tabs of the editor, a tab per page open, its kind tile and its label, the preview tab in italics, the active one on the canvas, with its edge in the accent and its close button; and the breadcrumbs of the page under them.",
+   "does": "the tabs of the pages open, the active one with its ×, the preview one in italics, and the breadcrumbs of the item, UC-4-2, UC-8-1, UC-8-2"
+  },
+  "win-item-header": {
+   "name": "Window/ItemHeader",
+   "is": "The head of a page: the kind line, the kind tile and the kind in words, its context or its channel, its product, and its file; the ID in mono and the name, its status, its actions, and its star; its description; and its fields, each a label and its value, the links in the accent.",
+   "does": "names the item, its kind, its context, and its status, with its description and its fields, and stars it, UC-4-2, UC-9-1, UC-9-2; shows Item.status"
+  },
+  "win-use-case-path": {
+   "name": "Window/UseCasePath",
+   "is": "A path of a use case under its label, main or an extension, and its steps, each its label, its text, and the interaction contexts that support it.",
+   "does": "a path of a use case and its steps, each with the interaction contexts that support it, UC-4-2"
+  },
+  "win-fields-table": {
+   "name": "Window/FieldsTable",
+   "is": "The fields of a model element as a table of Field, Type, and Note: the identity first, after a key; the type a term of the language of the product, or a built-in one; the note muted.",
+   "does": "the fields of an entity, its identity first, UC-4-2"
+  },
+  "win-item-table": {
+   "name": "Window/ItemTable",
+   "is": "A section of a page that lists items or groups: its heading with its count, then a row each, the chip of an item or a group, its name or the first sentence of what it holds, its kind, and its status; None when it has none.",
+   "does": "the grants of an access rule, UC-4-2"
+  },
+  "win-trace-links": {
+   "name": "Window/TraceLinks",
+   "is": "The links of an item, what it comes from and what follows from it, as a table: the context, the chip of the item, its name, and whether the link is upstream.",
+   "does": "what the item links, and what links it, UC-4-2; shows Item.links"
+  },
+  "win-drawing": {
+   "name": "Window/Drawing",
+   "is": "The drawing of an interaction context or of a component: right after the heading, the named drawings of an interaction context, or the places of a component, each an interaction context and its named drawing, which their names complete; the switches of the themes and the layouts of the shell, and the zoom, Fit first; the buttons of the anatomy of the place shown and of the navigation map of its channel; then the screen of the product, or the component alone, with the width, the face, and the ground that it has where it is placed, in a dashed frame, drawn by the design systems of the product, and what it is drawn from, its place, and whether a component that uses it draws it there.",
+   "does": "the drawing of an interaction context, in each of its named drawings, themes, and layouts, or of a component, alone, in each of its places, with the buttons of the anatomy and of the navigation map, UC-4-2"
+  },
+  "win-parts-table": {
+   "name": "Window/PartsTable",
+   "is": "The parts of an interaction context as a table: the chip of the component, what it does there, the steps it serves, and the fields it shows.",
+   "does": "the parts of an interaction context, UC-4-2"
+  }
+ },
+ "themes": [
+  "warm-light",
+  "warm-dark",
+  "light",
+  "dark"
+ ],
+ "layouts": [],
+ "drawings": [
+  "A use case",
+  "An entity",
+  "An access rule",
+  "An interaction context",
+  "A component"
+ ]
+};
+</script>
+<script src="../../../ds/.specshub/anatomy.js"></script>
+</body>
+</html>
