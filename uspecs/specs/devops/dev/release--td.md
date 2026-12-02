@@ -28,7 +28,7 @@ Developer -> release.yml (workflow_dispatch)
                +-- reads version.txt (X.Y.Z-dev)
                +-- creates tag vX.Y.Z (version.txt set to X.Y.Z)
                +-- pushes tag to remote
-               +-- creates PR "X.Y+1.0-dev" to main (version.txt set to X.Y+1.0-dev)
+               +-- creates PR "X.Y+1.0-dev" to main2 (version.txt set to X.Y+1.0-dev)
 ```
 
 ## Key data models

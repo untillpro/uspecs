@@ -6,4 +6,4 @@ Feature: Release management
     When Developer triggers Release workflow manually
     Then git tag "v1.7.0" is created with version.txt set to "1.7.0"
     And tag "v1.7.0" is pushed to remote
-    And pull request "1.8.0-dev" is created to main with version.txt set to "1.8.0-dev"
+    And pull request "1.8.0-dev" is created to main2 with version.txt set to "1.8.0-dev"

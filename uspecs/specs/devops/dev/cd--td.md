@@ -46,7 +46,7 @@ GitHub Push/Tag -> cd.yml (matrix)
 
 ### Versioning Schemes
 
-- **Dev Stream** (triggered by push to `main` with `-dev` version):
+- **Dev Stream** (triggered by push to `main2` with `-dev` version):
   - Plugin version: `CORE-dev+YYYYMMDD-HHMM.SHORT_SHA`
   - Destination: Dev Plugin Repository
 - **Release Stream** (triggered by tag `v*` with stable version):

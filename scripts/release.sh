@@ -22,7 +22,7 @@ set -Eeuo pipefail
 #     4. Delete temporary branch
 #   Phase 2: Create version bump PR
 #     5. Create branch with version.txt set to X.Y+1.0-dev
-#     6. Create PR to main
+#     6. Create PR to main2
 
 error() {
     echo "Error: $1" >&2
@@ -122,7 +122,7 @@ echo ""
 
 # Delete temporary branch
 echo "Deleting temporary branch $RELEASE_BRANCH..."
-git checkout main
+git checkout main2
 git branch -D "$RELEASE_BRANCH"
 echo ""
 
@@ -146,12 +146,12 @@ echo ""
 
 # Create PR
 echo "Creating pull request..."
-PR_URL=$(gh pr create --base main --head "$VERSION_BUMP_BRANCH" --title "$NEXT_DEV_VERSION" --body "Automated version bump after release $RELEASE_VERSION")
+PR_URL=$(gh pr create --base main2 --head "$VERSION_BUMP_BRANCH" --title "$NEXT_DEV_VERSION" --body "Automated version bump after release $RELEASE_VERSION")
 echo "Pull request created: $PR_URL"
 echo ""
 
-# Switch back to main
-git checkout main
+# Switch back to main2
+git checkout main2
 
 echo "Release $RELEASE_VERSION completed successfully!"
 echo "Tag: $TAG_NAME"

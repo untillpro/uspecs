@@ -28,9 +28,9 @@ Feature: Continuous delivery of plugins to per-agent repositories
 
   Rule: Triggers
 
-    Scenario: Push to main delivers dev stream
-      Given version.txt on main is "2.3.0-dev"
-      When a commit is pushed to main
+    Scenario: Push to main2 delivers dev stream
+      Given version.txt on main2 is "2.3.0-dev"
+      When a commit is pushed to main2
       Then CD workflow runs for all agents
       And each agent's Dev Plugin Repository receives a new commit
 
