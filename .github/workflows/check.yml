@@ -19,7 +19,7 @@ jobs:
       EXAMPLE: .claude/skills/uspecs-specshub/examples/ordering
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.1 # it has no major tag
       - uses: dtolnay/rust-toolchain@stable
 
       - name: The skill against its rules
