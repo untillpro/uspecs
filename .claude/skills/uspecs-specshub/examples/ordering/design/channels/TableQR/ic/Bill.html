@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en" data-profile="TableQR" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TableQR · Bill</title>
+<!-- Written by check.py --fix of the uspecs-specshub skill from the files of the design; never edit it by hand -->
+<link rel="stylesheet" href="../../../ds/tokens.css">
+<link rel="stylesheet" href="../../../ds/components.css">
+<link rel="stylesheet" href="../ds/components.css">
+<script src="../../../ds/components.js"></script>
+<script src="../ds/components.js"></script>
+<link rel="stylesheet" href="../../../ds/.specshub/anatomy.css">
+</head>
+<body>
+<header class="anatomy-head">
+<p class="anatomy-crumbs"><a href="../index.html">TableQR</a> · interaction context</p>
+<div class="anatomy-switches" id="anatomy-switches"></div>
+<h1>Bill</h1>
+<p>Where the guest reads the bill of the table, live from the POS, adds a tip, and pays what is outstanding.</p>
+<p class="anatomy-meta">Supports: <b>UC-TAB-2-1</b> TableGuest opens the Bill of the table; <b>UC-TAB-2-2</b> System shows the BillLines, the running total, and the paid and outstanding amounts, read live from the POS; <b>UC-TAB-3-2</b> TableGuest chooses to pay the full outstanding amount; <b>UC-TAB-3-3</b> TableGuest adds an optional Tip, a preset percentage or a custom amount</p>
+<p class="anatomy-meta">Leads to: <a href="Menu.html">Menu</a></p>
+</header>
+<main class="anatomy-stage" id="anatomy-stage">
+<div class="anatomy-drawing" data-drawing="Open">
+<tqr-frame venue="Café Lumen" table="12">
+  <tqr-bill-lines lines="Flat white | 2 | 6.80 | ; Croissant | 2 | 5.60 | ; Orange juice | 1 | 4.20 |" total="16.60" paid="0.00" outstanding="16.60"></tqr-bill-lines>
+  <tqr-tip-chooser presets="5%, 10%, 15%" chosen="10%"></tqr-tip-chooser>
+  <primary-button label="Pay 18.26"></primary-button>
+</tqr-frame>
+</div>
+<div class="anatomy-drawing" data-drawing="Partly paid by another guest" hidden>
+<tqr-frame venue="Café Lumen" table="12">
+  <tqr-bill-lines lines="Flat white | 2 | 6.80 | 1 of 2 paid; Croissant | 2 | 5.60 | ; Orange juice | 1 | 4.20 |" total="16.60" paid="3.40" outstanding="13.20"></tqr-bill-lines>
+  <tqr-tip-chooser presets="5%, 10%, 15%" chosen="10%"></tqr-tip-chooser>
+  <primary-button label="Pay 14.52"></primary-button>
+</tqr-frame>
+</div>
+</main>
+<h2 class="anatomy-sub">Parts</h2>
+<ul class="anatomy-parts" id="anatomy-parts"></ul>
+<div class="anatomy-outline" id="anatomy-outline"></div>
+<div class="anatomy-tip" id="anatomy-tip" role="tooltip"></div>
+<script>
+const ANATOMY = {
+ "parts": {
+  "tqr-frame": {
+   "name": "TableQR/Frame",
+   "is": "The frame of the QR app on the guest's phone, one column: the venue and the table at the top, and the button of the bill at the bottom.",
+   "does": "One column on the guest's phone: the venue and the table at the top, the interaction context in the middle, and the button of the bill at the bottom, which opens the bill from anywhere."
+  },
+  "tqr-bill-lines": {
+   "name": "TableQR/BillLines",
+   "is": "The lines of a bill, each article with its quantity, its price, and how many of its pieces are paid, and the amounts paid and to pay under them.",
+   "does": "the bill of the table, read live from the POS, UC-TAB-2-2; shows BillLine.(article, quantity, price, paid_pieces), Bill.(running_total, paid, outstanding)"
+  },
+  "tqr-tip-chooser": {
+   "name": "TableQR/TipChooser",
+   "is": "The choice of a tip: a button per preset percentage, and one for a custom amount, the choice marked.",
+   "does": "adds a tip to the payment, UC-TAB-3-3; shows Tip.(amount, basis)"
+  },
+  "primary-button": {
+   "name": "ds/PrimaryButton",
+   "is": "The one main action of a screen, a button across its width, in the accent.",
+   "does": "pays the full outstanding amount, with the tip, UC-TAB-3-2"
+  }
+ },
+ "themes": [
+  "light",
+  "dark"
+ ],
+ "layouts": [],
+ "drawings": [
+  "Open",
+  "Partly paid by another guest"
+ ]
+};
+</script>
+<script src="../../../ds/.specshub/anatomy.js"></script>
+</body>
+</html>

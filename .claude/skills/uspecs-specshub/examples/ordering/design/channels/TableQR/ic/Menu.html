@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en" data-profile="TableQR" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TableQR · Menu</title>
+<!-- Written by check.py --fix of the uspecs-specshub skill from the files of the design; never edit it by hand -->
+<link rel="stylesheet" href="../../../ds/tokens.css">
+<link rel="stylesheet" href="../../../ds/components.css">
+<link rel="stylesheet" href="../ds/components.css">
+<script src="../../../ds/components.js"></script>
+<script src="../ds/components.js"></script>
+<link rel="stylesheet" href="../../../ds/.specshub/anatomy.css">
+</head>
+<body>
+<header class="anatomy-head">
+<p class="anatomy-crumbs"><a href="../index.html">TableQR</a> · interaction context</p>
+<div class="anatomy-switches" id="anatomy-switches"></div>
+<h1>Menu</h1>
+<p>Where the guest chooses from the menu of the table, fills the cart, and places it as an order.</p>
+<p class="anatomy-meta">Supports: <b>UC-TAB-1-2</b> System shows the menu for that table; <b>UC-TAB-1-3</b> TableGuest fills a Cart from the menu; <b>UC-TAB-1-4</b> TableGuest places the Cart as an Order</p>
+<p class="anatomy-meta">Leads to: <a href="Bill.html">Bill</a></p>
+</header>
+<main class="anatomy-stage" id="anatomy-stage">
+<tqr-frame venue="Café Lumen" table="12">
+  <tqr-article-tile name="Flat white" price="3.40"></tqr-article-tile>
+  <tqr-article-tile name="Croissant" price="2.80"></tqr-article-tile>
+  <tqr-cart-lines lines="Flat white, oat milk | 1; Croissant | 2" total="9.00"></tqr-cart-lines>
+  <primary-button label="Place the order"></primary-button>
+</tqr-frame>
+</main>
+<h2 class="anatomy-sub">Parts</h2>
+<ul class="anatomy-parts" id="anatomy-parts"></ul>
+<div class="anatomy-outline" id="anatomy-outline"></div>
+<div class="anatomy-tip" id="anatomy-tip" role="tooltip"></div>
+<script>
+const ANATOMY = {
+ "parts": {
+  "tqr-frame": {
+   "name": "TableQR/Frame",
+   "is": "The frame of the QR app on the guest's phone, one column: the venue and the table at the top, and the button of the bill at the bottom.",
+   "does": "One column on the guest's phone: the venue and the table at the top, the interaction context in the middle, and the button of the bill at the bottom, which opens the bill from anywhere."
+  },
+  "tqr-article-tile": {
+   "name": "TableQR/ArticleTile",
+   "is": "An article of the menu in a row: its name, its price, and a button that adds it.",
+   "does": "an article of the menu of the table, which the guest adds to the cart, UC-TAB-1-2, UC-TAB-1-3"
+  },
+  "tqr-cart-lines": {
+   "name": "TableQR/CartLines",
+   "is": "The lines of a cart, each article with its options and its quantity, and the total under them.",
+   "does": "the cart so far, UC-TAB-1-3; shows CartLine.(article, options, quantity), Cart.total"
+  },
+  "primary-button": {
+   "name": "ds/PrimaryButton",
+   "is": "The one main action of a screen, a button across its width, in the accent.",
+   "does": "places the cart as an order, UC-TAB-1-4"
+  }
+ },
+ "themes": [
+  "light",
+  "dark"
+ ],
+ "layouts": []
+};
+</script>
+<script src="../../../ds/.specshub/anatomy.js"></script>
+</body>
+</html>

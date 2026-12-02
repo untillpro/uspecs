@@ -1,0 +1,55 @@
+# Scenario
+
+A Gherkin scenario in a Feature, a `.feature` file, that tests behavior or a quantified NFR.
+
+- extends: [VerificationCase](VerificationCase.md)
+
+## Fields
+
+| Field       | Written | Meaning                                |
+| ----------- | ------- | -------------------------------------- |
+| `id`        | tags    | Its tag `@SC-`, e.g. `@SC-7`           |
+| `upstreams` | tags    | The items it verifies, as tags         |
+| `status`    | tags    | Its tag `@proposed`, `@approved`, `@deferred`, or `@rejected` |
+
+## Rules
+
+### Scenario-BR-1: Its tags
+
+A Scenario carries exactly one `@SC-` tag, its ID, then its status and its upstreams as tags, e.g. `@SC-7 @proposed @UC-12-2a @UC-12-R1`; an NFR Scenario also `@nfr`.
+
+- checked_by: tool
+- violation: a Scenario tagged `@UC-12-2a` only, or `@SC-7 @SC-8`
+- fix: `@SC-7 @proposed @UC-12-2a`
+
+### Scenario-BR-2: The Scenario of a path
+
+A Scenario downstream of a Path runs the whole path, and checks its outcome: the success guarantee of the main success scenario, or the ending of an extension.
+
+- checked_by: agent
+- violation: a Scenario of UC-12-main that stops after the payment, before the bill is closed
+- fix: run it to the end, and check that the bill is paid and closed
+
+### Scenario-BR-3: The Scenario of an action step
+
+A Scenario downstream of an ActionStep has: Given the state before it, When the actor's step, Then the outcome of the system's step.
+
+- checked_by: agent
+- violation: a Scenario of UC-12-3 whose When is the payment and whose Then is the next payment
+- fix: Then the outcome of the system's step that follows the payment
+
+### Scenario-BR-4: The Scenarios of a product-level Feature
+
+A Scenario in a Feature at product level is directly downstream of ProductRequirements only, never of a UC, a Path, or an ActionStep.
+
+- checked_by: tool
+- violation: `@SC-3 @UC-12-main` in `verification/` of the Product
+- fix: move the Scenario to `verification/` of the context of UC-12
+
+### Scenario-BR-5: An NFR Scenario
+
+An NFR Scenario is tagged `@nfr`, and has: Given the environment (load, configuration, data volume); When the stimulus (action and volume); Then a measure with a statistic and a threshold, e.g. p95 ≤ 2 s.
+
+- checked_by: agent
+- violation: `@nfr` with "Then the page is fast"
+- fix: "Then p95 of the page load is at most 2 s"

@@ -1,0 +1,80 @@
+{
+  "$schema": "https://www.designtokens.org/schemas/2025.10/resolver.json",
+  "name": "ds",
+  "version": "2025.10",
+  "description": "The tokens of the channels of kind ui, with a profile per channel",
+  "sets": {
+    "base": {
+      "sources": [
+        {
+          "color": {
+            "$type": "color",
+            "ground": { "$value": { "colorSpace": "srgb", "components": [0.949, 0.941, 0.922], "hex": "#f2f0eb" }, "$description": "The ground around the sheet of a screen" },
+            "sheet": { "$value": { "colorSpace": "srgb", "components": [0.984, 0.98, 0.969], "hex": "#fbfaf7" }, "$description": "The sheet of a screen, where its content is read" },
+            "text": { "$value": { "colorSpace": "srgb", "components": [0.161, 0.149, 0.122], "hex": "#29261f" }, "$description": "The text of the content" },
+            "muted": { "$value": { "colorSpace": "srgb", "components": [0.357, 0.337, 0.298], "hex": "#5b564c" }, "$description": "Secondary text: options, counts, and labels" },
+            "line": { "$value": { "colorSpace": "srgb", "components": [0.878, 0.863, 0.827], "hex": "#e0dcd3" }, "$description": "Hairlines between rows, never text" },
+            "accent": { "$value": { "colorSpace": "srgb", "components": [0.643, 0.275, 0.118], "hex": "#a4461e" }, "$description": "The one main action of a screen, and the choice made" },
+            "on-accent": { "$value": { "colorSpace": "srgb", "components": [1, 1, 1], "hex": "#ffffff" }, "$description": "Text on the accent" },
+            "paid": { "$value": { "colorSpace": "srgb", "components": [0.165, 0.471, 0.22], "hex": "#2a7838" }, "$description": "What is paid already" }
+          },
+          "size": {
+            "$type": "dimension",
+            "line": { "$value": { "value": 1, "unit": "px" }, "$description": "The width of a hairline" },
+            "screen": { "$value": { "value": 390, "unit": "px" }, "$description": "The width of the screen of a phone, in a page of the anatomy" },
+            "row": { "$value": { "value": 44, "unit": "px" }, "$description": "The height of a row or a button that a finger taps" }
+          },
+          "space": {
+            "$type": "dimension",
+            "1": { "$value": { "value": 4, "unit": "px" }, "$description": "The space inside a row" },
+            "2": { "$value": { "value": 8, "unit": "px" }, "$description": "The space between the parts of a row" },
+            "3": { "$value": { "value": 12, "unit": "px" }, "$description": "The space between rows" },
+            "4": { "$value": { "value": 16, "unit": "px" }, "$description": "The margin of the sheet" }
+          },
+          "radius": {
+            "$type": "dimension",
+            "control": { "$value": { "value": 6, "unit": "px" }, "$description": "The corners of a button or a tile" },
+            "sheet": { "$value": { "value": 14, "unit": "px" }, "$description": "The corners of the sheet of a screen" }
+          },
+          "font": {
+            "family": { "$type": "fontFamily", "$value": ["system-ui", "-apple-system", "Segoe UI", "sans-serif"], "$description": "The system face of the phone" },
+            "body": { "$type": "dimension", "$value": { "value": 16, "unit": "px" }, "$description": "The size of what is read" },
+            "small": { "$type": "dimension", "$value": { "value": 13, "unit": "px" }, "$description": "The size of what is secondary" },
+            "strong": { "$type": "fontWeight", "$value": 600, "$description": "The weight of a name, a total, and a button" }
+          }
+        }
+      ]
+    }
+  },
+  "modifiers": {
+    "profile": {
+      "description": "The values of each channel of kind ui",
+      "contexts": {
+        "TableQR": [{}]
+      },
+      "default": "TableQR"
+    },
+    "theme": {
+      "description": "The light theme, the values of the base, and the dark one, which the guest's phone asks for",
+      "contexts": {
+        "light": [{}],
+        "dark": [
+          {
+            "color": {
+              "ground": { "$value": { "colorSpace": "srgb", "components": [0.137, 0.133, 0.122], "hex": "#23221f" } },
+              "sheet": { "$value": { "colorSpace": "srgb", "components": [0.169, 0.165, 0.149], "hex": "#2b2a26" } },
+              "text": { "$value": { "colorSpace": "srgb", "components": [0.925, 0.914, 0.882], "hex": "#ece9e1" } },
+              "muted": { "$value": { "colorSpace": "srgb", "components": [0.706, 0.682, 0.635], "hex": "#b4aea2" } },
+              "line": { "$value": { "colorSpace": "srgb", "components": [0.224, 0.216, 0.192], "hex": "#393731" } },
+              "accent": { "$value": { "colorSpace": "srgb", "components": [0.89, 0.549, 0.424], "hex": "#e38c6c" } },
+              "on-accent": { "$value": { "colorSpace": "srgb", "components": [0.161, 0.149, 0.122], "hex": "#29261f" } },
+              "paid": { "$value": { "colorSpace": "srgb", "components": [0.498, 0.792, 0.549], "hex": "#7fca8c" } }
+            }
+          }
+        ]
+      },
+      "default": "light"
+    }
+  },
+  "resolutionOrder": [{ "$ref": "#/sets/base" }, { "$ref": "#/modifiers/profile" }, { "$ref": "#/modifiers/theme" }]
+}

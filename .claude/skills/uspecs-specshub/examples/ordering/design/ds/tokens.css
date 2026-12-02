@@ -1,0 +1,36 @@
+/* Written by check.py --fix of the uspecs-specshub skill from tokens.resolver.json; never edit it by hand */
+
+:root {
+  --color-ground: #f2f0eb;
+  --color-sheet: #fbfaf7;
+  --color-text: #29261f;
+  --color-muted: #5b564c;
+  --color-line: #e0dcd3;
+  --color-accent: #a4461e;
+  --color-on-accent: #ffffff;
+  --color-paid: #2a7838;
+  --size-line: 1px;
+  --size-screen: 390px;
+  --size-row: 44px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --radius-control: 6px;
+  --radius-sheet: 14px;
+  --font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: 16px;
+  --font-small: 13px;
+  --font-strong: 600;
+}
+
+[data-theme="dark"] {
+  --color-ground: #23221f;
+  --color-sheet: #2b2a26;
+  --color-text: #ece9e1;
+  --color-muted: #b4aea2;
+  --color-line: #393731;
+  --color-accent: #e38c6c;
+  --color-on-accent: #29261f;
+  --color-paid: #7fca8c;
+}

@@ -1,0 +1,106 @@
+/* The styles of the components of the QR app, a rule set per component, selected by its tag, with values from the tokens only */
+
+tqr-frame {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: var(--size-screen);
+  margin: 0 auto;
+  padding: var(--space-4);
+  border-radius: var(--radius-sheet);
+  background: var(--color-sheet);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: var(--font-body);
+}
+tqr-frame header {
+  display: flex;
+  justify-content: space-between;
+  color: var(--color-muted);
+  font-size: var(--font-small);
+}
+tqr-frame footer button {
+  width: 100%;
+  min-height: var(--size-row);
+  border: var(--size-line) solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+}
+
+tqr-article-tile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--size-row);
+  border-bottom: var(--size-line) solid var(--color-line);
+}
+tqr-article-tile .name {
+  flex: 1;
+  font-weight: var(--font-strong);
+}
+tqr-article-tile .price {
+  font-variant-numeric: tabular-nums;
+}
+tqr-article-tile button {
+  min-height: var(--size-row);
+  padding: 0 var(--space-3);
+  border: var(--size-line) solid var(--color-accent);
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+}
+
+tqr-cart-lines,
+tqr-bill-lines {
+  display: block;
+}
+tqr-cart-lines ul,
+tqr-bill-lines ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+tqr-cart-lines li,
+tqr-bill-lines li {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  border-bottom: var(--size-line) solid var(--color-line);
+}
+tqr-cart-lines .article,
+tqr-bill-lines .article {
+  flex: 1;
+}
+tqr-bill-lines .paid {
+  color: var(--color-paid);
+  font-size: var(--font-small);
+}
+tqr-cart-lines .total,
+tqr-bill-lines .total {
+  display: flex;
+  justify-content: space-between;
+  padding-top: var(--space-2);
+  font-weight: var(--font-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+tqr-tip-chooser {
+  display: flex;
+  gap: var(--space-2);
+}
+tqr-tip-chooser button {
+  flex: 1;
+  min-height: var(--size-row);
+  border: var(--size-line) solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+}
+tqr-tip-chooser button[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}

@@ -1,0 +1,70 @@
+# Changelog
+
+The versions of the specification format, `specshub`, that the skill writes, the newest first, each with what a specification has to do. The minor is raised for a new form that no specification breaks, the major for a change that makes specifications fail, once the format is at 1.0; before it, `0.x` raises the minor for both, and makes no promise.
+
+## 0.15
+
+- A glossary, optional, `glossary: Glossary` of the Product, `glossary.md` beside the root `README.md`: the important terms that the model does not define, a `##` per section, `## Product` first, then a context each, by its ID, Glossary-BR-1, and a `###` per Term, which is no item; its entry is a definition with where it comes from, the link of the item that the term names otherwise, or a `// TODO`, Term-BR-1; a term with the name of a LanguageItem is an error, Term-BR-2, and so is a link to a heading of the glossary that does not exist, Glossary-BR-2; a term that a use case reads or writes is a ModelElement, Term-BR-3 and BR-8; nothing to migrate
+
+## 0.14
+
+- Named drawings of an interaction context: for a place that shows otherwise in some situations, a named drawing for each under `## Drawing`, two or more, a `###` with its name and its `html` block, the first the one its page opens at, InteractionContext-BR-6; the parts are one list for all of them, InteractionContext-BR-4; the page of the anatomy switches the drawing, as it does the theme and the layout, and opens the one named after `#`; nothing to migrate
+- `uses: Component*` of a Component, the components that its script draws inside it, Component-BR-4, checked by the tool where the script writes the tag in the code of the component; add `uses` to each component that draws another, the tool names those it finds, and those drawn through a helper are yours
+- Icons by their names: `assets.css` names the glyphs of an icon font, `--icon-<name>: <code point>;`, and an attribute `icon` names an icon, or two drawn one over the other, DesignSystem-BR-4; replace the code points of icons in the drawings and the scripts with names
+- No custom element of a drawing takes `title`, which the browser shows as a tooltip over all of it, hiding the tip of the anatomy, InteractionContext-BR-3; rename such an attribute, e.g. `heading`, in the drawings and the script of its component
+- A layout is by the kind of device or by a range of widths, e.g. `desktop, laptop`; a drawing shows the text of the product as the product shows it, which the rules of the writing of the specification do not reach; run `check.py --fix`, which writes the viewer and the `## Contents` of the design systems
+
+## 0.13
+
+- A condition on one field, in the precondition, the guarantees, or a step of a use case: the element linked, the field after a dot, and the value in backticks after `is`, e.g. "[`Article`].available is `false`"; the field is one of the element, and the value one that the field holds, UseCase-BR-15, now checked in the steps too; the values that the rule takes are those of a ValueObject too, and `true` and `false` of a field of type `bool`; nothing to change
+
+## 0.12
+
+- `assets.css` of a design system may link a font where it is published, an `@import` of its stylesheet first, e.g. a face of Google Fonts, besides the fonts and the images it embeds; with no network, a page draws in the next faces of the token; nothing to migrate
+
+## 0.11
+
+- A folder `.specshub/` holds what the checker writes for readers, where they need it, and the checker reads none of it, as it reads no `.overview.md`; the viewer of the anatomy moves into the one of the shared design system, `design/ds/.specshub/anatomy.css` and `anatomy.js`; run `check.py --fix`, which writes it and the pages that link it, and remove `design/.anatomy/`
+
+## 0.10
+
+- The viewer of the pages of the anatomy in a dot-folder of the design, `design/.anatomy/viewer.css` and `viewer.js`, which `check.py --fix` writes from the skill, as it writes `.overview.md`, and every page links, in place of a copy in each page, UIDesign-BR-2; run `check.py --fix`, which writes it and the pages that link it
+
+## 0.9
+
+- Themes and layouts of a channel: `themes` and `layouts` of a Shell, optional, e.g. `light, dark` and `tablet, phone`, Shell-BR-3; the tokens get the modifiers `theme` and `layout`, with a context per theme and per layout that the shells name, after `profile` in `resolutionOrder`, Token-BR-1; `components.css` arranges a component per layout by `[data-layout]`
+- `start` of a Shell is optional, while the place where its channel starts is not designed; the description of the shell names it
+- In a design system of two or more channels, the tag of a component of one channel names it, e.g. `pos-`, Component-BR-2
+- `assets.css` of the design system, optional: the fonts and the images of the components, such as an icon font, embedded as data URIs; the pages link it before the tokens
+- A design system per channel, `<Channel>/ds/`, with the components that its channel alone draws, and their styles, scripts, and assets; the shared one moves up to `design/ds/`, as it is no channel, and `channels/` holds a folder per channel only: the tokens, the foundations, and the components of a role that two or more channels have, Component-BR-3; a page loads the shared one, then the one of its channel, whose scripts may use what the shared one defines; move `channels/ds/` to `design/ds/`, and run `check.py --fix`, which rewrites the links of the pages
+- The interaction contexts of a channel in `<Channel>/ic/`, with their anatomy; `Shell.md` and `index.html` stay at the root of the channel; move each `<ID>.md` into `ic/`, and run `check.py --fix`, which writes the pages there and removes the old ones
+- A component of a channel is qualified by its channel, e.g. `` [`TableQR/BillLines`] ``, and shares its namespace with the shell and the interaction contexts: the component of the frame is `Frame`; the tags of the components of a channel start with one name of it, e.g. `tqr-`, and those of the shared ones with none of these names, Component-BR-2, now checked by the tool
+
+## 0.8
+
+- The kind of a Channel, `kind`, required: `ui`, `api`, or `cli`; write it after the `status` of each channel
+- The design of the product, `design/`, optional: `channels/` with the design system, `ds/`, its Tokens in `tokens.resolver.json`, a resolver document of the Design Tokens Format with a profile per channel of kind `ui`, its styles in `components.css`, its custom elements in `components.js`, and its Components in `components/`; and a folder per channel of kind `ui`, with its Shell and its InteractionContexts, each with `## Drawing` and `## Parts`
+- DesignItems, the Shell, the InteractionContext, and the Component, are named by PascalCase IDs, linked by their qualified IDs in backticks, e.g. `` [`TableQR/Bill`] ``, and traced from Origins; an InteractionContext supports steps of use cases, the link "supported by" of Tracing; no item of the PRD links one, Design-BR-1
+- `check.py --fix` writes `tokens.css` and, next to each interaction context, its anatomy, `<ID>.html`, and the navigation map of each channel, `index.html`, which open from a file with no server
+
+## 0.7
+
+- Grants in place of restrictions: the lines of an access rule are grants, Grant, under `## Grants`; a Role that a grant names may do only what its grants cover, and a Role that no grant names is unrestricted; rewrite each line as the grant of what the actor may do, and leave out of it what the line forbade
+- The scope of a grant: `all`, contexts, entity groups, Entities, and fields, one after a dot, or two or more in parentheses after a dot; `except` leaves parts of `all` or of contexts out, Grant-BR-1
+- A default grant, over `all` or contexts, is cited nowhere; a narrow grant is cited at the requests it enables; every request of a restricted actor is covered by a grant, Grant-BR-2; remove the citations of default grants from the steps
+- A narrow grant that another grant of the actor covers is an error, Grant-BR-3; a word in backticks in the description of a grant is a value or a state of an Entity it links, Grant-BR-4; the description of a grant is optional, for a condition or a nuance
+- The glossary, `## Glossary` of `model/README.md`, in place of `## Terms`, with the words of access
+
+## 0.6
+
+The first numbered version, with the changes of the format that came before it:
+
+- Access rules, role groups, and entity groups: AccessRule, its lines with actors, entities, and operations, cited at the requests they govern, AccessLine-BR-2; RoleGroup; EntityGroup
+- An outcome `new` when it creates its Entity, and `deleted` when it deletes it, Outcome-BR-5: an outcome that moves into a state that no transition enters gets `new`
+- An outcome may name the fields it writes, Outcome-BR-4
+- One `Manage` use case for the records of an Entity, UseCase-BR-19
+- The Lookup, decision tables, and formulas
+- Inline ValueObjects, documents, and `kept_as` of a Role, Role-BR-3
+- A value of a field in a guarantee, UseCase-BR-15
+- Variants, and `applies_in` on items, actors, and contexts
+- The version of the format in the frontmatter of the root `README.md`, BR-29

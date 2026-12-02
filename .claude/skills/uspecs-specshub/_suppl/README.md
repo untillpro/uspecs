@@ -1,0 +1,10 @@
+# Supplement
+
+The skill for people: pages that help a person read specshub, which the agent never needs. [SKILL.md](../SKILL.md) does not link this folder, so an agent does not load it.
+
+Each folder here has a `README.md` that links all its files and folders; `check.py --skill` checks it.
+
+- [The model, for people](model.md): the structure of a specification, the elements that the others extend, a copy of Tracing, and the class diagrams of the model; written by `check.py --skill --fix`
+- [Elements and the industry](elements.md): each element of the model next to its definitions in the industry, the differences, and the caveats
+- [Rules and the industry](rules.md): the same for the terms of the model and the rules across its elements
+- [industry/](industry/README.md): summaries of the published sources the two pages draw on, Cockburn, Wiegers, Larman, the RUP, SysML, arc42, and Adzic, with a glossary of five terms across them

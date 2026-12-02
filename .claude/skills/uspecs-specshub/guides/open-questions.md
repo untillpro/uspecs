@@ -1,0 +1,17 @@
+# Open questions
+
+Help the person close the open questions of a specification. The [overview](../format.md#overview) lists them under "Open questions", by the Product, the Journeys, and each context, with who answers each.
+
+- Mark a question with `// TODO([Stakeholder])` in the item it concerns, naming who answers it ([BR-1](../rules/BR-1.md), [BR-23](../rules/BR-23.md))
+- Propose answers one group at a time, after `Proposed:` in the same mark ([BR-2](../rules/BR-2.md)); tell the person which come from the specification or its source, which are your judgment, and which need someone outside, such as a vendor
+- The person answers by ID. Write each answer into the specification and delete the mark ([BR-3](../rules/BR-3.md)), run the checker, and name the questions in the commit. The answer may belong in another item than the one with the mark
+- Turn the answer into whatever fits it, e.g.:
+  - "BR-3 yes", "BR-7 no: offer a tip at pickup too": change the item, its description, a step, or the fields of a model element, or add an item with `status: proposed`; a reason that is not obvious goes into the body
+  - "BR-10 does not matter": a sentence in the body says that the point is left open, and why, so that nobody asks it again
+  - "BR-12 the venue decides": a setting in the model
+  - "BR-15 not now": defer the item, or split off the part that waits as a deferred item; then defer what comes only from it, as the checker reports
+  - "BR-7 never": reject the item
+  - "no delivery at all": a ProductNonGoal, and reject the items it rules out
+  - "R-PAY-6 ask the payment provider": the mark stays, and asks the payment provider through the Stakeholder who gets the answer, e.g. `// TODO([ProductManagement]): ask the payment provider: …`
+  - "AC-1 no longer applies": delete the mark
+- Deciding a question does not approve its item; "approve BR-3" does ([BR-4](../rules/BR-4.md))

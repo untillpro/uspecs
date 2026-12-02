@@ -1,0 +1,107 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
+"""Check a specshub specification against the model and the format of the uspecs-specshub skill.
+
+With --fix, it first rewrites the link definitions at the end of every Markdown file of the specification. With --approve, it first approves every
+proposed item with no `// TODO`, but those that reference an item that stays less decided, prints those it kept and why, then fixes as --fix does.
+Every error names the rule of the skill it breaks. With --skill, it checks the rules of the skill against
+its checks instead, and the links of its Markdown files, runs Pyright on scripts/, and with --fix writes the index of the rules across the elements and _suppl/model.md.
+With --model, it prints what the model and the format say of kinds of item, compact; with --find or --show, the items of a specification that
+a search matches, or items with what they link and what links them; these change nothing.
+"""
+
+from __future__ import annotations
+
+import argparse
+import io
+import sys
+from pathlib import Path
+
+from _lib.format import MODEL_MAP, OVERVIEW
+from _lib.model import SKILL_DIR, TRACING_RULE, Tracing, load_tracing
+from _lib.prd import Prd
+from _lib.query import Query, model_text
+from _lib.skill import check_skill
+
+
+def main() -> int:
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(encoding="utf-8")
+    parser = argparse.ArgumentParser(description="Check a specshub specification against the model and the format of the uspecs-specshub skill.")
+    parser.add_argument("prd", nargs="?", help="the folder of the specification, the one with the README.md of its Product")
+    parser.add_argument("--fix", action="store_true", help="first rewrite the link definitions at the end of every Markdown file; with --skill, write the index of the rules across the elements and _suppl/model.md")
+    parser.add_argument("--approve", action="store_true", help="first set every proposed item with no // TODO to approved, keeping proposed those that reference an item that stays less decided, and say why; then fix as --fix does")
+    parser.add_argument("--skill", action="store_true", help="check the rules of the skill against check.py, and the links of its Markdown files, and run Pyright on scripts/, instead of a specification")
+    parser.add_argument("--model", nargs="+", metavar="KIND", help="print what the model and the format say of the kinds of item to write, compact, e.g. UseCase")
+    parser.add_argument("--show", nargs="+", metavar="ID", help="print the items of the specification, each with what it links and what links it")
+    parser.add_argument("--find", metavar="WORDS", help="print the items of the specification whose text has the words, case aside, one line each")
+    args = parser.parse_args()
+    fix: bool = bool(args.fix)
+    if args.model:
+        text, unknown = model_text([str(kind) for kind in args.model])
+        if unknown:
+            print(f"error: no kind {', '.join(unknown)}; the kinds: {', '.join(MODEL_MAP)}", file=sys.stderr)
+            return 1
+        print(text, end="")
+        return 0
+    if args.skill:
+        rules, problems, written = check_skill(SKILL_DIR, fix)
+        if fix:
+            print(f"fixed: the generated files of the skill, {written} written")
+        for path, line_no, message in sorted(problems):
+            print(f"error: {path}:{line_no}: {message}")
+        print(f"{len(rules)} rules, {len(problems)} errors")
+        return 1 if problems else 0
+    if args.prd is None:
+        parser.error("the folder of a specification, or --skill")
+    root: Path = Path(str(args.prd)).resolve()
+    if not root.is_dir():
+        print(f"error: {root} is not a folder", file=sys.stderr)
+        return 2
+    tracing: Tracing = load_tracing(TRACING_RULE)
+    prd = Prd(root, tracing)
+    prd.load()
+    if args.find or args.show:
+        query = Query(prd)
+        if args.find:
+            print(query.find(str(args.find)), end="")
+        missing: list[str] = []
+        if args.show:
+            text, missing = query.show([str(name) for name in args.show])
+            print(text, end="")
+        for name in missing:
+            print(f"error: {name} names no item", file=sys.stderr)
+        return 1 if missing else 0
+    if args.approve:
+        approved, kept = prd.approve()
+        print(f"approved: {approved} item(s)")
+        for qid, why in sorted(kept.items()):
+            print(f"kept proposed: {qid}: {why}")
+        prd = Prd(root, tracing)
+        prd.load()
+        fix = True
+    if fix:
+        changed: int = prd.fix()
+        print(f"fixed: link definitions and contents in {changed} file(s)")
+        prd = Prd(root, tracing)
+        prd.load()
+        if pages := prd.write_design():
+            print(f"fixed: {pages} file(s) of the design that check.py writes, its tokens.css and its pages")
+        if prd.write_overview():
+            print(f"fixed: {OVERVIEW}")
+    prd.check()
+    for note in prd.notes:
+        print(f"note: {note}")
+    for line in prd.report_todos():
+        print(line)
+    for path, line_no, rule, message in sorted(prd.errors):
+        print(f"error: {path}:{line_no}: uspecs-specshub/{rule}: {message}")
+    print(f"{len(prd.items)} items, {len(prd.errors)} errors")
+    return 1 if prd.errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
