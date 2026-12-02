@@ -5,5 +5,6 @@
 *.tmp
 *.tmp.*
 !.claude
+!.claude-plugin
 !.specshub
 __pycache__

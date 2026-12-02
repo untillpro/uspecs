@@ -1,0 +1,16 @@
+{
+  "name": "uspecs",
+  "owner": {
+    "name": "unTill Software Development Group B.V."
+  },
+  "metadata": {
+    "description": "uspecs 3 plugins"
+  },
+  "plugins": [
+    {
+      "name": "uspecs3",
+      "source": "./.claude",
+      "description": "uspecs 3: specifications of products and of the software projects that implement them, in specshub"
+    }
+  ]
+}
