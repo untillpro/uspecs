@@ -4,7 +4,7 @@ Turn an existing PRD into a specshub specification.
 
 - Add the source as an ExternalSpec, e.g. `PRD` with its `version`, and give each item taken from it that upstream with the `part` it comes from, e.g. `part: R-POS-4`; with several sources, see [Sources](sources.md)
 - An item of the result is `approved` when the source states it, and `proposed` otherwise, see [Sources](sources.md); once the open questions are answered, and the person says that the product is as its items say, `check.py --approve` approves the rest that it can, and says why it keeps the others, see [Verify](../SKILL.md#verify)
-- Keep the IDs of the source where they fit the [prefixes](../model/TraceableItem.md#prefixes)
+- Keep the IDs of the source where they fit the [prefixes](../model/TraceableItem.md#prefixes); write those items first, then reserve the numbers of the other numbered items, see [Reserve IDs](../SKILL.md#reserve-ids), which counts the IDs written already
 - Put each requirement of the source where [Requirement-BR-1](../model/Requirement.md#requirement-br-1-where-a-requirement-goes) says, and keep its reference to the source, as [Requirement-BR-2](../model/Requirement.md#requirement-br-2-its-reference-to-the-source) says:
   - In the text of a step: the use case gets the upstream to the source, with the source IDs of all such requirements as `part`, e.g. `part: R-QR-9, R-QR-11`, since no arrow joins an Origin to a step
   - As a UCRequirement: an ID of that use case, e.g. `UC-12-R1`, and the source ID as `part`

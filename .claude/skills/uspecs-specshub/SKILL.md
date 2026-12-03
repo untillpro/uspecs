@@ -68,6 +68,20 @@ uv run {skill}/scripts/check.py --fix <folder-of-the-specification>
 
 After a change to the skill itself, run `uv run {skill}/scripts/check.py --skill --fix`. It checks that every rule has its ID, name, `checked_by`, violation, and fix; that every rule with `checked_by: tool` or `tool, partly` has a check in `check.py`, and that every check of `check.py` names a rule of the skill; that every relative link of its Markdown files, but those of `examples/`, names a file and a heading that exist; and it writes the index of the rules across the elements, in `rules/README.md`; the rules of an element are in its file. It also writes `_suppl/model.md`, a page for people, which the agent does not read. It runs Pyright on `scripts/` with `uvx`, in the strict mode of `scripts/pyrightconfig.json`, and reports its errors and warnings, and a run that analyzes no file.
 
+## Reserve IDs
+
+Every new [numbered item](model/README.md#numbered-item), e.g. `G-6`, `UC-17`, or `R-POS-23`, takes its number from `--reserve` of the checker before it is written, so that no two branches, and no two people, write the same ID ([SpecificationItem-BR-2](model/SpecificationItem.md#specificationitem-br-2-a-unique-qualified-id)). Give it the [series](model/README.md#series), each followed by a count, 1 when omitted:
+
+```bash
+uv run {skill}/scripts/check.py <folder-of-the-specification> --reserve G UC 4
+```
+
+- It prints the IDs, one per line, in the order asked, here one G and four UCs, and reserves them all in one push, or none
+- The numbers within an item need no reservation: a UCRequirement, e.g. `UC-12-R1`, a grant, e.g. `AR-1-1`, a rule of an element, e.g. `Order-BR-2`, and the labels of steps and extensions
+- The counters are files on the branch `_uspecs-ids` of the remote `origin`, or of `--remote`, one per product specification and series, named by the path of the specification and the series, e.g. `products/ordering/UC`, each holding the last number reserved; the first number is the highest of the counter and of the numbers of the series in the checkout, plus one, so the IDs written already, by hand too, move it on
+- A reserved number that no item takes leaves a gap, which is no error
+- The exit code is 0 when it reserved them, 1 when it reserved none, e.g. when the remote cannot be reached or refuses the push, with what git said, and 2 when the folder holds no specification; then show the person the error, and write no new ID until a reservation succeeds
+
 ## Recognize a specification
 
 A folder whose `README.md` holds a Product, next to the folders of the [format](format.md#files), such as `goals/`, `normative/` and `contexts/`.

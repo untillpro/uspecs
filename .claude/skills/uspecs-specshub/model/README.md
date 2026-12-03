@@ -50,6 +50,14 @@ A typed relation between two [TraceableItems](TraceableItem.md), such as "derive
 
 The two ends of a link: upstream is the source, downstream what follows from it. A link reads, and is drawn, from upstream to downstream.
 
+### Numbered item
+
+An item whose ID is the prefix of its type, any segments, and a number unique in the product specification, e.g. `UC-12`, `BR-4`, `R-POS-1`: a UseCase, a BusinessRule, a ProductRequirement, an AccessRule, a ProductGoal, a ProductNonGoal, an ArchitectureConstraint, a UIUXConstraint, a Knowledge item, a Scenario, or a Review, see [Prefixes](TraceableItem.md#prefixes). A new one takes its number from `--reserve` of the checker, see [Reserve IDs](../SKILL.md#reserve-ids). An Origin and a DesignItem are named, not numbered; a part of a use case, a UCRequirement, a grant, and a rule of an element are numbered within their item, e.g. `UC-12-R1`, `AR-1-1`, `Order-BR-2`, and take no reserved number.
+
+### Series
+
+The numbered items whose IDs differ only in their number, named by the rest of the ID: `UC` for UC-1, UC-2, and on, and `R-POS` for R-POS-1 and on, apart from `R` for R-37. A product specification has a counter per series, from which `--reserve` takes the next numbers.
+
 ### Derived
 
 A field computed from other fields and never written by hand. It is marked "(derived)" in the tables.

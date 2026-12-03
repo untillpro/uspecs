@@ -15,6 +15,7 @@ The person may be a CEO: talk about the business, never about the model.
   9. Business rules, requirements, and constraints on the architecture and the UI, each scoped to the variants where it holds, if not everywhere
   10. Facts the product relies on, as Knowledge
 - Write the files after each topic, run the checker, and show the result in the person's words, not as files; point them to `.overview.md` to read the whole
+- Reserve the numbers of the new numbered items of a topic before writing them, see [Reserve IDs](../SKILL.md#reserve-ids)
 - Give every README.md a sentence right after its title that says what its folder holds ([BR-28](../rules/BR-28.md)): `--fix` writes it for a folder of a fixed type; write it for a topic, e.g. `normative/payment-provider/`, and replace the sentence of the skill when the folder holds more than it says
 - Record where each item comes from: the Stakeholder or ExternalSpec it comes from is its upstream, see [Sources](sources.md)
 - Put each requirement where [Requirement-BR-1](../model/Requirement.md#requirement-br-1-where-a-requirement-goes) says

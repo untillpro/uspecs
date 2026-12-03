@@ -9,7 +9,8 @@ proposed item with no `// TODO`, but those that reference an item that stays les
 Every error names the rule of the skill it breaks. With --skill, it checks the rules of the skill against
 its checks instead, and the links of its Markdown files, runs Pyright on scripts/, and with --fix writes the index of the rules across the elements and _suppl/model.md.
 With --model, it prints what the model and the format say of kinds of item, compact; with --find or --show, the items of a specification that
-a search matches, or items with what they link and what links them; these change nothing.
+a search matches, or items with what they link and what links them; these change nothing. With --reserve, it reserves the next numbers of series of
+numbered items in a specification, unique across every branch and every person, on the branch _uspecs-ids of its remote, and prints the IDs.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ from _lib.format import MODEL_MAP, OVERVIEW
 from _lib.model import SKILL_DIR, TRACING_RULE, Tracing, load_tracing
 from _lib.prd import Prd
 from _lib.query import Query, model_text
+from _lib.reserve import BRANCH, REMOTE, ReserveError, parse_requests, reserve
 from _lib.skill import check_skill
 
 
@@ -38,6 +40,8 @@ def main() -> int:
     parser.add_argument("--model", nargs="+", metavar="KIND", help="print what the model and the format say of the kinds of item to write, compact, e.g. UseCase")
     parser.add_argument("--show", nargs="+", metavar="ID", help="print the items of the specification, each with what it links and what links it")
     parser.add_argument("--find", metavar="WORDS", help="print the items of the specification whose text has the words, case aside, one line each")
+    parser.add_argument("--reserve", nargs="+", metavar="SERIES", help=f"reserve the next numbers of the series of numbered items, each followed by a count, 1 when omitted, e.g. G UC 4, on the branch {BRANCH} of the remote, and print the IDs")
+    parser.add_argument("--remote", help=f"with --reserve, the remote whose branch {BRANCH} holds the counters, {REMOTE} by default")
     args = parser.parse_args()
     fix: bool = bool(args.fix)
     if args.model:
@@ -57,13 +61,34 @@ def main() -> int:
         return 1 if problems else 0
     if args.prd is None:
         parser.error("the folder of a specification, or --skill")
+    # --reserve, read before the specification is loaded, so that a wrong series or count fails at once
+    requests: list[tuple[str, int]] = []
+    if args.reserve:
+        try:
+            requests = parse_requests([str(token) for token in args.reserve])
+        except ValueError as error:
+            parser.error(str(error))
+    elif args.remote is not None:
+        parser.error("--remote goes with --reserve")
     root: Path = Path(str(args.prd)).resolve()
     if not root.is_dir():
         print(f"error: {root} is not a folder", file=sys.stderr)
         return 2
+    if requests and not (root / "README.md").is_file():
+        print(f"error: {root} has no README.md, the one that holds the Product of a specification", file=sys.stderr)
+        return 2
     tracing: Tracing = load_tracing(TRACING_RULE)
     prd = Prd(root, tracing)
     prd.load()
+    # The items loaded give the highest number of each series that the checkout holds already; it reserves, and checks nothing
+    if requests:
+        try:
+            ids: list[str] = reserve(root, prd.items, str(args.remote or REMOTE), requests)
+        except ReserveError as error:
+            print(f"error: no ID reserved: {error}", file=sys.stderr)
+            return 1
+        print("\n".join(ids))
+        return 0
     if args.find or args.show:
         query = Query(prd)
         if args.find:

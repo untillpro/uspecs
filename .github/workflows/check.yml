@@ -1,5 +1,5 @@
 # Checks uspecs 3 on every push to main and every pull request to it, and delivers nothing: the skill against its rules,
-# the specifications of the repository with its checker, and the parser of uspecsui against the checker.
+# the specifications of the repository with its checker, the tests of the skill, and the parser of uspecsui against the checker.
 name: Check
 
 on:
@@ -29,6 +29,10 @@ jobs:
         run: |
           uv run "$CHECK" "$EXAMPLE"
           for spec in specs/products/*/; do uv run "$CHECK" "$spec"; done
+
+      # check.py --reserve, against bare remotes of its own in temporary folders; it pushes nothing to GitHub
+      - name: The tests of the skill
+        run: uv run projects/uspecs/tests/test_reserve.py
 
       - name: The parser of uspecsui against the checker
         working-directory: projects/rust/uspecsui

@@ -4,6 +4,7 @@ Change a specification that exists: add an item, change one, or convert a part o
 
 - Get what you need in a few calls ([What to read](../SKILL.md#what-to-read)): `--model` for the kinds of item you write; `--find` for the items the change is about; `--show` for those items and their neighbours, such as a similar item to follow
 - Write the items as the model and the format say; give each one its upstream, the source or the Stakeholder it comes from, see [Sources](sources.md); a new item is `status: proposed`, unless the person says otherwise
+- Reserve the numbers of the new numbered items before writing them, see [Reserve IDs](../SKILL.md#reserve-ids); an item that changes keeps its ID
 - What nobody knows yet becomes a `// TODO` in the item it concerns, naming who answers it, as the other marks of the specification do ([BR-1](../rules/BR-1.md), [BR-23](../rules/BR-23.md)); never invent a rule or a requirement
 - What an item states already is changed there, not stated again in another ([BR-7](../rules/BR-7.md))
 - Bring `.coverage.md` up to date: what is now converted, under Not converted yet; a source you read, under Sources; and a gap of the model you meet, see [Gaps of the model](gaps.md) and [Coverage](../format.md#coverage)

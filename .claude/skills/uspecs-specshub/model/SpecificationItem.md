@@ -33,7 +33,7 @@ A qualified ID is unique in the product specification.
 
 - checked_by: tool
 - violation: `UC-12.md` in `contexts/payments/uc/` and another `UC-12.md` in `journeys/`
-- fix: give one of them the next free ID
+- fix: give one of them a new ID; a numbered item takes a reserved number, as [Reserve IDs](../SKILL.md#reserve-ids) says
 
 ### SpecificationItem-BR-3: Referred to by its ID
 

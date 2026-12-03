@@ -26,6 +26,8 @@ The prefix of the ID of a TraceableItem says its type:
 - `SC`: a Scenario, e.g. `SC-7`
 - `RV`: a Review, e.g. `RV-3`
 
+An item of these types is a [numbered item](README.md#numbered-item): a new one takes its number from `--reserve` of the checker, the next of its [series](README.md#series), e.g. `R-POS` for R-POS-1, apart from `R`.
+
 An Origin has its name as its ID, e.g. `ProductManagement`, `GDPR`, and so has a [DesignItem](DesignItem.md), e.g. `Order`, linked by its qualified ID in backticks, e.g. `` [`TableQR/Bill`] ``. A part of a use case has the ID of the use case, `-`, and `main` for the main success scenario, e.g. `UC-12-main`; the label of an extension or of a step, which starts with a digit, or with `*` for an extension that can happen at any step, e.g. `UC-12-2a`, `UC-12-2a1`, `UC-12-*a`; or `R` and a number for a UCRequirement, e.g. `UC-12-R1`. The labels keep Cockburn's lowercase letters. A grant of an AccessRule has the ID of its rule, `-`, and a number, e.g. `AR-1-1`.
 
 ## Rules

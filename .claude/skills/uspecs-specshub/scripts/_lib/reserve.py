@@ -1,0 +1,238 @@
+"""The reservation of the next numbers of series of numbered items in a product specification, unique across every branch and every person.
+
+A numbered item is one whose ID is the prefix of its type, any segments, and a number, e.g. `UC-12` or `R-POS-1`; a series is the numbered items
+whose IDs differ only in their number, named by the rest of the ID, e.g. `UC` or `R-POS`, see the glossary of the model. The counters are files on
+the branch `_uspecs-ids` of the remote, one per product specification and series, named by the path of the specification and the series, e.g.
+`products/ordering/UC`, each holding the last number reserved; a missing file counts as 0. The first number is the highest of the counter and of
+the numbers of the series in the checkout, plus one. A reservation is a commit on that branch, pushed only while the branch is where it was
+fetched; a push that another reservation beat is retried. It touches neither the working tree, nor the index, nor the current branch.
+
+It is optimistic locking, with no lock: read the tip of the branch, build on it a commit with the new numbers, push it with a lease, the
+compare-and-swap of git, which succeeds only while the branch is still at that tip, and on a lost race read again and repeat. The read cannot be
+skipped: git builds a commit only on a parent it has, the commit keeps the other counters of the tree of the tip, and the new numbers follow those
+in it.
+"""
+
+from __future__ import annotations
+
+import os
+import random
+import re
+import subprocess
+import tempfile
+import time
+import uuid
+from pathlib import Path
+
+from .format import PREFIXES
+from .load import Item
+
+# The branch of the counters on the remote; `_` puts it before the branches people work on, as `_` marks the service files of a folder
+BRANCH: str = "_uspecs-ids"
+REMOTE: str = "origin"
+# The lost races a reservation retries before it gives up; each costs a fetch and a push
+ATTEMPTS: int = 20
+# The failures in the repository itself that a reservation retries before it gives up, see LocalRace
+LOCAL_ATTEMPTS: int = 5
+# A series: a prefix of the model, then segments in uppercase kebab-case that start with a letter, e.g. `UC`, `R-POS`; a segment of digits would
+# read as the number of an ID
+SERIES: re.Pattern[str] = re.compile(rf"(?:{'|'.join(PREFIXES.values())})(?:-[A-Z][A-Z0-9]*)*")
+# A count of numbers to reserve, 1 or more
+COUNT: re.Pattern[str] = re.compile(r"[1-9][0-9]*")
+# The number of an ID, and the content of a counter
+NUMBER: re.Pattern[str] = re.compile(r"[0-9]+")
+# The identity of a reservation where git has none, e.g. in a fresh sandbox or in CI, where `commit-tree` would fail
+IDENTITY: dict[str, str] = {
+    "GIT_AUTHOR_NAME": "uspecs-specshub",
+    "GIT_AUTHOR_EMAIL": "uspecs-specshub@localhost",
+    "GIT_COMMITTER_NAME": "uspecs-specshub",
+    "GIT_COMMITTER_EMAIL": "uspecs-specshub@localhost",
+}
+
+
+class ReserveError(Exception):
+    """A reservation that cannot be made, with what git said."""
+
+
+class LocalRace(ReserveError):
+    """A git command that failed in the repository itself, where reservations side by side write the same objects: on Windows, the second
+    writer of an object gets "Permission denied" while the first one writes it. The reservation tries again, and finds the object written."""
+
+
+class Git:
+    """Git in the repository of a folder."""
+
+    def __init__(self, folder: Path) -> None:
+        self.folder: Path = folder
+        self.env: dict[str, str] = dict(os.environ)
+        # `git var` fails where `commit-tree` would, for want of a name or an email; the person's identity is kept wherever git has one
+        if self.run("var", "GIT_COMMITTER_IDENT").returncode != 0:
+            self.env.update(IDENTITY)
+
+    def run(self, *args: str, stdin: str | None = None, index: Path | None = None) -> subprocess.CompletedProcess[str]:
+        """Run git in the folder; with an index, git reads and writes that file in place of the index of the repository."""
+        env: dict[str, str] = self.env if index is None else {**self.env, "GIT_INDEX_FILE": str(index)}
+        return subprocess.run(
+            ["git", "-C", str(self.folder), *args], input=stdin, capture_output=True, encoding="utf-8", errors="replace", env=env, check=False
+        )
+
+    def out(self, *args: str, stdin: str | None = None, index: Path | None = None) -> str:
+        """The output of git, or a ReserveError with what it said when it fails."""
+        done: subprocess.CompletedProcess[str] = self.run(*args, stdin=stdin, index=index)
+        if done.returncode != 0:
+            raise ReserveError(f"git {args[0]}: {said(done)}")
+        return done.stdout.strip()
+
+
+def said(done: subprocess.CompletedProcess[str]) -> str:
+    return (done.stderr.strip() + "\n" + done.stdout.strip()).strip()
+
+
+def parse_requests(tokens: list[str]) -> list[tuple[str, int]]:
+    """The series, each with the count of numbers to reserve, 1 when omitted: `G UC 4` is one G and four UCs."""
+    pending: list[tuple[str, int | None]] = []
+    for token in tokens:
+        if COUNT.fullmatch(token):
+            # A count belongs to the series right before it, which has none yet
+            if not pending or pending[-1][1] is not None:
+                raise ValueError(f"the count {token} follows no series")
+            pending[-1] = (pending[-1][0], int(token))
+        elif SERIES.fullmatch(token):
+            if any(series == token for series, _ in pending):
+                raise ValueError(f"the series {token} is given twice")
+            pending.append((token, None))
+        else:
+            raise ValueError(
+                f"{token}: expected a series of numbered items, such as UC, G, or R-POS, whose prefix is one of {', '.join(PREFIXES.values())},"
+                " or a count after one, such as 4"
+            )
+    return [(series, count or 1) for series, count in pending]
+
+
+def highest(items: list[Item], series: list[str]) -> dict[str, int]:
+    """The highest number of each series among the IDs of the items, 0 for none."""
+    numbers: dict[str, int] = dict.fromkeys(series, 0)
+    for item in items:
+        # `R-POS-22` is of the series `R-POS`, apart from `R-37` of `R`; `UC-12-R1`, `AR-1-1`, and `Order-BR-2` are of no series asked for
+        name, _, number = item.id.rpartition("-")
+        if name in numbers and NUMBER.fullmatch(number):
+            numbers[name] = max(numbers[name], int(number))
+    return numbers
+
+
+def fetch(git: Git, remote: str) -> str | None:
+    """The tip of the branch on the remote, or None when it has no such branch yet. It is fetched into a ref of its own, deleted at once, with no
+    FETCH_HEAD and no remote-tracking branch, so that reservations side by side in one repository, or in its worktrees, lock no ref of another."""
+    # Every process writes a ref of its own name, so that no two update one ref: a shared one, e.g. `refs/_uspecs-ids/origin`, failed under
+    # reservations at once with "cannot lock ref"; `--refmap=` keeps git from updating `refs/remotes/<remote>/_uspecs-ids` on its own, and
+    # `--no-write-fetch-head` from writing FETCH_HEAD, which the processes of a worktree share
+    ref: str = f"refs/{BRANCH}/{uuid.uuid4().hex}"
+    done: subprocess.CompletedProcess[str] = git.run("fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "--refmap=", remote, f"+refs/heads/{BRANCH}:{ref}")
+    if done.returncode == 0:
+        try:
+            return git.out("rev-parse", "--verify", f"{ref}^{{commit}}")
+        finally:
+            # The objects of the tip stay in the repository, which is all the commit needs; only the name goes
+            git.run("update-ref", "-d", ref)
+    # A fetch fails alike when the remote has no such branch, when it cannot be reached, and when the repository cannot write what it got;
+    # `ls-remote --exit-code` tells them apart: 2, a remote that answered with no such ref, the first reservation, which creates the branch; 0, a
+    # remote that has it, so the fetch failed in the repository
+    listed: int = git.run("ls-remote", "--exit-code", "--heads", remote, f"refs/heads/{BRANCH}").returncode
+    if listed == 2:
+        return None
+    if listed == 0:
+        raise LocalRace(f"cannot fetch {BRANCH} from {remote}: {said(done)}")
+    raise ReserveError(f"cannot fetch {BRANCH} from {remote}: {said(done)}")
+
+
+def counter(git: Git, tip: str | None, path: str) -> int:
+    """The last number reserved in a file of the branch, 0 when it has no such file."""
+    # `--full-tree`: git runs in the specification, and `ls-tree` would read the path relative to it otherwise
+    if tip is None or not (entry := git.out("ls-tree", "--full-tree", tip, "--", path)):
+        return 0
+    # An entry is `<mode> <type> <object>\t<path>`
+    text: str = git.out("cat-file", "blob", entry.split()[2])
+    if not NUMBER.fullmatch(text):
+        raise ReserveError(f"{path} on {BRANCH} holds {text!r}, not a number")
+    return int(text)
+
+
+def commit(git: Git, tip: str | None, files: dict[str, int], message: str) -> str:
+    """A commit on the tip that writes the files, each holding its number, built in an index of its own; a random ID in its message makes it
+    unlike the commit of any other reservation, even one of the same numbers in the same second, so that only its own push can put it there."""
+    try:
+        # A temporary index, so that the index and the working tree of the checkout stay as they are
+        with tempfile.TemporaryDirectory() as temp:
+            index: Path = Path(temp) / "index"
+            # The tree of the tip first, so that the commit keeps the counters it does not change
+            if tip is not None:
+                git.out("read-tree", tip, index=index)
+            for path, number in files.items():
+                blob: str = git.out("hash-object", "-w", "--stdin", stdin=f"{number}\n")
+                # A path with folders, e.g. `products/ordering/UC`, gets its trees from `write-tree`
+                git.out("update-index", "--add", "--cacheinfo", f"100644,{blob},{path}", index=index)
+            tree: str = git.out("write-tree", index=index)
+        # Two reservations of the same numbers, by one person, in the same second, would build the same commit, and the push of the second would
+        # find the branch at its commit already, as if it were its own: the random ID makes every commit one reservation's alone
+        return git.out("commit-tree", tree, *(["-p", tip] if tip is not None else []), "-m", message, "-m", f"Reservation: {uuid.uuid4().hex}")
+    except ReserveError as error:
+        # It only reads and writes the repository: two reservations on one tip write the same blobs and trees at once
+        raise LocalRace(str(error)) from error
+
+
+def push(git: Git, remote: str, tip: str | None, new: str) -> bool:
+    """Push the commit only while the branch is at the tip, or missing when there is none; False when another push moved it first. A failed push
+    is judged by where the branch is after it, not by what git says, which differs between a lease that fails, a race on the server, and versions."""
+    # The lease is the compare-and-swap: the remote takes the commit only while the branch is at the tip; an empty value, only while it is missing
+    lease: str = f"--force-with-lease=refs/heads/{BRANCH}:{tip or ''}"
+    done: subprocess.CompletedProcess[str] = git.run("push", remote, lease, f"{new}:refs/heads/{BRANCH}")
+    if done.returncode == 0:
+        return True
+    now: str | None = fetch(git, remote)
+    # At its own commit: the push went through, though git failed after it, e.g. on the local remote-tracking branch
+    if now == new:
+        return True
+    # Elsewhere: another reservation came first, and this one is built on an old tip
+    if now != tip:
+        return False
+    # Still at the tip: no one moved it, and the remote refused the push itself, e.g. for want of rights
+    raise ReserveError(f"cannot push {BRANCH} to {remote}: {said(done)}")
+
+
+def span(series: str, first: int, count: int) -> str:
+    return f"{series}-{first}" if count == 1 else f"{series}-{first}..{series}-{first + count - 1}"
+
+
+def reserve(root: Path, items: list[Item], remote: str, requests: list[tuple[str, int]]) -> list[str]:
+    """Reserve the next numbers of the series in the product specification at the root, whose items are given, all in one push, or none; the IDs,
+    in the order of the requests."""
+    git = Git(root)
+    # The path of the specification in its repository, e.g. `products/ordering`, which names its counters, wherever the repository is checked out
+    base: str = git.out("rev-parse", "--show-prefix").rstrip("/")
+    # The IDs written already, by hand too, or on this branch and not merged yet, which the counters may not know
+    numbers: dict[str, int] = highest(items, [series for series, _ in requests])
+    local_failures: int = 0
+    for attempt in range(ATTEMPTS):
+        try:
+            # Read: the tip of the branch, as it is now
+            tip: str | None = fetch(git, remote)
+            # Update: after the higher of the counter and the numbers of the checkout, the numbers of each series, its counter set to the last
+            files: dict[str, int] = {}
+            firsts: list[int] = []
+            for series, count in requests:
+                path: str = f"{base}/{series}" if base else series
+                first: int = max(counter(git, tip, path), numbers[series]) + 1
+                files[path] = first + count - 1
+                firsts.append(first)
+            spans: str = ", ".join(span(series, first, count) for (series, count), first in zip(requests, firsts))
+            # Push: all the counters in one commit, so that the numbers are reserved all, or none
+            if push(git, remote, tip, commit(git, tip, files, f"Reserve {base or '.'} {spans}")):
+                return [f"{series}-{first + n}" for (series, count), first in zip(requests, firsts) for n in range(count)]
+        except LocalRace:
+            # A failure in the repository is retried too, but fewer times: one that persists, e.g. a full disk, is no race
+            local_failures += 1
+            if local_failures == LOCAL_ATTEMPTS:
+                raise
+        # Repeat: after a pause that grows, and is random, so that the reservations that lost do not race again in step
+        time.sleep(random.uniform(0.1, 0.3) * (attempt + 1))
+    raise ReserveError(f"another reservation moved {BRANCH} first, {ATTEMPTS} times")
