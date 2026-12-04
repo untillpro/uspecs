@@ -1,6 +1,6 @@
-# AC-1: Windows only, for now
+# AC-1: Windows, on x64
 
-uspecsui runs on Windows only, for now, on x64.
+uspecsui runs on Windows, on x64.
 
 - upstreams:
   - [USPECSUI]

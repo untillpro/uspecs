@@ -1,6 +1,6 @@
 # uspecsui
 
-A viewer of [uspecs](https://github.com/untillpro/uspecs) specifications for the people who design systems, a desktop app in Rust with [Dioxus](https://dioxuslabs.com), distributed through npm as [`uspecsui`](https://www.npmjs.com/package/uspecsui). It reads the model of a specification, not its files: the items by context and by type, and the page of each item, with what it links and what links it. Windows only for now.
+A viewer of [uspecs](https://github.com/untillpro/uspecs) specifications for the people who design systems, a desktop app in Rust with [Dioxus](https://dioxuslabs.com), distributed through npm as [`uspecsui`](https://www.npmjs.com/package/uspecsui), for Windows, and as an [alpha](#alpha), for Windows and for macOS on Apple Silicon. It reads the model of a specification, not its files: the items by context and by type, and the page of each item, with what it links and what links it.
 
 ## Run
 
@@ -15,6 +15,16 @@ cargo run --release -- --verbose path/to/spec    the debug lines in the log too
 
 A folder of specshub products, or a folder with `products/` or `specs/products/` that holds them, opens every product, one at a time; a folder that is one product opens alone; `npx uspecsui` at the root of this repo opens its own specification.
 
+## Alpha
+
+The newest build of `main`, for Windows on x64 and for macOS on Apple Silicon, in the prerelease [`uspecsui-alpha`](https://github.com/untillpro/uspecs/releases/tag/uspecsui-alpha), titled with the version of `Cargo.toml`, which the workflow `uspecsui` makes again on every push to `main` that touches `projects/`. On a Mac in Terminal, and on Windows in Git Bash or another shell of MSYS2:
+
+```text
+curl -fsSL https://github.com/untillpro/uspecs/releases/download/uspecsui-alpha/install.sh | sh
+```
+
+Run again, it installs the newest build. It keeps each build in `~/.uspecsui/builds/`, points `~/.uspecsui/current` to the one installed, a symlink on macOS and a junction on Windows, and puts `~/.uspecsui/current/bin` on `PATH`, in `~/.zprofile`, or in `~/.bash_profile` for bash; in a new terminal, `uspecsui` then runs as `npx uspecsui` does. On Windows, it runs from Git Bash, not from PowerShell or cmd, and its window needs the WebView2 Runtime, which Windows 11 has. `install/` holds `install.sh`, and `uspecsui`, the wrapper that starts the app: what prints is waited for, and a window frees the terminal at once.
+
 ## What it does
 
 What uspecsui does, and why, is in its specification, [specs/products/uspecsui](../../../specs/products/uspecsui), written in specshub and opened by uspecsui itself: its goals, its use cases by context, the hub, browsing, worksets, the panel, and the Manage menu, with their Scenarios; its rules; and, as proposed items, what is planned, the terminals, the coding agents, and voice input. Its look is its design system, the stylesheet `src/uspecsui.css` and the line icons of `src/icons.rs`, and the design of its window is in its specification, [design](specs/products/uspecsui/design): its tokens, which `scripts/tokens.mjs` writes into the stylesheet after `check.py --fix`, its components, and the interaction contexts of the window, each drawn. A change of the app goes in one commit with the change of its specification.
@@ -27,11 +37,13 @@ What uspecsui does, and why, is in its specification, [specs/products/uspecsui](
 
 ## Build
 
-Needs Rust, and the Dioxus CLI 0.7, `cargo install dioxus-cli --version 0.7.10 --locked`.
+Needs Rust with the component `llvm-tools`, which `dx` strips the binary with, `rustup component add llvm-tools`, and the Dioxus CLI 0.7, `cargo install dioxus-cli --version 0.7.10 --locked`.
 
 ```text
 dx build --release --platform desktop
 ```
+
+On Windows it makes `target/dx/uspecsui/release/windows/app/uspecsui.exe`; on a Mac, `target/dx/uspecsui/release/macos/Uspecsui.app`. Without `llvm-tools`, `dx` exits `0` with no binary in the build.
 
 `.cargo/config.toml` links the Visual C++ runtime into the `.exe`, `+crt-static`, so that it starts on a Windows without the Visual C++ Redistributable; `objdump -p target/dx/uspecsui/release/windows/app/uspecsui.exe` lists no `VCRUNTIME140.dll`.
 

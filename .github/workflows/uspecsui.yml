@@ -1,0 +1,87 @@
+# Builds the alpha of uspecsui on every push to main that touches projects/, or when started by hand: the app for Windows and the app for
+# macOS on Apple Silicon, packed on the macOS runner, so that the app for macOS keeps its executable bit, into the prerelease uspecsui-alpha,
+# made again each time, with SHA256SUMS and install.sh, which installs it; see projects/rust/uspecsui/README.md.
+name: uspecsui
+
+on:
+  push:
+    branches: [main]
+    paths: ["projects/**"]
+  workflow_dispatch: # the alpha again, with no push
+
+permissions:
+  contents: write # it writes a release
+
+# A newer push of the same branch wins, as a run costs minutes of a macOS runner.
+concurrency:
+  group: uspecsui-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: projects/rust/uspecsui
+
+jobs:
+  windows:
+    runs-on: windows-latest # x86-64, with MSVC
+    steps:
+      - uses: actions/checkout@v7
+      # llvm-tools is what dx strips the binary with; without it, dx exits 0 with no binary in the build
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: llvm-tools
+      - run: cargo install dioxus-cli --version 0.7.10 --locked
+      - run: dx build --release --platform desktop
+      - uses: actions/upload-artifact@v7
+        with:
+          name: win32-x64
+          path: projects/rust/uspecsui/target/dx/uspecsui/release/windows/app/uspecsui.exe
+          if-no-files-found: error
+
+  macos:
+    needs: windows
+    runs-on: macos-latest # Apple Silicon
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: llvm-tools
+      - run: cargo install dioxus-cli --version 0.7.10 --locked
+      - run: dx build --release --platform desktop
+      # dx exits 0 with an empty .app when it cannot strip the binary; codesign fails when the binary is missing or unsigned
+      - run: codesign -dv target/dx/uspecsui/release/macos/Uspecsui.app/Contents/MacOS/uspecsui
+      - uses: actions/download-artifact@v8
+        with:
+          name: win32-x64
+          path: projects/rust/uspecsui/build/win32-x64
+
+      # An archive per platform, the app and the wrapper; COPYFILE_DISABLE keeps out the ._ files that hold the metadata of macOS
+      - name: The archives
+        env:
+          COPYFILE_DISABLE: 1
+        run: |
+          mkdir -p alpha/darwin-arm64/app alpha/win32-x64/app
+          cp -R target/dx/uspecsui/release/macos/Uspecsui.app alpha/darwin-arm64/app/
+          cp build/win32-x64/uspecsui.exe alpha/win32-x64/app/
+          for platform in darwin-arm64 win32-x64; do
+            mkdir -p "alpha/$platform/bin"
+            cp install/uspecsui "alpha/$platform/bin/"
+            chmod +x "alpha/$platform/bin/uspecsui"
+            tar -czf "uspecsui-$platform.tar.gz" -C "alpha/$platform" app bin
+            tar -tvzf "uspecsui-$platform.tar.gz"
+          done
+          shasum -a 256 uspecsui-*.tar.gz > SHA256SUMS
+          cat SHA256SUMS
+
+      # Deleted and made again, so that the tag is the commit that was built; the version of Cargo.toml is in its title
+      - name: The release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "uspecsui") | .version')
+          tag=uspecsui-alpha
+          url="https://github.com/${GITHUB_REPOSITORY}/releases/download/$tag/install.sh"
+          gh release delete "$tag" --yes --cleanup-tag || true
+          gh release create "$tag" --target "$GITHUB_SHA" --title "uspecsui $version" --prerelease \
+            --notes "The newest build of main, ${GITHUB_SHA}. Install it on a Mac in Terminal, and on Windows in Git Bash: \`curl -fsSL $url | sh\`"
+          gh release upload "$tag" uspecsui-*.tar.gz SHA256SUMS install/install.sh

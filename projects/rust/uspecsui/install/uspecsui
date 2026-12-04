@@ -1,0 +1,45 @@
+#!/bin/sh
+# Starts the app with the arguments it is given, as bin/uspecsui.js of the npm package does. What prints, --list, --version, and --help, is
+# run here and waited for; a window is started on its own, and the terminal is free at once; a folder that is not one is told here, as the
+# window has no terminal to tell it in.
+set -e
+root="$(cd "$(dirname "$0")/.." && pwd)"
+case "$(uname -s)" in
+Darwin) exe="$root/app/Uspecsui.app/Contents/MacOS/uspecsui" ;;
+*) exe="$root/app/uspecsui.exe" ;;
+esac
+
+for arg; do
+  case $arg in
+  --list | --version | -V | --help | -h) exec "$exe" "$@" ;;
+  esac
+done
+
+# The folder, the one argument that is not an option or the value of --open; the others are kept, in their order
+folder=.
+prev=
+n=$#
+while [ "$n" -gt 0 ]; do
+  arg=$1
+  shift
+  n=$((n - 1))
+  case $arg in
+  -*) set -- "$@" "$arg" ;;
+  *) if [ "$prev" = --open ]; then set -- "$@" "$arg"; else folder=$arg; fi ;;
+  esac
+  prev=$arg
+done
+[ -d "$folder" ] || {
+  echo "uspecsui: not a folder: $folder" >&2
+  exit 1
+}
+folder=$(cd "$folder" && pwd)
+
+case "$(uname -s)" in
+# open gives the app the activation of an app, which a binary started from a shell has not; -n, a new instance for each folder, as open
+# hands a running app no arguments; the folder is absolute, as open starts the app in /
+Darwin) exec open -n -a "$root/app/Uspecsui.app" --args "$@" "$folder" ;;
+# In the background, as the shell would wait for the window; nohup, so that closing the terminal does not end it; the folder as Windows
+# writes it, as the conversion of paths of MSYS2 can be off
+*) nohup "$exe" "$@" "$(cygpath -w "$folder")" >/dev/null 2>&1 & ;;
+esac
