@@ -72,11 +72,18 @@ case "${SHELL:-}" in
   fi
   ;;
 esac
+# What is told on Windows is a path of Windows, as cygpath writes it, not one of MSYS2, /c/Users/...
+shown() {
+  case $platform in
+  darwin-arm64) printf '%s\n' "$1" ;;
+  *) cygpath -w "$1" ;;
+  esac
+}
 if grep -qs '^# >>> uspecsui >>>$' "$profile"; then
-  echo "On PATH already: $root/current/bin, in $profile"
+  echo "On PATH already: $(shown "$root/current/bin"), in $(shown "$profile")"
 else
   printf '\n# >>> uspecsui >>>\nexport PATH="$HOME/.uspecsui/current/bin:$PATH"\n# <<< uspecsui <<<\n' >>"$profile"
-  echo "Added to PATH: $root/current/bin, in $profile"
+  echo "Added to PATH: $(shown "$root/current/bin"), in $(shown "$profile")"
 fi
 
 # On Windows, the PATH of the user too, in the registry, as rustup and uv do: Git Bash takes PATH from Windows, so a bash that reads no
