@@ -32,7 +32,7 @@ uspecsui, the viewer of specifications, as an alpha, the newest build of `main`,
 curl -fsSL https://github.com/untillpro/uspecs/releases/download/uspecsui-alpha/install.sh | sh
 ```
 
-Then, in a new terminal, `uspecsui path/to/spec` opens a specification, and `uspecsui path/to/hub` every product of a spec hub; run the line again for the newest build. Its version on npm, for Windows: `npx uspecsui path/to/spec`. More in [its README](projects/rust/uspecsui/README.md).
+Then, in a new terminal, on Windows in Git Bash, cmd, or PowerShell, `uspecsui path/to/spec` opens a specification, and `uspecsui path/to/hub` every product of a spec hub; run the line again for the newest build. Its version on npm, for Windows: `npx uspecsui path/to/spec`. More in [its README](projects/rust/uspecsui/README.md).
 
 ## uspecs 2
 

@@ -55,14 +55,16 @@ jobs:
           name: win32-x64
           path: projects/rust/uspecsui/build/win32-x64
 
-      # An archive per platform, the app and the wrapper; COPYFILE_DISABLE keeps out the ._ files that hold the metadata of macOS
+      # An archive per platform, the app and the wrapper, and for Windows uspecsui.cmd too, which cmd and PowerShell run where Git Bash runs
+      # the wrapper; COPYFILE_DISABLE keeps out the ._ files that hold the metadata of macOS
       - name: The archives
         env:
           COPYFILE_DISABLE: 1
         run: |
-          mkdir -p alpha/darwin-arm64/app alpha/win32-x64/app
+          mkdir -p alpha/darwin-arm64/app alpha/win32-x64/app alpha/win32-x64/bin
           cp -R target/dx/uspecsui/release/macos/Uspecsui.app alpha/darwin-arm64/app/
           cp build/win32-x64/uspecsui.exe alpha/win32-x64/app/
+          cp install/uspecsui.cmd alpha/win32-x64/bin/
           for platform in darwin-arm64 win32-x64; do
             mkdir -p "alpha/$platform/bin"
             cp install/uspecsui "alpha/$platform/bin/"
@@ -83,5 +85,5 @@ jobs:
           url="https://github.com/${GITHUB_REPOSITORY}/releases/download/$tag/install.sh"
           gh release delete "$tag" --yes --cleanup-tag || true
           gh release create "$tag" --target "$GITHUB_SHA" --title "uspecsui $version" --prerelease \
-            --notes "The newest build of main, ${GITHUB_SHA}. Install it on a Mac in Terminal, and on Windows in Git Bash: \`curl -fsSL $url | sh\`"
+            --notes "The newest build of main, ${GITHUB_SHA}. Install it on a Mac in Terminal, and on Windows in Git Bash: \`curl -fsSL $url | sh\`; on Windows, uspecsui then runs from Git Bash, cmd, and PowerShell"
           gh release upload "$tag" uspecsui-*.tar.gz SHA256SUMS install/install.sh

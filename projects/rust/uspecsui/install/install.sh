@@ -2,7 +2,8 @@
 # Installs the alpha of uspecsui, the newest build of main, on a Mac with Apple Silicon, and on Windows in Git Bash or another shell of MSYS2:
 #   curl -fsSL https://github.com/untillpro/uspecs/releases/download/uspecsui-alpha/install.sh | sh
 # Each build is kept in a folder of its own, named by the hash of its archive; ~/.uspecsui/current points to the one installed, a symlink on
-# macOS and a junction on Windows, and ~/.uspecsui/current/bin is on PATH. Run again, it installs the newest build, and removes the others.
+# macOS and a junction on Windows, and ~/.uspecsui/current/bin is on PATH, through the startup file of the login shell, and on Windows
+# through the PATH of the user too. Run again, it installs the newest build, and removes the others.
 set -eu
 
 release=https://github.com/untillpro/uspecs/releases/download/uspecsui-alpha
@@ -75,8 +76,37 @@ if ! grep -qs '^# >>> uspecsui >>>$' "$profile"; then
   printf '\n# >>> uspecsui >>>\nexport PATH="$HOME/.uspecsui/current/bin:$PATH"\n# <<< uspecsui <<<\n' >>"$profile"
 fi
 
+# On Windows, the PATH of the user too, in the registry, as rustup and uv do: Git Bash takes PATH from Windows, so a bash that reads no
+# startup file, as one started from cmd does, finds uspecsui as well. The value stays REG_EXPAND_SZ, its %VARIABLES% unexpanded; a
+# variable set and removed through .NET tells the windows of Windows that the environment changed. powershell is given no stdin, which
+# is this script when it comes through curl | sh
+if [ $platform = win32-x64 ]; then
+  add_to_path=$(
+    cat <<'EOF'
+$dir = $env:USPECSUI_BIN
+$key = Get-Item -LiteralPath 'HKCU:\Environment'
+$path = $key.GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+if (($path -split ';') -notcontains $dir) {
+  $new = if ($path) { $dir + ';' + $path } else { $dir }
+  New-ItemProperty -LiteralPath 'HKCU:\Environment' -Name Path -PropertyType ExpandString -Value $new -Force | Out-Null
+  $dummy = 'uspecsui-' + [guid]::NewGuid()
+  [Environment]::SetEnvironmentVariable($dummy, '1', 'User')
+  [Environment]::SetEnvironmentVariable($dummy, [NullString]::Value, 'User')
+}
+EOF
+  )
+  bin=$(cygpath -w "$root/current/bin")
+  USPECSUI_BIN=$bin MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' powershell.exe -NoProfile -NonInteractive -Command "$add_to_path" </dev/null ||
+    echo "uspecsui: cannot add $bin to the PATH of Windows" >&2
+fi
+
 "$build/bin/uspecsui" --version
 case ":$PATH:" in
 *":$root/current/bin:"*) ;;
-*) echo "Open a new terminal, or run: export PATH=\"\$HOME/.uspecsui/current/bin:\$PATH\"" ;;
+*)
+  case $platform in
+  darwin-arm64) echo "Open a new terminal, then: uspecsui path/to/spec" ;;
+  *) echo "Open a new terminal, then: uspecsui path/to/spec; a terminal app with tabs, such as ConEmu or VS Code, sees the new PATH once restarted" ;;
+  esac
+  ;;
 esac

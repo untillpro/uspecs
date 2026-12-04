@@ -2,6 +2,8 @@
 *.bats text eol=lf
 *.bash text eol=lf
 *.bats text eol=lf 
+# cmd runs a batch file of LF lines wrongly, as goto may miss its label
+*.cmd text eol=crlf
 
 # Linguist only affects GitHub's own UI (language bar, diff highlighting, file view highlighting). It's not used by git, editors, CI, or build tooling, so it's purely cosmetic/informational at the platform level.
 *.vsql linguist-language=SQL
