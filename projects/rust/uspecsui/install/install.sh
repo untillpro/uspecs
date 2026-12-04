@@ -72,14 +72,17 @@ case "${SHELL:-}" in
   fi
   ;;
 esac
-if ! grep -qs '^# >>> uspecsui >>>$' "$profile"; then
+if grep -qs '^# >>> uspecsui >>>$' "$profile"; then
+  echo "On PATH already: $root/current/bin, in $profile"
+else
   printf '\n# >>> uspecsui >>>\nexport PATH="$HOME/.uspecsui/current/bin:$PATH"\n# <<< uspecsui <<<\n' >>"$profile"
+  echo "Added to PATH: $root/current/bin, in $profile"
 fi
 
 # On Windows, the PATH of the user too, in the registry, as rustup and uv do: Git Bash takes PATH from Windows, so a bash that reads no
 # startup file, as one started from cmd does, finds uspecsui as well. The value stays REG_EXPAND_SZ, its %VARIABLES% unexpanded; a
 # variable set and removed through .NET tells the windows of Windows that the environment changed. powershell is given no stdin, which
-# is this script when it comes through curl | sh
+# is this script when it comes through curl | sh, and says added or present, with the \r of Windows after it
 if [ $platform = win32-x64 ]; then
   add_to_path=$(
     cat <<'EOF'
@@ -92,12 +95,18 @@ if (($path -split ';') -notcontains $dir) {
   $dummy = 'uspecsui-' + [guid]::NewGuid()
   [Environment]::SetEnvironmentVariable($dummy, '1', 'User')
   [Environment]::SetEnvironmentVariable($dummy, [NullString]::Value, 'User')
+  'added'
+} else {
+  'present'
 }
 EOF
   )
   bin=$(cygpath -w "$root/current/bin")
-  USPECSUI_BIN=$bin MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' powershell.exe -NoProfile -NonInteractive -Command "$add_to_path" </dev/null ||
-    echo "uspecsui: cannot add $bin to the PATH of Windows" >&2
+  case $(USPECSUI_BIN=$bin MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' powershell.exe -NoProfile -NonInteractive -Command "$add_to_path" </dev/null) in
+  added*) echo "Added to PATH: $bin, in the PATH of the user of Windows" ;;
+  present*) echo "On PATH already: $bin, in the PATH of the user of Windows" ;;
+  *) echo "uspecsui: cannot add $bin to the PATH of the user of Windows" >&2 ;;
+  esac
 fi
 
 "$build/bin/uspecsui" --version
