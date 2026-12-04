@@ -22,37 +22,18 @@ codex plugin marketplace add untillpro/uspecs
 codex plugin add uspecs3@uspecs
 ```
 
-Augment Code: `auggie plugin marketplace add untillpro/uspecs`, then `"uspecs3@uspecs": true` in `enabledPlugins` of `~/.augment/settings.json`.
-
 To update: `claude plugin marketplace update uspecs`, then `claude plugin update uspecs3@uspecs`; in Codex, `codex plugin marketplace upgrade`.
+
+## uspecsui
+
+uspecsui, the viewer of specifications, as an alpha, the newest build of `main`, for Windows and for macOS on Apple Silicon. On a Mac in Terminal, and on Windows in Git Bash:
+
+```sh
+curl -fsSL https://github.com/untillpro/uspecs/releases/download/uspecsui-alpha/install.sh | sh
+```
+
+Then, in a new terminal, `uspecsui path/to/spec` opens a specification, and `uspecsui path/to/hub` every product of a spec hub; run the line again for the newest build. Its version on npm, for Windows: `npx uspecsui path/to/spec`. More in [its README](projects/rust/uspecsui/README.md).
 
 ## uspecs 2
 
-uspecs 2, the change workflow `uchange` → `uimpl` → `upr` → `umergepr` → `uarchive`, with its skills and its specifications, goes on in the branch [`main2`](https://github.com/untillpro/uspecs/tree/main2), see its [README](https://github.com/untillpro/uspecs/blob/main2/README.md). Its plugins are installed as before.
-
-Claude Code:
-
-```sh
-claude plugin marketplace add uspecs/uspecs-plugins-claude
-claude plugin install uspecs@uspecs-plugins-claude
-```
-
-Augment Code:
-
-```sh
-auggie plugin marketplace add uspecs/uspecs-plugins-augment
-auggie plugin install uspecs@uspecs-plugins-augment
-```
-
-Codex:
-
-```sh
-codex plugin marketplace add uspecs/uspecs-plugins-codex
-codex plugin add uspecs@uspecs-plugins-codex
-```
-
-A push to `main2` delivers its development build; its release is made by the workflow Release, run on `main2`:
-
-```sh
-gh workflow run release.yml --ref main2
-```
+uspecs 2 is in the branch [`main2`](https://github.com/untillpro/uspecs/tree/main2).
