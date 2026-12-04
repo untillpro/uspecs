@@ -122,7 +122,7 @@ case ":$PATH:" in
 *)
   case $platform in
   darwin-arm64) echo "Open a new terminal, then: uspecsui path/to/spec" ;;
-  *) echo "Open a new terminal, then: uspecsui path/to/spec; a terminal app with tabs, such as ConEmu or VS Code, sees the new PATH once restarted" ;;
+  *) echo "Open a new terminal, then: uspecsui path/to/spec; if it is not found, restart the app the terminal runs in, such as ConEmu or VS Code" ;;
   esac
   ;;
 esac
