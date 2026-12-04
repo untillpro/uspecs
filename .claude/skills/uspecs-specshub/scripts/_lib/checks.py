@@ -1320,7 +1320,7 @@ class Checker(Fixer):
                     self.error(context.file, line, "Context-BR-9", f"`{context.qid}` exposes {item.qid}, which no other context links")
 
     def check_product_model(self) -> None:
-        """Model-BR-2, BR-3, and BR-4; Model-BR-1 is checked with the elements, and BR-25, of its topics, when they are loaded."""
+        """Model-BR-2, BR-3, and BR-4; Model-BR-1 is checked with the elements, and BR-25, of its subfolders, when they are loaded."""
         if self.model is None:
             return
         elements: list[Item] = [item for item in self.of_kind("ModelElement") if item.container is self.model]

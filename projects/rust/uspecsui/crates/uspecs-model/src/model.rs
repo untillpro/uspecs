@@ -202,6 +202,10 @@ pub struct Item {
     pub journey: bool,
     pub product_level: bool,
     pub tagged_status: Option<String>,
+    /// The lines of a Scenario after its heading, as written: its steps, Given, When, Then, And, and But, and its examples, if any; and
+    /// whether it is tagged `@nfr`, a Scenario of a non-functional requirement.
+    pub steps: Vec<String>,
+    pub nfr: bool,
     /// The drawings and the parts of an interaction context: the one of `## Drawing`, or each named one, in their order, the first the one
     /// its page opens at.
     pub drawings: Vec<Drawing>,
@@ -234,6 +238,8 @@ impl Item {
             journey: false,
             product_level: false,
             tagged_status: None,
+            steps: Vec::new(),
+            nfr: false,
             drawings: Vec::new(),
             parts: Vec::new(),
         }
@@ -274,7 +280,7 @@ pub struct Product {
 }
 
 /// The version of the specification format that this parser reads, `specshub`, as the uspecs-specshub skill writes it.
-pub const SPECSHUB: &str = "0.15";
+pub const SPECSHUB: &str = "0.16";
 
 /// A version of the specification format, `major.minor`, as numbers to compare; none when it is not one.
 pub fn version_key(version: &str) -> Option<(u32, u32)> {
@@ -283,14 +289,60 @@ pub fn version_key(version: &str) -> Option<(u32, u32)> {
     Some((number(major)?, number(minor)?))
 }
 
-/// The index of a collection or a topic, such as the actors or their topic `guests`: where it is, its title, and its text before its
-/// first `##`, which says what it holds.
+/// The index of a folder, a collection or a subfolder, such as the actors or their subfolder `guests`: where it is, its title, its text
+/// before its first `##`, which says what it holds, and the groups of its items.
 #[derive(Clone, Debug)]
 pub struct Index {
-    /// The path of the collection or the topic, relative to the root, with `/`, e.g. `actors/guests` or `contexts/payment/uc`.
+    /// The path of the folder, relative to the root, with `/`, e.g. `actors/guests` or `contexts/payment/uc`.
     pub path: String,
     pub title: String,
     pub text: Vec<String>,
+    /// The groups of a folder of items, a Grouped: the `##` headers of its README.md, each with the `###` within it.
+    pub groups: Vec<Group>,
+}
+
+/// A group of the items of a folder, a header of its README.md, `## Name: description`, or a `###` within one: its name as written,
+/// e.g. `POS`, and what it holds; its path, the path of what holds it and its name in lowercase kebab-case, e.g. `normative/pos`, or
+/// `normative/pos/kitchen` for a `###` within it (Group-BR-3); the line of its header; the lines of its section that are no rows, such
+/// as a paragraph before its table; the keys of its rows, the qualified IDs of its items and the names of its `.feature` files; and the
+/// groups within it.
+#[derive(Clone, Debug)]
+pub struct Group {
+    pub name: String,
+    pub description: String,
+    pub path: String,
+    pub line: usize,
+    pub text: Vec<String>,
+    pub keys: Vec<String>,
+    pub groups: Vec<Group>,
+}
+
+/// A Gherkin `.feature` file: the index of its file in `Model::files`, its name, from its `Feature:` line, empty when it has none, and
+/// its Scenarios. It is no item.
+#[derive(Clone, Debug)]
+pub struct Feature {
+    pub file: usize,
+    pub name: String,
+    pub scenarios: Vec<usize>,
+}
+
+/// A term of the glossary, which is no item: its `###` heading, the `##` section it is under, the line and the anchor of its heading,
+/// the lines of its entry, and the text after each `// TODO` in them.
+#[derive(Clone, Debug)]
+pub struct Term {
+    pub name: String,
+    pub section: Option<String>,
+    pub line: usize,
+    pub anchor: String,
+    pub entry: Vec<String>,
+    pub todos: Vec<String>,
+}
+
+/// The glossary, `glossary.md` beside the root `README.md`: the index of its file in `Model::files`, and its terms.
+#[derive(Clone, Debug)]
+pub struct Glossary {
+    pub file: usize,
+    pub terms: Vec<Term>,
 }
 
 #[derive(Clone, Debug)]
@@ -333,10 +385,16 @@ pub struct Model {
     /// The files read, relative to the root, with `/`.
     pub files: Vec<String>,
     pub product: Option<Product>,
-    /// The indexes of the collections and their topics, and of the collections of each context, by their path.
+    /// The indexes of the collections and their subfolders, and of the collections of each context, by their path.
     pub indexes: Vec<Index>,
     pub index_by_path: HashMap<String, usize>,
+    /// Per file of an item or of a Feature that the index of its folder places in a group, by its index in `files`, the path of that
+    /// group, the innermost, e.g. `normative/pos`.
+    pub grouped: HashMap<usize, String>,
     pub items: Vec<Item>,
+    /// The `.feature` files, each a Feature of the Scenarios in `items`.
+    pub features: Vec<Feature>,
+    pub glossary: Option<Glossary>,
     pub by_qid: HashMap<String, usize>,
     pub qualified: HashMap<String, usize>,
     pub links: Vec<Link>,
@@ -363,11 +421,38 @@ impl Model {
         self.items[item].kind.is_traceable().then_some(item)
     }
 
-    /// The path of the collection or the topic that holds an item, e.g. `actors/guests` for a Role of the topic `guests`, or
-    /// `contexts/payment` for the Context `payment`.
+    /// The path of the folder that holds an item, e.g. `actors/guests` for a Role of the subfolder `guests`, or `contexts/payment` for
+    /// the Context `payment`.
     pub fn collection_of(&self, item: usize) -> &str {
         let file = &self.files[self.items[item].file];
         file.rsplit_once('/').map_or("", |(path, _)| path)
+    }
+
+    /// The path of the group or the folder that holds the file of an item or of a Feature: the group that the index of its folder places
+    /// it in, e.g. `normative/pos`, else its folder.
+    pub fn place_of_file(&self, file: usize) -> &str {
+        match self.grouped.get(&file) {
+            Some(group) => group,
+            None => self.files[file].rsplit_once('/').map_or("", |(path, _)| path),
+        }
+    }
+
+    /// The path of the group or the folder that holds an item, e.g. `normative/pos` for a rule under `## POS: …` of `normative/README.md`.
+    pub fn place_of(&self, item: usize) -> &str {
+        self.place_of_file(self.items[item].file)
+    }
+
+    /// A group by its path, e.g. `normative/pos`, with the index of its folder.
+    pub fn group(&self, path: &str) -> Option<(&Index, &Group)> {
+        fn find<'a>(groups: &'a [Group], path: &str) -> Option<&'a Group> {
+            groups.iter().find_map(|group| if group.path == path { Some(group) } else { find(&group.groups, path) })
+        }
+        self.indexes.iter().filter(|index| path.starts_with(&format!("{}/", index.path))).find_map(|index| find(&index.groups, path).map(|group| (index, group)))
+    }
+
+    /// The Feature of a Scenario, the `.feature` file that holds it.
+    pub fn feature_of(&self, item: usize) -> Option<usize> {
+        self.features.iter().position(|feature| feature.file == self.items[item].file)
     }
 
     /// The item that holds a part: the use case of a path or a step, the element of a rule; the item itself otherwise.

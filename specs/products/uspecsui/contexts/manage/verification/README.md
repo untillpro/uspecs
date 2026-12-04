@@ -2,7 +2,9 @@
 
 The Scenarios of the use cases of this context.
 
-## Contents
+## Items
 
-- [UC-13.feature](UC-13.feature): change the look
-- [UC-14.feature](UC-14.feature): check for updates
+| ID                             | Name              |
+| ------------------------------ | ----------------- |
+| [UC-13.feature](UC-13.feature) | Change the look   |
+| [UC-14.feature](UC-14.feature) | Check for updates |

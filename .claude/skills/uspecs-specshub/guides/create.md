@@ -10,13 +10,13 @@ The person may be a CEO: talk about the business, never about the model.
   4. Channels
   5. Where the product behaves differently, such as in some markets, as Variations, with their variants and groups, see [Variation](../model/Variation.md)
   6. Use cases: what each role wants to get done, as verb + object
-  7. Contexts: propose them from the use cases and the data each one changes, and let the person confirm them; the value types that several of them use alike go in `model/` of the product, see [Model](../model/Model.md); a topic below it only when the person asks
+  7. Contexts: propose them from the use cases and the data each one changes, and let the person confirm them; the value types that several of them use alike go in `model/` of the product, see [Model](../model/Model.md); a group of its README.md, or a subfolder, only when the person asks, see [Grouped](../model/Grouped.md)
   8. The paths of each use case: the main success scenario, then what can go wrong but the fields and the rules of the model, and what differs in a variant
   9. Business rules, requirements, and constraints on the architecture and the UI, each scoped to the variants where it holds, if not everywhere
   10. Facts the product relies on, as Knowledge
 - Write the files after each topic, run the checker, and show the result in the person's words, not as files; point them to `.overview.md` to read the whole
 - Reserve the numbers of the new numbered items of a topic before writing them, see [Reserve IDs](../SKILL.md#reserve-ids)
-- Give every README.md a sentence right after its title that says what its folder holds ([BR-28](../rules/BR-28.md)): `--fix` writes it for a folder of a fixed type; write it for a topic, e.g. `normative/payment-provider/`, and replace the sentence of the skill when the folder holds more than it says
+- Give every README.md a sentence right after its title that says what its folder holds ([BR-28](../rules/BR-28.md)): `--fix` writes it for a folder of a fixed type; write it for a subfolder, e.g. `normative/payment-provider/`, and replace the sentence of the skill when the folder holds more than it says
 - Record where each item comes from: the Stakeholder or ExternalSpec it comes from is its upstream, see [Sources](sources.md)
 - Put each requirement where [Requirement-BR-1](../model/Requirement.md#requirement-br-1-where-a-requirement-goes) says
 - What nobody knows yet becomes a `// TODO` ([BR-1](../rules/BR-1.md)); a fact that nobody has confirmed is Knowledge with `status: proposed`

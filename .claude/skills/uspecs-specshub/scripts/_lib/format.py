@@ -11,7 +11,9 @@ PROPOSED: re.Pattern[str] = re.compile(r"\s*\bProposed:\s*")
 # Who answers a `// TODO` mark, at the start of its text, e.g. `([Maxim]): `
 WHO: re.Pattern[str] = re.compile(r"\(\[([^\]\[`]+)\]\):?\s*")
 CONTENTS: str = "Contents"
+# The section of the items of a Grouped folder in no group: `## Items` while it has no group, `## Ungrouped` once it has one
 ITEMS: str = "Items"
+UNGROUPED: str = "Ungrouped"
 # The sections named after a collection field of an item in the same file: the UCRequirements of a use case, and the own rules of
 # a ModelElement, a `###` item each
 REQUIREMENTS: str = "Requirements"
@@ -86,8 +88,28 @@ PREFIXED: dict[str, dict[str, str]] = {
     "constraints": {"AC": "ArchitectureConstraint", "UX": "UIUXConstraint"},
     "verification": {"RV": "Review"},
 }
-# The folders of the root whose subfolders are topics, each written as the folder itself (BR-25)
-TOPICS: frozenset[str] = frozenset({"origins", "actors", "model", "normative", "constraints", "verification"})
+# The heading of a group of a Grouped folder in its README.md, `## Name: description`, or a `###` within one (Group-BR-2)
+GROUP_HEADING: re.Pattern[str] = re.compile(r"(\S.*?): (\S.*)")
+# What the Type column of the index of a folder of several kinds says of each kind, and of a `.feature` file
+TYPE_WORDS: dict[str, str] = {
+    "ProductGoal": "Goal",
+    "ProductNonGoal": "Non-goal",
+    "Stakeholder": "Stakeholder",
+    "ExternalSpec": "Spec",
+    "Role": "Role",
+    "RoleGroup": "Role group",
+    "ExternalSystem": "System",
+    "BusinessRule": "Rule",
+    "ProductRequirement": "Requirement",
+    "AccessRule": "Access rule",
+    "Knowledge": "Knowledge",
+    "ArchitectureConstraint": "Architecture",
+    "UIUXConstraint": "UI and UX",
+    "Review": "Review",
+    "Feature": "Feature",
+}
+# Past this many items, a folder holds more files than the page of a folder of GitHub lists; the checker notes it, and the folder can grow on (Grouped)
+MANY_ITEMS: int = 1000
 # The glossary of a specification, optional, beside its root README.md: the important terms that its model does not define, a `##` per section,
 # `Product` or the ID of a context, and a `###` per term, which are no items, see model/Glossary.md
 GLOSSARY: str = "glossary.md"
@@ -163,7 +185,7 @@ SECTIONS: dict[str, str] = {
     "InteractionContext": "Interaction contexts",
 }
 # The sections of a README.md that the checker writes
-GENERATED: frozenset[str] = frozenset({CONTENTS, ITEMS, *SECTIONS.values()})
+GENERATED: frozenset[str] = frozenset({CONTENTS, ITEMS, UNGROUPED, *SECTIONS.values()})
 # The same sections as the checker wrote them before, the field names in lowercase, which --fix rewrites
 LEGACY: frozenset[str] = frozenset(
     {"contents", "items", "goals", "nongoals", "stakeholders", "specs", "roles", "systems", "rules", "requirements", "knowledge", "architecture", "ui_ux", "reviews"}
@@ -171,7 +193,7 @@ LEGACY: frozenset[str] = frozenset(
 # The fields of an element under the names they had before, which --fix renames, e.g. the `roles` of a Channel, now its `actors`
 RENAMED_FIELDS: dict[str, dict[str, str]] = {"Channel": {"roles": "actors"}}
 # The sentence that --fix writes right after the title of the README.md of a folder of a fixed kind that says nothing of what it holds, from the
-# description of the element (BR-28): a folder of the root by its name, a folder of a context after `context `; a topic has none, its author writes it
+# description of the element (BR-28): a folder of the root by its name, a folder of a context after `context `; a subfolder has none, its author writes it
 DESCRIPTIONS: dict[str, str] = {
     "origins": "Who or what the items of the product come from, its Stakeholders and ExternalSpecs.",
     "goals": "A goal is an outcome that the product commits to, and a non-goal one that it does not.",
@@ -291,7 +313,8 @@ MODEL_MAP: dict[str, tuple[list[str], list[str]]] = {
     "Knowledge": (["Knowledge", "Upstream"], ["Items"]),
     "ArchitectureConstraint": (["ArchitectureConstraint", "Upstream"], ["Items"]),
     "UIUXConstraint": (["UIUXConstraint", "Upstream"], ["Items"]),
-    "Scenario": (["Scenario", "Upstream"], ["Scenarios"]),
+    "Scenario": (["Scenario", "Feature", "Upstream"], ["Scenarios"]),
+    "Feature": (["Feature", "Scenario"], ["Scenarios"]),
     "Review": (["Review", "Upstream"], ["Reviews"]),
     "Coverage": ([], ["Coverage"]),
     "Glossary": (["Glossary", "Term"], ["Glossary"]),
@@ -302,4 +325,4 @@ MODEL_MAP: dict[str, tuple[list[str], list[str]]] = {
     "Shell": (["Shell", "DesignItem", "UIDesign", "InteractionContext", "Upstream"], ["Design"]),
     "InteractionContext": (["InteractionContext", "Part", "DesignItem", "Shell", "Component", "Upstream"], ["Design"]),
 }
-MODEL_COMMON: tuple[list[str], list[str]] = (["SpecificationItem"], ["README.md", "Links"])
+MODEL_COMMON: tuple[list[str], list[str]] = (["SpecificationItem", "Grouped", "Group"], ["README.md", "Links"])

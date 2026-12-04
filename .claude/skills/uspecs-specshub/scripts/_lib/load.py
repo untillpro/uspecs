@@ -10,12 +10,14 @@ from functools import partial
 from pathlib import Path
 
 from .format import (
-    CHANNEL_DS_FILES, CHANNELS, COMPONENTS, CONTENTS, DECIDED, DESCRIPTIONS, DESIGN, DESIGN_FOLDER, DS, DS_FILES, EXTENSION, GENERATED, GLOSSARY, GROUP, IC, LANGUAGE,
-    LEGACY,
-    LOWER_KEBAB, NAVIGATION, OUTCOME, OUTCOMES, OUTCOME_LIST, PREFIXED, REFERENCE_STEP, REQUIREMENTS, GRANTS, ROOT_ENTRIES, RULES, SHELL, STEP, SUB_BULLET, TODO, TOPICS,
+    CHANNEL_DS_FILES, CHANNELS, COMPONENTS, CONTENTS, DECIDED, DESCRIPTIONS, DESIGN, DESIGN_FOLDER, DS, DS_FILES, EXTENSION, GENERATED, GLOSSARY, GROUP, GROUP_HEADING, IC,
+    LANGUAGE, LEGACY,
+    LOWER_KEBAB, MANY_ITEMS, NAVIGATION, OUTCOME, OUTCOMES, OUTCOME_LIST, PREFIXED, REFERENCE_STEP, REQUIREMENTS, GRANTS, ROOT_ENTRIES, RULES, SHELL, STEP, SUB_BULLET, TODO,
     TYPE, TYPED, UPSTREAMS, VARIANT,
 )
-from .md import FIELD_LINE, FIELD_TEXT, LABEL, LINK_LIST, TRAILING_LINKS, Bullet, Doc, Section, first_paragraph, item_head, natural, parse_bullets, parse_doc
+from .md import (
+    FIELD_LINE, FIELD_TEXT, INLINE_LINK, LABEL, LINK_LIST, TRAILING_LINKS, Bullet, Doc, Section, first_paragraph, item_head, natural, parse_bullets, parse_doc, table_cells,
+)
 from .model import Tracing
 
 
@@ -67,6 +69,34 @@ class Drawing:
     name: str | None
     html: str | None
     line: int
+
+
+@dataclass
+class Group:
+    """A group of the items of a Grouped folder: a `##` header of its README.md, `Name: description`, or a `###` within one; the keys of the rows of
+    its table, the qualified IDs of its items or the names of its `.feature` files; and the lines of its section that are neither, kept as written."""
+
+    heading: str
+    line: int
+    level: int
+    keys: list[str] = field(default_factory=lambda: [])
+    other: list[str] = field(default_factory=lambda: [])
+    groups: list[Group] = field(default_factory=lambda: [])
+    # The first cell of each row of its table, with its line, as written; read into `keys` once the qualified IDs are known
+    rows: list[tuple[str, int]] = field(default_factory=lambda: [])
+
+
+@dataclass
+class Index:
+    """The README.md of a folder of item files, with the items of the folder; `kind` None in a folder of several kinds. A Grouped folder also has
+    its `.feature` files, if any, which its index lists as items, and its groups (Grouped, Group)."""
+
+    doc: Doc
+    kind: str | None
+    items: list[Item]
+    grouped: bool = False
+    features: list[Path] = field(default_factory=lambda: [])
+    groups: list[Group] = field(default_factory=lambda: [])
 
 
 @dataclass(eq=False)
@@ -144,6 +174,13 @@ def groups_of(variation: Item) -> dict[str, list[str]]:
     return found
 
 
+def group_path(heading: str) -> str:
+    """The path of a group, its name in lowercase kebab-case, e.g. `pos` for `## POS: …`, as uspecsui addresses it (Group-BR-3)."""
+    title: str = heading.lstrip("#").strip()
+    match: re.Match[str] | None = GROUP_HEADING.fullmatch(title)
+    return re.sub(r"[^a-z0-9]+", "-", (match.group(1) if match is not None else title).lower()).strip("-")
+
+
 def todo_texts(lines: list[str]) -> list[str]:
     """The text after each `// TODO` mark in the lines."""
     texts: list[str] = []
@@ -171,7 +208,7 @@ class Loader:
         # Each element of a context or of the product by its qualified ID, also when its ID is unique, e.g. `payment/Payment`
         self.qualified: dict[str, Item] = {}
         self.listing: list[tuple[Doc, Path]] = []
-        self.indexes: list[tuple[Doc, str | None, list[Item]]] = []
+        self.indexes: list[Index] = []
         # Every README.md, with the sentence of the skill that --fix writes after its title when it says nothing of what it holds (BR-28)
         self.readmes: list[tuple[Doc, str | None]] = []
         # The design: the folder of each channel in `design/channels/`, and the shared design system, `design/ds/`, as the containers of their
@@ -230,16 +267,16 @@ class Loader:
                 self.error(entry, 0, "BR-12", "not part of the format of a specshub specification")
         for name in [*PREFIXED, *TYPED]:
             if (self.root / name).is_dir():
-                self.load_topics(self.root / name, name in TOPICS, partial(self.load_kinds_folder, name=name, topics=name in TOPICS))
+                self.load_subfolders(self.root / name, partial(self.load_kinds_folder, name=name))
         if (self.root / "channels").is_dir():
-            self.load_item_folder(self.root / "channels", "Channel")
+            self.load_subfolders(self.root / "channels", partial(self.load_item_folder, kind="Channel"))
         if (self.root / "variations").is_dir():
-            self.load_item_folder(self.root / "variations", "Variation")
+            self.load_subfolders(self.root / "variations", partial(self.load_item_folder, kind="Variation"))
         if (self.root / "model").is_dir():
             self.model = Item("Model", "model", self.root / "model" / "README.md", 1, qid="model")
-            self.load_topics(self.root / "model", True, partial(self.load_item_folder, kind="ModelElement", topics=True, container=self.model))
+            self.load_subfolders(self.root / "model", partial(self.load_item_folder, kind="ModelElement", container=self.model))
         if (self.root / "journeys").is_dir():
-            self.load_use_cases(self.root / "journeys", None)
+            self.load_subfolders(self.root / "journeys", partial(self.load_use_cases, context=None))
         if (self.root / "contexts").is_dir():
             self.load_contexts(self.root / "contexts")
         if (self.root / DESIGN_FOLDER).is_dir():
@@ -247,6 +284,8 @@ class Loader:
         if (self.root / GLOSSARY).is_file():
             self.load_glossary(self.root / GLOSSARY)
         self.qualify()
+        for index in self.indexes:
+            self.resolve_rows(index)
 
     def load_glossary(self, path: Path) -> None:
         """`glossary.md`: a `###` per term, each under the `##` section it belongs to; its terms are no items (Glossary-BR-1)."""
@@ -347,38 +386,41 @@ class Loader:
                 self.error(doc.path, section.line, "BR-19", f"the root README.md holds the Product and its `## {CONTENTS}`")
 
 
-    def load_topics(self, folder: Path, topics: bool, load: Callable[[Path], None]) -> None:
-        """A folder of the root, read by `load`; with topics, each subfolder too, named in lowercase kebab-case (BR-25)."""
-        if folder.parent != self.root and not LOWER_KEBAB.fullmatch(folder.name):
-            self.error(folder, 0, "BR-25", "a topic is named in lowercase kebab-case")
+    def load_subfolders(self, folder: Path, load: Callable[[Path], None]) -> None:
+        """A Grouped folder, read by `load`, and each of its subfolders, a Grouped of its own, named in lowercase kebab-case (BR-25)."""
+        collection: bool = folder.parent == self.root or folder.parent.parent == self.root / "contexts"
+        if not collection and not LOWER_KEBAB.fullmatch(folder.name):
+            self.error(folder, 0, "BR-25", "a subfolder is named in lowercase kebab-case")
         load(folder)
-        for entry in self.entries(folder) if topics else []:
+        for entry in self.entries(folder):
             if entry.is_dir():
-                self.load_topics(entry, topics, load)
+                self.load_subfolders(entry, load)
 
-    def load_item_folder(self, folder: Path, kind: str, topics: bool = False, container: Item | None = None) -> None:
-        """A collection of one kind: a file per item, named by its ID, and a README.md that indexes them."""
+    def load_item_folder(self, folder: Path, kind: str, container: Item | None = None) -> None:
+        """A Grouped of one kind: a file per item, named by its ID, its subfolders, and a README.md that indexes them."""
         items: list[Item] = []
         for entry in self.entries(folder):
-            if entry.name == "README.md" or (topics and entry.is_dir()):
+            if entry.name == "README.md" or entry.is_dir():
                 continue
             if entry.is_file() and entry.suffix == ".md":
                 if (item := self.load_item_file(self.doc(entry), kind, container)) is not None:
                     items.append(item)
             else:
-                self.error(entry, 0, "BR-12", f"`{folder.name}/` holds its README.md and a file per item" + (", and the folders of its topics" if topics else ""))
-        self.register_index(folder, kind, items)
+                self.error(entry, 0, "BR-12", f"`{folder.name}/` holds its README.md, a file per item, and its subfolders")
+        self.register_index(folder, kind, items, grouped=True)
 
-    def load_kinds_folder(self, folder: Path, name: str, topics: bool) -> None:
-        """A folder of several kinds, `name` at the root, or one of its topics: a file per item, whose kind the prefix of its ID tells, or
-        its `type` (BR-24), and in `verification/`, the `.feature` files of Scenarios; and a README.md that indexes them, by kind."""
+    def load_kinds_folder(self, folder: Path, name: str) -> None:
+        """A Grouped of several kinds, `name` at the root, or one of its subfolders: a file per item, whose kind the prefix of its ID tells, or
+        its `type` (BR-24), and in `verification/`, the `.feature` files of Scenarios; and a README.md that indexes them."""
         items: list[Item] = []
+        features: list[Path] = []
         prefixes: dict[str, str] = PREFIXED.get(name, {})
         for entry in self.entries(folder):
-            if entry.name == "README.md" or (topics and entry.is_dir()):
+            if entry.name == "README.md" or entry.is_dir():
                 continue
             if name == "verification" and entry.is_file() and entry.suffix == ".feature":
                 self.load_feature(entry, True)
+                features.append(entry)
             elif entry.is_file() and entry.suffix == ".md" and (name in TYPED or entry.stem.split("-")[0] in prefixes):
                 kind: str = TYPED[name][0] if name in TYPED else prefixes[entry.stem.split("-")[0]]
                 if (item := self.load_item_file(self.doc(entry), kind)) is not None:
@@ -387,8 +429,8 @@ class Loader:
                     items.append(item)
             else:
                 kinds: str = ", ".join(f"`{prefix}-`" for prefix in prefixes)
-                self.error(entry, 0, "BR-12", f"`{folder.name}/` holds its README.md, a file per item" + (f" whose ID starts with {kinds}" if prefixes else "") + (", the `.feature` files of Scenarios" if name == "verification" else "") + (", and the folders of its topics" if topics else ""))
-        self.register_index(folder, None, items)
+                self.error(entry, 0, "BR-12", f"`{folder.name}/` holds its README.md, a file per item" + (f" whose ID starts with {kinds}" if prefixes else "") + (", the `.feature` files of Scenarios" if name == "verification" else "") + ", and its subfolders")
+        self.register_index(folder, None, items, grouped=True, features=features)
 
     def typed(self, item: Item, types: tuple[str, ...]) -> str | None:
         """The type that the file of an item says in `- type:`, one of `types` (BR-24)."""
@@ -434,7 +476,7 @@ class Loader:
         return item
 
     def default_description(self, folder: Path) -> str | None:
-        """The sentence of the skill for the README.md of a folder of a fixed kind, of the root, of a context, or of the design; none for a topic (BR-28)."""
+        """The sentence of the skill for the README.md of a folder of a fixed kind, of the root, of a context, or of the design; none for a subfolder (BR-28)."""
         parts: tuple[str, ...] = folder.relative_to(self.root).parts
         if len(parts) == 1:
             return DESCRIPTIONS.get(parts[0])
@@ -518,7 +560,7 @@ class Loader:
         self.content_readme(folder)
         for entry in self.entries(folder):
             if entry.name == COMPONENTS and entry.is_dir():
-                self.load_item_folder(entry, "Component", container=system)
+                self.load_subfolders(entry, partial(self.load_item_folder, kind="Component", container=system))
             elif entry.name not in ("README.md", *files) or not entry.is_file():
                 where: str = f"`{DS}/`" if channel is None else f"`{channel.id}/{DS}/`"
                 self.error(entry, 0, "BR-12", f"{where} holds its README.md, {', '.join(f'`{name}`' for name in files)}, and `{COMPONENTS}/`")
@@ -539,28 +581,28 @@ class Loader:
             elif entry.name == DS and entry.is_dir():
                 self.load_design_system(entry, design)
             elif entry.name == IC and entry.is_dir():
-                self.load_interaction_contexts(entry, design)
+                self.load_subfolders(entry, partial(self.load_interaction_contexts, design=design))
             else:
                 self.error(entry, 0, "BR-12", f"the folder of a channel holds its README.md, its {SHELL}.md, its navigation map, `{NAVIGATION}`, its design system, `{DS}/`, and its interaction contexts, `{IC}/`")
         self.register_index(folder, None, items)
 
     def load_interaction_contexts(self, folder: Path, design: Item) -> None:
-        """`ic/` of a channel: a file per InteractionContext, qualified by the channel, the page of each that --fix writes, and a README.md that
-        indexes them."""
+        """`ic/` of a channel, a Grouped, or one of its subfolders: a file per InteractionContext, qualified by the channel, the page of each that
+        --fix writes, and a README.md that indexes them."""
         items: list[Item] = []
         for entry in self.entries(folder):
-            if entry.name == "README.md" or (entry.is_file() and entry.suffix == ".html"):
+            if entry.name == "README.md" or entry.is_dir() or (entry.is_file() and entry.suffix == ".html"):
                 continue
             if entry.is_file() and entry.suffix == ".md":
                 if (item := self.load_item_file(self.doc(entry), "InteractionContext", design)) is not None:
                     items.append(item)
             else:
-                self.error(entry, 0, "BR-12", f"`{IC}/` of a channel holds its README.md, a file per interaction context, and the pages that check.py --fix writes")
-        self.register_index(folder, "InteractionContext", items)
+                self.error(entry, 0, "BR-12", f"`{IC}/` of a channel holds its README.md, a file per interaction context, the pages that check.py --fix writes, and its subfolders")
+        self.register_index(folder, "InteractionContext", items, grouped=True)
 
-    def register_index(self, folder: Path, kind: str | None, items: list[Item]) -> None:
-        """The README.md of a folder of item files: its title, a body, `## contents`, and the `## items` the checker writes, or, in a folder
-        of several kinds, `kind` None, a section per kind."""
+    def register_index(self, folder: Path, kind: str | None, items: list[Item], grouped: bool = False, features: list[Path] | None = None) -> None:
+        """The README.md of a folder of item files: its title, a body, `## Contents`, and the sections of its items that the checker writes; a
+        Grouped folder adds its groups, `##` headers, and `###` within them, whose tables the checker writes from the rows the person placed."""
         readme: Path = folder / "README.md"
         if not readme.is_file():
             self.error(folder, 0, "BR-11", "every folder has a README.md")
@@ -568,20 +610,110 @@ class Loader:
         doc: Doc = self.doc(readme)
         self.check_title(doc)
         self.readmes.append((doc, self.default_description(folder)))
-        for section in doc.sections[1:]:
-            if not (section.level == 2 and section.title in GENERATED | LEGACY):
-                self.error(doc.path, section.line, "BR-15", f"this README.md holds its title, a body, `## {CONTENTS}`, and the sections of its items that the checker writes; each item has a file of its own")
-        self.indexes.append((doc, kind, items))
+        index = Index(doc, kind, items, grouped, features or [])
+        if grouped:
+            index.groups = self.read_groups(doc, index)
+            if index.groups and any(entry.is_dir() for entry in self.entries(folder)):
+                self.error(doc.path, index.groups[0].line, "Grouped-BR-3", "a folder holds groups or subfolders, not both; make the groups subfolders, or the subfolders groups")
+        else:
+            for section in doc.sections[1:]:
+                if not (section.level == 2 and section.title in GENERATED | LEGACY):
+                    self.error(doc.path, section.line, "BR-15", f"this README.md holds its title, a body, `## {CONTENTS}`, and the sections of its items that the checker writes; each item has a file of its own")
+        if grouped and len(items) + len(index.features) > MANY_ITEMS:
+            self.notes.append(f"{self.rel(folder)}/ holds {len(items) + len(index.features)} items, more files than the page of a folder of GitHub lists; an agent reads it with --index, and the folder can grow on")
+        self.indexes.append(index)
         self.listing.append((doc, folder))
 
+    def index_keys(self, index: Index) -> dict[str, str]:
+        """What the rows of an index may name, by the text of their first cell without its brackets: the qualified ID and the ID of each item, and the
+        name of each `.feature` file; each to the key of its row."""
+        keys: dict[str, str] = {}
+        for item in index.items:
+            keys[item.id] = item.qid or item.id
+            keys[item.qid or item.id] = item.qid or item.id
+        for path in index.features:
+            keys[path.name] = path.name
+        return keys
+
+    def read_groups(self, doc: Doc, index: Index) -> list[Group]:
+        """The groups of a Grouped README.md: every `##` section but those the checker writes, and the `###` within one, with the rows the person
+        placed in them; a group is `Name: description` (Group-BR-2), and two levels at most (Group-BR-1). Its rows are read once the qualified IDs
+        are known, see `resolve_rows`."""
+        groups: list[Group] = []
+        current: Group | None = None
+        for section in doc.sections[1:]:
+            if section.level == 2 and section.title in GENERATED | LEGACY:
+                current = None
+                continue
+            if section.level > 3:
+                self.error(doc.path, section.line, "Group-BR-1", "a group is a `##` header of the README.md, or a `###` within one; no group is deeper")
+                continue
+            if section.level == 3 and current is None:
+                self.error(doc.path, section.line, "Group-BR-1", "a `###` group is within a `##` group; a section the checker writes holds none")
+                continue
+            if not GROUP_HEADING.fullmatch(section.title):
+                self.error(doc.path, section.line, "Group-BR-2", "the header of a group is its name, `: `, and what it holds, e.g. `## POS: what the product takes from the POS`")
+            group = Group(doc.lines[section.line - 1], section.line, section.level)
+            for offset, line in enumerate(doc.lines[section.start : section.end]):
+                if not line.strip():
+                    continue
+                if not line.lstrip().startswith("|"):
+                    group.other.append(line)
+                    continue
+                cells: list[str] = table_cells(line)
+                if not cells or set(cells[0]) <= set("-: ") or cells[0] in ("ID", "Feature"):
+                    continue
+                group.rows.append((cells[0], section.start + offset + 1))
+            siblings: list[Group] = groups if section.level == 2 else current.groups if current is not None else []
+            if any(group_path(other.heading) == group_path(group.heading) for other in siblings):
+                self.error(doc.path, section.line, "Group-BR-3", f"another group within the same group or folder has the path `{group_path(group.heading)}`, its name in kebab-case")
+            if section.level == 2:
+                groups.append(group)
+                current = group
+            elif current is not None:
+                current.groups.append(group)
+        return groups
+
+    def resolve_rows(self, index: Index) -> None:
+        """The keys of the rows of the groups of an index, once the qualified IDs are known, since `--fix` writes an element whose ID another
+        context also has by its qualified ID, e.g. ``[`payments/Bill`]``; an item is a row once, and every row names one (Grouped-BR-1)."""
+        known: dict[str, str] = self.index_keys(index)
+        seen: set[str] = set()
+
+        def resolve(group: Group) -> None:
+            for cell, line in group.rows:
+                key: str | None = self.row_key(cell, known)
+                if key is None:
+                    self.error(index.doc.path, line, "Grouped-BR-1", f"the row names no item of this folder: {cell}")
+                elif key in seen:
+                    self.error(index.doc.path, line, "Grouped-BR-1", f"{key} is a row of the README.md once, in no group or in one group")
+                else:
+                    seen.add(key)
+                    group.keys.append(key)
+            for inner in group.groups:
+                resolve(inner)
+
+        for group in index.groups:
+            resolve(group)
+
+    def row_key(self, cell: str, known: dict[str, str]) -> str | None:
+        """The key of the row whose first cell is `cell`: a label, e.g. `[BR-3]` or ``[`POS`]``, or a link to a `.feature` file."""
+        if link := INLINE_LINK.search(cell):
+            return known.get(Path(link.group(1)).name)
+        if label := LABEL.search(cell):
+            return known.get(label.group(1).strip("`"))
+        return None
+
     def load_features(self, folder: Path) -> None:
-        """The `verification/` of a context: the `.feature` files of its Scenarios, which its `## contents` lists."""
+        """The `verification/` of a context, or one of its subfolders: the `.feature` files of its Scenarios, the items its README.md indexes."""
+        features: list[Path] = []
         for entry in self.entries(folder):
             if entry.is_file() and entry.suffix == ".feature":
                 self.load_feature(entry, False)
-            elif entry.name != "README.md":
-                self.error(entry, 0, "BR-12", "the `verification/` of a context holds its README.md and the `.feature` files of Scenarios")
-        self.register_index(folder, "Scenario", [])
+                features.append(entry)
+            elif entry.name != "README.md" and not entry.is_dir():
+                self.error(entry, 0, "BR-12", "the `verification/` of a context holds its README.md, the `.feature` files of Scenarios, and its subfolders")
+        self.register_index(folder, "Feature", [], grouped=True, features=features)
 
     def load_feature(self, path: Path, product_level: bool) -> None:
         tags: list[tuple[str, int]] = []
@@ -614,14 +746,14 @@ class Loader:
     def load_use_cases(self, folder: Path, context: str | None) -> None:
         ids: set[str] = set()
         for entry in self.entries(folder):
-            if entry.name == "README.md":
+            if entry.name == "README.md" or entry.is_dir():
                 continue
             if entry.is_file() and entry.suffix == ".md":
                 if (use_case := self.load_use_case(self.doc(entry), context)) is not None:
                     ids.add(use_case.id)
             else:
-                self.error(entry, 0, "BR-12", "a folder of use cases holds its README.md and a file per use case")
-        self.register_index(folder, "UC", [item for item in self.items if item.kind == "UC" and item.id in ids and item.file.parent == folder])
+                self.error(entry, 0, "BR-12", "a folder of use cases holds its README.md, a file per use case, and its subfolders")
+        self.register_index(folder, "UC", [item for item in self.items if item.kind == "UC" and item.id in ids and item.file.parent == folder], grouped=True)
 
     def load_contexts(self, folder: Path) -> None:
         """`contexts/`: a folder per Context, and a README.md that indexes them."""
@@ -660,11 +792,11 @@ class Loader:
             if entry.name == "README.md":
                 continue
             if entry.name == "model" and entry.is_dir():
-                self.load_item_folder(entry, "ModelElement", container=context)
+                self.load_subfolders(entry, partial(self.load_item_folder, kind="ModelElement", container=context))
             elif entry.name == "uc" and entry.is_dir():
-                self.load_use_cases(entry, folder.name)
+                self.load_subfolders(entry, partial(self.load_use_cases, context=folder.name))
             elif entry.name == "verification" and entry.is_dir():
-                self.load_features(entry)
+                self.load_subfolders(entry, self.load_features)
             else:
                 self.error(entry, 0, "BR-12", "a context folder holds its README.md, `model/`, `uc/`, and `verification/`")
 

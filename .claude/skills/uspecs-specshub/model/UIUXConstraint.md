@@ -2,7 +2,7 @@
 
 A constraint on how the user interface looks or behaves that no step of a use case states, e.g. "The QR app does not reuse the full-screen linear flow of the kiosk", or "One fixed design that each venue brands". It is a statement, sourced by an Origin, and verified by a Review.
 
-- extends: [TraceableItem](TraceableItem.md)
+- extends: [Constraint](Constraint.md)
 
 ## Fields
 

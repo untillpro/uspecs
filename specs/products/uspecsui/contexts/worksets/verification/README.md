@@ -2,7 +2,9 @@
 
 The Scenarios of the use cases of this context.
 
-## Contents
+## Items
 
-- [UC-10.feature](UC-10.feature): manage the worksets
-- [UC-9.feature](UC-9.feature): star an item
+| ID                             | Name                |
+| ------------------------------ | ------------------- |
+| [UC-9.feature](UC-9.feature)   | Star an item        |
+| [UC-10.feature](UC-10.feature) | Manage the worksets |

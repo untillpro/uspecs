@@ -8,8 +8,9 @@ With --fix, it first rewrites the link definitions at the end of every Markdown 
 proposed item with no `// TODO`, but those that reference an item that stays less decided, prints those it kept and why, then fixes as --fix does.
 Every error names the rule of the skill it breaks. With --skill, it checks the rules of the skill against
 its checks instead, and the links of its Markdown files, runs Pyright on scripts/, and with --fix writes the index of the rules across the elements and _suppl/model.md.
-With --model, it prints what the model and the format say of kinds of item, compact; with --find or --show, the items of a specification that
-a search matches, or items with what they link and what links them; these change nothing. With --reserve, it reserves the next numbers of series of
+With --model, it prints what the model and the format say of kinds of item, compact; with --index, the folders of items of a specification and
+their groups, or the rows of one, a page at a time; with --find or --show, the items of a specification that a search matches, or items with what
+they link and what links them; these change nothing. With --reserve, it reserves the next numbers of series of
 numbered items in a specification, unique across every branch and every person, on the branch _uspecs-ids of its remote, and prints the IDs.
 """
 
@@ -40,6 +41,8 @@ def main() -> int:
     parser.add_argument("--model", nargs="+", metavar="KIND", help="print what the model and the format say of the kinds of item to write, compact, e.g. UseCase")
     parser.add_argument("--show", nargs="+", metavar="ID", help="print the items of the specification, each with what it links and what links it")
     parser.add_argument("--find", metavar="WORDS", help="print the items of the specification whose text has the words, case aside, one line each")
+    parser.add_argument("--index", nargs="?", const="", metavar="PATH", help="print every folder of items with its groups and counts; with a path, e.g. normative/pos, the rows of that folder or group, one line per item")
+    parser.add_argument("--page", type=int, default=1, metavar="N", help="with --index and a path, the page of its rows, 100 a page")
     parser.add_argument("--reserve", nargs="+", metavar="SERIES", help=f"reserve the next numbers of the series of numbered items, each followed by a count, 1 when omitted, e.g. G UC 4, on the branch {BRANCH} of the remote, and print the IDs")
     parser.add_argument("--remote", help=f"with --reserve, the remote whose branch {BRANCH} holds the counters, {REMOTE} by default")
     args = parser.parse_args()
@@ -88,6 +91,17 @@ def main() -> int:
             print(f"error: no ID reserved: {error}", file=sys.stderr)
             return 1
         print("\n".join(ids))
+        return 0
+    if args.index is not None:
+        listing: Query = Query(prd)
+        if not args.index:
+            print(listing.index_tree(), end="")
+            return 0
+        rows: str | None = listing.index_rows(str(args.index), max(1, int(args.page)))
+        if rows is None:
+            print(f"error: {args.index} names no folder of items or group; --index alone lists them", file=sys.stderr)
+            return 1
+        print(rows, end="")
         return 0
     if args.find or args.show:
         query = Query(prd)

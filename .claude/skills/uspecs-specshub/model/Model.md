@@ -1,15 +1,10 @@
 # Model
 
-A grouping of the ModelElements that two or more contexts use alike, by topic, e.g. `Money`. It is at product level only, in `model/` at the root, as the rules that several contexts share are in `normative/`; it can hold other Models, its topics, see [BR-25](../rules/BR-25.md), and it is neither a SpecificationItem nor traced. It plays the part of the Shared Kernel of Domain-Driven Design, shared by all the contexts at once, with no list of who shares it.
+The ModelElements that two or more contexts use alike, e.g. `Money`. It is at product level only, in `model/` at the root, as the rules that several contexts share are in `normative/`; it is a `Grouped<ModelElement>`, whose groups and subfolders come only when the person asks, see [Grouped](Grouped.md), and it is neither a SpecificationItem nor traced. It plays the part of the Shared Kernel of Domain-Driven Design, shared by all the contexts at once, with no list of who shares it.
 
-Where an element goes: a term that one context would change alone belongs to that context, which the others read; a type that several contexts use alike, and whose meaning none of them defines, goes here, see [Model-BR-5](#model-br-5-what-no-context-defines). Start with every such element in `model/` itself, and split off a topic only when the person asks.
+Where an element goes: a term that one context would change alone belongs to that context, which the others read; a type that several contexts use alike, and whose meaning none of them defines, goes here, see [Model-BR-5](#model-br-5-what-no-context-defines). Start with every such element in `model/` itself, in no group, see [Grouped-BR-2](Grouped.md#grouped-br-2-groups-and-subfolders-when-the-person-asks).
 
-## Fields
-
-| Field                     | Written | Meaning                                                  |
-| ------------------------- | ------- | -------------------------------------------------------- |
-| `elements: ModelElement*` | folder  | The elements of the topic, see [ModelElement](ModelElement.md) |
-| `model: Model*`           | folder  | The topics below it                                      |
+- extends: [Grouped](Grouped.md)<ModelElement>
 
 The elements follow the rules of the skill that the elements of a context follow; the rules below come on top, as they belong to no context. A context links an element of the product as any element, e.g. `` - price: [`Money`] ``, and depends on no other context for it: an element of the product needs no exposing ([Context-BR-8](Context.md#context-br-8-only-what-another-context-exposes)), and the context map of the overview draws no arrow for it.
 

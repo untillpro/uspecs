@@ -705,9 +705,10 @@ class Designer(Checker):
                 written[context.file.parent / f"{context.id}.html"] = self.page(context, design, shell)
             if shell is not None:
                 written[folder / NAVIGATION] = self.navigation(design, shell, contexts)
-            # A page is stale where none is written: in the folder of the channel, and in `ic/`
-            for place in (folder, folder / IC):
-                stale += [entry for entry in self.entries(place) if entry.suffix == ".html" and entry not in written] if place.is_dir() else []
+            # A page is stale where none is written: in the folder of the channel, and in `ic/` and its subfolders
+            places: list[Path] = [folder, *([folder / IC, *(path for path in (folder / IC).rglob("*") if path.is_dir() and not path.name.startswith("."))] if (folder / IC).is_dir() else [])]
+            for place in places:
+                stale += [entry for entry in self.entries(place) if entry.suffix == ".html" and entry not in written]
         return written, stale
 
     def check_generated_design(self) -> None:

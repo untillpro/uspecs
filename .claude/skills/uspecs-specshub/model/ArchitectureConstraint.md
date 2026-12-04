@@ -2,7 +2,7 @@
 
 A constraint on the architecture of the product, imposed by an Origin, e.g. "Payments go through one payment provider only". It is a statement, verified by a Review.
 
-- extends: [TraceableItem](TraceableItem.md)
+- extends: [Constraint](Constraint.md)
 
 ## Fields
 

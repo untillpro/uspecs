@@ -30,7 +30,7 @@ pub const TOKENS: &str = include_str!("uspecsui.css");
 pub const CSS: &str = include_str!("style.css");
 
 /// What the right side shows: the Product page of a product, by its name, the first for an empty name; an item by its key, `shop:UC-3`;
-/// or a collection or a topic by its product and its path, `shop:actors/guests`.
+/// or a folder, a group, or a Feature by its product and its path, `shop:actors/guests` or `shop:normative/pos`.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Page {
@@ -76,9 +76,26 @@ fn page_of(model: &Model, index: usize) -> Page {
     Page::Item(key_of(model, index))
 }
 
-/// The page of a collection or a topic of a product, by its path in the product.
+/// The page of a folder, a group, or a Feature of a product, by its path in the product.
 fn collection_page_of(model: &Model, path: &str) -> Page {
     Page::Collection(format!("{}:{path}", name_of(model)))
+}
+
+/// The key of the group of the tree that holds an item, its product left out: its Feature, for a Scenario, e.g.
+/// `contexts/payment/verification/UC-TAB-2.feature`; else the group of the items of its folder, e.g. `normative/pos`, or its folder.
+fn tree_place(model: &Model, index: usize) -> String {
+    match model.feature_of(index) {
+        Some(feature) => feature_key(model, feature),
+        None => model.place_of(index).to_string(),
+    }
+}
+
+/// The key of a Feature in the tree, its product left out: the path of the group or the folder that holds its `.feature` file, and the
+/// name of the file.
+fn feature_key(model: &Model, feature: usize) -> String {
+    let file = model.features[feature].file;
+    let name = model.files[file].rsplit('/').next().unwrap_or_default();
+    format!("{}/{name}", model.place_of_file(file))
 }
 
 /// A page of the history, with the scroll position it was left at.
@@ -624,7 +641,7 @@ pub fn App() -> Element {
     use_effect(move || {
         let page = state.page.read().clone();
         let Some(hub) = (*state.hub.read()).clone() else { return };
-        // --open with the path of a collection or a topic opens its page
+        // --open with the path of a folder, a group, or a Feature opens its page
         if let Page::Item(key) = &page
             && hub.item(key).is_none()
             && hub.resolve(key).is_some_and(|(model, path)| find_group(&groups(model), path).is_some())
@@ -632,9 +649,9 @@ pub fn App() -> Element {
             state.replace_active(Page::Collection(key.clone()));
             return;
         }
-        // A tab whose product, item, collection, or topic is gone, such as by a switch of the branch, is dropped, and the tab used before
-        // it becomes active, or, with none left, the Product page of the first product; the Product page of the first product, with
-        // nothing saved, takes its name, so that the switch of the tree names it
+        // A tab whose product, item, folder, group, or Feature is gone, such as by a switch of the branch, is dropped, and the tab used
+        // before it becomes active, or, with none left, the Product page of the first product; the Product page of the first product,
+        // with nothing saved, takes its name, so that the switch of the tree names it
         let first = hub.products.first().map(|model| name_of(model)).unwrap_or_default();
         let named = |page: &Page| match page {
             Page::Product(name) if name.is_empty() => Page::Product(first.clone()),
@@ -754,11 +771,11 @@ fn scroll_page_to(top: f64) {
     let _ = document::eval(&format!("setTimeout(() => {{ const page = document.querySelector('main.page'); if (page) page.scrollTop = {top}; }}, 50);"));
 }
 
-/// The groups of the browser down to a page: the collection or the topic of an item, and those that hold it.
+/// The groups of the browser down to a page: the folder, the group, or the Feature of an item, and those that hold it.
 fn reveal(hub: &Hub, page: &Page) -> Vec<String> {
     let (model, path) = match page {
         Page::Item(key) => match hub.item(key) {
-            Some((model, index)) => (model, model.collection_of(model.top(index)).to_string()),
+            Some((model, index)) => (model, tree_place(model, model.top(index))),
             None => return Vec::new(),
         },
         Page::Collection(key) => match hub.resolve(key) {
@@ -794,7 +811,7 @@ fn product_of(page: &Page) -> &str {
     }
 }
 
-/// Whether a page is still in the hub: its product, its item, or its collection or topic.
+/// Whether a page is still in the hub: its product, its item, or its folder, group, or Feature.
 fn exists(hub: &Hub, page: &Page) -> bool {
     match page {
         Page::Product(name) => hub.product(name).is_some(),
@@ -1370,13 +1387,17 @@ fn copy_text(text: &str) {
 
 // --- the model browser
 
-/// A group of the browser: a collection, a topic, or a Context, with the groups within it and its items.
+/// A group of the browser: a folder, a collection or a subfolder; a group of the items of a folder, a header of its README.md, which
+/// shows as a folder; a Context; or a Feature, a `.feature` file; with the groups within it and its items.
 struct Group {
-    /// The path of the collection or the topic, e.g. `actors/guests`; of a Context, the path of its collections, e.g. `contexts/payment`.
+    /// The path of the folder, e.g. `actors/guests`; of a group, the path of its folder and its own, e.g. `normative/pos`; of a Context,
+    /// the path of its collections, e.g. `contexts/payment`; of a Feature, the path of its folder or its group and the name of its file.
     key: String,
     title: String,
-    /// The Context whose page the title opens; none for a collection or a topic, whose title opens its own page.
+    /// The Context whose page the title opens; none for a folder, a group, or a Feature, whose title opens its own page.
     head: Option<usize>,
+    /// The Feature, in `Model::features`, whose Scenarios are its rows.
+    feature: Option<usize>,
     rows: Vec<usize>,
     children: Vec<Group>,
 }
@@ -1473,7 +1494,8 @@ impl Found {
 }
 
 /// The items of the tree whose text holds a text, in lower case: their IDs and names, their descriptions, their fields, their open
-/// questions, and the names, the descriptions, and the fields of their parts, such as the paths and the steps of a use case.
+/// questions, the steps of a Scenario, and the names, the descriptions, and the fields of their parts, such as the paths and the steps
+/// of a use case.
 fn search_contents(model: &Model, text: &str) -> HashMap<usize, Found> {
     let mut found: HashMap<usize, Found> = HashMap::new();
     for (index, item) in model.items.iter().enumerate() {
@@ -1496,6 +1518,7 @@ fn search_contents(model: &Model, text: &str) -> HashMap<usize, Found> {
             bullet_lines(model, &field.children, &mut lines);
         }
         lines.extend(item.todos.iter().map(|todo| format!("TODO {}", plain(model, todo))));
+        lines.extend(item.steps.iter().cloned());
         lines.retain(|line| occurrences(line, text) > 0);
         if in_row > 0 || !lines.is_empty() {
             let entry = found.entry(top).or_default();
@@ -1633,13 +1656,14 @@ fn badges(model: &Model) -> Badges {
     Badges { problems, todos }
 }
 
-/// The groups of the browser: the collections of the Product, each with its topics, then its own items, and the Contexts, each with
-/// its collections. The parts of an item, such as the steps of a use case and the rules of an element, are on its page.
+/// The groups of the browser: the collections of the Product, each with its groups or its subfolders, its Features, then its own items,
+/// those in no group, and the Contexts, each with its collections. The parts of an item, such as the steps of a use case and the rules
+/// of an element, are on its page, and the Scenarios are the rows of their Features.
 fn groups(model: &Model) -> Vec<Group> {
     let mut rows: HashMap<&str, Vec<usize>> = HashMap::new();
     for (index, item) in model.items.iter().enumerate() {
-        if !item.kind.is_part() && !item.is_element_rule() && item.kind != Kind::Context {
-            rows.entry(model.collection_of(index)).or_default().push(index);
+        if !item.kind.is_part() && !item.is_element_rule() && !matches!(item.kind, Kind::Context | Kind::Scenario) {
+            rows.entry(model.place_of(index)).or_default().push(index);
         }
     }
     COLLECTIONS.iter().filter_map(|name| collection_group(model, name, &rows)).collect()
@@ -1655,10 +1679,11 @@ fn product_group(model: &Model) -> Group {
     }
     let name = name_of(model);
     let children = groups(model).into_iter().map(|group| named(group, &name)).collect();
-    Group { key: product_key(&name), title: product_title(model), head: None, rows: Vec::new(), children }
+    Group { key: product_key(&name), title: product_title(model), head: None, feature: None, rows: Vec::new(), children }
 }
 
 fn collection_group(model: &Model, path: &str, rows: &HashMap<&str, Vec<usize>>) -> Option<Group> {
+    let index = model.index_by_path.get(path).map(|&index| &model.indexes[index]);
     let children: Vec<Group> = if path == "contexts" {
         model
             .items
@@ -1668,23 +1693,50 @@ fn collection_group(model: &Model, path: &str, rows: &HashMap<&str, Vec<usize>>)
             .map(|(context, item)| {
                 let key = format!("contexts/{}", item.id);
                 let children = CONTEXT_COLLECTIONS.iter().filter_map(|name| collection_group(model, &format!("{key}/{name}"), rows)).collect();
-                Group { key, title: item.id.clone(), head: Some(context), rows: Vec::new(), children }
+                Group { key, title: item.id.clone(), head: Some(context), feature: None, rows: Vec::new(), children }
             })
             .collect()
     } else {
-        let mut topics: Vec<&str> =
+        // The groups of its index, or its subfolders, as a folder has one or the other (Grouped-BR-3); then its Features in no group
+        let mut children: Vec<Group> = index.map_or_else(Vec::new, |index| index.groups.iter().map(|group| group_node(model, group, rows)).collect());
+        let mut subfolders: Vec<&str> =
             model.indexes.iter().map(|index| index.path.as_str()).filter(|other| other.rsplit_once('/').is_some_and(|(parent, _)| parent == path)).collect();
         // By their names, but the shared design system before the channels, as the format has them
-        topics.sort_by_key(|topic| (*topic != "design/ds", natural(topic)));
-        topics.into_iter().filter_map(|topic| collection_group(model, topic, rows)).collect()
+        subfolders.sort_by_key(|subfolder| (*subfolder != "design/ds", natural(subfolder)));
+        children.extend(subfolders.into_iter().filter_map(|subfolder| collection_group(model, subfolder, rows)));
+        children.extend(feature_nodes(model, path));
+        children
     };
     let own = rows.get(path).cloned().unwrap_or_default();
-    let index = model.index_by_path.get(path).map(|&index| &model.indexes[index]);
     if own.is_empty() && children.is_empty() && index.is_none() {
         return None;
     }
     let title = index.map_or_else(|| path.rsplit('/').next().unwrap_or(path).to_string(), |index| index.title.clone());
-    Some(Group { key: path.to_string(), title, head: None, rows: own, children })
+    Some(Group { key: path.to_string(), title, head: None, feature: None, rows: own, children })
+}
+
+/// A group of the items of a folder, as the README.md of the folder writes it, which the tree shows as a folder: its name as written, the
+/// groups within it, its Features, and its items.
+fn group_node(model: &Model, group: &uspecs_model::Group, rows: &HashMap<&str, Vec<usize>>) -> Group {
+    let mut children: Vec<Group> = group.groups.iter().map(|inner| group_node(model, inner, rows)).collect();
+    children.extend(feature_nodes(model, &group.path));
+    let own = rows.get(group.path.as_str()).cloned().unwrap_or_default();
+    Group { key: group.path.clone(), title: group.name.clone(), head: None, feature: None, rows: own, children }
+}
+
+/// The Features of a folder or of a group, those of the `.feature` files that it holds, each by its name, with its Scenarios as its rows.
+fn feature_nodes(model: &Model, place: &str) -> Vec<Group> {
+    model
+        .features
+        .iter()
+        .enumerate()
+        .filter(|(_, feature)| model.place_of_file(feature.file) == place)
+        .map(|(at, feature)| {
+            let key = feature_key(model, at);
+            let title = if feature.name.is_empty() { key.rsplit('/').next().unwrap_or_default().to_string() } else { feature.name.clone() };
+            Group { key, title, head: None, feature: Some(at), rows: feature.scenarios.clone(), children: Vec::new() }
+        })
+        .collect()
 }
 
 fn find_group<'a>(groups: &'a [Group], key: &str) -> Option<&'a Group> {
@@ -1764,8 +1816,8 @@ fn Browser() -> Element {
     let within = filter.inner(&group, Within::default());
     let placeholder = if by == SearchBy::Names { "Find items by ID or name" } else { "Search the text of the items" };
     let mut search_by = state.search_by;
-    // The levels of the product shown: 1 its collections, closed, and 2 them open, to their topics and items; each sets its level
-    // exactly, leaves the groups open in the other products as they are, and every filter
+    // The levels of the product shown: 1 its collections, closed, and 2 them open, to their groups, subfolders, and items; each sets
+    // its level exactly, leaves the groups open in the other products as they are, and every filter
     let level_two: Vec<String> = group.children.iter().map(|child| child.key.clone()).collect();
     let set_level = {
         let name = name.clone();
@@ -1937,7 +1989,7 @@ fn group_view(view: &View, group: &Group, depth: usize, within: Within) -> Eleme
     let key = group.key.clone();
     let toggle = group.key.clone();
     let title = group.title.clone();
-    // A Context opens its page, and a collection or a topic its own
+    // A Context opens its page, and a folder, a group, or a Feature its own
     let target = match group.head {
         Some(head) => page_of(model, head),
         None => Page::Collection(group.key.clone()),
@@ -1948,10 +2000,11 @@ fn group_view(view: &View, group: &Group, depth: usize, within: Within) -> Eleme
     let twisty = if open { "twisty-open" } else { "twisty" };
     let indent = 4 + depth * 12;
     let rows: Vec<usize> = group.rows.iter().copied().filter(|&index| view.filter.matches(model, view.product, index, inner)).collect();
-    // A Context is marked by its kind tile, a collection or a topic by the icon of its folder
-    let mark = match group.head {
-        Some(head) => kind_tile(model, head, false),
-        None => rsx! { span { class: "fi product", {icon(folder_icon(hub::split(&group.key).1))} } },
+    // A Context is marked by its kind tile, a Feature by its own, and a folder or a group by the icon of a folder
+    let mark = match (group.head, group.feature) {
+        (Some(head), _) => kind_tile(model, head, false),
+        (None, Some(_)) => feature_tile(),
+        (None, None) => rsx! { span { class: "fi product", {icon(folder_icon(hub::split(&group.key).1))} } },
     };
     let name_class = if group.head.is_some() { "nm pri context" } else { "nm pri" };
     rsx! {
@@ -2164,6 +2217,13 @@ fn kind_tile(model: &Model, index: usize, large: bool) -> Element {
     }
 }
 
+/// The kind tile of a Feature, a `.feature` file of Scenarios, which is no item.
+fn feature_tile() -> Element {
+    rsx! {
+        span { class: "sh-kind product", title: "Feature", "FT" }
+    }
+}
+
 /// The type of an item as a row shows it: the type of a ModelElement, e.g. Entity, and the kind of any other item, e.g. Role.
 fn type_of(model: &Model, index: usize) -> String {
     let item = &model.items[index];
@@ -2271,8 +2331,9 @@ fn show(state: State, name: Option<String>) {
     worksets.write().shown = name;
 }
 
-/// What the page open puts into a workset: an item, by its key, or a group of the tree, by its key, which shows whole: a collection, a
-/// topic, or a Context; whether it is a group, its key, and its label, what is its own in its product; none for a Product page.
+/// What the page open puts into a workset: an item, by its key, or a group of the tree, by its key, which shows whole: a folder, a group
+/// of its items, a Feature, or a Context; whether it is a group, its key, and its label, what is its own in its product; none for a
+/// Product page.
 fn open_entry(hub: &Hub, page: &Page) -> Option<(bool, String, String)> {
     match page {
         Page::Item(key) => match hub.item(key) {
@@ -2460,7 +2521,7 @@ fn WorksetActions() -> Element {
     let other = if at.0 == Place::Bar { Place::Menu } else { Place::Bar };
     let move_label = if other == Place::Menu { "Move to the menu" } else { "Move to the bar" };
     let mut worksets = state.worksets;
-    // The item open, or its collection, topic, or Context, and whether the workset holds it
+    // The item open, or its folder, group, Feature, or Context, and whether the workset holds it
     let entry = (*state.hub.read()).clone().and_then(|hub| open_entry(&hub, &state.page.read()));
     let held = entry.as_ref().is_some_and(|(group, key, _)| {
         worksets.read().get(at).is_some_and(|set| if *group { set.groups.contains(key) } else { set.items.contains(key) })
@@ -2676,8 +2737,14 @@ fn tab_label(hub: &Hub, page: &Page) -> (Element, String, String) {
         },
         Page::Collection(key) => {
             let path = hub::split(key).1;
-            let title = find_group(&groups(model), path).map_or_else(|| path.to_string(), |group| group.title.clone());
-            (rsx! { span { class: "fi product", {icon(folder_icon(path))} } }, title.clone(), format!("{title}, of {product}"))
+            let groups = groups(model);
+            let group = find_group(&groups, path);
+            let title = group.map_or_else(|| path.to_string(), |group| group.title.clone());
+            let mark = match group.and_then(|group| group.feature) {
+                Some(_) => feature_tile(),
+                None => rsx! { span { class: "fi product", {icon(folder_icon(path))} } },
+            };
+            (mark, title.clone(), format!("{title}, of {product}"))
         }
     }
 }
@@ -2732,8 +2799,8 @@ fn tab_view(hub: &Hub, state: State, at: usize, tab: &state::EditorTab, on: bool
     }
 }
 
-/// The breadcrumbs of a page: its product, then the collections, the topics, and the Context down to it, then its item, the part of
-/// an item after the item; each opens its page, as a link does.
+/// The breadcrumbs of a page: its product, then the folders, the groups, the Context, and the Feature down to it, then its item, the
+/// part of an item after the item; each opens its page, as a link does.
 fn crumbs(hub: &Hub, state: State, page: &Page) -> Element {
     let Some(model) = shown_product(hub, page) else {
         return rsx! {};
@@ -2746,7 +2813,7 @@ fn crumbs(hub: &Hub, state: State, page: &Page) -> Element {
             Some((model, index)) => {
                 let top = model.top(index);
                 let items = if top == index { vec![index] } else { vec![top, index] };
-                (model.collection_of(top).to_string(), items)
+                (tree_place(model, top), items)
             }
             None => (String::new(), Vec::new()),
         },
@@ -2805,7 +2872,7 @@ fn PageView() -> Element {
         Page::Product(_) => home(&model, state, None),
         Page::Item(_) => match model.by_qid.get(local) {
             Some(&index) => item_page(&model, state, index),
-            // --open takes the path of a collection or a topic too, e.g. `shop:actors/guests`
+            // --open takes the path of a folder, a group, or a Feature too, e.g. `shop:actors/guests` or `shop:normative/pos`
             None if find_group(&groups(&model), local).is_some() => collection_page(&model, state, local),
             None => home(&model, state, Some(local)),
         },
@@ -2813,19 +2880,45 @@ fn PageView() -> Element {
     }
 }
 
-/// The page of a collection or a topic: its title, the text of its index before its first `##`, its topics, or the Contexts of
-/// `contexts`, then its items.
+/// The page of a folder, a collection or a subfolder, or of a group of the items of a folder: its title; the text of the index of the
+/// folder before its first `##`, or what the group holds, from its header, and the paragraph before its table; its groups, its
+/// subfolders, or the Contexts of `contexts`; then the table of its items and its Features, as `check.py --fix` writes it. A Feature has
+/// a page of its own.
 fn collection_page(model: &Model, state: State, path: &str) -> Element {
     let groups = groups(model);
     let Some(group) = find_group(&groups, path) else {
         return home(model, state, Some(path));
     };
+    if let Some(feature) = group.feature {
+        return feature_page(model, state, group, feature);
+    }
     let title = group.title.clone();
-    let text = model.index_by_path.get(path).map_or(Vec::new(), |&index| model.indexes[index].text.clone());
+    // A group says what it holds in its header, and a folder in the text of its index; a group is of the folder whose index holds it
+    let of_folder = model.group(path);
+    let folder = of_folder.map_or(path, |(index, _)| index.path.as_str());
+    let text = match of_folder {
+        Some((_, of)) => [vec![of.description.clone(), String::new()], of.text.clone()].concat(),
+        None => model.index_by_path.get(path).map_or(Vec::new(), |&index| model.indexes[index].text.clone()),
+    };
+    let file = match of_folder {
+        Some((index, of)) => format!("{}/README.md:{}", index.path, of.line),
+        None => path.to_string(),
+    };
     let in_context = path.strip_prefix("contexts/").and_then(|rest| rest.split_once('/')).and_then(|(context, _)| model.by_qid.get(context).copied());
-    let label = if in_context.is_some() || !path.contains('/') { "Collection" } else { "Topic" };
-    let children_title = if path == "contexts" { "Contexts" } else { "Topics" };
-    let item_count = group.rows.len();
+    let collection = !path.contains('/') || (in_context.is_some() && path.matches('/').count() == 2);
+    let label = match of_folder {
+        Some(_) => "Group",
+        None if collection => "Collection",
+        None => "Subfolder",
+    };
+    // A group is of its folder, then of its context, if any; a folder of its context
+    let joint = if of_folder.is_some() { "·" } else { "of" };
+    // Its groups, its subfolders, or its Contexts, each a row; its Features are rows of the table of its items
+    let contexts: Vec<&Group> = group.children.iter().filter(|child| child.head.is_some()).collect();
+    let (grouped, subfolders): (Vec<&Group>, Vec<&Group>) =
+        group.children.iter().filter(|child| child.head.is_none() && child.feature.is_none()).partition(|child| model.group(&child.key).is_some());
+    let features: Vec<usize> = group.children.iter().filter_map(|child| child.feature).collect();
+    let item_count = group.rows.len() + features.len();
     let star = Star::Group(format!("{}:{path}", name_of(model)));
     let starred = state.is_starred(&star);
     // The navigation map of a channel, which `check.py --fix` writes in the folder of its design, opens in a window of its own
@@ -2837,8 +2930,9 @@ fn collection_page(model: &Model, state: State, path: &str) -> Element {
                 div { class: "kindline",
                     span { class: "fi product", {icon(folder_icon(path))} }
                     span { "{label}" }
-                    if let Some(context) = in_context { span { "of" } {chip(model, state, context)} }
-                    span { class: "file", "{path}" }
+                    if of_folder.is_some() { span { "of" } {folder_chip(model, state, folder)} }
+                    if let Some(context) = in_context { span { "{joint}" } {chip(model, state, context)} }
+                    span { class: "file", "{file}" }
                 }
                 h1 {
                     span { "{title}" }
@@ -2849,45 +2943,63 @@ fn collection_page(model: &Model, state: State, path: &str) -> Element {
                 }
             }
             {text_view(model, state, &text)}
-            if !group.children.is_empty() {
-                section { class: "sh-sec",
-                    h2 { "{children_title}" span { class: "sh-count", "{group.children.len()}" } }
-                    table { class: "sh-links",
-                        for child in group.children.iter() {
-                            {topic_row(model, state, child)}
-                        }
-                    }
-                }
-            }
+            {children_section(model, state, "Contexts", &contexts)}
+            {children_section(model, state, "Groups", &grouped)}
+            {children_section(model, state, "Subfolders", &subfolders)}
             if item_count > 0 {
                 section { class: "sh-sec",
                     h2 { "Items" span { class: "sh-count", "{item_count}" } }
-                    table { class: "sh-links",
-                        tr { th { "ID" } th { "Name" } th { "Type" } th { "Status" } }
-                        for &index in group.rows.iter() {
-                            {item_row(model, state, index)}
-                        }
-                    }
+                    {items_table(model, state, folder, &group.rows, &features)}
                 }
             }
         }
     }
 }
 
-/// A topic, a collection of a Context, or a Context on the page that holds it: its title, the first sentence of what it holds, and
-/// its number of items.
-fn topic_row(model: &Model, state: State, group: &Group) -> Element {
+/// A link to the page of a folder: the icon of its folder and its title.
+fn folder_chip(model: &Model, state: State, path: &str) -> Element {
+    let title = model.index_by_path.get(path).map_or_else(|| path.to_string(), |&index| model.indexes[index].title.clone());
+    let target = collection_page_of(model, path);
+    rsx! {
+        a { class: "chip", title: "{path}", onclick: move |event| state.click(&event, target.clone()),
+            span { class: "fi product", {icon(folder_icon(path))} }
+            span { "{title}" }
+        }
+    }
+}
+
+/// The groups, the subfolders, or the Contexts of a folder on its page, under their heading, none when it has none.
+fn children_section(model: &Model, state: State, heading: &str, children: &[&Group]) -> Element {
+    if children.is_empty() {
+        return rsx! {};
+    }
+    rsx! {
+        section { class: "sh-sec",
+            h2 { "{heading}" span { class: "sh-count", "{children.len()}" } }
+            table { class: "sh-links",
+                for child in children.iter() {
+                    {child_row(model, state, child)}
+                }
+            }
+        }
+    }
+}
+
+/// A group, a subfolder, a collection of a Context, or a Context on the page that holds it: its title, the first sentence of what it
+/// holds, and its number of items.
+fn child_row(model: &Model, state: State, group: &Group) -> Element {
     let key = group.key.clone();
     let title = group.title.clone();
-    let (target, sentence) = match group.head {
-        Some(head) => (page_of(model, head), first_sentence(&model.items[head].description)),
-        None => {
+    let (target, sentence) = match (group.head, model.group(&group.key)) {
+        (Some(head), _) => (page_of(model, head), first_sentence(&model.items[head].description)),
+        (None, Some((_, of))) => (collection_page_of(model, &group.key), of.description.clone()),
+        (None, None) => {
             let text = model.index_by_path.get(&group.key).map_or(String::new(), |&index| paragraph(&model.indexes[index].text));
             (collection_page_of(model, &group.key), first_sentence(&text))
         }
     };
     let count = total(group);
-    // A Context is marked by its kind tile, a topic by the icon of its folder
+    // A Context is marked by its kind tile, a group or a subfolder by the icon of a folder
     let mark = match group.head {
         Some(head) => kind_tile(model, head, false),
         None => rsx! { span { class: "fi product", {icon(folder_icon(&group.key))} } },
@@ -2901,19 +3013,298 @@ fn topic_row(model: &Model, state: State, group: &Group) -> Element {
     }
 }
 
-fn item_row(model: &Model, state: State, index: usize) -> Element {
+/// The columns of the table of the items of a folder, as `check.py --fix` writes them in its README.md.
+#[derive(Clone, Copy, PartialEq)]
+enum Columns {
+    /// A folder of one kind: the columns of its kind.
+    Kind(Kind),
+    /// A folder of several kinds: a column Type, and the status when its kinds have one.
+    Kinds { status: bool },
+    /// The `verification/` of a context: its Features, by their files and their names.
+    Features,
+}
+
+/// The kinds whose items say their status in the index of their folder.
+fn has_status(kind: Kind) -> bool {
+    matches!(
+        kind,
+        Kind::ProductGoal
+            | Kind::ProductNonGoal
+            | Kind::BusinessRule
+            | Kind::ProductRequirement
+            | Kind::UCRequirement
+            | Kind::AccessRule
+            | Kind::Grant
+            | Kind::ArchitectureConstraint
+            | Kind::UIUXConstraint
+            | Kind::Knowledge
+            | Kind::UseCase
+    )
+}
+
+/// The columns of the table of the items of a folder, by its path, as the loader of `check.py` reads the folder: one kind, several kinds,
+/// with the status when any item of the folder has one, or Features.
+fn columns(model: &Model, folder: &str) -> Columns {
+    let parts: Vec<&str> = folder.split('/').collect();
+    match parts.as_slice() {
+        ["channels", ..] => Columns::Kind(Kind::Channel),
+        ["variations", ..] => Columns::Kind(Kind::Variation),
+        ["model", ..] | ["contexts", _, "model", ..] => Columns::Kind(Kind::ModelElement),
+        ["journeys", ..] | ["contexts", _, "uc", ..] => Columns::Kind(Kind::UseCase),
+        ["contexts", _, "verification", ..] => Columns::Features,
+        // `components/` and `ic/` with their subfolders, Grouped as the folders of the specification are
+        ["design", ..] if parts.contains(&"components") => Columns::Kind(Kind::Component),
+        ["design", "channels", _, "ic", ..] => Columns::Kind(Kind::InteractionContext),
+        ["design", "channels", _] => Columns::Kind(Kind::Shell),
+        _ => {
+            let status = model.items.iter().enumerate().any(|(index, item)| item.parent.is_none() && has_status(item.kind) && model.collection_of(index) == folder);
+            Columns::Kinds { status }
+        }
+    }
+}
+
+/// A row of the table of the items of a folder: an item, or a Feature.
+#[derive(Clone, Copy)]
+enum Line {
+    Item(usize),
+    Feature(usize),
+}
+
+/// The table of the items and the Features of a folder or of a group, sorted by their IDs, with the columns that `check.py --fix` writes
+/// in the README.md of the folder: in a folder of one kind, those of its kind; in a folder of several kinds, a column Type, and the status
+/// where its kinds have one; a Feature by its file and its name.
+fn items_table(model: &Model, state: State, folder: &str, items: &[usize], features: &[usize]) -> Element {
+    let columns = columns(model, folder);
+    let headers: Vec<&str> = match columns {
+        Columns::Kind(Kind::ModelElement) => vec!["ID", "Type", "Definition"],
+        Columns::Kind(Kind::Variation) => vec!["ID", "Variants", "Groups"],
+        Columns::Kind(kind) => {
+            let mut headers = vec!["ID", "Name"];
+            headers.extend((kind == Kind::UseCase).then_some("Primary actor"));
+            headers.extend((kind == Kind::Component).then_some("Tag"));
+            headers.extend((has_status(kind) || kind.is_design()).then_some("Status"));
+            headers.extend((kind == Kind::InteractionContext).then_some("Anatomy"));
+            headers
+        }
+        Columns::Kinds { status } => [&["ID", "Type", "Name"][..], if status { &["Status"][..] } else { &[] }].concat(),
+        Columns::Features => vec!["ID", "Name"],
+    };
+    let id = |line: &Line| match *line {
+        Line::Item(index) => model.items[index].id.clone(),
+        Line::Feature(feature) => model.files[model.features[feature].file].rsplit('/').next().unwrap_or_default().to_string(),
+    };
+    let mut lines: Vec<Line> = items.iter().map(|&index| Line::Item(index)).chain(features.iter().map(|&feature| Line::Feature(feature))).collect();
+    lines.sort_by_cached_key(|line| natural(&id(line)));
+    rsx! {
+        table { class: "sh-links",
+            tr {
+                for header in headers {
+                    th { key: "{header}", "{header}" }
+                }
+            }
+            for line in lines {
+                {table_row(model, state, columns, line)}
+            }
+        }
+    }
+}
+
+/// A row of the table of the items of a folder, its cells as the columns of the folder have them.
+fn table_row(model: &Model, state: State, columns: Columns, line: Line) -> Element {
+    let index = match line {
+        Line::Item(index) => index,
+        Line::Feature(feature) => {
+            let name = model.features[feature].name.clone();
+            let key = feature_key(model, feature);
+            return rsx! {
+                tr { key: "{key}",
+                    td { {feature_chip(model, state, feature)} }
+                    if matches!(columns, Columns::Kinds { .. }) { td { class: "rel", "Feature" } }
+                    td { class: "nm", "{name}" }
+                    if columns == (Columns::Kinds { status: true }) { td {} }
+                }
+            };
+        }
+    };
     let item = &model.items[index];
     let key = item.qid.clone();
     let name = item.name.clone().unwrap_or_default();
-    let words = kind_words(model, index);
     let status = item.status().unwrap_or_default().to_string();
     let tone = tone(&status);
+    let field = |key: &str| item.field(key).map(|field| field.value.clone()).unwrap_or_default();
+    let cells: Vec<(&str, Element)> = match columns {
+        Columns::Kind(Kind::ModelElement) => {
+            let element_type = item.element_type().unwrap_or_default().to_string();
+            vec![("rel", rsx! { "{element_type}" }), ("nm", rich(model, state, &item.description))]
+        }
+        Columns::Kind(Kind::Variation) => {
+            let (variants, groups) = (variants_of(item).join(", "), variation_groups(item).join(", "));
+            vec![("nm", rsx! { "{variants}" }), ("nm", rsx! { "{groups}" })]
+        }
+        Columns::Kind(kind) => {
+            let mut cells = vec![("nm", rsx! { "{name}" })];
+            if kind == Kind::UseCase {
+                cells.push(("nm", rich(model, state, &field("primary_actor"))));
+            }
+            if kind == Kind::Component {
+                cells.push(("", rich(model, state, &field("tag"))));
+            }
+            if has_status(kind) || kind.is_design() {
+                cells.push(("", rsx! { if !status.is_empty() { span { class: "sh-badge {tone}", "{status}" } } }));
+            }
+            if kind == Kind::InteractionContext {
+                let anatomy = anatomy_of(model, index, None).map(|page| (model.root.to_string_lossy().into_owned(), page, format!("{} · anatomy", item.qid)));
+                cells.push(("", rsx! { if let Some((root, page, title)) = &anatomy { {open_page_button(root, page, title, "Anatomy")} } }));
+            }
+            cells
+        }
+        Columns::Kinds { status: with_status } => {
+            let words = kind_words(model, index);
+            let mut cells = vec![("rel", rsx! { "{words}" }), ("nm", rsx! { "{name}" })];
+            if with_status {
+                cells.push(("", rsx! { if !status.is_empty() { span { class: "sh-badge {tone}", "{status}" } } }));
+            }
+            cells
+        }
+        Columns::Features => vec![("nm", rsx! { "{name}" })],
+    };
     rsx! {
         tr { key: "{key}",
             td { {chip(model, state, index)} }
-            td { class: "nm", "{name}" }
-            td { class: "rel", "{words}" }
-            td { if !status.is_empty() { span { class: "sh-badge {tone}", "{status}" } } }
+            for (at, (class, cell)) in cells.into_iter().enumerate() {
+                td { key: "{at}", class: "{class}", {cell} }
+            }
+        }
+    }
+}
+
+/// The variants of a Variation, in the order its `variants` names them, with the regions of each, as `check.py --fix` lists them.
+fn variants_of(item: &Item) -> Vec<String> {
+    fn walk(bullets: &[Bullet], found: &mut Vec<String>) {
+        for bullet in bullets {
+            let name = bullet.text.split_once(": ").map_or(bullet.text.as_str(), |(name, _)| name);
+            if pascal(name) {
+                if !found.iter().any(|known| known == name) {
+                    found.push(name.to_string());
+                }
+                walk(&bullet.children, found);
+            }
+        }
+    }
+    let mut found = Vec::new();
+    walk(item.field("variants").map_or(&[][..], |field| field.children.as_slice()), &mut found);
+    found
+}
+
+/// The groups of a Variation, as its `groups` names them, `Name: Variant, Variant`, each by its name.
+fn variation_groups(item: &Item) -> Vec<String> {
+    let mut found: Vec<String> = Vec::new();
+    for bullet in item.field("groups").map_or(&[][..], |field| field.children.as_slice()) {
+        let Some((name, variants)) = bullet.text.split_once(": ") else { continue };
+        if pascal(name) && variants.split(", ").all(pascal) && !found.iter().any(|known| known == name) {
+            found.push(name.to_string());
+        }
+    }
+    found
+}
+
+/// Whether a word is in Pascal case, as a variant and a group of a Variation are named, e.g. `Portugal`.
+fn pascal(word: &str) -> bool {
+    word.starts_with(|char: char| char.is_ascii_uppercase()) && word.chars().all(|char| char.is_ascii_alphanumeric())
+}
+
+/// A link to the page of a Feature: its tile and the name of its file, its ID in the index of its folder, with its name as a tooltip.
+fn feature_chip(model: &Model, state: State, feature: usize) -> Element {
+    let key = feature_key(model, feature);
+    let file = key.rsplit('/').next().unwrap_or_default().to_string();
+    let name = model.features[feature].name.clone();
+    let target = collection_page_of(model, &key);
+    rsx! {
+        a { class: "chip", title: "{name}", onclick: move |event| state.click(&event, target.clone()),
+            {feature_tile()}
+            span { class: "sh-ref", "{file}" }
+        }
+    }
+}
+
+/// The page of a Feature, a `.feature` file: its name, its context, if any, its file, and its Scenarios, each with its steps.
+fn feature_page(model: &Model, state: State, group: &Group, feature: usize) -> Element {
+    let held = &model.features[feature];
+    let title = group.title.clone();
+    let file = model.files[held.file].clone();
+    let in_context = file.strip_prefix("contexts/").and_then(|rest| rest.split_once('/')).and_then(|(context, _)| model.by_qid.get(context).copied());
+    let count = held.scenarios.len();
+    let star = Star::Group(format!("{}:{}", name_of(model), group.key));
+    let starred = state.is_starred(&star);
+    rsx! {
+        article {
+            div { class: "sh-head",
+                div { class: "kindline",
+                    {feature_tile()}
+                    span { "Feature" }
+                    if let Some(context) = in_context { span { "of" } {chip(model, state, context)} }
+                    span { class: "file", "{file}" }
+                }
+                h1 {
+                    span { "{title}" }
+                    span { class: "acts", {star_button(state, star, &title, starred)} }
+                }
+            }
+            if count > 0 {
+                section { class: "sh-sec",
+                    h2 { "Scenarios" span { class: "sh-count", "{count}" } }
+                    for &scenario in held.scenarios.iter() {
+                        {scenario_view(model, state, scenario)}
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// A Scenario on the page of its Feature: its ID, its name, its status, whether it is of a non-functional requirement, and its steps.
+fn scenario_view(model: &Model, state: State, scenario: usize) -> Element {
+    let item = &model.items[scenario];
+    let key = item.qid.clone();
+    let name = item.name.clone().unwrap_or_default();
+    let status = item.status().unwrap_or_default().to_string();
+    let tone = tone(&status);
+    rsx! {
+        div { key: "{key}", class: "sh-path",
+            h3 {
+                {chip(model, state, scenario)}
+                if !name.is_empty() { span { class: "condition", "{name}" } }
+                if !status.is_empty() { span { class: "sh-badge {tone}", "{status}" } }
+                if item.nfr { span { class: "sh-badge", title: "a Scenario of a non-functional requirement", "nfr" } }
+            }
+            {gherkin_steps(&item.steps)}
+        }
+    }
+}
+
+/// The steps of a Scenario as its `.feature` file writes them, each keyword, Given, When, Then, And, or But, in bold; and its examples,
+/// as written.
+fn gherkin_steps(steps: &[String]) -> Element {
+    if steps.is_empty() {
+        return rsx! {};
+    }
+    let lines: Vec<(&str, &str)> = steps
+        .iter()
+        .map(|step| match step.split_once(' ') {
+            Some((word, rest)) if ["Given", "When", "Then", "And", "But", "*"].contains(&word) => (word, rest),
+            _ => ("", step.as_str()),
+        })
+        .collect();
+    rsx! {
+        ol { class: "sh-steps",
+            for (at, (word, rest)) in lines.into_iter().enumerate() {
+                li { key: "{at}",
+                    span {
+                        if !word.is_empty() { strong { "{word} " } }
+                        "{rest}"
+                    }
+                }
+            }
         }
     }
 }
@@ -3100,6 +3491,8 @@ fn item_page(model: &Model, state: State, index: usize) -> Element {
         _ => None,
     };
     let root = model.root.to_string_lossy().into_owned();
+    // A Scenario is of the Feature of its `.feature` file
+    let feature = if item.kind == Kind::Scenario { model.feature_of(index) } else { None };
     rsx! {
         article {
             div { class: "sh-head",
@@ -3107,6 +3500,7 @@ fn item_page(model: &Model, state: State, index: usize) -> Element {
                     {kind_tile(model, index, false)}
                     span { "{words}" }
                     if let Some(parent) = item.parent { span { "of" } {chip(model, state, parent)} }
+                    if let Some(feature) = feature { span { "of" } {feature_chip(model, state, feature)} }
                     if let Some(context) = item.context { span { "·" } {chip(model, state, context)} }
                     if let Container::Design(design) = &item.container { span { "·" } {design_place(model, state, design)} }
                     if !product.is_empty() { span { "·" } span { "{product}" } }
@@ -3116,6 +3510,7 @@ fn item_page(model: &Model, state: State, index: usize) -> Element {
                     span { class: "id", "{qid}" }
                     if !name.is_empty() { span { "{name}" } }
                     if !status.is_empty() { span { class: "sh-badge {tone}", "{status}" } }
+                    if item.nfr { span { class: "sh-badge", title: "a Scenario of a non-functional requirement", "nfr" } }
                     if starrable {
                         span { class: "acts",
                             if let Some((page, title)) = &map { {open_page_button(&root, page, title, "Navigation map")} }
@@ -3132,6 +3527,12 @@ fn item_page(model: &Model, state: State, index: usize) -> Element {
             {states_view(model, state, index)}
             if item.kind == Kind::UseCase { {paths_view(model, state, index)} }
             if item.kind == Kind::Path { {path_view(model, state, index)} }
+            if item.kind == Kind::Scenario && !item.steps.is_empty() {
+                section { class: "sh-sec",
+                    h2 { "Steps" }
+                    {gherkin_steps(&item.steps)}
+                }
+            }
             if !requirements.is_empty() {
                 section { class: "sh-sec",
                     h2 { "{requirements_title}" }
@@ -4119,14 +4520,37 @@ fn chip(model: &Model, state: State, index: usize) -> Element {
     }
 }
 
-/// The kind of an item in words, as the kind line of its page has it: the type of a model element, e.g. Entity, or the kind spelled
-/// out, e.g. Use case.
+/// The kind of an item in words, as the kind line of its page and the column Type of an index have it: the type of a model element, e.g.
+/// Entity; the word of `check.py` for a kind of a folder of several kinds, e.g. Rule or System; or the kind spelled out, e.g. Use case.
 fn kind_words(model: &Model, index: usize) -> String {
     let item = &model.items[index];
     match (item.kind, item.element_type()) {
         (Kind::ModelElement, Some(element_type)) => element_type.to_string(),
-        (kind, _) => spell(kind.name()),
+        (kind, _) => type_word(kind).map_or_else(|| spell(kind.name()), str::to_string),
     }
+}
+
+/// What the column Type of the index of a folder of several kinds says of a kind, as `check.py --fix` writes it, e.g. Rule for a
+/// BusinessRule, or System for an ExternalSystem; none for a kind of a folder of its own.
+fn type_word(kind: Kind) -> Option<&'static str> {
+    let word = match kind {
+        Kind::ProductGoal => "Goal",
+        Kind::ProductNonGoal => "Non-goal",
+        Kind::Stakeholder => "Stakeholder",
+        Kind::ExternalSpec => "Spec",
+        Kind::Role => "Role",
+        Kind::RoleGroup => "Role group",
+        Kind::ExternalSystem => "System",
+        Kind::BusinessRule => "Rule",
+        Kind::ProductRequirement => "Requirement",
+        Kind::AccessRule => "Access rule",
+        Kind::Knowledge => "Knowledge",
+        Kind::ArchitectureConstraint => "Architecture",
+        Kind::UIUXConstraint => "UI and UX",
+        Kind::Review => "Review",
+        _ => return None,
+    };
+    Some(word)
 }
 
 /// A name in camel case as words, in sentence case, its acronyms kept: `UseCase` as Use case, `UIUXConstraint` as UIUX constraint.

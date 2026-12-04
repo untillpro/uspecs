@@ -6,9 +6,9 @@ import re
 from pathlib import Path
 
 from .design import Designer
-from .format import ACTORS, FOUNDATION, GLOSSARY, GLOSSARY_TITLE, KNOWLEDGE_WORDS, MUTUAL_STYLE, ORIGINS, OVERVIEW, PROPOSED, SECTIONS, STATUS, SYSTEM, TYPE, UC_PARTS, WHO
-from .load import Item, field_value, groups_of, variants_of
-from .md import LABEL, Doc, natural, prose, readme_title, slug, table
+from .format import ACTORS, FOUNDATION, GLOSSARY, GLOSSARY_TITLE, GROUP_HEADING, KNOWLEDGE_WORDS, MUTUAL_STYLE, ORIGINS, OVERVIEW, PROPOSED, STATUS, SYSTEM, TYPE, UC_PARTS, WHO
+from .load import Group, Index, Item, field_value, groups_of, variants_of
+from .md import LABEL, Doc, natural, prose, readme_title, table
 
 
 class Overview(Designer):
@@ -50,8 +50,8 @@ class Overview(Designer):
                     out.extend(["From " + " and ".join(f"[{text}]({path})" for text, path in present) + ".", ""])
             out.extend([*lines, ""])
 
-        section("Goals", [self.line(item, item.name) for item in self.of_kind("ProductGoal")], ("goals", f"goals/README.md#{slug(SECTIONS['ProductGoal'])}"))
-        section("Non-goals", [self.line(item, item.name) for item in self.of_kind("ProductNonGoal")], ("non-goals", f"goals/README.md#{slug(SECTIONS['ProductNonGoal'])}"))
+        section("Goals", [self.line(item, item.name) for item in self.of_kind("ProductGoal")], ("goals", "goals/README.md"))
+        section("Non-goals", [self.line(item, item.name) for item in self.of_kind("ProductNonGoal")], ("non-goals", "goals/README.md"))
         section("Actors", self.actors_section(), ("actors", "actors/README.md"))
         channels: list[list[str]] = [[self.link(item), item.description, field_value(item, "actors") or ""] for item in self.of_kind("Channel")]
         section("Channels", table(["Channel", "Description", "Actors"], channels) if channels else [], ("channels", "channels/README.md"))
@@ -61,7 +61,7 @@ class Overview(Designer):
         section("State flow", self.state_flow())
         section("Use cases", self.catalogue(), ("contexts", "contexts/README.md"))
         section("Business rules", self.business_rules(), ("business rules", "normative/README.md"))
-        section("Access rules", self.access_rules(), ("access rules", f"normative/README.md#{slug(SECTIONS['AccessRule'])}"))
+        section("Access rules", self.access_rules(), ("access rules", "normative/README.md"))
         constraints: list[str] = [self.line(item, item.name) for item in self.of_kind("ArchitectureConstraint")]
         constraints += [self.line(item, item.name) for item in self.of_kind("UIUXConstraint")]
         section("Constraints", constraints, ("constraints", "constraints/README.md"))
@@ -85,8 +85,9 @@ class Overview(Designer):
         return text
 
     def actors_section(self) -> list[str]:
-        """The actors as `actors/` groups them: those at its root, then a subsection per topic, in the order of its `## Contents`, each with a table of
-        its Roles and one of its ExternalSystems, with where they act and where they are used; then the Roles that specialize another Role."""
+        """The actors as `actors/` groups them: those in no group, then a subsection per group of its README.md, then per subfolder, in the order of its
+        `## Contents`, each with a table of its Roles and one of its ExternalSystems, with where they act and where they are used; then the Roles that
+        specialize another Role."""
         use_cases: list[Item] = sorted(self.of_kind("UC"), key=lambda use_case: natural(use_case.id))
         actors: list[Item] = self.of_kind(*ACTORS)
         root: Path = self.root / "actors"
@@ -119,14 +120,7 @@ class Overview(Designer):
 
         lines: list[str] = []
 
-        def walk(folder: Path, depth: int) -> None:
-            members: list[Item] = [item for item in actors if item.file.parent == folder]
-            if folder != root:
-                readme: Path = folder / "README.md"
-                title: str = readme_title(readme) or folder.name
-                lines.extend(["", f"{'#' * (2 + depth)} {self.file_link(title, readme.relative_to(self.root).as_posix())}"])
-                if sentence := self.readme_description(readme):
-                    lines.extend(["", sentence])
+        def tables(members: list[Item]) -> None:
             roles: list[list[str]] = [role_row(item) for item in members if item.kind == "Role"]
             groups: list[list[str]] = [group_row(item) for item in members if item.kind == "RoleGroup"]
             systems: list[list[str]] = [system_row(item) for item in members if item.kind == "ExternalSystem"]
@@ -136,6 +130,29 @@ class Overview(Designer):
                 lines.extend(["", *table(["Role group", "Who", "Members", "Primary actor of"], groups)])
             if systems:
                 lines.extend(["", *table(["System", "What", "Channels", "Serves the product in", "Used by Roles in", "Calls the product in"], systems)])
+
+        def in_group(group: Group, members: list[Item], depth: int) -> None:
+            name, about = self.group_heading(group)
+            lines.extend(["", f"{'#' * (2 + depth)} {name}"])
+            if about:
+                lines.extend(["", about])
+            tables([item for item in members if (item.qid or item.id) in group.keys])
+            for inner in group.groups:
+                in_group(inner, members, depth + 1)
+
+        def walk(folder: Path, depth: int) -> None:
+            members: list[Item] = [item for item in actors if item.file.parent == folder]
+            if folder != root:
+                readme: Path = folder / "README.md"
+                title: str = readme_title(readme) or folder.name
+                lines.extend(["", f"{'#' * (2 + depth)} {self.file_link(title, readme.relative_to(self.root).as_posix())}"])
+                if sentence := self.readme_description(readme):
+                    lines.extend(["", sentence])
+            groups: list[Group] = self.groups_of_folder(folder)
+            placed: set[str] = self.grouped_keys(groups)
+            tables([item for item in members if (item.qid or item.id) not in placed])
+            for group in groups:
+                in_group(group, members, depth + 1)
             for entry in sorted((entry for entry in self.entries(folder) if entry.is_dir()), key=lambda entry: entry.name):
                 if any(root in item.file.parents and entry in item.file.parents for item in actors):
                     walk(entry, depth + 1)
@@ -481,15 +498,44 @@ class Overview(Designer):
             )
         return table(["Grant", "Actors", "Scope", "Except", "Operations", "Cited at", "Status"], rows) if rows else []
 
+    def groups_of_folder(self, folder: Path) -> list[Group]:
+        """The groups of the README.md of a Grouped folder, none for another folder."""
+        index: Index | None = next((index for index in self.indexes if index.doc.path == folder / "README.md"), None)
+        return index.groups if index is not None else []
+
+    def grouped_keys(self, groups: list[Group]) -> set[str]:
+        """The keys of the rows of groups, and of the groups within them."""
+        return {key for group in groups for key in [*group.keys, *self.grouped_keys(group.groups)]}
+
+    def group_heading(self, group: Group) -> tuple[str, str]:
+        """The name of a group, and what it holds as a sentence."""
+        title: str = group.heading.lstrip("#").strip()
+        match: re.Match[str] | None = GROUP_HEADING.fullmatch(title)
+        if match is None:
+            return title, ""
+        about: str = match.group(2)
+        return match.group(1), about[0].upper() + about[1:] + ("" if about.endswith(".") else ".")
+
+    def group_of(self, groups: list[Group], key: str) -> str | None:
+        """The name of the group whose rows hold the key, the innermost one, among groups and the groups within them."""
+        for group in groups:
+            if (inner := self.group_of(group.groups, key)) is not None:
+                return inner
+            if key in group.keys:
+                return self.group_heading(group)[0]
+        return None
+
     def domain_model(self) -> list[str]:
-        """The ModelElements of the product, by topic, then those of every context, sorted by context, then by ID."""
+        """The ModelElements of the product, by subfolder and group, then those of every context, sorted by context, then by ID."""
         rows: list[list[str]] = []
         if self.model is not None:
             model: Path = self.model.file.parent
             elements: list[Item] = [element for element in self.of_kind("ModelElement") if element.container is self.model]
             for element in sorted(elements, key=lambda element: (element.file.parent.relative_to(model).as_posix(), natural(element.id))):
-                topic: str = element.file.parent.relative_to(model).as_posix()
-                where: str = self.file_link("Product", "model/README.md") if topic == "." else self.file_link(f"Product, {topic}", f"model/{topic}/README.md")
+                subfolder: str = element.file.parent.relative_to(model).as_posix()
+                group: str | None = self.group_of(self.groups_of_folder(element.file.parent), element.qid or element.id)
+                place: str = ", ".join(part for part in ("Product", "" if subfolder == "." else subfolder, group or "") if part)
+                where: str = self.file_link(place, "model/README.md" if subfolder == "." else f"model/{subfolder}/README.md")
                 rows.append([where, self.link(element), field_value(element, TYPE) or "", element.description])
         for context in sorted(self.of_kind("Context"), key=lambda context: context.id):
             elements = [element for element in self.of_kind("ModelElement") if element.container is context]

@@ -79,7 +79,7 @@ pub struct Status {
     pub worksets: Worksets,
     /// Starred, the one set of stars: the items, by their qualified IDs.
     pub stars: Vec<String>,
-    /// The groups of the tree starred, a collection, a topic, or a Context, by their paths, e.g. `contexts/payment`.
+    /// The groups of the tree starred, a folder, a group of its items, a Feature, or a Context, by their paths, e.g. `contexts/payment`.
     pub star_groups: Vec<String>,
     /// The page last left in each product of a hub, by the name of the product, which a switch to the product opens.
     #[serde(deserialize_with = "or_default")]

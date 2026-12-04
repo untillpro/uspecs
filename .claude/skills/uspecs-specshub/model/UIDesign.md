@@ -10,7 +10,7 @@ The design of a channel of kind `ui`: its [Shell](Shell.md), `Shell.md`, its des
 | ------------------------------------------- | ------- | ----------------------------------------------------------------------------------------- |
 | `shell: Shell`                              | file    | Its frame, `Shell.md`, with where the channel starts                                      |
 | `design_system: DesignSystem` (optional)    | folder  | `ds/`, the components of the channel, see [DesignSystem](DesignSystem.md)                 |
-| `interaction_contexts: InteractionContext*` | folder  | `ic/`, the places of the channel, a file each, named by its ID, e.g. `ic/Bill.md`         |
+| `interaction_contexts: Grouped<InteractionContext>` | folder  | `ic/`, a [Grouped](Grouped.md), the places of the channel, a file each, named by its ID, e.g. `ic/Bill.md`         |
 
 ## Rules
 

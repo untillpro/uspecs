@@ -8,9 +8,9 @@ from pathlib import Path
 
 from .format import (
     CHANNEL_DS_FILES, CONTENTS, CONTENTS_ORDER, DESIGN, DS_FILES, GENERATED, GLOSSARY, GLOSSARY_SENTENCE, GLOSSARY_TITLE, ITEMS, LEGACY, LEGACY_DESCRIPTIONS, NAMED, NAVIGATION, NAVIGATION_SENTENCE, OVERVIEW, OVERVIEW_SENTENCE,
-    RENAMED_FIELDS, SECTIONS, SHELL, STATUS, STATUS_KINDS, TOKENS, TOKENS_CSS, TRACEABLE, TYPE,
+    RENAMED_FIELDS, SECTIONS, SHELL, STATUS, STATUS_KINDS, TOKENS, TOKENS_CSS, TRACEABLE, TYPE, TYPE_WORDS, UNGROUPED,
 )
-from .load import Item, Loader, field_value, groups_of, variants_of
+from .load import Group, Index, Item, Loader, field_value, groups_of, variants_of
 from .md import LABEL, Doc, Section, description, feature_title, first_sentence, natural, parse_doc, prose, readme_title, realign, table
 
 
@@ -80,11 +80,11 @@ class Fixer(Loader):
         return written or default or ""
 
     def folder_contents(self, folder: Path) -> list[tuple[str, str, str]]:
-        """What sits next to the README.md of a folder, but item files, as label, relative link, and what it holds, in the order of the format;
-        the root lists its overview first, which `entries` leaves out as a dot-file, then its glossary, if any."""
+        """What sits next to the README.md of a folder, but item files and `.feature` files, which its index lists, as label, relative link, and what
+        it holds, in the order of the format; the root lists its overview first, which `entries` leaves out as a dot-file, then its glossary, if any."""
         order: dict[str, int] = {name: index for index, name in enumerate(CONTENTS_ORDER)}
         entries: list[Path] = sorted(
-            (entry for entry in self.entries(folder) if entry.is_dir() or entry.suffix == ".feature"),
+            (entry for entry in self.entries(folder) if entry.is_dir()),
             key=lambda entry: (order.get(entry.name, len(order)), entry.name),
         )
         result: list[tuple[str, str, str]] = [("Overview", OVERVIEW, OVERVIEW_SENTENCE)] if folder == self.root else []
@@ -98,10 +98,7 @@ class Fixer(Loader):
         if any(design.file.parent == folder for design in self.ui_designs) and any(item.kind == SHELL and item.file.parent == folder for item in self.items):
             result.append(("Navigation map", NAVIGATION, NAVIGATION_SENTENCE))
         for entry in entries:
-            if entry.is_dir():
-                result.append((readme_title(entry / "README.md") or entry.name, f"{entry.name}/README.md", self.readme_description(entry / "README.md")))
-            else:
-                result.append((entry.name, entry.name, feature_title(entry)))
+            result.append((readme_title(entry / "README.md") or entry.name, f"{entry.name}/README.md", self.readme_description(entry / "README.md")))
         return result
 
     def contents_section(self, doc: Doc) -> Section | None:
@@ -116,14 +113,18 @@ class Fixer(Loader):
     def items_table(self, title: str, kind: str, items: list[Item]) -> list[str]:
         if not items:
             return []
+        return [f"## {title}", "", *self.kind_table(kind, items), ""]
+
+    def kind_table(self, kind: str, items: list[Item]) -> list[str]:
+        """The table of items of one kind, sorted by ID, with the columns of their kind."""
         if kind == "ModelElement":
             elements: list[list[str]] = [[self.link(item), field_value(item, TYPE) or "", item.description] for item in sorted(items, key=lambda item: natural(item.id))]
-            return [f"## {title}", "", *table(["ID", "Type", "Definition"], elements), ""]
+            return table(["ID", "Type", "Definition"], elements)
         if kind == "Variation":
             variations: list[list[str]] = [
                 [self.link(item), ", ".join(variants_of(item)), ", ".join(groups_of(item))] for item in sorted(items, key=lambda item: natural(item.id))
             ]
-            return [f"## {title}", "", *table(["ID", "Variants", "Groups"], variations), ""]
+            return table(["ID", "Variants", "Groups"], variations)
         headers: list[str] = [
             "ID", "Name", *(["Primary actor"] if kind == "UC" else []), *(["Tag"] if kind == "Component" else []), *(["Status"] if kind in STATUS_KINDS | DESIGN else []),
             *(["Anatomy"] if kind == "InteractionContext" else []),
@@ -140,21 +141,76 @@ class Fixer(Loader):
             if kind == "InteractionContext":
                 row.append(f"[{item.id}.html]({item.id}.html)")
             rows.append(row)
-        return [f"## {title}", "", *table(headers, rows), ""]
+        return table(headers, rows)
+
+    def grouped_table(self, index: Index, keys: list[str]) -> list[str]:
+        """The table of the rows of a Grouped index that `keys` name, sorted by ID: in a folder of one kind, the columns of its kind; in a folder of
+        several kinds, a column Type, and the status where its kinds have one; a `.feature` file by a link, and the name of its Feature."""
+        items: dict[str, Item] = {item.qid or item.id: item for item in index.items}
+        features: dict[str, Path] = {path.name: path for path in index.features}
+        chosen: list[Item] = [items[key] for key in keys if key in items]
+        if index.kind not in (None, "Feature"):
+            return self.kind_table(index.kind, chosen) if chosen else []
+        typed: bool = index.kind is None
+        status: bool = any(item.kind in STATUS_KINDS for item in index.items)
+        rows: list[tuple[str, list[str]]] = [
+            (item.id, [self.link(item), *([TYPE_WORDS.get(item.kind, item.kind)] if typed else []), item.name or "", *([field_value(item, STATUS) or ""] if status else [])])
+            for item in chosen
+        ]
+        rows += [
+            (key, [f"[{key}]({key})", *([TYPE_WORDS["Feature"]] if typed else []), feature_title(features[key]), *([""] if status else [])])
+            for key in keys if key in features
+        ]
+        headers: list[str] = ["ID", *(["Type"] if typed else []), "Name", *(["Status"] if status else [])]
+        return table(headers, [row for _, row in sorted(rows, key=lambda row: natural(row[0]))]) if rows else []
+
+    def grouped_block(self, folder: Path, index: Index) -> list[str]:
+        """The sections of the README.md of a Grouped folder below its body: `## Contents`, its subfolders; `## Items`, or `## Ungrouped` once it has
+        a group, the items in no group; then its groups, each header as the person wrote it, with the table of the rows they placed in it."""
+        block: list[str] = []
+        if listed := self.folder_contents(folder):
+            block += [f"## {CONTENTS}", "", *[f"- [{label}]({target})" + (f": {first_sentence(held)}" if held else "") for label, target, held in listed], ""]
+        placed: set[str] = set()
+
+        def collect(group: Group) -> None:
+            placed.update(group.keys)
+            for inner in group.groups:
+                collect(inner)
+
+        for group in index.groups:
+            collect(group)
+        rest: list[str] = [key for key in [*(item.qid or item.id for item in index.items), *(path.name for path in index.features)] if key not in placed]
+        if rest:
+            block += [f"## {UNGROUPED if index.groups else ITEMS}", "", *self.grouped_table(index, rest), ""]
+
+        def section(group: Group) -> list[str]:
+            rows: list[str] = self.grouped_table(index, group.keys)
+            return [group.heading, "", *([*group.other, ""] if group.other else []), *([*rows, ""] if rows else []), *(line for inner in group.groups for line in section(inner))]
+
+        for group in index.groups:
+            block += section(group)
+        return block
 
     def rewritten(self, doc: Doc, describe: bool = True) -> list[str]:
         """The lines of a README.md with the `## Contents` and the sections of its items that the checker writes, in place of those it wrote
         before, in lowercase; and, with `describe`, the sentence of the skill after its title when it says nothing of what it holds (BR-28)."""
         folder: Path | None = next((folder for listed, folder in self.listing if listed is doc), None)
-        index: tuple[Doc, str | None, list[Item]] | None = next((index for index in self.indexes if index[0] is doc), None)
+        index: Index | None = next((index for index in self.indexes if index.doc is doc), None)
         lines: list[str] = list(doc.lines)
-        if folder is not None or index is not None:
+        if index is not None and index.grouped and folder is not None:
+            at: int = next((number for number, line in enumerate(lines) if line.startswith("## ")), len(lines))
+            head: list[str] = lines[:at]
+            while head and not head[-1].strip():
+                head.pop()
+            sections: list[str] = self.unclash(self.grouped_block(folder, index), head)
+            lines = [*head, "", *sections] if sections else head
+        elif folder is not None or index is not None:
             block: list[str] = []
             if folder is not None and (listed := self.folder_contents(folder)):
                 entries: list[str] = [f"- [{label}]({target})" + (f": {first_sentence(held)}" if held else "") for label, target, held in listed]
                 block += [f"## {CONTENTS}", "", *entries, ""]
             if index is not None:
-                block += self.items_block(index[1], index[2])
+                block += self.items_block(index.kind, index.items)
             for section in reversed([section for section in doc.sections if section.level == 2 and section.title in GENERATED | LEGACY]):
                 del lines[section.start - 1 : section.end]
             block = self.unclash(block, lines)

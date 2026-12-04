@@ -2,17 +2,12 @@
 
 A goal is an outcome that the product commits to, and a non-goal one that it does not.
 
-## Goals
+## Items
 
-| ID    | Name                       | Status   |
-| ----- | -------------------------- | -------- |
-| [G-5] | Table ordering and payment | approved |
-
-## Non-goals
-
-| ID     | Name           | Status   |
-| ------ | -------------- | -------- |
-| [NG-1] | Native QR apps | approved |
+| ID     | Type     | Name                       | Status   |
+| ------ | -------- | -------------------------- | -------- |
+| [G-5]  | Goal     | Table ordering and payment | approved |
+| [NG-1] | Non-goal | Native QR apps             | approved |
 
 [G-5]: G-5.md
 [NG-1]: NG-1.md

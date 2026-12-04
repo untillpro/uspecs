@@ -35,8 +35,6 @@ const PREFIXED: [(&str, &[(&str, Kind)]); 4] = [
 /// The folders of the root whose items say their kind in `- type:`.
 const TYPED: [(&str, Kind, &[Kind]); 2] =
     [("origins", Kind::Origin, &[Kind::Stakeholder, Kind::ExternalSpec]), ("actors", Kind::Actor, &[Kind::Role, Kind::RoleGroup, Kind::ExternalSystem])];
-/// The folders of the root whose subfolders are topics, each written as the folder itself.
-const TOPICS: [&str; 6] = ["origins", "actors", "model", "normative", "constraints", "verification"];
 
 /// Reads a specification, again and again: each load reads only the files whose time or size changed since the one before.
 pub struct Loader {
@@ -110,11 +108,14 @@ impl Entry {
     }
 }
 
-/// How a folder of the root, or one of its topics, is read.
+/// How a folder of items, a Grouped, or one of its subfolders, is read.
 #[derive(Clone)]
 enum Load {
     Kinds(&'static str),
     Items(Kind, Container),
+    UseCases(Option<String>),
+    Features(String),
+    InteractionContexts(String),
 }
 
 /// The files of a specification in the order the loader of `check.py` reads them, each with its role, and what is not in the format.
@@ -141,22 +142,22 @@ impl Walk {
         for name in ["goals", "normative", "constraints", "verification", "origins", "actors"] {
             let folder = root.join(name);
             if folder.is_dir() {
-                walk.topics(&folder, TOPICS.contains(&name), &Load::Kinds(name));
+                walk.subfolders(&folder, &Load::Kinds(name));
             }
         }
         for (name, kind) in [("channels", Kind::Channel), ("variations", Kind::Variation)] {
             let folder = root.join(name);
             if folder.is_dir() {
-                walk.item_folder(&folder, kind, false, Container::None);
+                walk.subfolders(&folder, &Load::Items(kind, Container::None));
             }
         }
         let model = root.join("model");
         if model.is_dir() {
-            walk.topics(&model, true, &Load::Items(Kind::ModelElement, Container::ProductModel));
+            walk.subfolders(&model, &Load::Items(Kind::ModelElement, Container::ProductModel));
         }
         let journeys = root.join("journeys");
         if journeys.is_dir() {
-            walk.use_cases(&journeys, None);
+            walk.subfolders(&journeys, &Load::UseCases(None));
         }
         let contexts = root.join("contexts");
         if contexts.is_dir() {
@@ -165,6 +166,10 @@ impl Walk {
         let design = root.join("design");
         if design.is_dir() {
             walk.design(&design);
+        }
+        let glossary = root.join("glossary.md");
+        if glossary.is_file() {
+            walk.push(glossary, Role::Glossary);
         }
         walk
     }
@@ -203,29 +208,33 @@ impl Walk {
         entries
     }
 
-    /// A folder of the root, and with topics each of its subfolders, named in lowercase kebab-case (BR-25).
-    fn topics(&mut self, folder: &Path, topics: bool, load: &Load) {
+    /// A folder of items, a Grouped, and each of its subfolders, a Grouped of its own, named in lowercase kebab-case (BR-25).
+    fn subfolders(&mut self, folder: &Path, load: &Load) {
         let name = folder.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
-        if folder.parent() != Some(self.root.as_path()) && !LOWER_KEBAB.is_match(&name) {
-            self.problem(folder, "BR-25", "a topic is named in lowercase kebab-case");
+        let parent = folder.parent();
+        let collection = parent == Some(self.root.as_path()) || parent.and_then(Path::parent) == Some(self.root.join("contexts").as_path());
+        if !collection && !LOWER_KEBAB.is_match(&name) {
+            self.problem(folder, "BR-25", "a subfolder is named in lowercase kebab-case");
         }
         match load {
-            Load::Kinds(kinds) => self.kinds_folder(folder, kinds, topics),
-            Load::Items(kind, container) => self.item_folder(folder, *kind, topics, container.clone()),
+            Load::Kinds(kinds) => self.kinds_folder(folder, kinds),
+            Load::Items(kind, container) => self.item_folder(folder, *kind, container.clone()),
+            Load::UseCases(context) => self.use_cases(folder, context.as_deref()),
+            Load::Features(context) => self.features(folder, context),
+            Load::InteractionContexts(channel) => self.interaction_contexts(folder, channel),
         }
-        if topics {
-            for entry in self.entries(folder) {
-                if entry.is_dir {
-                    self.topics(&entry.path, topics, load);
-                }
+        for entry in self.entries(folder) {
+            if entry.is_dir {
+                self.subfolders(&entry.path, load);
             }
         }
     }
 
-    /// A folder of one kind: a file per item, named by its ID, and a README.md that indexes them.
-    fn item_folder(&mut self, folder: &Path, kind: Kind, topics: bool, container: Container) {
+    /// A folder of one kind, a Grouped: a file per item, named by its ID, and a README.md that indexes them; its subfolders are read on
+    /// their own, see `subfolders`.
+    fn item_folder(&mut self, folder: &Path, kind: Kind, container: Container) {
         for entry in self.entries(folder) {
-            if entry.name == "README.md" || (topics && entry.is_dir) {
+            if entry.name == "README.md" || entry.is_dir {
                 continue;
             }
             if entry.has_extension("md") {
@@ -234,16 +243,16 @@ impl Walk {
                 self.problem(&entry.path, "BR-12", "a folder of items holds its README.md and a file per item");
             }
         }
-        self.index(folder);
+        self.grouped_index(folder);
     }
 
-    /// A folder of several kinds: a file per item, whose kind the prefix of its ID tells, or its `type`, and in `verification/` the
-    /// `.feature` files of Scenarios.
-    fn kinds_folder(&mut self, folder: &Path, name: &str, topics: bool) {
+    /// A folder of several kinds, a Grouped: a file per item, whose kind the prefix of its ID tells, or its `type`, and in `verification/`
+    /// the `.feature` files of Scenarios.
+    fn kinds_folder(&mut self, folder: &Path, name: &str) {
         let prefixes: &[(&str, Kind)] = PREFIXED.iter().find(|(folder, _)| *folder == name).map_or(&[], |(_, prefixes)| prefixes);
         let typed = TYPED.iter().find(|(folder, _, _)| *folder == name);
         for entry in self.entries(folder) {
-            if entry.name == "README.md" || (topics && entry.is_dir) {
+            if entry.name == "README.md" || entry.is_dir {
                 continue;
             }
             let prefix = entry.path.file_stem().map(|stem| stem.to_string_lossy().split('-').next().unwrap_or_default().to_string()).unwrap_or_default();
@@ -257,13 +266,23 @@ impl Walk {
                 self.problem(&entry.path, "BR-12", "not a file of this folder of the format");
             }
         }
-        self.index(folder);
+        self.grouped_index(folder);
     }
 
     fn index(&mut self, folder: &Path) {
+        self.index_as(folder, Role::Index);
+    }
+
+    /// The README.md of a folder of items, a Grouped, which groups its items, and whether the folder has subfolders too (Grouped-BR-3).
+    fn grouped_index(&mut self, folder: &Path) {
+        let subfolders = self.entries(folder).iter().any(|entry| entry.is_dir);
+        self.index_as(folder, Role::Grouped { subfolders });
+    }
+
+    fn index_as(&mut self, folder: &Path, role: Role) {
         let readme = folder.join("README.md");
         if readme.is_file() {
-            self.push(readme, Role::Index);
+            self.push(readme, role);
         } else {
             self.problem(folder, "BR-11", "every folder has a README.md");
         }
@@ -271,7 +290,7 @@ impl Walk {
 
     fn use_cases(&mut self, folder: &Path, context: Option<&str>) {
         for entry in self.entries(folder) {
-            if entry.name == "README.md" {
+            if entry.name == "README.md" || entry.is_dir {
                 continue;
             }
             if entry.has_extension("md") {
@@ -280,7 +299,7 @@ impl Walk {
                 self.problem(&entry.path, "BR-12", "a folder of use cases holds its README.md and a file per use case");
             }
         }
-        self.index(folder);
+        self.grouped_index(folder);
     }
 
     fn contexts(&mut self, folder: &Path) {
@@ -307,9 +326,9 @@ impl Walk {
         for entry in self.entries(folder) {
             match (entry.name.as_str(), entry.is_dir) {
                 ("README.md", _) => {}
-                ("model", true) => self.item_folder(&entry.path, Kind::ModelElement, false, Container::Context(name.to_string())),
-                ("uc", true) => self.use_cases(&entry.path, Some(name)),
-                ("verification", true) => self.features(&entry.path, name),
+                ("model", true) => self.subfolders(&entry.path, &Load::Items(Kind::ModelElement, Container::Context(name.to_string()))),
+                ("uc", true) => self.subfolders(&entry.path, &Load::UseCases(Some(name.to_string()))),
+                ("verification", true) => self.subfolders(&entry.path, &Load::Features(name.to_string())),
                 _ => self.problem(&entry.path, "BR-12", "a context folder holds its README.md, `model/`, `uc/`, and `verification/`"),
             }
         }
@@ -336,7 +355,7 @@ impl Walk {
         let container = Container::Design(channel.unwrap_or("ds").to_string());
         for entry in self.entries(folder) {
             if entry.name == "components" && entry.is_dir {
-                self.item_folder(&entry.path, Kind::Component, false, container.clone());
+                self.subfolders(&entry.path, &Load::Items(Kind::Component, container.clone()));
             } else if entry.name != "README.md" && !(entry.is_file && files.contains(&entry.name.as_str())) {
                 self.problem(&entry.path, "BR-12", "a design system holds its README.md, its styles, its scripts, the shared one its tokens, and `components/`");
             }
@@ -365,7 +384,7 @@ impl Walk {
                 ("README.md", _) => {}
                 ("Shell.md", false) => self.push(entry.path, Role::Item { kind: Kind::Shell, container: container.clone() }),
                 ("ds", true) => self.design_system(&entry.path, Some(channel)),
-                ("ic", true) => self.interaction_contexts(&entry.path, channel),
+                ("ic", true) => self.subfolders(&entry.path, &Load::InteractionContexts(channel.to_string())),
                 _ if entry.has_extension("html") => {}
                 _ => self.problem(&entry.path, "BR-12", "the folder of a channel holds its README.md, its Shell.md, its navigation map, `ds/`, and `ic/`"),
             }
@@ -376,26 +395,26 @@ impl Walk {
     fn interaction_contexts(&mut self, folder: &Path, channel: &str) {
         let container = Container::Design(channel.to_string());
         for entry in self.entries(folder) {
-            if entry.name == "README.md" || entry.has_extension("html") {
+            if entry.name == "README.md" || entry.is_dir || entry.has_extension("html") {
                 continue;
             }
             if entry.has_extension("md") {
                 self.push(entry.path, Role::Item { kind: Kind::InteractionContext, container: container.clone() });
             } else {
-                self.problem(&entry.path, "BR-12", "`ic/` of a channel holds its README.md, a file per interaction context, and their pages");
+                self.problem(&entry.path, "BR-12", "`ic/` of a channel holds its README.md, a file per interaction context, their pages, and its subfolders");
             }
         }
-        self.index(folder);
+        self.grouped_index(folder);
     }
 
     fn features(&mut self, folder: &Path, context: &str) {
         for entry in self.entries(folder) {
             if entry.has_extension("feature") {
                 self.push(entry.path, Role::Feature { product_level: false, context: Some(context.to_string()) });
-            } else if entry.name != "README.md" {
-                self.problem(&entry.path, "BR-12", "the `verification/` of a context holds its README.md and the `.feature` files of Scenarios");
+            } else if entry.name != "README.md" && !entry.is_dir {
+                self.problem(&entry.path, "BR-12", "the `verification/` of a context holds its README.md, the `.feature` files of Scenarios, and its subfolders");
             }
         }
-        self.index(folder);
+        self.grouped_index(folder);
     }
 }

@@ -7,45 +7,10 @@ Written by `check.py --skill --fix` from the files of [the model](../model/READM
 The Product and what it holds, from the fields of the model written `folder`, `section` or `list`; an abstract element has its types in parentheses.
 
 - [Product](../model/Product.md)
-  - origins: [Origin](../model/Origin.md)* (ExternalSpec, Stakeholder)
-  - goals: [Goal](../model/Goal.md)* (ProductGoal, ProductNonGoal)
-  - actors: [Actor](../model/Actor.md)* (ExternalSystem, Role, RoleGroup, System)
-  - channels: [Channel](../model/Channel.md)*
-  - variations: [Variation](../model/Variation.md)*
   - model: [Model](../model/Model.md) (optional)
-    - elements: [ModelElement](../model/ModelElement.md)* (Entity, EntityGroup, Enum, Lookup, SimpleType, ValueObject)
-      - rules: [BusinessRule](../model/BusinessRule.md)*
-    - model: [Model](../model/Model.md)*, nested
-  - normative: [Normative](../model/Normative.md) (optional)
-    - rules: [BusinessRule](../model/BusinessRule.md)*
-    - requirements: [ProductRequirement](../model/ProductRequirement.md)*
-    - access_rules: [AccessRule](../model/AccessRule.md)*
-      - grants: [Grant](../model/Grant.md)+
-    - knowledge: [Knowledge](../model/Knowledge.md)*
-    - normative: [Normative](../model/Normative.md)*, nested
-  - constraints: [Constraint](../model/Constraint.md) (optional)
-    - architecture: [ArchitectureConstraint](../model/ArchitectureConstraint.md)*
-    - ui_ux: [UIUXConstraint](../model/UIUXConstraint.md)*
-    - constraints: [Constraint](../model/Constraint.md)*, nested
-  - journeys: [UseCase](../model/UseCase.md)*
-    - paths: [Path](../model/Path.md)+
-      - steps: [Step](../model/Step.md)+ (ActionStep, ReferenceStep)
-    - requirements: [UCRequirement](../model/UCRequirement.md)*
   - contexts: [Context](../model/Context.md)*
-    - model: [ModelElement](../model/ModelElement.md)* (Entity, EntityGroup, Enum, Lookup, SimpleType, ValueObject)
-      - rules: [BusinessRule](../model/BusinessRule.md)*
-    - uc: [UseCase](../model/UseCase.md)*
-      - paths: [Path](../model/Path.md)+
-        - steps: [Step](../model/Step.md)+ (ActionStep, ReferenceStep)
-      - requirements: [UCRequirement](../model/UCRequirement.md)*
-    - verification: [Scenario](../model/Scenario.md)*
-  - verification: [Verification](../model/Verification.md) (optional)
-    - scenarios: [Scenario](../model/Scenario.md)*
-    - reviews: [Review](../model/Review.md)*
-    - verification: [Verification](../model/Verification.md)*, nested
   - design: [Design](../model/Design.md) (optional)
     - ds: [DesignSystem](../model/DesignSystem.md) (optional)
-      - components: [Component](../model/Component.md)*
     - channels: [ChannelDesign](../model/ChannelDesign.md)* (UIDesign)
 
 ## Foundation
@@ -81,6 +46,7 @@ classDiagram
   SpecificationItem <|-- TraceableItem
   LanguageItem <|-- Actor
   LanguageItem <|-- ModelElement
+  TraceableItem <|-- Constraint
   TraceableItem <|-- DesignItem
   TraceableItem <|-- Goal
   TraceableItem <|-- Origin
@@ -99,6 +65,7 @@ classDiagram
 - [TraceableItem](../model/TraceableItem.md): A SpecificationItem that takes part in links, e.g. a ProductRequirement or a Path.
 - [Actor](../model/Actor.md): Someone or something that acts in a step of a use case.
 - [ModelElement](../model/ModelElement.md): A term of the language of a context, or of the Model of the product: what use cases act on.
+- [Constraint](../model/Constraint.md): A restriction on the choices of design, construction, or project, as arc42, Larman, the RUP, and Wiegers define it: not a behaviour, and verified by a Review.
 - [DesignItem](../model/DesignItem.md): An item of the design of the product, which says how one of its channels works, apart from what the product does: a Shell, an InteractionContext, or a Component.
 - [Goal](../model/Goal.md): What the product is for, or is not for: a ProductGoal or a ProductNonGoal.
 - [Origin](../model/Origin.md): Who or what a TraceableItem comes from: a Stakeholder or an ExternalSpec.
@@ -198,8 +165,8 @@ graph TD
 classDiagram
   SpecificationItem <|-- TraceableItem
   TraceableItem <|-- AccessRule
-  TraceableItem <|-- ArchitectureConstraint
   TraceableItem <|-- BusinessRule
+  TraceableItem <|-- Constraint
   TraceableItem <|-- DesignItem
   TraceableItem <|-- Goal
   TraceableItem <|-- Grant
@@ -208,9 +175,10 @@ classDiagram
   TraceableItem <|-- Path
   TraceableItem <|-- Requirement
   TraceableItem <|-- Step
-  TraceableItem <|-- UIUXConstraint
   TraceableItem <|-- UseCase
   TraceableItem <|-- VerificationCase
+  Constraint <|-- ArchitectureConstraint
+  Constraint <|-- UIUXConstraint
   DesignItem <|-- Component
   DesignItem <|-- InteractionContext
   DesignItem <|-- Shell
@@ -229,10 +197,6 @@ classDiagram
   Behavior <|.. UseCase
   Behavior <|.. Path
   Behavior <|.. Step
-  class Constraint
-  <<interface>> Constraint
-  Constraint <|.. ArchitectureConstraint
-  Constraint <|.. UIUXConstraint
   class Normative
   <<interface>> Normative
   Normative <|.. BusinessRule
@@ -243,28 +207,14 @@ classDiagram
   AccessRule *-- "1..*" Grant : grants
   ActionStep *-- "*" Outcome : outcomes
   Attribute *-- "*" Attribute : fields
-  Constraint *-- "*" ArchitectureConstraint : architecture
-  Constraint *-- "*" UIUXConstraint : ui_ux
-  Constraint *-- "*" Constraint : constraints
   Design *-- "*" ChannelDesign : channels
-  DesignSystem *-- "*" Component : components
   Glossary *-- "1..*" Term : terms
   InteractionContext *-- "1..*" Part : parts
-  Model *-- "*" Model : model
-  Normative *-- "*" BusinessRule : rules
-  Normative *-- "*" ProductRequirement : requirements
-  Normative *-- "*" AccessRule : access_rules
-  Normative *-- "*" Knowledge : knowledge
-  Normative *-- "*" Normative : normative
   Outcome *-- "*" Attribute : fields
   Path *-- "1..*" Step : steps
   TraceableItem *-- "*" Upstream : upstreams
-  UIDesign *-- "*" InteractionContext : interaction_contexts
   UseCase *-- "1..*" Path : paths
   UseCase *-- "*" UCRequirement : requirements
-  Verification *-- "*" Scenario : scenarios
-  Verification *-- "*" Review : reviews
-  Verification *-- "*" Verification : verification
 ```
 
 Grouped:
@@ -275,7 +225,7 @@ Grouped:
 - [Goal](../model/Goal.md): What the product is for, or is not for: a ProductGoal or a ProductNonGoal.
   - [ProductGoal](../model/ProductGoal.md): An outcome that the product commits to, e.g. "Guests order and pay without waiting for staff".
   - [ProductNonGoal](../model/ProductNonGoal.md): What the product does not do, e.g. "No delivery to the guest's home".
-- [Normative](../model/Normative.md): A grouping of the Normative items at product level by topic: the BusinessRules, the ProductRequirements, the AccessRules, and the Knowledge, e.g. the facts about the payment provider, or the requirements of the payment.
+- [Normative](../model/Normative.md): The items that state what the product must do, or what it relies on: the BusinessRules, the ProductRequirements and the UCRequirements, the AccessRules with their grants, and the Knowledge.
   - [BusinessRule](../model/BusinessRule.md): A rule of the business that the product enforces, e.g. "A bill is paid only once".
   - [Requirement](../model/Requirement.md): A "shall" statement, narrower than Wiegers' usage, functional or non-functional.
     - [ProductRequirement](../model/ProductRequirement.md): A requirement at product level: shared by two or more use cases, applying at none, such as an NFR, or a need from an ExternalSystem, see Requirement-BR-1.
@@ -283,7 +233,7 @@ Grouped:
   - [AccessRule](../model/AccessRule.md): A rule of access, at product level: what actors may do with the data of the product, written as grants, each a mask over who, what, and how, see Grant, e.g. `AR-1` "Kiosk guests", with a grant `AR-1-1` over the context `ordering`.
   - [Grant](../model/Grant.md): A grant of an AccessRule, a `###` item under `## Grants` of its file, e.g. `AR-1-1`: a mask over who, what, and how, which enables what it covers.
   - [Knowledge](../model/Knowledge.md): A fact that the product relies on but does not enforce, confirmed or only assumed, e.g. "The payment provider allows Tap to Pay on an unattended kiosk", or "The kitchen screens of both POS systems report Ready through the API".
-- [Constraint](../model/Constraint.md): A grouping of the constraints of the product by topic, e.g. those of the payment.
+- [Constraint](../model/Constraint.md): A restriction on the choices of design, construction, or project, as arc42, Larman, the RUP, and Wiegers define it: not a behaviour, and verified by a Review.
   - [ArchitectureConstraint](../model/ArchitectureConstraint.md): A constraint on the architecture of the product, imposed by an Origin, e.g. "Payments go through one payment provider only".
   - [UIUXConstraint](../model/UIUXConstraint.md): A constraint on how the user interface looks or behaves that no step of a use case states, e.g. "The QR app does not reuse the full-screen linear flow of the kiosk", or "One fixed design that each venue brands".
 - Behavior
@@ -305,13 +255,9 @@ Grouped:
 - Other
   - [ChannelDesign](../model/ChannelDesign.md): The design of one channel of the product: how a person or another system reaches the product through it.
   - [Design](../model/Design.md): How the product works, apart from what it does: the design system of its channels, the design of each, and later its technical design.
-  - [DesignSystem](../model/DesignSystem.md): The Components that the channels of kind `ui` draw, with their styles and their scripts.
   - [Glossary](../model/Glossary.md): The glossary of a specification, `glossary.md` beside its root `README.md`, optional: the important terms that its model does not define, such as a brand, a mode, a document, or an action, for a reader who meets them in its prose or its sources.
-  - [Model](../model/Model.md): A grouping of the ModelElements that two or more contexts use alike, by topic, e.g. `Money`.
   - [Term](../model/Term.md): An important term of a specification that its model does not define, in its Glossary: a `###` with the term, under the `##` of its section, and its entry, e.g. `### Online payment` with "Paying from the phone of the guest through the payment provider, not at the POS (PRD 1.0)." It is no item.
-  - [UIDesign](../model/UIDesign.md): The design of a channel of kind `ui`: its Shell, `Shell.md`, its design system, `ds/`, with the Components of the channel, and its InteractionContexts, a file each in `ic/`; its `README.md` indexes its Shell, and `ic/README.md` its interaction contexts with their anatomy. `check.py --fix` writes next to each interaction context its anatomy, `ic/<ID>.html`: its drawing, in the shell of the channel and with the values of its profile, each part named under the mouse, with what its component is and what it does there; and next to the `README.md`, `index.html`, the navigation map of the channel, from where it starts.
   - [Upstream](../model/Upstream.md): A link from an item to a TraceableItem upstream of it, written in the `upstreams` field of the item, see format.md.
-  - [Verification](../model/Verification.md): A grouping of the VerificationCases at product level by topic: the Scenarios of ProductRequirements, in `.feature` files, and the Reviews.
 
 ## Language
 
@@ -333,15 +279,12 @@ classDiagram
   ModelElement <|-- Lookup
   ModelElement <|-- SimpleType
   ModelElement <|-- ValueObject
-  Context *-- "*" ModelElement : model
-  Context *-- "*" UseCase : uc
-  Context *-- "*" Scenario : verification
   Entity *-- "*" Attribute : fields
   Entity *-- "*" Transition : states
   Lookup *-- "1..*" Attribute : fields
-  Model *-- "*" ModelElement : elements
   ModelElement *-- "*" BusinessRule : rules
   ValueObject *-- "1..*" Attribute : fields
+  Variation *-- "*" Group : groups
 ```
 
 Grouped:
@@ -363,11 +306,16 @@ Grouped:
   - [SimpleType](../model/SimpleType.md): A ModelElement that is a single value with a format or a range, and has no parts, e.g. `PickupNumber`.
   - [ValueObject](../model/ValueObject.md): A ModelElement of two or more fields that together are one value; two are equal when all their fields are equal.
 - [Variation](../model/Variation.md): A dimension along which the product behaves differently, e.g. `Market`, whose variants are its values, e.g. `Germany`, `Austria`.
-- Other
-  - [Model](../model/Model.md): A grouping of the ModelElements that two or more contexts use alike, by topic, e.g. `Money`.
+  - [Group](../model/Group.md): Items of a Grouped under a header of its README.md: `## Name: description`, or `###` within one.
 
 ## Other
 
 - [BuiltInTypes](../model/BuiltInTypes.md): The types that the type of an Attribute, or the `format` of a simple type, starts with (Attribute-BR-2, SimpleType-BR-1).
+- [DesignSystem](../model/DesignSystem.md): The Components that the channels of kind `ui` draw, with their styles and their scripts.
+- [Feature](../model/Feature.md): A Gherkin `.feature` file: its `Feature:` line, and its Scenarios.
+- [Grouped](../model/Grouped.md): Items of a type, in a folder: its items are files of the folder, its groups are headers of its README.md, and its subfolders are Grouped of their own.
+- [Model](../model/Model.md): The ModelElements that two or more contexts use alike, e.g. `Money`.
+- [Normative](../model/Normative.md): The items that state what the product must do, or what it relies on: the BusinessRules, the ProductRequirements and the UCRequirements, the AccessRules with their grants, and the Knowledge.
 - [Product](../model/Product.md): The root of the product specification, held by its root `README.md`.
 - [Token](../model/Token.md): A named value of the design, such as a colour, a size, or a font, which the styles of the components take in place of a value of their own: a design token, "the single source of truth to name and store a design decision", as the Design Tokens Community Group of the W3C defines it.
+- [UIDesign](../model/UIDesign.md): The design of a channel of kind `ui`: its Shell, `Shell.md`, its design system, `ds/`, with the Components of the channel, and its InteractionContexts, a file each in `ic/`; its `README.md` indexes its Shell, and `ic/README.md` its interaction contexts with their anatomy. `check.py --fix` writes next to each interaction context its anatomy, `ic/<ID>.html`: its drawing, in the shell of the channel and with the values of its profile, each part named under the mouse, with what its component is and what it does there; and next to the `README.md`, `index.html`, the navigation map of the channel, from where it starts.

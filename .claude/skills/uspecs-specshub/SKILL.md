@@ -2,7 +2,7 @@
 name: uspecs-specshub
 description: Edit and apply specifications written in specshub, a typed language for the specifications of products and of the software projects that implement them -- typed items in a fixed folder format, which a checker verifies. Use it when someone wants to create, change, check, read, or apply the specification of a product or of a software project.
 metadata:
-  specshub: "0.15"
+  specshub: "0.16"
 ---
 
 # specshub
@@ -37,7 +37,14 @@ Read what the task needs, when it needs it; never the whole skill first.
   uv run {skill}/scripts/check.py --model UseCase BusinessRule
   ```
 
-  The kinds: Product, Stakeholder, ExternalSpec, ProductGoal, ProductNonGoal, Role, ExternalSystem, Channel, Variation, Context, ModelElement, UseCase, BusinessRule, ProductRequirement, Knowledge, ArchitectureConstraint, UIUXConstraint, Scenario, Review, Coverage, for `.coverage.md`, Glossary and Term, for `glossary.md`, and for the design, Design, DesignSystem, Component, Shell, and InteractionContext
+  The kinds: Product, Stakeholder, ExternalSpec, ProductGoal, ProductNonGoal, Role, ExternalSystem, Channel, Variation, Context, ModelElement, UseCase, BusinessRule, ProductRequirement, Knowledge, ArchitectureConstraint, UIUXConstraint, Scenario, Feature, Review, Coverage, for `.coverage.md`, Glossary and Term, for `glossary.md`, and for the design, Design, DesignSystem, Component, Shell, and InteractionContext
+- For the map of a specification, every folder of items with its groups, each by its path, with its header and its count; then for the rows of a folder or of a group, one line per item, with its ID, type, status, file, and name, 100 a page, `--page 2` for the next; list the files of a folder so, never by a pattern of files, nor by reading its README.md whole ([Grouped](model/Grouped.md)):
+
+  ```bash
+  uv run {skill}/scripts/check.py <folder> --index
+  uv run {skill}/scripts/check.py <folder> --index normative/pos
+  ```
+
 - For the items of a specification that a search matches, one line each, with its ID, name, file, and the line that matches:
 
   ```bash

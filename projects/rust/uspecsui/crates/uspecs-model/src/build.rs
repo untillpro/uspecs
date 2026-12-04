@@ -1,18 +1,23 @@
-//! The files read into one model: the items with their qualified IDs, the links between them both ways, the states of the
-//! Entities, and the problems.
+//! The files read into one model: the items with their qualified IDs, the groups of the folders of items, the links between them both
+//! ways, the states of the Entities, and the problems.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::{Arc, LazyLock};
 
 use regex::Regex;
 
 use crate::md;
-use crate::model::{Container, Kind, Link, Model, Problem, StateRow};
-use crate::parse::Parsed;
+use crate::model::{Container, Feature, Glossary, Group, Kind, Link, Model, Problem, StateRow};
+use crate::parse::{Parsed, Placed};
 
 static TRANSITION: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([A-Z][A-Za-z0-9]*) -> ([A-Z][A-Za-z0-9]*)(?:: (.+))?$").expect("a valid pattern"));
 static STATE_WORD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"`([A-Za-z][A-Za-z0-9]*)`").expect("a valid pattern"));
+static EXTERNAL_LINK: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[a-z]+:").expect("a valid pattern"));
+
+/// The title of the glossary, and its first section, of the terms of the whole product.
+const GLOSSARY_TITLE: &str = "Glossary";
+const GLOSSARY_PRODUCT: &str = "Product";
 
 pub(crate) fn build(root: &Path, files: &[(String, Arc<Parsed>)], walk_problems: Vec<Problem>) -> Model {
     let mut model = Model { root: root.to_path_buf(), ..Model::default() };
@@ -25,9 +30,15 @@ pub(crate) fn build(root: &Path, files: &[(String, Arc<Parsed>)], walk_problems:
             model.product = Some(crate::Product { file, ..product.clone() });
         }
         if let Some((title, text)) = &parsed.index {
-            let path = rel.rsplit_once('/').map_or("", |(path, _)| path).to_string();
+            let path = folder_of(rel).to_string();
             model.index_by_path.insert(path.clone(), model.indexes.len());
-            model.indexes.push(crate::Index { path, title: title.clone(), text: text.clone() });
+            model.indexes.push(crate::Index { path, title: title.clone(), text: text.clone(), groups: Vec::new() });
+        }
+        if let Some(name) = &parsed.feature {
+            model.features.push(Feature { file, name: name.clone(), scenarios: (offset..offset + parsed.items.len()).collect() });
+        }
+        if let Some(terms) = &parsed.terms {
+            model.glossary = Some(Glossary { file, terms: terms.clone() });
         }
         for item in &parsed.items {
             let mut item = item.clone();
@@ -43,11 +54,166 @@ pub(crate) fn build(root: &Path, files: &[(String, Arc<Parsed>)], walk_problems:
     model.problems.extend(walk_problems);
     contexts(&mut model);
     qualify(&mut model);
+    groups(&mut model, files);
     link(&mut model, files, &offsets);
     states(&mut model);
+    glossary(&mut model, files);
     model.problems.sort_by(|a, b| (&a.file, a.line).cmp(&(&b.file, b.line)));
     model.problem_items = problem_items(&model);
     model
+}
+
+/// The folder of a file, relative to the root, e.g. `normative` for `normative/BR-1.md`; empty for a file of the root.
+fn folder_of(rel: &str) -> &str {
+    rel.rsplit_once('/').map_or("", |(folder, _)| folder)
+}
+
+/// What the rows of the groups of one index name: the keys that a first cell may name, by its text without its brackets, each with the
+/// key of its row and its file; the keys that rows named so far; the file of each row, with the path of its group; and the problems of
+/// the rows, by their lines.
+struct Rows<'a> {
+    known: HashMap<&'a str, (String, usize)>,
+    seen: HashSet<String>,
+    placed: Vec<(usize, String)>,
+    problems: Vec<(usize, String)>,
+}
+
+/// The groups of the index of each folder of items, a Grouped, with what their rows name: an item of the folder, by its qualified ID or
+/// its ID, or a `.feature` file of it, by its name; a row that names nothing of the folder, or what a row before it named, is a problem
+/// (Grouped-BR-1).
+fn groups(model: &mut Model, files: &[(String, Arc<Parsed>)]) {
+    for (rel, parsed) in files.iter().filter(|(_, parsed)| !parsed.groups.is_empty()) {
+        let folder = folder_of(rel);
+        let mut rows = Rows { known: HashMap::new(), seen: HashSet::new(), placed: Vec::new(), problems: Vec::new() };
+        for item in model.items.iter().filter(|item| item.parent.is_none() && item.kind != Kind::Scenario && folder_of(&model.files[item.file]) == folder) {
+            rows.known.insert(&item.id, (item.qid.clone(), item.file));
+            rows.known.insert(&item.qid, (item.qid.clone(), item.file));
+        }
+        for feature in &model.features {
+            let (path, name) = model.files[feature.file].rsplit_once('/').unwrap_or(("", &model.files[feature.file]));
+            if path == folder {
+                rows.known.insert(name, (name.to_string(), feature.file));
+            }
+        }
+        let groups: Vec<Group> = parsed.groups.iter().map(|group| place(group, folder, &mut rows)).collect();
+        let Rows { placed, problems, .. } = rows;
+        model.grouped.extend(placed);
+        for (line, message) in problems {
+            model.problems.push(Problem { file: rel.clone(), line, rule: "Grouped-BR-1".to_string(), message });
+        }
+        if let Some(&index) = model.index_by_path.get(folder) {
+            model.indexes[index].groups = groups;
+        }
+    }
+}
+
+/// A group as its rows place what they name, its path that of what holds it, `within`, and its own, and the groups within it.
+fn place(placed: &Placed, within: &str, rows: &mut Rows) -> Group {
+    let path = format!("{within}/{}", placed.path);
+    let mut keys = Vec::new();
+    for row in &placed.rows {
+        match row.key.as_deref().and_then(|key| rows.known.get(key)).cloned() {
+            None => rows.problems.push((row.line, format!("the row names no item of this folder: {}", row.cell))),
+            Some((key, _)) if rows.seen.contains(&key) => rows.problems.push((row.line, format!("{key} is a row of the README.md once, in no group or in one group"))),
+            Some((key, file)) => {
+                rows.seen.insert(key.clone());
+                rows.placed.push((file, path.clone()));
+                keys.push(key);
+            }
+        }
+    }
+    let groups = placed.groups.iter().map(|inner| place(inner, &path, rows)).collect();
+    Group { name: placed.name.clone(), description: placed.description.clone(), path, line: placed.line, text: placed.text.clone(), keys, groups }
+}
+
+/// A term or the name of an item as the glossary compares them: lowercase, with no spaces, hyphens, or underscores.
+fn glossary_key(name: &str) -> String {
+    name.chars().filter(|char| !char.is_whitespace() && *char != '-' && *char != '_').collect::<String>().to_lowercase()
+}
+
+/// A path relative to the root, from the folder of a file and a relative link in it, with its `.` and `..` resolved.
+fn joined(folder: &str, target: &str) -> String {
+    let mut parts: Vec<&str> = folder.split('/').filter(|part| !part.is_empty()).collect();
+    for part in target.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                parts.pop();
+            }
+            _ => parts.push(part),
+        }
+    }
+    parts.join("/")
+}
+
+/// The glossary: its title, `# Glossary`; a `##` per section, `Product` first, then contexts by their IDs, each once; a `###` per term
+/// within a section (Glossary-BR-1); a link into it names one of its headings (Glossary-BR-2); each term once in its section, with an
+/// entry (Term-BR-1), and none the name of a LanguageItem, which the model defines (Term-BR-2).
+fn glossary(model: &mut Model, files: &[(String, Arc<Parsed>)]) {
+    let Some(glossary) = &model.glossary else { return };
+    let Some(doc) = files[glossary.file].1.doc.as_ref() else { return };
+    let rel = model.files[glossary.file].clone();
+    let mut problems: Vec<(String, usize, &str, String)> = Vec::new();
+    if doc.sections.first().is_none_or(|title| title.level != 1 || title.title != GLOSSARY_TITLE) {
+        problems.push((rel.clone(), 1, "Glossary-BR-1", format!("the glossary starts with its title, `# {GLOSSARY_TITLE}`")));
+    }
+    let contexts: HashSet<&str> = model.items.iter().filter(|item| item.kind == Kind::Context).map(|item| item.id.as_str()).collect();
+    let mut sections: Vec<&str> = Vec::new();
+    for heading in doc.sections.iter().skip(1) {
+        if heading.level == 2 {
+            let title = heading.title.as_str();
+            if title != GLOSSARY_PRODUCT && !contexts.contains(title) {
+                let message = format!("a section of the glossary is `## {GLOSSARY_PRODUCT}`, or the ID of a context; `{title}` is neither");
+                problems.push((rel.clone(), heading.line, "Glossary-BR-1", message));
+            } else if sections.contains(&title) {
+                problems.push((rel.clone(), heading.line, "Glossary-BR-1", format!("the section `{title}` is in the glossary twice")));
+            } else if title == GLOSSARY_PRODUCT && !sections.is_empty() {
+                problems.push((rel.clone(), heading.line, "Glossary-BR-1", format!("`## {GLOSSARY_PRODUCT}` is the first section of the glossary")));
+            }
+            sections.push(title);
+        } else if heading.level > 3 || (heading.level == 3 && sections.is_empty()) {
+            let message = "a term of the glossary is a `###` under the `##` of its section, and its entry has no heading of its own".to_string();
+            problems.push((rel.clone(), heading.line, "Glossary-BR-1", message));
+        }
+    }
+    // A link of any file to a heading of the glossary, which it may not have
+    let anchors: HashSet<&str> = doc.sections.iter().map(|section| section.anchor.as_str()).collect();
+    for (file, (from, parsed)) in files.iter().enumerate() {
+        for (target, line) in parsed.doc.iter().flat_map(|doc| &doc.links) {
+            let Some((path, anchor)) = target.split_once('#').filter(|_| !EXTERNAL_LINK.is_match(target)) else { continue };
+            let into = if path.is_empty() { file == glossary.file } else { joined(folder_of(from), path) == rel };
+            if into && !anchors.contains(anchor) {
+                problems.push((from.clone(), *line, "Glossary-BR-2", format!("the link to {target} names no heading of the glossary")));
+            }
+        }
+    }
+    // The names of the LanguageItems, as the glossary compares them, each with the first item that has it
+    let mut defined: HashMap<String, usize> = HashMap::new();
+    for (index, item) in model.items.iter().enumerate().filter(|(_, item)| item.kind.is_language()) {
+        for name in [Some(item.id.as_str()), item.name.as_deref()].into_iter().flatten().filter(|name| !name.is_empty()) {
+            defined.entry(glossary_key(name)).or_insert(index);
+        }
+    }
+    let mut seen: HashSet<(Option<&str>, String)> = HashSet::new();
+    for term in &glossary.terms {
+        let key = glossary_key(&term.name);
+        if !seen.insert((term.section.as_deref(), key.clone())) {
+            let message = format!("the term {} is in the section `{}` twice", term.name, term.section.as_deref().unwrap_or_default());
+            problems.push((rel.clone(), term.line, "Term-BR-1", message));
+        }
+        if term.entry.iter().all(|line| line.trim().is_empty()) {
+            let message = format!("the term {} has an entry: its definition, the link of the item it names otherwise, or a `// TODO`", term.name);
+            problems.push((rel.clone(), term.line, "Term-BR-1", message));
+        }
+        if let Some(&item) = defined.get(&key).or_else(|| key.strip_suffix('s').and_then(|single| defined.get(single))) {
+            let qid = &model.items[item].qid;
+            let message = format!("the term {} names [`{qid}`], which the model defines; the glossary holds the terms that the model does not define", term.name);
+            problems.push((rel.clone(), term.line, "Term-BR-2", message));
+        }
+    }
+    let problems: Vec<Problem> =
+        problems.into_iter().map(|(file, line, rule, message)| Problem { file, line, rule: rule.to_string(), message }).collect();
+    model.problems.extend(problems);
 }
 
 /// The item whose lines hold each problem: the one with the fewest lines, as a step is within its path, and a path within its use case.

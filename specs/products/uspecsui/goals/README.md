@@ -2,21 +2,16 @@
 
 A goal is an outcome that the product commits to, and a non-goal one that it does not.
 
-## Goals
+## Items
 
-| ID    | Name                                   | Status   |
-| ----- | -------------------------------------- | -------- |
-| [G-1] | A specification as its model           | approved |
-| [G-2] | The specification as it is now         | approved |
-| [G-3] | Back where one left off                | approved |
-| [G-4] | Coding agents beside the specification | proposed |
-
-## Non-goals
-
-| ID     | Name                              | Status   |
-| ------ | --------------------------------- | -------- |
-| [NG-1] | Writing a specification           | approved |
-| [NG-2] | What GitHub and the overview show | approved |
+| ID     | Type     | Name                                   | Status   |
+| ------ | -------- | -------------------------------------- | -------- |
+| [G-1]  | Goal     | A specification as its model           | approved |
+| [G-2]  | Goal     | The specification as it is now         | approved |
+| [G-3]  | Goal     | Back where one left off                | approved |
+| [G-4]  | Goal     | Coding agents beside the specification | proposed |
+| [NG-1] | Non-goal | Writing a specification                | approved |
+| [NG-2] | Non-goal | What GitHub and the overview show      | approved |
 
 [G-1]: G-1.md
 [G-2]: G-2.md

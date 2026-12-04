@@ -2,13 +2,13 @@
 
 The Scenarios of the requirements of the product, and the Reviews of what no Scenario tests.
 
-## Reviews
+## Items
 
-| ID     | Name                                           |
-| ------ | ---------------------------------------------- |
-| [RV-1] | Card data stays with the payment provider      |
-| [RV-2] | Menu-first QR app                              |
-| [RV-3] | The email address is used only for the receipt |
+| ID     | Type   | Name                                           |
+| ------ | ------ | ---------------------------------------------- |
+| [RV-1] | Review | Card data stays with the payment provider      |
+| [RV-2] | Review | Menu-first QR app                              |
+| [RV-3] | Review | The email address is used only for the receipt |
 
 [RV-1]: RV-1.md
 [RV-2]: RV-2.md

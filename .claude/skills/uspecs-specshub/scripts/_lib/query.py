@@ -1,4 +1,5 @@
-"""What the agent reads, in one call: the model and the format for the kinds of item it writes, the items that a search matches, and items
+"""What the agent reads, in one call: the model and the format for the kinds of item it writes, the index of a specification, its folders of items
+and their groups, and their rows a part at a time, the items that a search matches, and items
 with what they link and what links them."""
 
 from __future__ import annotations
@@ -8,12 +9,16 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .fix import Fixer
-from .format import GENERATED, LEGACY, MODEL_COMMON, MODEL_MAP
-from .load import Item
-from .md import HEADING, Doc, table_cells
+from .format import GENERATED, LEGACY, MODEL_COMMON, MODEL_MAP, STATUS, TYPE_WORDS
+from .load import Group, Index, Item, field_value, group_path
+from .md import HEADING, Doc, feature_title, natural, table_cells
 from .model import SKILL_DIR
 
 EXTENDS: re.Pattern[str] = re.compile(r"- extends: \[(\w+)\]\(\w+\.md\)")
+# The rows of an index that `--index <path>` prints at a time; `--page` turns the pages
+PAGE_ROWS: int = 100
+# The path of the items of a folder in no group, for `--index <folder>/ungrouped`
+UNGROUPED_PATH: str = "ungrouped"
 RULE_HEADING: re.Pattern[str] = re.compile(r"### (\S+): (.*)")
 MARK: re.Pattern[str] = re.compile(r"- (checked_by|when|violation|fix): (.*)")
 INLINE: re.Pattern[str] = re.compile(r"\[([^\]]+)\]\([^)\s]+\)")
@@ -367,4 +372,109 @@ class Query:
                 head: str = f"{self.describe(item).rsplit(', ', 1)[0]} -- " if item is not None else ""
                 out.append(f"{head}{self.prd.rel(path)}:{number}: {text.strip()}")
         out.append(f"{len(out)} items")
+        return "\n".join(out) + "\n"
+
+    # --- the index: the folders of items and their groups, and their rows a part at a time, so that an agent reads an index of any size
+
+    def grouped(self) -> list[tuple[str, Index]]:
+        """The indexes of the folders of items, each by the path of its folder in the specification, e.g. `normative`, `contexts/payment/uc`."""
+        found: list[tuple[str, Index]] = [(self.prd.rel(index.doc.path.parent), index) for index in self.prd.indexes if index.grouped]
+        return sorted(found, key=lambda pair: natural(pair[0]))
+
+    def index_tree(self) -> str:
+        """Every folder of items, with how many items it holds, and its groups, each by the path that `--index` takes, its header, and its count."""
+
+        def count(group: Group) -> int:
+            return len(group.keys) + sum(count(inner) for inner in group.groups)
+
+        out: list[str] = []
+
+        def walk(groups: list[Group], parent: str, depth: int) -> None:
+            for group in groups:
+                path: str = f"{parent}/{group_path(group.heading)}"
+                out.append(f"{'  ' * depth}{path}  {group.heading.lstrip('#').strip()}  {count(group)}")
+                walk(group.groups, path, depth + 1)
+
+        folders: list[tuple[str, Index]] = self.grouped()
+        for path, index in folders:
+            total: int = len(index.items) + len(index.features)
+            placed: int = sum(count(group) for group in index.groups)
+            out.append(f"{path}/  {total} items" + (f", {total - placed} in no group, {path}/{UNGROUPED_PATH}" if index.groups else ""))
+            walk(index.groups, path, 1)
+        out.append(f"{len(folders)} folders of items; --index <path> lists the rows of one, or of a group")
+        return "\n".join(out) + "\n"
+
+    def index_rows(self, wanted: str, page: int) -> str | None:
+        """The rows of a folder of items, of one of its groups, or of its items in no group, `<folder>/ungrouped`, one line per item: its ID, its
+        type, its status, its file, and its name; a page of PAGE_ROWS rows at a time. None when the path names no folder of items or group."""
+        folders: list[tuple[str, Index]] = self.grouped()
+        wanted = wanted.strip("/")
+        match: tuple[str, Index] | None = max(
+            ((path, index) for path, index in folders if wanted == path or wanted.startswith(f"{path}/")), key=lambda pair: len(pair[0]), default=None
+        )
+        if match is None:
+            return None
+        folder, index = match
+        rest: list[str] = [part for part in wanted[len(folder) :].split("/") if part]
+        sections: list[tuple[str, list[str]]] = []
+
+        def collect(group: Group, path: str) -> None:
+            sections.append((f"{path}  {group.heading.lstrip('#').strip()}", group.keys))
+            for inner in group.groups:
+                collect(inner, f"{path}/{group_path(inner.heading)}")
+
+        placed: set[str] = set()
+
+        def gather(groups: list[Group]) -> None:
+            for group in groups:
+                placed.update(group.keys)
+                gather(group.groups)
+
+        gather(index.groups)
+        everything: list[str] = [*(item.qid or item.id for item in index.items), *(path.name for path in index.features)]
+        if not rest or rest == [UNGROUPED_PATH]:
+            sections.append((f"{folder}/{UNGROUPED_PATH}" if index.groups else folder, [key for key in everything if key not in placed]))
+        if not rest:
+            for group in index.groups:
+                collect(group, f"{folder}/{group_path(group.heading)}")
+        elif rest != [UNGROUPED_PATH]:
+            groups: list[Group] = index.groups
+            found: Group | None = None
+            path: str = folder
+            for part in rest:
+                found = next((group for group in groups if group_path(group.heading) == part), None)
+                if found is None:
+                    return None
+                path, groups = f"{path}/{part}", found.groups
+            if found is not None:
+                collect(found, path)
+        return self.rows_page(index, sections, page)
+
+    def rows_page(self, index: Index, sections: list[tuple[str, list[str]]], page: int) -> str:
+        """The rows of the sections of an index on one page, each section by its path and header where its rows start, then the count and the pages."""
+        items: dict[str, Item] = {item.qid or item.id: item for item in index.items}
+        features: dict[str, Path] = {path.name: path for path in index.features}
+        rows: list[tuple[str, list[str]]] = []
+        for title, keys in sections:
+            for key in sorted(keys, key=natural):
+                if (item := items.get(key)) is not None:
+                    kind: str = (
+                        (field_value(item, "type") or "") if item.kind == "ModelElement" else "Use case" if item.kind == "UC" else TYPE_WORDS.get(item.kind, item.kind)
+                    )
+                    rows.append((title, [item.qid or item.id, kind, field_value(item, STATUS) or "", self.prd.rel(item.file), item.name or item.description[:80]]))
+                elif (feature := features.get(key)) is not None:
+                    rows.append((title, [key, TYPE_WORDS["Feature"], "", self.prd.rel(feature), feature_title(feature)]))
+        pages: int = max(1, -(-len(rows) // PAGE_ROWS))
+        page = min(page, pages)
+        shown: list[tuple[str, list[str]]] = rows[(page - 1) * PAGE_ROWS : page * PAGE_ROWS]
+        widths: list[int] = [max((len(cells[column]) for _, cells in shown), default=0) for column in range(4)]
+        out: list[str] = []
+        current: str | None = None
+        for title, cells in shown:
+            if len(sections) > 1 and title != current:
+                out.append(f"-- {title}")
+                current = title
+            out.append("  ".join(cell.ljust(widths[column]) for column, cell in enumerate(cells[:4])) + "  " + cells[4])
+        more: str = f"; page {page} of {pages}" + (f", --page {page + 1} for more" if page < pages else "") if pages > 1 else ""
+        out.append(f"{len(rows)} items{more}")
         return "\n".join(out) + "\n"

@@ -1,6 +1,6 @@
 # Scenario
 
-A Gherkin scenario in a Feature, a `.feature` file, that tests behavior or a quantified NFR.
+A Gherkin scenario in a [Feature](Feature.md), a `.feature` file, that tests behavior or a quantified NFR.
 
 - extends: [VerificationCase](VerificationCase.md)
 

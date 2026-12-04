@@ -85,7 +85,7 @@ fn draw(name: &str, class: &str) -> Element {
 }
 
 /// The icon of a folder of a specification, by its path: a collection of the Product, a collection of a Context, a folder of the design,
-/// or a topic, which has the plain folder icon.
+/// or a subfolder or a group of the items of a folder, which have the plain folder icon.
 pub fn folder_icon(path: &str) -> &'static str {
     let last = path.rsplit('/').next().unwrap_or(path);
     let in_context = path.starts_with("contexts/") && path.matches('/').count() == 2;

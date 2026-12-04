@@ -7,4 +7,4 @@ The payment provider needs no extra setup per venue for online payments.
     - part: §15, assumption 9
 - status: approved
 
-[PRD]: ../../origins/PRD.md
+[PRD]: ../origins/PRD.md

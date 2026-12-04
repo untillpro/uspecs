@@ -16,4 +16,4 @@ Turn an existing PRD into a specshub specification.
 - What the source leaves open about the product becomes a `// TODO` in the item it concerns ([BR-1](../rules/BR-1.md)); list these points for the person
 - What the model cannot express is a gap of the model, not a `// TODO`: note it in `.coverage.md`, see [Gaps of the model](gaps.md)
 - Note in `.coverage.md` the source, with its version or commit, what you left out as not a PRD, and the parts of the source that are not converted yet, see [Coverage](../format.md#coverage)
-- Write the sentence of the README.md of each topic, from what it holds ([BR-28](../rules/BR-28.md)); a section of the source that becomes a topic gives it
+- When the person asks to keep the sections of the source, each becomes a group of the README.md of its folder, `## Name: description`, from what the section holds ([Group](../model/Group.md)); write the sentence of the README.md of each subfolder, from what it holds ([BR-28](../rules/BR-28.md))

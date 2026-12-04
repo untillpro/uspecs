@@ -2,6 +2,15 @@
 
 The versions of the specification format, `specshub`, that the skill writes, the newest first, each with what a specification has to do. The minor is raised for a new form that no specification breaks, the major for a change that makes specifications fail, once the format is at 1.0; before it, `0.x` raises the minor for both, and makes no promise.
 
+## 0.16
+
+- Groups: the README.md of a folder of items, a Grouped, groups its items, when the person asks, under headers, `## Name: description`, and `###` within one, each with the table of its items, which `check.py --fix` writes from the rows the person places; the items in no group are under `## Items`, or `## Ungrouped` once the folder has a group; a group is shown by its name, and addressed by it in kebab-case, unique in its folder, Group-BR-3; a folder holds groups or subfolders, not both, Grouped-BR-3; Grouped, Group, Grouped-BR-1 to 3, Group-BR-1 to 3
+- Every collection whose items are files of its folder is a Grouped, and may hold subfolders when the person asks, BR-25: of the Product, `origins`, `goals`, `actors`, `channels`, `variations`, `model`, `normative`, `constraints`, `journeys`, and `verification`; of a Context, `model`, `uc`, and `verification`; of a DesignSystem, `components`; of a UIDesign, `ic`
+- `check.py --index` prints every folder of items with its groups and counts, and `--index <path>` the rows of a folder or a group, 100 a page with `--page`; an agent lists the files of a folder so; the checker notes a folder of more than 1000 items
+- The index of a folder of several types is one table with a column Type, in place of a section per type, `## Rules`, `## Requirements`, and so on; a `.feature` file is a Feature, a row of the index of its `verification/`, no longer an entry of `## Contents`; run `check.py --fix`, which writes them
+- Normative and Verification are no types any more, Constraint is abstract, the type of an ArchitectureConstraint and of a UIUXConstraint, and Model is a `Grouped<ModelElement>`; nothing to change in a specification
+- A topic folder stays a subfolder; to fold it into a group when the person asks, move its files up with `git mv`, remove its README.md, and add to the README.md of its parent `## <its title>: <its sentence>`, with a row per item, e.g. `| [BR-3] |`, a topic within a topic as a `###`; then run `check.py --fix`
+
 ## 0.15
 
 - A glossary, optional, `glossary: Glossary` of the Product, `glossary.md` beside the root `README.md`: the important terms that the model does not define, a `##` per section, `## Product` first, then a context each, by its ID, Glossary-BR-1, and a `###` per Term, which is no item; its entry is a definition with where it comes from, the link of the item that the term names otherwise, or a `// TODO`, Term-BR-1; a term with the name of a LanguageItem is an error, Term-BR-2, and so is a link to a heading of the glossary that does not exist, Glossary-BR-2; a term that a use case reads or writes is a ModelElement, Term-BR-3 and BR-8; nothing to migrate

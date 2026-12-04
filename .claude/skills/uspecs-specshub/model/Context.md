@@ -12,9 +12,9 @@ A context exposes the elements of its model that other contexts may link, and on
 | ------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `applies_in: Scope+` (optional) | bullet | The variants where this part of the product exists, see [Variation](Variation.md); its use cases hold there only, see [Context-BR-11](#context-br-11-its-use-cases-within-its-scope); none means everywhere |
 | `exposes: ModelElement*`  | bullet  | The elements of its model that other contexts may link, of any type, as a list of links, see [Context-BR-8](#context-br-8-only-what-another-context-exposes) |
-| `model: ModelElement*`    | folder  | The terms of its language, i.e. its glossary, see [ModelElement](ModelElement.md)                                                                            |
-| `uc: UseCase*`            | folder  | The use cases listed under it, whose home context it is                                                                                                      |
-| `verification: Scenario*` | folder  | The Scenarios of its use cases, in `.feature` files, with no topics                                                                                          |
+| `model: Grouped<ModelElement>` | folder | The terms of its language, i.e. its glossary, see [ModelElement](ModelElement.md) and [Grouped](Grouped.md)                                          |
+| `uc: Grouped<UseCase>`    | folder  | The use cases listed under it, whose home context it is                                                                                                      |
+| `verification: Grouped<Feature>` | folder | The Features of the Scenarios of its use cases, `.feature` files, see [Feature](Feature.md)                                                         |
 
 Where the data of a context comes from, and where it goes, is said by its requirements and its steps, e.g. "The whole catalog is read from the POS", and the re-sync of the catalog; the model has no field for it.
 

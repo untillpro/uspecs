@@ -6,8 +6,8 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
-use crate::md::{self, Bullet, Doc, Section, FIELD_LINE, FIELD_TEXT, TRAILING_LINKS};
-use crate::model::{version_key, Container, Drawing, Field, Item, Kind, Outcome, Part, Product, SPECSHUB};
+use crate::md::{self, Bullet, Doc, Section, FIELD_LINE, FIELD_TEXT, INLINE_LINK, TRAILING_LINKS};
+use crate::model::{version_key, Container, Drawing, Field, Item, Kind, Outcome, Part, Product, Term, SPECSHUB};
 
 fn re(pattern: &str) -> Regex {
     Regex::new(pattern).expect("a valid pattern")
@@ -31,8 +31,18 @@ static EXTERNAL: LazyLock<Regex> = LazyLock::new(|| re(r"^(?:[a-z]+:|#)"));
 // A part of an interaction context: its component, then what it does, its steps, and what it shows
 static PART: LazyLock<Regex> = LazyLock::new(|| re(r"^\[`([^`\]]+)`\]: (.+)$"));
 static TRAILING_STEPS: LazyLock<Regex> = LazyLock::new(|| re(r"^(.*?), (\[[^\]`]+\](?:, \[[^\]`]+\])*)$"));
+// The header of a group of a folder of items in its README.md, `Name: description` (Group-BR-2), and what its path leaves out of its name
+static GROUP_HEADING: LazyLock<Regex> = LazyLock::new(|| re(r"^(\S.*?): (\S.*)$"));
+static NOT_KEBAB: LazyLock<Regex> = LazyLock::new(|| re(r"[^a-z0-9]+"));
 
 const DECIDED: [&str; 4] = ["approved", "proposed", "deferred", "rejected"];
+/// The sections of a README.md that the checker writes, `## Contents`, `## Items`, `## Ungrouped`, and a section per kind, as it wrote
+/// them before 0.16, then as it wrote them before that, in lowercase; any other `##` of a folder of items is a group.
+const GENERATED: [&str; 33] = [
+    "Contents", "Items", "Ungrouped", "Goals", "Non-goals", "Stakeholders", "Specs", "Roles", "Role groups", "Systems", "Rules", "Requirements", "Access rules",
+    "Knowledge", "Architecture", "UI and UX", "Reviews", "Shell", "Interaction contexts", "contents", "items", "goals", "nongoals", "stakeholders", "specs", "roles",
+    "systems", "rules", "requirements", "knowledge", "architecture", "ui_ux", "reviews",
+];
 
 /// What a file is in the format, which tells how to read it.
 #[derive(Clone, Debug, PartialEq)]
@@ -41,6 +51,10 @@ pub(crate) enum Role {
     Product,
     /// The `README.md` of a folder, which indexes its items.
     Index,
+    /// The `README.md` of a folder of items, a Grouped, which indexes its items and groups them, and whether the folder has subfolders.
+    Grouped { subfolders: bool },
+    /// `glossary.md`, beside the root `README.md`: the terms that the model does not define.
+    Glossary,
     /// The file of an item of a known kind.
     Item { kind: Kind, container: Container },
     /// The file of an origin or an actor, whose `- type:` tells its kind (BR-24).
@@ -61,17 +75,49 @@ pub(crate) struct Parsed {
     pub problems: Vec<(usize, &'static str, String)>,
     /// Whether its labels are links of its items; those of an index only list what is in its folder.
     pub links_count: bool,
-    /// The index of a collection or a topic: its title, and its text before its first `##`.
+    /// The index of a folder: its title, and its text before its first `##`.
     pub index: Option<(String, Vec<String>)>,
+    /// The groups of the index of a folder of items, as it writes them.
+    pub groups: Vec<Placed>,
+    /// The name of the Feature of a `.feature` file, from its `Feature:` line, empty when it has none.
+    pub feature: Option<String>,
+    /// The terms of the glossary, for `glossary.md`.
+    pub terms: Option<Vec<Term>>,
+}
+
+impl Parsed {
+    fn empty(problems: Vec<(usize, &'static str, String)>) -> Parsed {
+        Parsed { doc: None, items: Vec::new(), product: None, problems, links_count: false, index: None, groups: Vec::new(), feature: None, terms: None }
+    }
+}
+
+/// A group of the index of a folder of items as its README.md writes it: its name, what it holds, its own path, its name in lowercase
+/// kebab-case, the line of its header, the lines of its section that are no rows, its rows, and the groups within it; the build finds the
+/// items its rows name, once it has them all.
+#[derive(Clone, Debug)]
+pub(crate) struct Placed {
+    pub name: String,
+    pub description: String,
+    pub path: String,
+    pub line: usize,
+    pub text: Vec<String>,
+    pub rows: Vec<Row>,
+    pub groups: Vec<Placed>,
+}
+
+/// A row of the table of a group: its line, its first cell, and what the cell names, an ID, a qualified ID, or the name of a `.feature`
+/// file, if anything.
+#[derive(Clone, Debug)]
+pub(crate) struct Row {
+    pub line: usize,
+    pub cell: String,
+    pub key: Option<String>,
 }
 
 pub(crate) fn parse(path: &Path, role: &Role) -> Parsed {
     let text = match std::fs::read_to_string(path) {
         Ok(text) => text,
-        Err(error) => {
-            let problems = vec![(0, "BR-12", format!("cannot be read: {error}"))];
-            return Parsed { doc: None, items: Vec::new(), product: None, problems, links_count: false, index: None };
-        }
+        Err(error) => return Parsed::empty(vec![(0, "BR-12", format!("cannot be read: {error}"))]),
     };
     if let Role::Feature { product_level, context } = role {
         return feature(&text, *product_level, context);
@@ -84,9 +130,13 @@ pub(crate) fn parse(path: &Path, role: &Role) -> Parsed {
     if front.is_some() && *role != Role::Product {
         file.problem(1, "BR-29", "only the root README.md has frontmatter");
     }
+    let mut groups = Vec::new();
+    let mut terms = None;
     match role {
         Role::Product => file.product(front.as_deref()),
         Role::Index | Role::Feature { .. } => {}
+        Role::Grouped { subfolders } => groups = file.groups(*subfolders),
+        Role::Glossary => terms = Some(glossary_terms(&doc)),
         Role::Item { kind, container } => file.item_file(*kind, container.clone(), None),
         Role::Typed { kind, types } => file.item_file(*kind, Container::None, Some(*types)),
         Role::UseCase { context } => file.use_case(context.as_deref()),
@@ -100,9 +150,55 @@ pub(crate) fn parse(path: &Path, role: &Role) -> Parsed {
         }
     }
     let File { items, product, problems, .. } = file;
-    let links_count = !matches!(role, Role::Index | Role::Product);
-    let index = if *role == Role::Index { index_text(&doc) } else { None };
-    Parsed { doc: Some(doc), items, product, problems, links_count, index }
+    let links_count = !matches!(role, Role::Index | Role::Grouped { .. } | Role::Glossary | Role::Product);
+    let index = if matches!(role, Role::Index | Role::Grouped { .. }) { index_text(&doc) } else { None };
+    Parsed { doc: Some(doc), items, product, problems, links_count, index, groups, feature: None, terms }
+}
+
+/// The terms of the glossary, a `###` each under the `##` of its section, with the lines of its entry; they are no items (Glossary-BR-1).
+fn glossary_terms(doc: &Doc) -> Vec<Term> {
+    let mut section: Option<String> = None;
+    let mut terms = Vec::new();
+    for heading in doc.sections.iter().skip(1) {
+        if heading.level == 2 {
+            section = Some(heading.title.clone());
+        } else if heading.level == 3 {
+            let entry = doc.lines[heading.start..heading.end].to_vec();
+            let todos = md::todo_texts(&entry);
+            terms.push(Term { name: heading.title.clone(), section: section.clone(), line: heading.line, anchor: heading.anchor.clone(), entry, todos });
+        }
+    }
+    terms
+}
+
+/// The path of a group, its name in lowercase kebab-case, e.g. `pos` for `## POS: …`, as uspecsui addresses it (Group-BR-3).
+fn group_path(title: &str) -> String {
+    let name = GROUP_HEADING.captures(title).map_or(title, |caps| caps.get(1).expect("group 1").as_str());
+    NOT_KEBAB.replace_all(&name.to_lowercase(), "-").trim_matches('-').to_string()
+}
+
+/// The first cell of a row of a Markdown table, with the escaped `|` in it unescaped.
+fn first_cell(line: &str) -> String {
+    let row = line.trim().trim_matches('|');
+    let mut end = row.len();
+    let mut previous = None;
+    for (at, char) in row.char_indices() {
+        if char == '|' && previous != Some('\\') {
+            end = at;
+            break;
+        }
+        previous = Some(char);
+    }
+    row[..end].trim().replace("\\|", "|")
+}
+
+/// What the first cell of a row names: the file name of the target of a link, e.g. `UC-TAB-2.feature`, or a label, e.g. `BR-3` for
+/// `[BR-3]`, or `POS` for ``[`POS`]``.
+fn row_key(cell: &str) -> Option<String> {
+    if let Some(link) = INLINE_LINK.captures(cell) {
+        return Some(link[2].rsplit('/').next().unwrap_or_default().to_string());
+    }
+    md::labels(cell).first().map(|label| label.trim_matches('`').to_string())
 }
 
 /// The title of an index, and its text before its first `##`: the sentence that says what it holds, and the body after it, if any.
@@ -218,6 +314,85 @@ impl File<'_> {
         for line in extra {
             self.problem(line, "BR-19", "the root README.md holds the Product and its `## Contents`");
         }
+    }
+
+    /// The groups of the README.md of a folder of items, a Grouped: every `##` section but those the checker writes, and the `###` within
+    /// one, with the rows placed in them. A group is `Name: description` (Group-BR-2), two levels at most (Group-BR-1), its path unique
+    /// among the groups beside it (Group-BR-3); and a folder has groups or subfolders, not both (Grouped-BR-3).
+    fn groups(&mut self, subfolders: bool) -> Vec<Placed> {
+        let mut groups: Vec<Placed> = Vec::new();
+        // The `##` group that a `###` is within
+        let mut current: Option<usize> = None;
+        for section in self.doc.sections.iter().skip(1).cloned() {
+            if section.level == 2 && GENERATED.contains(&section.title.as_str()) {
+                current = None;
+                continue;
+            }
+            if section.level > 3 {
+                self.problem(section.line, "Group-BR-1", "a group is a `##` header of the README.md, or a `###` within one; no group is deeper");
+                continue;
+            }
+            if section.level == 3 && current.is_none() {
+                self.problem(section.line, "Group-BR-1", "a `###` group is within a `##` group; a section the checker writes holds none");
+                continue;
+            }
+            let (name, description) = match GROUP_HEADING.captures(&section.title) {
+                Some(caps) => (caps[1].to_string(), caps[2].to_string()),
+                None => {
+                    self.problem(section.line, "Group-BR-2", "the header of a group is its name, `: `, and what it holds, e.g. `## POS: what the product takes from the POS`");
+                    (section.title.clone(), String::new())
+                }
+            };
+            let (rows, text) = self.rows(&section);
+            let group = Placed { name, description, path: group_path(&section.title), line: section.line, text, rows, groups: Vec::new() };
+            let siblings: &[Placed] = match current {
+                _ if section.level == 2 => &groups,
+                Some(at) => &groups[at].groups,
+                None => &[],
+            };
+            if siblings.iter().any(|other| other.path == group.path) {
+                let message = format!("another group within the same group or folder has the path `{}`, its name in kebab-case", group.path);
+                self.problem(section.line, "Group-BR-3", message);
+            }
+            if section.level == 2 {
+                groups.push(group);
+                current = Some(groups.len() - 1);
+            } else if let Some(at) = current {
+                groups[at].groups.push(group);
+            }
+        }
+        if let (true, Some(first)) = (subfolders, groups.first()) {
+            let line = first.line;
+            self.problem(line, "Grouped-BR-3", "a folder holds groups or subfolders, not both; make the groups subfolders, or the subfolders groups");
+        }
+        groups
+    }
+
+    /// The rows of the table of a group, but its header and the line under it, each with what its first cell names; and the other lines
+    /// of its section, such as a paragraph before its table, with no blank line at either end.
+    fn rows(&self, section: &Section) -> (Vec<Row>, Vec<String>) {
+        let mut rows = Vec::new();
+        let mut text: Vec<String> = Vec::new();
+        for index in section.start..section.end {
+            let line = &self.lines()[index];
+            if !line.trim_start().starts_with('|') {
+                text.push(line.clone());
+                continue;
+            }
+            let cell = first_cell(line);
+            if cell.chars().all(|char| matches!(char, '-' | ':' | ' ')) || cell == "ID" || cell == "Feature" {
+                continue;
+            }
+            let key = row_key(&cell);
+            rows.push(Row { line: index + 1, cell, key });
+        }
+        while text.first().is_some_and(|line| line.trim().is_empty()) {
+            text.remove(0);
+        }
+        while text.last().is_some_and(|line| line.trim().is_empty()) {
+            text.pop();
+        }
+        (rows, text)
     }
 
     fn item_file(&mut self, kind: Kind, container: Container, types: Option<&[Kind]>) {
@@ -503,23 +678,38 @@ fn upstreams(value: &str, bullet: &Bullet) -> Vec<(String, usize)> {
     result
 }
 
-/// The Scenarios of a `.feature` file, each tagged with its ID, its status, and its upstreams.
+/// A `.feature` file: the name of its Feature, from its `Feature:` line, and its Scenarios, each tagged with its ID, its status, and its
+/// upstreams, with its steps.
 fn feature(text: &str, product_level: bool, context: &Option<String>) -> Parsed {
-    let mut items = Vec::new();
+    let mut items: Vec<Item> = Vec::new();
     let mut problems = Vec::new();
     let mut tags: Vec<(String, usize)> = Vec::new();
+    let mut name: Option<String> = None;
+    // The Scenario whose steps the lines are, until a tag, or a heading of Gherkin, ends it
+    let mut current: Option<usize> = None;
     for (index, raw) in text.lines().enumerate() {
         let line = raw.trim();
         if line.starts_with('@') {
             tags.extend(line.split_whitespace().map(|tag| (tag.to_string(), index + 1)));
+            current = None;
             continue;
         }
         let Some(scenario) = SCENARIO.captures(line) else {
             if !line.is_empty() && !line.starts_with('#') {
                 tags.clear();
+                if let Some(title) = line.strip_prefix("Feature:").map(str::trim).filter(|title| !title.is_empty()) {
+                    name.get_or_insert_with(|| title.to_string());
+                }
+                if ["Feature:", "Background:", "Rule:"].iter().any(|heading| line.starts_with(heading)) {
+                    current = None;
+                } else if let Some(at) = current {
+                    items[at].steps.push(line.to_string());
+                    items[at].end = index + 1;
+                }
             }
             continue;
         };
+        current = None;
         let ids: Vec<&str> = tags.iter().filter(|(tag, _)| tag.starts_with("@SC-")).map(|(tag, _)| &tag[1..]).collect();
         if ids.len() != 1 {
             problems.push((index + 1, "Scenario-BR-1", "a Scenario carries exactly one `@SC-` tag, its ID".to_string()));
@@ -535,11 +725,13 @@ fn feature(text: &str, product_level: bool, context: &Option<String>) -> Parsed 
                 .filter(|(tag, _)| !tag.starts_with("@SC-") && tag != "@nfr" && !DECIDED.contains(&&tag[1..]))
                 .map(|(tag, line)| (tag[1..].to_string(), *line))
                 .collect();
+            item.nfr = tags.iter().any(|(tag, _)| tag == "@nfr");
             item.product_level = product_level;
             item.container = context.clone().map_or(Container::None, Container::Context);
             items.push(item);
+            current = Some(items.len() - 1);
         }
         tags.clear();
     }
-    Parsed { doc: None, items, product: None, problems, links_count: false, index: None }
+    Parsed { feature: Some(name.unwrap_or_default()), items, ..Parsed::empty(problems) }
 }
