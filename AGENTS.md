@@ -1,6 +1,6 @@
 # Agents instructions
 
-uspecs 2, with its scripts, tests, skills, and specifications, is in the branch `main2`; work on it there.
+uspecs 2, with its scripts, tests, skills, and specifications, is in the branch `main2`. Read its files with `git show main2:<path>`, and work on it in a worktree of its own, `git worktree add <folder> main2`; never switch this checkout to it, as other agents and uspecsui may be reading it.
 
 ## General guidelines
 
