@@ -1,12 +1,16 @@
-# Builds the alpha of uspecsui on every push to main that touches projects/, or when started by hand: the app for Windows and the app for
-# macOS on Apple Silicon, packed on the macOS runner, so that the app for macOS keeps its executable bit, into the prerelease uspecsui-alpha,
-# made again each time, with SHA256SUMS and install.sh, which installs it; see projects/rust/uspecsui/README.md.
+# Builds the alpha of uspecsui on every push to main that changes what it is built from, or when started by hand: the app for Windows and
+# the app for macOS on Apple Silicon, packed on the macOS runner, so that the app for macOS keeps its executable bit, into the prerelease
+# uspecsui-alpha, made again each time, with SHA256SUMS and install.sh, which installs it; see projects/rust/uspecsui/README.md. A push
+# that changes install.sh alone uploads it into the release as it is, and builds nothing.
 name: uspecsui
 
 on:
   push:
     branches: [main]
-    paths: ["projects/**"]
+    paths:
+      - projects/rust/uspecsui/**
+      - "!projects/rust/uspecsui/**/*.md"
+      - .github/workflows/uspecsui.yml
   workflow_dispatch: # the alpha again, with no push
 
 permissions:
@@ -22,7 +26,44 @@ defaults:
     working-directory: projects/rust/uspecsui
 
 jobs:
+  # Whether to build: yes when what the release was built from, the commit of its tag, and this one differ in more than install.sh and the
+  # .md files, so that a build that a newer push cancelled is not lost; yes when the tag is missing, or the run was started by hand
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.diff.outputs.build }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the history and the tags, for the diff
+      - id: diff
+        working-directory: .
+        run: |
+          base=$(git rev-parse --verify --quiet "refs/tags/uspecsui-alpha^{commit}") || base=
+          build=true
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ -n "$base" ] &&
+            git diff --quiet "$base" "$GITHUB_SHA" -- .github/workflows/uspecsui.yml projects/rust/uspecsui \
+              ':(exclude)projects/rust/uspecsui/*.md' ':(exclude)projects/rust/uspecsui/install/install.sh'; then
+            build=false
+          fi
+          echo "build=$build" >>"$GITHUB_OUTPUT"
+          echo "build: $build; $GITHUB_EVENT_NAME, the release built from ${base:-no tag}"
+
+  # install.sh alone, into the release as it is, in seconds
+  script:
+    needs: changes
+    if: needs.changes.outputs.build == 'false'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload uspecsui-alpha install/install.sh --clobber
+
+  # The job macos, which needs this one, is skipped with it
   windows:
+    needs: changes
+    if: needs.changes.outputs.build == 'true'
     runs-on: windows-latest # x86-64, with MSVC
     steps:
       - uses: actions/checkout@v7

@@ -17,7 +17,7 @@ A folder of specshub products, or a folder with `products/` or `specs/products/`
 
 ## Alpha
 
-The newest build of `main`, for Windows on x64 and for macOS on Apple Silicon, in the prerelease [`uspecsui-alpha`](https://github.com/untillpro/uspecs/releases/tag/uspecsui-alpha), titled with the version of `Cargo.toml`, which the workflow `uspecsui` makes again on every push to `main` that touches `projects/`. On a Mac in Terminal, and on Windows in Git Bash or another shell of MSYS2:
+The newest build of `main`, for Windows on x64 and for macOS on Apple Silicon, in the prerelease [`uspecsui-alpha`](https://github.com/untillpro/uspecs/releases/tag/uspecsui-alpha), titled with the version of `Cargo.toml`, which the workflow `uspecsui` makes again on every push to `main` that changes what it is built from; a push that changes `install/install.sh` alone uploads it into the release, and builds nothing. On a Mac in Terminal, and on Windows in Git Bash or another shell of MSYS2:
 
 ```text
 curl -fsSL https://github.com/untillpro/uspecs/releases/download/uspecsui-alpha/install.sh | sh
