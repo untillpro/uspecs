@@ -32,10 +32,14 @@ trap 'rm -rf "$tmp"' EXIT
 # the app, which no developer signs
 curl -fsSL "$release/$asset" >"$tmp/$asset" || fail "cannot download $release/$asset"
 curl -fsSL "$release/SHA256SUMS" >"$tmp/SHA256SUMS" || fail "cannot download $release/SHA256SUMS"
-# A line of SHA256SUMS is "<hash>  <name>", or "<hash> *<name>", as sha256sum of MSYS2 writes it
-(cd "$tmp" && grep "[ *]$asset\$" SHA256SUMS | sha256 -c --status) || fail "$asset does not match SHA256SUMS"
+# The hash of the archive, against the line of it in SHA256SUMS, which is "<hash>  <name>", or "<hash> *<name>", as sha256sum of MSYS2
+# writes it. Compared here, and not by sha256 -c, which the sha256sum of macOS, a program of the family of md5, takes only from a file, not
+# from a pipe, and which, given no line at all, says nothing is wrong
+sum=$(sha256 "$tmp/$asset" | cut -d' ' -f1)
+expected=$(grep "[ *]$asset\$" "$tmp/SHA256SUMS" | cut -d' ' -f1)
+[ -n "$expected" ] && [ "$sum" = "$expected" ] || fail "$asset does not match SHA256SUMS"
 
-hash=$(sha256 "$tmp/$asset" | cut -c1-12)
+hash=$(printf '%s' "$sum" | cut -c1-12)
 build="$root/builds/$hash"
 if [ ! -d "$build" ]; then
   mkdir -p "$tmp/build" "$root/builds"
