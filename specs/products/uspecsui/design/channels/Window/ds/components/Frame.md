@@ -1,11 +1,13 @@
 # Frame: Window frame
 
-The window: its header, with Back and Forward, the product shown, the buttons of the open questions, the problems, and the log, with their counts, and what the last read took; the activity bar, with Spec Hub, its one view, and the gear of the Manage menu at its foot; the side bar; the editor; and the panel under it; a sash between the side bar and the editor, which a drag moves. In the warm look the editor is a rounded sheet on one ground.
+The window: its header, with Back and Forward, the tip of each naming its key and saying, as Chrome does, that a click steps and a hold shows the history, the product shown, the buttons of the open questions, the problems, and the log, with their counts, and what the last read took; the activity bar, with Spec Hub, its one view, and the gear of the Manage menu at its foot; the side bar; the editor; and the panel under it; a sash between the side bar and the editor, which a drag moves. In the warm look the editor is a rounded sheet on one ground.
 
 - upstreams:
   - [USPECSUI]
     - part: src/app.rs, src/uspecsui.css
+  - [Maxim]
 - status: approved
 - tag: `win-frame`
 
 [USPECSUI]: ../../../../../origins/USPECSUI.md
+[Maxim]: ../../../../../origins/Maxim.md

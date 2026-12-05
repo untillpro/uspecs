@@ -105,6 +105,57 @@ struct Entry {
     scroll: f64,
 }
 
+/// Which way through the history: to the pages before, or to those after.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Direction {
+    Back,
+    Forward,
+}
+
+/// A move of `steps` through the history, from the stack `from` to `to`: the page shown goes on `to`, then each page passed over, so
+/// that a step the other way returns through them in order; the page returned to comes back. None, and nothing moved, when `from` holds
+/// fewer pages than the steps, or the steps are none.
+fn travel(from: &mut Vec<Entry>, to: &mut Vec<Entry>, current: Entry, steps: usize) -> Option<Entry> {
+    if steps == 0 || steps > from.len() {
+        return None;
+    }
+    to.push(current);
+    for _ in 1..steps {
+        to.push(from.pop()?);
+    }
+    from.pop()
+}
+
+/// The keys of Back and Forward, as they are named, and as a keydown of the page is tested for them.
+struct HistoryKeys {
+    back: &'static str,
+    forward: &'static str,
+    back_test: &'static str,
+    forward_test: &'static str,
+}
+
+/// On macOS, ⌘[ and ⌘], as Safari and Chrome have them there, where Alt+Left moves the caret by a word; the key by where it is, so that
+/// a layout that types another character there keeps it.
+#[cfg(target_os = "macos")]
+const HISTORY_KEYS: HistoryKeys = HistoryKeys {
+    back: "⌘[",
+    forward: "⌘]",
+    back_test: "event.metaKey && !event.altKey && !event.ctrlKey && event.code === 'BracketLeft'",
+    forward_test: "event.metaKey && !event.altKey && !event.ctrlKey && event.code === 'BracketRight'",
+};
+
+/// Elsewhere, Alt+Left and Alt+Right, as Windows and its browsers have them.
+#[cfg(not(target_os = "macos"))]
+const HISTORY_KEYS: HistoryKeys = HistoryKeys {
+    back: "Alt+Left",
+    forward: "Alt+Right",
+    back_test: "event.altKey && event.key === 'ArrowLeft'",
+    forward_test: "event.altKey && event.key === 'ArrowRight'",
+};
+
+/// How long the button Back or Forward is held before it shows the list of the history, as in Chrome.
+const HOLD: Duration = Duration::from_millis(500);
+
 /// Where a page opens, when no tab has it: in the preview tab, as a click opens it; in a new regular tab, as Ctrl+click opens it; or,
 /// as Back, Forward, a click on a tab, and a switch of products show it, in the preview tab, a tab that has it staying as it is.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -362,23 +413,26 @@ impl State {
     }
 
     fn go_back(self) {
-        self.step(self.back, self.forward);
+        self.go(Direction::Back, 1);
     }
 
     fn go_forward(self) {
-        self.step(self.forward, self.back);
+        self.go(Direction::Forward, 1);
     }
 
-    /// Back or Forward, through one history for the window: the page left goes on the other stack at its scroll position, and the page
-    /// returned to shows in its tab, or in the preview tab, where it was left.
-    fn step(self, mut from: Signal<Vec<Entry>>, mut to: Signal<Vec<Entry>>) {
+    /// Back or Forward by a number of steps, one, or more from the list of the history: the page left goes on the other stack at its
+    /// scroll position, with the pages passed over, and the page returned to shows in its tab, or in the preview tab, where it was left.
+    fn go(self, direction: Direction, steps: usize) {
+        let (mut from, mut to) = match direction {
+            Direction::Back => (self.back, self.forward),
+            Direction::Forward => (self.forward, self.back),
+        };
         spawn(async move {
             let scroll = page_scroll().await;
-            let Some(entry) = from.write().pop() else { return };
             let state = self;
             let current = state.page.peek().clone();
+            let Some(entry) = travel(&mut from.write(), &mut to.write(), Entry { page: current.clone(), scroll }, steps) else { return };
             state.leave(&current, scroll);
-            to.write().push(Entry { page: current, scroll });
             state.place(entry.page, entry.scroll, Opening::Show);
         });
     }
@@ -565,6 +619,8 @@ pub fn App() -> Element {
         manage: Signal::new(false),
         themes: Signal::new(false),
         products: Signal::new(None),
+        history: Signal::new(None),
+        page_menu: Signal::new(None),
     });
     // The scroll position of the page as it scrolls, for the state saved, and the one to restore once the model is read
     let scroll = use_signal(|| start_tabs[start_active].scroll);
@@ -585,19 +641,20 @@ pub fn App() -> Element {
             }
         });
     });
-    // Alt+Left and Alt+Right, and Escape, which closes the menus and the dialog of the worksets, wherever the focus is
+    // The keys of Back and Forward of the system, and Escape, which closes the menus and the dialog of the worksets, wherever the focus is
     use_hook(move || {
         spawn(async move {
-            let mut keys = document::eval(
+            let (back, forward) = (HISTORY_KEYS.back_test, HISTORY_KEYS.forward_test);
+            let mut keys = document::eval(&format!(
                 r#"
-                window.addEventListener('keydown', (event) => {
-                    if (event.altKey && event.key === 'ArrowLeft') { event.preventDefault(); dioxus.send('back'); }
-                    if (event.altKey && event.key === 'ArrowRight') { event.preventDefault(); dioxus.send('forward'); }
-                    if (event.key === 'Escape') { dioxus.send('escape'); }
-                });
-                await new Promise(() => {});
-                "#,
-            );
+                window.addEventListener('keydown', (event) => {{
+                    if ({back}) {{ event.preventDefault(); dioxus.send('back'); }}
+                    if ({forward}) {{ event.preventDefault(); dioxus.send('forward'); }}
+                    if (event.key === 'Escape') {{ dioxus.send('escape'); }}
+                }});
+                await new Promise(() => {{}});
+                "#
+            ));
             while let Ok(key) = keys.recv::<String>().await {
                 match key.as_str() {
                     "back" => state.go_back(),
@@ -733,7 +790,22 @@ pub fn App() -> Element {
                 }
                 div { class: "editor", style: "{panel_height}",
                     EditorTabs {}
-                    main { class: "page", PageView {} }
+                    // A right click on the page shows its menu, Back and Forward; with Shift, the menu of the webview, as a browser lets
+                    // it, which a debug build has, with Inspect Element
+                    main {
+                        class: "page",
+                        oncontextmenu: move |event| {
+                            if event.modifiers().shift() {
+                                return;
+                            }
+                            event.prevent_default();
+                            controls.close_menus();
+                            let point = event.client_coordinates();
+                            let mut page_menu = controls.page_menu;
+                            page_menu.set(Some((point.x, point.y)));
+                        },
+                        PageView {}
+                    }
                     Panel {}
                 }
             }
@@ -754,6 +826,8 @@ pub fn App() -> Element {
                 }
             }
             WorksetActions {}
+            HistoryMenu {}
+            PageMenu {}
             WorksetDialog {}
             ManageMenu {}
             Notification {}
@@ -1023,12 +1097,171 @@ fn center(window: &tao::window::Window) {
     window.set_outer_position(PhysicalPosition::new(x, y));
 }
 
+/// The button Back or Forward of the header: a click goes one step, and a hold, or a right click, shows the list of the history that
+/// way, as in Chrome; its tip names its key and says so.
+#[component]
+fn HistoryButton(direction: Direction) -> Element {
+    let state = use_context::<State>();
+    let controls = use_context::<WorksetControls>();
+    let stack = match direction {
+        Direction::Back => state.back,
+        Direction::Forward => state.forward,
+    };
+    let empty = stack.read().is_empty();
+    let (name, key, way) = match direction {
+        Direction::Back => ("Back", HISTORY_KEYS.back, "back"),
+        Direction::Forward => ("Forward", HISTORY_KEYS.forward, "forward"),
+    };
+    // The press that a hold counts, by its number, which a press let go of, or left, ends; and whether the hold showed the list, so that
+    // the click that ends the press does not step too
+    let mut press = use_signal(|| 0u64);
+    let mut held = use_signal(|| false);
+    let show = move |left: f64| {
+        controls.close_menus();
+        let mut history = controls.history;
+        history.set(Some((direction, left)));
+    };
+    let mut release = move || {
+        let next = *press.peek() + 1;
+        press.set(next);
+    };
+    rsx! {
+        button {
+            class: "sh-iconbtn",
+            disabled: empty,
+            title: "{name} ({key})\nClick to go {way}, hold to see history",
+            onmousedown: move |event| {
+                if event.trigger_button() != Some(MouseButton::Primary) {
+                    return;
+                }
+                held.set(false);
+                let token = *press.peek() + 1;
+                press.set(token);
+                let left = event.client_coordinates().x;
+                spawn(async move {
+                    tokio::time::sleep(HOLD).await;
+                    if *press.peek() == token {
+                        held.set(true);
+                        show(left);
+                    }
+                });
+            },
+            onmouseup: move |_| release(),
+            onmouseleave: move |_| release(),
+            onclick: move |event| {
+                if *held.peek() {
+                    held.set(false);
+                    event.stop_propagation();
+                    return;
+                }
+                state.go(direction, 1);
+            },
+            oncontextmenu: move |event| {
+                event.prevent_default();
+                event.stop_propagation();
+                show(event.client_coordinates().x);
+            },
+            {icon(way)}
+        }
+    }
+}
+
+/// The list of the history, Back or Forward, under its button: the pages that way, the nearest first, each with its mark and its label,
+/// as its tab names it; a click goes there in one move.
+#[component]
+fn HistoryMenu() -> Element {
+    let state = use_context::<State>();
+    let controls = use_context::<WorksetControls>();
+    let Some((direction, left)) = *controls.history.read() else {
+        return rsx! {};
+    };
+    let Some(hub) = (*state.hub.read()).clone() else {
+        return rsx! {};
+    };
+    let stack = match direction {
+        Direction::Back => state.back,
+        Direction::Forward => state.forward,
+    };
+    let entries: Vec<Element> = stack
+        .read()
+        .iter()
+        .rev()
+        .enumerate()
+        .map(|(at, entry)| {
+            let (mark, label, title) = tab_label(&hub, &entry.page);
+            // A page whose product went is named by its key
+            let label = if label.is_empty() {
+                let (Page::Product(key) | Page::Item(key) | Page::Collection(key)) = &entry.page;
+                key.clone()
+            } else {
+                label
+            };
+            rsx! {
+                button {
+                    key: "{at}",
+                    title: "{title}",
+                    onclick: move |_| {
+                        controls.close_menus();
+                        state.go(direction, at + 1);
+                    },
+                    {mark}
+                    span { "{label}" }
+                }
+            }
+        })
+        .collect();
+    rsx! {
+        div {
+            class: "actions history",
+            style: "left: {left}px; top: var(--titlebar-h)",
+            onclick: move |event| event.stop_propagation(),
+            {entries.into_iter()}
+        }
+    }
+}
+
+/// The menu of a right click on the page: Back and Forward, each with its key, as a browser has them.
+#[component]
+fn PageMenu() -> Element {
+    let state = use_context::<State>();
+    let controls = use_context::<WorksetControls>();
+    let Some((x, y)) = *controls.page_menu.read() else {
+        return rsx! {};
+    };
+    let can_go_back = !state.back.read().is_empty();
+    let can_go_forward = !state.forward.read().is_empty();
+    let (back, forward) = (HISTORY_KEYS.back, HISTORY_KEYS.forward);
+    rsx! {
+        div {
+            class: "actions keyed",
+            style: "left: {x}px; top: {y}px",
+            onclick: move |event| event.stop_propagation(),
+            button {
+                disabled: !can_go_back,
+                onclick: move |_| {
+                    controls.close_menus();
+                    state.go_back();
+                },
+                span { "Back" }
+                span { class: "key", "{back}" }
+            }
+            button {
+                disabled: !can_go_forward,
+                onclick: move |_| {
+                    controls.close_menus();
+                    state.go_forward();
+                },
+                span { "Forward" }
+                span { class: "key", "{forward}" }
+            }
+        }
+    }
+}
+
 #[component]
 fn Header() -> Element {
     let state = use_context::<State>();
     let hub = (*state.hub.read()).clone();
-    let can_go_back = !state.back.read().is_empty();
-    let can_go_forward = !state.forward.read().is_empty();
     // The product shown names the header, and its title opens its Product page; the counts are its own
     let page = state.page.read().clone();
     let shown = hub.as_ref().and_then(|hub| shown_product(hub, &page));
@@ -1055,8 +1288,8 @@ fn Header() -> Element {
     let problem_count = if problems > 0 { "sh-count danger" } else { "sh-count" };
     rsx! {
         header {
-            button { class: "sh-iconbtn", disabled: !can_go_back, title: "Back (Alt+Left)", onclick: move |_| state.go_back(), {icon("back")} }
-            button { class: "sh-iconbtn", disabled: !can_go_forward, title: "Forward (Alt+Right)", onclick: move |_| state.go_forward(), {icon("forward")} }
+            HistoryButton { direction: Direction::Back }
+            HistoryButton { direction: Direction::Forward }
             a { class: "product", title: "The product of the page open", onclick: move |event| state.click(&event, Page::Product(product.clone())), "{title}" }
             button {
                 class: "{todo_class}",
@@ -2253,6 +2486,10 @@ struct WorksetControls {
     themes: Signal<bool>,
     /// The menu of the switch of the product shown, open at a point of the window.
     products: Signal<Option<(f64, f64)>>,
+    /// The list of the history, Back or Forward, open under its button, at the left of the button.
+    history: Signal<Option<(Direction, f64)>>,
+    /// The menu of a right click on the page, open at a point of the window.
+    page_menu: Signal<Option<(f64, f64)>>,
 }
 
 /// A workset, by where it is: its place, and its position there.
@@ -2282,6 +2519,12 @@ impl WorksetControls {
         }
         if self.products.peek().is_some() {
             self.products.set(None);
+        }
+        if self.history.peek().is_some() {
+            self.history.set(None);
+        }
+        if self.page_menu.peek().is_some() {
+            self.page_menu.set(None);
         }
     }
 
@@ -5103,6 +5346,33 @@ fn problem_row(model: &Model, state: State, position: usize) -> Element {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn travelled() {
+        let entry = |name: &str, scroll: f64| Entry { page: Page::Item(format!("shop:{name}")), scroll };
+        let names = |stack: &[Entry]| stack.iter().map(|entry| entry.page.clone()).collect::<Vec<_>>();
+        let page = |name: &str| Page::Item(format!("shop:{name}"));
+
+        // A, B, C seen before D: three steps back go to A, and B, C, D wait on Forward, B the next
+        let mut back = vec![entry("A", 1.0), entry("B", 2.0), entry("C", 3.0)];
+        let mut forward = Vec::new();
+        let to = travel(&mut back, &mut forward, entry("D", 4.0), 3).expect("A");
+        assert_eq!((to.page, to.scroll), (page("A"), 1.0));
+        assert!(back.is_empty());
+        assert_eq!(names(&forward), [page("D"), page("C"), page("B")]);
+
+        // One step forward from A is B, and its scroll is kept
+        let to = travel(&mut forward, &mut back, entry("A", 5.0), 1).expect("B");
+        assert_eq!((to.page, to.scroll), (page("B"), 2.0));
+        assert_eq!(names(&back), [page("A")]);
+        assert_eq!(names(&forward), [page("D"), page("C")]);
+
+        // More steps than pages, or none, move nothing
+        assert!(travel(&mut back, &mut forward, entry("B", 0.0), 2).is_none());
+        assert!(travel(&mut back, &mut forward, entry("B", 0.0), 0).is_none());
+        assert_eq!(names(&back), [page("A")]);
+        assert_eq!(names(&forward), [page("D"), page("C")]);
+    }
 
     #[test]
     fn spelled() {
