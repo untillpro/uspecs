@@ -152,6 +152,8 @@ header .summary {
    own */
 .editor > .sh-tabs {
   flex: 0 0 var(--tab-h);
+  /* A tab pressed to drag it selects no text */
+  user-select: none;
 }
 
 .editor > .sh-crumbs {
@@ -432,6 +434,24 @@ ul.rows {
   border-color: var(--line-strong);
   background: var(--raised);
   color: var(--text-muted);
+}
+
+/* A tab pinned, its pin always shown where the × is; a tab dragged dimmed, and the edge of the tab it would go to in the accent */
+
+.sh-tab.pinned .x {
+  visibility: visible;
+}
+
+.sh-tab.dragged {
+  opacity: 0.5;
+}
+
+.sh-tab.drop-before {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.sh-tab.drop-after {
+  box-shadow: inset -2px 0 0 var(--accent);
 }
 
 /* The palette of Open on Remote From…: its box, and its list, which scrolls */

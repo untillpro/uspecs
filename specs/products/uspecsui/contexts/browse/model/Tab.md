@@ -9,6 +9,7 @@ A tab of the editor, which shows a page: the Product page of a product, the page
   - page: [`Product`] | [`Item`] | [`Group`], what it shows
   - scroll: decimal, its scroll position, in pixels of the page
   - active: bool, whether it is the tab shown; one is
+  - pinned: bool, whether it is pinned, as in VS Code: a pin in place of its ×, which unpins it, and closed by Close in its menu alone, never by a middle click, Close Others, or Close to the Right
 - states:
   - Preview -> Regular: its page is picked again, or the tab is double-clicked
 
@@ -34,7 +35,16 @@ One tab at least is open: the last one does not close, so that the editor is nev
     - part: README.md, Tabs
 - status: approved
 
+### Tab-BR-3: The pinned tabs first
+
+The pinned tabs are together at the left, in the order they were pinned or dragged in; a new tab opens after them.
+
+- upstreams:
+  - [Maxim]
+- status: proposed
+
 [`Product`]: ../../hub/model/Product.md
 [`Item`]: ../../hub/model/Item.md
 [`Group`]: ../../hub/model/Group.md
 [USPECSUI]: ../../../origins/USPECSUI.md
+[Maxim]: ../../../origins/Maxim.md

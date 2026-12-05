@@ -35,6 +35,8 @@ fn draw(name: &str, class: &str) -> Element {
         "forward" => r#"<path d="M6 3.5 10.5 8 6 12.5"/>"#,
         // A branch of a repo, as Git draws one: a line, and a branch off it to a commit of its own; a tag, a label with its hole
         "branch" => r#"<circle cx="5" cy="3.8" r="1.5"/><circle cx="5" cy="12.2" r="1.5"/><circle cx="11" cy="5.2" r="1.5"/><path d="M5 5.3v5.4"/><path d="M11 6.7c0 2.6-6 2.2-6 4"/>"#,
+        // A pushpin, upright: its head, its body, and its needle, as the pin of a tab pinned
+        "pin" => r#"<path d="M5.3 2.5h5.4"/><path d="M6.4 2.5v3.8L4.6 9h6.8L9.6 6.3V2.5"/><path d="M8 9v4.6"/>"#,
         "tag" => r#"<path d="M2.5 2.5h5.2l5.8 5.8-5.2 5.2-5.8-5.8Z"/><circle cx="5.4" cy="5.4" r="1"/>"#,
         "search" => r#"<circle cx="7" cy="7" r="4.3"/><path d="M10.2 10.2 13.8 13.8"/>"#,
         "filter" => r#"<path d="M2.5 3.5h11l-4.3 5v4.3l-2.4 1.2V8.5Z"/>"#,

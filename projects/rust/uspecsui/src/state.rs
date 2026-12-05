@@ -99,14 +99,16 @@ pub struct Left {
     pub scroll: f64,
 }
 
-/// A tab of the editor: its page, at its scroll position, and whether it is the preview tab, which the next click reuses; and, while
-/// the window is open, when it was last active, which picks the tab that a close and a switch of products go to.
+/// A tab of the editor: its page, at its scroll position, whether it is the preview tab, which the next click reuses, and whether it is
+/// pinned, among the tabs pinned at the left; and, while the window is open, when it was last active, which picks the tab that a close
+/// and a switch of products go to.
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(default)]
 pub struct EditorTab {
     pub page: Page,
     pub scroll: f64,
     pub preview: bool,
+    pub pinned: bool,
     #[serde(skip)]
     pub used: u64,
 }

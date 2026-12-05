@@ -12,3 +12,4 @@ The Scenarios of the use cases of this context.
 | [UC-7.feature](UC-7.feature)   | Switch the product shown  |
 | [UC-8.feature](UC-8.feature)   | Close a tab               |
 | [UC-17.feature](UC-17.feature) | Open a page on its remote |
+| [UC-18.feature](UC-18.feature) | Arrange the tabs          |

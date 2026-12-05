@@ -126,6 +126,53 @@ fn travel(from: &mut Vec<Entry>, to: &mut Vec<Entry>, current: Entry, steps: usi
     from.pop()
 }
 
+/// Which tabs a menu of a tab closes around it: every other one, or those to its right.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Around {
+    Others,
+    Right,
+}
+
+/// What closing around the tab `at` leaves, of the tabs whose pins `pinned` gives, `active` the active one: the positions of the tabs
+/// kept, in order, the tabs pinned among them, and the position among them of the active tab when it stays; none when the tab `at` is
+/// no tab, or nothing would close.
+fn closing(pinned: &[bool], active: usize, at: usize, around: Around) -> Option<(Vec<usize>, Option<usize>)> {
+    let count = pinned.len();
+    let closes = |position: usize| position != at && !pinned[position] && (around == Around::Others || position > at);
+    if at >= count || !(0..count).any(closes) {
+        return None;
+    }
+    let kept: Vec<usize> = (0..count).filter(|&position| !closes(position)).collect();
+    let stays = kept.iter().position(|&position| position == active);
+    Some((kept, stays))
+}
+
+/// Pins the tab `at`, or unpins it: pinned, it is no preview, and goes after the tabs pinned; unpinned, first after them, so that the
+/// tabs pinned stay together at the left.
+fn pin_tab(tabs: &mut Vec<state::EditorTab>, at: usize, pinned: bool) {
+    if tabs.get(at).is_none_or(|tab| tab.pinned == pinned) {
+        return;
+    }
+    let mut tab = tabs.remove(at);
+    tab.pinned = pinned;
+    tab.preview &= !pinned;
+    let end = tabs.iter().take_while(|tab| tab.pinned).count();
+    tabs.insert(end, tab);
+}
+
+/// Moves the tab `from` to the place of the tab `to`: before it when it moves left, after it when it moves right; pinned when the tab
+/// `to` is, as a tab dropped among the tabs pinned is pinned, and unpinned among the others, so that the tabs pinned stay together.
+fn move_tab(tabs: &mut Vec<state::EditorTab>, from: usize, to: usize) {
+    if from == to || from >= tabs.len() || to >= tabs.len() {
+        return;
+    }
+    let pinned = tabs[to].pinned;
+    let mut tab = tabs.remove(from);
+    tab.pinned = pinned;
+    tab.preview &= !pinned;
+    tabs.insert(to, tab);
+}
+
 /// The keys of Back and Forward, as they are named, and as a keydown of the page is tested for them.
 struct HistoryKeys {
     back: &'static str,
@@ -321,9 +368,11 @@ impl State {
                     tabs[at].scroll = top;
                     at
                 }
+                // A new tab after the active one, but after the tabs pinned, which stay together at the left
                 None => {
-                    let at = (*self.active.peek() + 1).min(tabs.len());
-                    tabs.insert(at, state::EditorTab { page: page.clone(), scroll: top, preview: opening != Opening::Regular, used: 0 });
+                    let pinned = tabs.iter().take_while(|tab| tab.pinned).count();
+                    let at = (*self.active.peek() + 1).max(pinned).min(tabs.len());
+                    tabs.insert(at, state::EditorTab { page: page.clone(), scroll: top, preview: opening != Opening::Regular, pinned: false, used: 0 });
                     at
                 }
             },
@@ -382,6 +431,59 @@ impl State {
                 tabs.iter().enumerate().max_by_key(|(_, tab)| tab.used).map_or(0, |(next, _)| next)
             };
             let page = state.tabs.peek()[next].page.clone();
+            state.place(page, 0.0, Opening::Show);
+        });
+    }
+
+    /// Pins the tab `at`, or unpins it, as VS Code does, the active tab staying the one it was.
+    fn set_pinned(self, at: usize, pinned: bool) {
+        self.rearrange(|tabs| pin_tab(tabs, at, pinned));
+    }
+
+    /// Moves a tab dragged onto another, the active tab staying the one it was.
+    fn move_tab(self, from: usize, to: usize) {
+        self.rearrange(|tabs| move_tab(tabs, from, to));
+    }
+
+    /// Changes the order of the tabs, and keeps the active one active, wherever it went: a tab is known by its page (Tab-BR-1).
+    fn rearrange(mut self, change: impl FnOnce(&mut Vec<state::EditorTab>)) {
+        let mut tabs = self.tabs.write();
+        let shown = tabs.get(*self.active.peek()).map(|tab| tab.page.clone());
+        change(&mut tabs);
+        let active = shown.and_then(|shown| tabs.iter().position(|tab| tab.page == shown)).unwrap_or(0);
+        drop(tabs);
+        self.active.set(active);
+    }
+
+    /// Closes the tabs around the tab `at`, from its menu: Close Others, every tab but it, or Close to the Right, those after it; the tabs
+    /// pinned stay, as in VS Code. When the active tab goes, that is a step of the history, as closing it alone is, to the tab `at`, as
+    /// VS Code shows the tab of its menu.
+    fn close_around(self, at: usize, around: Around) {
+        let mut state = self;
+        let pinned: Vec<bool> = state.tabs.peek().iter().map(|tab| tab.pinned).collect();
+        let active = *state.active.peek();
+        let Some((kept, stays)) = closing(&pinned, active, at, around) else { return };
+        let keep = move |tabs: &mut Vec<state::EditorTab>| {
+            let mut position = 0;
+            tabs.retain(|_| {
+                let kept = kept.contains(&position);
+                position += 1;
+                kept
+            });
+        };
+        if let Some(active) = stays {
+            keep(&mut state.tabs.write());
+            state.active.set(active);
+            return;
+        }
+        spawn(async move {
+            let scroll = page_scroll().await;
+            let current = state.page.peek().clone();
+            state.leave(&current, scroll);
+            state.back.write().push(Entry { page: current, scroll });
+            state.forward.write().clear();
+            let page = state.tabs.peek()[at].page.clone();
+            keep(&mut state.tabs.write());
             state.place(page, 0.0, Opening::Show);
         });
     }
@@ -527,9 +629,13 @@ pub fn App() -> Element {
     let (start_tabs, start_active) = use_hook(|| {
         let mut tabs = saved.tabs.clone();
         if tabs.is_empty() {
-            tabs.push(state::EditorTab { page: saved.page.clone(), scroll: saved.scroll, preview: true, used: 0 });
+            tabs.push(state::EditorTab { page: saved.page.clone(), scroll: saved.scroll, preview: true, pinned: false, used: 0 });
         }
         let mut active = saved.active_tab.min(tabs.len() - 1);
+        // The tabs pinned first, in their order, as a state written by hand may not have them; the active tab where it went
+        let shown = tabs[active].page.clone();
+        tabs.sort_by_key(|tab| !tab.pinned);
+        active = tabs.iter().position(|tab| tab.page == shown).unwrap_or(0);
         if let Some(key) = &opened {
             let page = Page::Item(hub::qualify(key, &first));
             match tabs.iter().position(|tab| tab.page == page) {
@@ -623,6 +729,7 @@ pub fn App() -> Element {
         context: Signal::new(None),
         remote: Signal::new(false),
         picker: Signal::new(None),
+        tab_drag: Signal::new(None),
     });
     // The scroll position of the page as it scrolls, for the state saved, and the one to restore once the model is read
     let scroll = use_signal(|| start_tabs[start_active].scroll);
@@ -730,7 +837,7 @@ pub fn App() -> Element {
                 !again
             });
             if tabs.is_empty() {
-                tabs.push(state::EditorTab { page: Page::Product(first.clone()), scroll: 0.0, preview: true, used: next_use() });
+                tabs.push(state::EditorTab { page: Page::Product(first.clone()), scroll: 0.0, preview: true, pinned: false, used: next_use() });
             }
             let at = tabs
                 .iter()
@@ -804,7 +911,7 @@ pub fn App() -> Element {
                             }
                             event.prevent_default();
                             let (page, point) = (state.page.peek().clone(), event.client_coordinates());
-                            open_context(controls, point.x, point.y, page, true);
+                            open_context(controls, point.x, point.y, page, MenuOn::Page);
                         },
                         PageView {}
                     }
@@ -1224,12 +1331,12 @@ fn HistoryMenu() -> Element {
 }
 
 /// Opens the menu of a right click at a point of the window, for a page; its submenu to the left when it would run off the window.
-fn open_context(controls: WorksetControls, x: f64, y: f64, page: Page, on_page: bool) {
+fn open_context(controls: WorksetControls, x: f64, y: f64, page: Page, on: MenuOn) {
     controls.close_menus();
     let window = dioxus::desktop::window();
     let width = window.inner_size().to_logical::<f64>(window.scale_factor()).width;
     let mut context = controls.context;
-    context.set(Some(ContextMenu { x, y, page, on_page, flip: x + 480.0 > width }));
+    context.set(Some(ContextMenu { x, y, page, on, flip: x + 480.0 > width }));
 }
 
 /// A right click on a row of the tree: its menu, Open on Remote (Web), where the specification has a remote it opens on; else nothing.
@@ -1238,7 +1345,7 @@ fn row_context(controls: WorksetControls, event: MouseEvent, page: Page) {
     if remote_known() {
         event.prevent_default();
         let point = event.client_coordinates();
-        open_context(controls, point.x, point.y, page, false);
+        open_context(controls, point.x, point.y, page, MenuOn::Row);
     }
 }
 
@@ -1259,6 +1366,17 @@ fn PageMenu() -> Element {
     let can_go_back = !state.back.read().is_empty();
     let can_go_forward = !state.forward.read().is_empty();
     let (back, forward) = (HISTORY_KEYS.back, HISTORY_KEYS.forward);
+    // A tab closes, as its × does, but the last one; the others, or those to its right, close while any of them is not pinned
+    let pins: Vec<bool> = state.tabs.read().iter().map(|tab| tab.pinned).collect();
+    let active = *state.active.read();
+    let tab = match menu.on {
+        MenuOn::Tab(at) => Some(at),
+        _ => None,
+    };
+    let (can_close, can_close_others, can_close_right) = tab.map_or((false, false, false), |at| {
+        (pins.len() > 1, closing(&pins, active, at, Around::Others).is_some(), closing(&pins, active, at, Around::Right).is_some())
+    });
+    let pinned = tab.is_some_and(|at| pins.get(at).copied().unwrap_or(false));
     let mut remote = controls.remote;
     let remote_open = *remote.read();
     let known = remote_known();
@@ -1274,7 +1392,57 @@ fn PageMenu() -> Element {
             role: "menu",
             style: "left: {menu.x}px; top: {menu.y}px",
             onclick: move |event| event.stop_propagation(),
-            if menu.on_page {
+            if let Some(at) = tab {
+                div {
+                    class: if can_close { "mi" } else { "mi off" },
+                    role: "menuitem",
+                    onmouseenter: move |_| remote.set(false),
+                    onclick: move |_| {
+                        if can_close {
+                            controls.close_menus();
+                            state.close_tab(at);
+                        }
+                    },
+                    "Close"
+                }
+                div {
+                    class: if can_close_others { "mi" } else { "mi off" },
+                    role: "menuitem",
+                    onmouseenter: move |_| remote.set(false),
+                    onclick: move |_| {
+                        if can_close_others {
+                            controls.close_menus();
+                            state.close_around(at, Around::Others);
+                        }
+                    },
+                    "Close Others"
+                }
+                div {
+                    class: if can_close_right { "mi" } else { "mi off" },
+                    role: "menuitem",
+                    onmouseenter: move |_| remote.set(false),
+                    onclick: move |_| {
+                        if can_close_right {
+                            controls.close_menus();
+                            state.close_around(at, Around::Right);
+                        }
+                    },
+                    "Close to the Right"
+                }
+                hr {}
+                div {
+                    class: "mi",
+                    role: "menuitem",
+                    onmouseenter: move |_| remote.set(false),
+                    onclick: move |_| {
+                        controls.close_menus();
+                        state.set_pinned(at, !pinned);
+                    },
+                    if pinned { "Unpin" } else { "Pin" }
+                }
+                if known { hr {} }
+            }
+            if menu.on == MenuOn::Page {
                 div {
                     class: if can_go_back { "mi" } else { "mi off" },
                     role: "menuitem",
@@ -2782,17 +2950,28 @@ struct WorksetControls {
     remote: Signal<bool>,
     /// The palette of Open on Remote From…, open.
     picker: Signal<Option<Picker>>,
+    /// The tab pressed, which a drag moves, and the tab it is over, by their positions.
+    tab_drag: Signal<Option<(usize, Option<usize>)>>,
 }
 
-/// A menu of a right click: at a point of the window, for a page; on the page itself, with Back and Forward, or on a row of the tree;
-/// its submenu to the left when the window has no room to its right.
+/// A menu of a right click: at a point of the window, for a page, on what it was opened on; its submenu to the left when the window has
+/// no room to its right.
 #[derive(Clone, Debug, PartialEq)]
 struct ContextMenu {
     x: f64,
     y: f64,
     page: Page,
-    on_page: bool,
+    on: MenuOn,
     flip: bool,
+}
+
+/// What a menu of a right click was opened on: the page, which has Back and Forward; a row of the tree; or a tab, by its position, which
+/// has Close, Close Others, and Close to the Right, as VS Code has them.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum MenuOn {
+    Page,
+    Row,
+    Tab(usize),
 }
 
 /// The palette of Open on Remote From…, as VS Code's quick pick: what it opens, placed in its repo; the branches and the tags of the
@@ -2853,6 +3032,9 @@ impl WorksetControls {
     }
 
     fn end_drag(mut self) {
+        if self.tab_drag.peek().is_some() {
+            self.tab_drag.set(None);
+        }
         if self.dragged.peek().is_some() {
             self.dragged.set(None);
         }
@@ -3313,12 +3495,24 @@ fn tab_label(hub: &Hub, page: &Page) -> (Element, String, String) {
 /// last tab, which has no ×.
 fn tab_view(hub: &Hub, state: State, at: usize, tab: &state::EditorTab, on: bool, closable: bool) -> Element {
     let (mark, label, title) = tab_label(hub, &tab.page);
-    let class = match (on, tab.preview) {
+    let controls = consume_context::<WorksetControls>();
+    let pointed = tab.page.clone();
+    let pinned = tab.pinned;
+    // A tab dragged is dimmed, and the tab it is over shows the edge it would go to: its left, from its right, or its right
+    let mut dragging = controls.tab_drag;
+    let drag = match *dragging.read() {
+        Some((from, _)) if from == at => " dragged",
+        Some((from, Some(over))) if over == at && from > at => " drop-before",
+        Some((from, Some(over))) if over == at && from < at => " drop-after",
+        _ => "",
+    };
+    let state_class = match (on, tab.preview) {
         (true, true) => "sh-tab on preview",
         (true, false) => "sh-tab on",
         (false, true) => "sh-tab preview",
         (false, false) => "sh-tab",
     };
+    let class = format!("{state_class}{}{drag}", if pinned { " pinned" } else { "" });
     let page = tab.page.clone();
     rsx! {
         div {
@@ -3329,21 +3523,56 @@ fn tab_view(hub: &Hub, state: State, at: usize, tab: &state::EditorTab, on: bool
             title: "{title}",
             onclick: move |_| state.open_as(page.clone(), 0.0, Opening::Show),
             ondoubleclick: move |_| state.keep(at),
-            // A middle click closes it, with no scrolling of the page that a middle button starts
-            onmousedown: move |event| {
-                if event.trigger_button() == Some(MouseButton::Auxiliary) {
-                    event.prevent_default();
+            // A right click opens its menu: Close, Close Others, and Close to the Right
+            oncontextmenu: move |event| {
+                event.prevent_default();
+                event.stop_propagation();
+                let point = event.client_coordinates();
+                open_context(controls, point.x, point.y, pointed.clone(), MenuOn::Tab(at));
+            },
+            // A middle click closes it, but a tab pinned, as in VS Code, with no scrolling of the page that a middle button starts; the
+            // primary button presses it to drag it
+            onmousedown: move |event| match event.trigger_button() {
+                Some(MouseButton::Auxiliary) => event.prevent_default(),
+                Some(MouseButton::Primary) => dragging.set(Some((at, None))),
+                _ => {}
+            },
+            // A tab pressed and taken over another goes there once it is let go of
+            onmouseenter: move |event| {
+                let Some((from, _)) = *dragging.peek() else { return };
+                if event.held_buttons().contains(MouseButton::Primary) {
+                    dragging.set(Some((from, (from != at).then_some(at))));
+                } else {
+                    dragging.set(None);
                 }
             },
             onmouseup: move |event| {
-                if closable && event.trigger_button() == Some(MouseButton::Auxiliary) {
+                let dragged = *dragging.peek();
+                if let Some((from, Some(over))) = dragged {
+                    dragging.set(None);
+                    state.move_tab(from, over);
+                    return;
+                }
+                if closable && !pinned && event.trigger_button() == Some(MouseButton::Auxiliary) {
                     event.stop_propagation();
                     state.close_tab(at);
                 }
             },
             {mark}
             span { class: "lbl", "{label}" }
-            if closable {
+            // A tab pinned has its pin where the × is, which unpins it
+            if pinned {
+                span {
+                    class: "x pin",
+                    role: "button",
+                    title: "Unpin",
+                    onclick: move |event| {
+                        event.stop_propagation();
+                        state.set_pinned(at, false);
+                    },
+                    {icon("pin")}
+                }
+            } else if closable {
                 span {
                     class: "x",
                     role: "button",
@@ -5689,6 +5918,60 @@ mod tests {
         assert!(travel(&mut back, &mut forward, entry("B", 0.0), 0).is_none());
         assert_eq!(names(&back), [page("A")]);
         assert_eq!(names(&forward), [page("D"), page("C")]);
+    }
+
+    #[test]
+    fn closed_around() {
+        let none = [false; 5];
+        // Five tabs, the third active: Close Others from the fifth closes the active one too, and the fifth shows
+        assert_eq!(closing(&none, 2, 4, Around::Others), Some((vec![4], None)));
+        // From the third itself, it stays active, alone
+        assert_eq!(closing(&none, 2, 2, Around::Others), Some((vec![2], Some(0))));
+        // Close to the Right from the second: the third, the active one, goes, and the second shows
+        assert_eq!(closing(&none, 2, 1, Around::Right), Some((vec![0, 1], None)));
+        // From the fourth: the fifth goes, and the third stays active where it was
+        assert_eq!(closing(&none, 2, 3, Around::Right), Some((vec![0, 1, 2, 3], Some(2))));
+        // Close Others from the first, the fourth active: it moves to the front
+        assert_eq!(closing(&none, 3, 0, Around::Others), Some((vec![0], None)));
+        // Nothing to close: from the last tab to its right, a tab alone, or no such tab
+        assert_eq!(closing(&none, 2, 4, Around::Right), None);
+        assert_eq!(closing(&[false], 0, 0, Around::Others), None);
+        assert_eq!(closing(&none[..3], 0, 3, Around::Others), None);
+        // The tabs pinned stay: Close Others from the fourth keeps the first two, pinned, and the active second with them
+        let two = [true, true, false, false, false];
+        assert_eq!(closing(&two, 1, 3, Around::Others), Some((vec![0, 1, 3], Some(1))));
+        // Nothing but pinned tabs besides it: nothing to close
+        assert_eq!(closing(&[true, true, false], 2, 2, Around::Others), None);
+    }
+
+    #[test]
+    fn pinned_and_moved() {
+        let tab = |name: &str| state::EditorTab { page: Page::Item(format!("shop:{name}")), ..Default::default() };
+        let order = |tabs: &[state::EditorTab]| tabs.iter().map(|tab| format!("{}{}", hub::split(match &tab.page {
+            Page::Item(key) => key,
+            _ => "",
+        }).1, if tab.pinned { "*" } else { "" })).collect::<Vec<_>>().join(" ");
+        let mut tabs: Vec<state::EditorTab> = ["A", "B", "C", "D"].iter().map(|name| tab(name)).collect();
+        tabs[2].preview = true;
+        // C pinned goes first, and is no preview; then A, after it
+        pin_tab(&mut tabs, 2, true);
+        assert_eq!(order(&tabs), "C* A B D");
+        assert!(!tabs[0].preview);
+        pin_tab(&mut tabs, 1, true);
+        assert_eq!(order(&tabs), "C* A* B D");
+        // C unpinned goes first after the tabs pinned
+        pin_tab(&mut tabs, 0, false);
+        assert_eq!(order(&tabs), "A* C B D");
+        // D dropped on A is pinned, before it; A dropped on B is unpinned, after it
+        move_tab(&mut tabs, 3, 0);
+        assert_eq!(order(&tabs), "D* A* C B");
+        move_tab(&mut tabs, 1, 3);
+        assert_eq!(order(&tabs), "D* C B A");
+        // Among the others, moved left before the tab dropped on, and right after it
+        move_tab(&mut tabs, 3, 1);
+        assert_eq!(order(&tabs), "D* A C B");
+        move_tab(&mut tabs, 1, 2);
+        assert_eq!(order(&tabs), "D* C A B");
     }
 
     #[test]
