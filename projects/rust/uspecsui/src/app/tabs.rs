@@ -104,7 +104,7 @@ pub(super) fn tab_label(hub: &Hub, page: &Page) -> (Element, String, String) {
 /// last tab, which has no ×.
 pub(super) fn tab_view(hub: &Hub, state: State, at: usize, tab: &state::EditorTab, on: bool, closable: bool) -> Element {
     let (mark, label, title) = tab_label(hub, &tab.page);
-    let controls = consume_context::<WorksetControls>();
+    let controls = consume_context::<Controls>();
     let pointed = tab.page.clone();
     let pinned = tab.pinned;
     // A tab dragged is dimmed, and the tab it is over shows the edge it would go to: its left, from its right, or its right

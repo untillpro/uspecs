@@ -2,35 +2,6 @@
 
 use super::*;
 
-/// What the worksets of the tree have open: the menu Worksets, the menu of a right click on a workset, and the dialog of `+` and of
-/// Rename; and the workset dragged, with where it would go.
-#[derive(Clone, Copy)]
-pub(super) struct WorksetControls {
-    /// The menu Worksets, open at a point of the window.
-    pub(super) menu: Signal<Option<(f64, f64)>>,
-    /// The menu of a right click: the workset, and the point of the window clicked.
-    pub(super) actions: Signal<Option<(At, f64, f64)>>,
-    pub(super) dialog: Signal<Option<Dialog>>,
-    /// The workset pressed, which a drag moves; it shows as dragged only once over another place.
-    pub(super) dragged: Signal<Option<(Place, usize)>>,
-    /// Where the workset dragged would go: before a workset, or at the end of a place.
-    pub(super) over: Signal<Option<(Place, Option<usize>)>>,
-    /// The Manage menu of the gear, open, and its submenu Themes, open.
-    pub(super) manage: Signal<bool>,
-    pub(super) themes: Signal<bool>,
-    /// The menu of the switch of the product shown, open at a point of the window.
-    pub(super) products: Signal<Option<(f64, f64)>>,
-    /// The list of the history, Back or Forward, open under its button, at the left of the button.
-    pub(super) history: Signal<Option<(Direction, f64)>>,
-    /// The menu of a right click, on the page or on a row of the tree, and its submenu Open on Remote (Web), open.
-    pub(super) context: Signal<Option<ContextMenu>>,
-    pub(super) remote: Signal<bool>,
-    /// The palette of Open on Remote From…, open.
-    pub(super) picker: Signal<Option<Picker>>,
-    /// The tab pressed, which a drag moves, and the tab it is over, by their positions.
-    pub(super) tab_drag: Signal<Option<(usize, Option<usize>)>>,
-}
-
 /// A workset, by where it is: its place, and its position there.
 pub(super) type At = (Place, usize);
 
@@ -42,51 +13,13 @@ pub(super) struct Dialog {
     pub(super) place: Place,
 }
 
-impl WorksetControls {
-    pub(super) fn close_menus(mut self) {
-        if self.menu.peek().is_some() {
-            self.menu.set(None);
-        }
-        if self.actions.peek().is_some() {
-            self.actions.set(None);
-        }
-        if *self.manage.peek() {
-            self.manage.set(false);
-        }
-        if *self.themes.peek() {
-            self.themes.set(false);
-        }
-        if self.products.peek().is_some() {
-            self.products.set(None);
-        }
-        if self.history.peek().is_some() {
-            self.history.set(None);
-        }
-        if self.context.peek().is_some() {
-            self.context.set(None);
-        }
-        if *self.remote.peek() {
-            self.remote.set(false);
-        }
-    }
-
+/// What the worksets do with the controls: the dialog of a workset, and the drop of one dragged.
+impl Controls {
     pub(super) fn open_dialog(mut self, dialog: Dialog) {
         self.close_menus();
         self.dialog.set(Some(dialog));
         // The name ready to type, all of it selected
         let _ = document::eval("setTimeout(() => { const name = document.getElementById('workset-name'); name?.focus(); name?.select(); }, 30);");
-    }
-
-    pub(super) fn end_drag(mut self) {
-        if self.tab_drag.peek().is_some() {
-            self.tab_drag.set(None);
-        }
-        if self.dragged.peek().is_some() {
-            self.dragged.set(None);
-        }
-        if self.over.peek().is_some() {
-            self.over.set(None);
-        }
     }
 
     /// Marks where the workset dragged would go, while one is dragged.
@@ -141,7 +74,7 @@ pub(super) fn open_entry(hub: &Hub, page: &Page) -> Option<(bool, String, String
 #[component]
 pub(super) fn WorksetBar() -> Element {
     let state = use_context::<State>();
-    let controls = use_context::<WorksetControls>();
+    let controls = use_context::<Controls>();
     let sets = state.worksets.read().clone();
     let shown = sets.shown.clone();
     let over = *controls.over.read();
@@ -249,7 +182,7 @@ pub(super) fn WorksetBar() -> Element {
 
 /// A workset on the bar, or in the menu: a click shows it, and a click on the one shown shows the whole tree again; pressing drags
 /// it, and a right click opens its menu.
-pub(super) fn workset_button(state: State, controls: WorksetControls, at: (Place, usize), set: &state::Workset, shown: bool, over: Option<(Place, Option<usize>)>) -> Element {
+pub(super) fn workset_button(state: State, controls: Controls, at: (Place, usize), set: &state::Workset, shown: bool, over: Option<(Place, Option<usize>)>) -> Element {
     let name = set.name.clone();
     let chosen = set.name.clone();
     let dragged = *controls.dragged.peek() == Some(at);
@@ -302,7 +235,7 @@ pub(super) fn workset_button(state: State, controls: WorksetControls, at: (Place
 #[component]
 pub(super) fn WorksetActions() -> Element {
     let state = use_context::<State>();
-    let controls = use_context::<WorksetControls>();
+    let controls = use_context::<Controls>();
     let Some((at, x, y)) = *controls.actions.read() else {
         return rsx! {};
     };
@@ -374,7 +307,7 @@ pub(super) fn WorksetActions() -> Element {
 #[component]
 pub(super) fn WorksetDialog() -> Element {
     let state = use_context::<State>();
-    let controls = use_context::<WorksetControls>();
+    let controls = use_context::<Controls>();
     let Some(dialog) = controls.dialog.read().clone() else {
         return rsx! {};
     };
@@ -454,7 +387,7 @@ pub(super) fn WorksetDialog() -> Element {
 
 /// Saves the workset of the dialog: a new one, of the items and groups starred, which leave Starred, at the end of its location, and
 /// shown; or the one renamed, where it was, shown still if it was.
-pub(super) fn save_workset(state: State, controls: WorksetControls) {
+pub(super) fn save_workset(state: State, controls: Controls) {
     let mut dialog = controls.dialog;
     let Some(typed) = dialog.peek().clone() else { return };
     let name = typed.name.trim().to_string();

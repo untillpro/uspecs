@@ -37,7 +37,7 @@ pub(super) const HOLD: Duration = Duration::from_millis(500);
 #[component]
 pub(super) fn HistoryButton(direction: Direction) -> Element {
     let state = use_context::<State>();
-    let controls = use_context::<WorksetControls>();
+    let controls = use_context::<Controls>();
     let stack = match direction {
         Direction::Back => state.back,
         Direction::Forward => state.forward,
@@ -106,7 +106,7 @@ pub(super) fn HistoryButton(direction: Direction) -> Element {
 #[component]
 pub(super) fn HistoryMenu() -> Element {
     let state = use_context::<State>();
-    let controls = use_context::<WorksetControls>();
+    let controls = use_context::<Controls>();
     let Some((direction, left)) = *controls.history.read() else {
         return rsx! {};
     };
@@ -227,7 +227,7 @@ pub(super) fn Header() -> Element {
 #[component]
 pub(super) fn ActivityBar() -> Element {
     let state = use_context::<State>();
-    let controls = use_context::<WorksetControls>();
+    let controls = use_context::<Controls>();
     let hidden = state.layout.read().sidebar_hidden;
     let mut layout = state.layout;
     let mut manage = controls.manage;

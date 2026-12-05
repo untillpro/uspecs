@@ -380,7 +380,7 @@ pub(super) fn visible(view: &View, group: &Group, within: Within) -> (usize, boo
 #[component]
 pub(super) fn Browser() -> Element {
     let state = use_context::<State>();
-    let controls = use_context::<WorksetControls>();
+    let controls = use_context::<Controls>();
     let Some(hub) = (*state.hub.read()).clone() else {
         return rsx! { p { class: "status", "Reading..." } };
     };
@@ -561,7 +561,7 @@ pub(super) fn product_title(model: &Model) -> String {
 }
 
 /// A product in the menu of the switch: a check on the one shown, its tile, its title, and its count; a click on another shows it.
-pub(super) fn product_choice(state: State, controls: WorksetControls, model: &Model, on: bool) -> Element {
+pub(super) fn product_choice(state: State, controls: Controls, model: &Model, on: bool) -> Element {
     let name = name_of(model);
     let title = product_title(model);
     let count = total(&product_group(model));
@@ -622,7 +622,7 @@ pub(super) fn group_view(view: &View, group: &Group, depth: usize, within: Withi
         (None, None) => rsx! { span { class: "fi product", {icon(folder_icon(hub::split(&group.key).1))} } },
     };
     let name_class = if group.head.is_some() { "nm pri context" } else { "nm pri" };
-    let controls = consume_context::<WorksetControls>();
+    let controls = consume_context::<Controls>();
     let pointed = target.clone();
     rsx! {
         div { key: "{key}", class: "group",
@@ -692,7 +692,7 @@ pub(super) fn row(view: &View, index: usize, depth: usize) -> Element {
     let fold = key.clone();
     let mut folds = state.folded;
     let in_row = view.filter.found_in(view.product, index).map_or(0, |found| found.in_row);
-    let controls = consume_context::<WorksetControls>();
+    let controls = consume_context::<Controls>();
     let pointed = open.clone();
     rsx! {
         li {

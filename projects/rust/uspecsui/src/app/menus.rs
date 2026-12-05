@@ -4,7 +4,7 @@
 use super::*;
 
 /// Opens the menu of a right click at a point of the window, for a page; its submenu to the left when it would run off the window.
-pub(super) fn open_context(controls: WorksetControls, x: f64, y: f64, page: Page, on: MenuOn) {
+pub(super) fn open_context(controls: Controls, x: f64, y: f64, page: Page, on: MenuOn) {
     controls.close_menus();
     let window = dioxus::desktop::window();
     let width = window.inner_size().to_logical::<f64>(window.scale_factor()).width;
@@ -13,7 +13,7 @@ pub(super) fn open_context(controls: WorksetControls, x: f64, y: f64, page: Page
 }
 
 /// A right click on a row of the tree: its menu, Open on Remote (Web), where the specification has a remote it opens on; else nothing.
-pub(super) fn row_context(controls: WorksetControls, event: MouseEvent, page: Page) {
+pub(super) fn row_context(controls: Controls, event: MouseEvent, page: Page) {
     event.stop_propagation();
     if remote_known() {
         event.prevent_default();
@@ -32,7 +32,7 @@ pub(super) fn remote_known() -> bool {
 #[component]
 pub(super) fn PageMenu() -> Element {
     let state = use_context::<State>();
-    let controls = use_context::<WorksetControls>();
+    let controls = use_context::<Controls>();
     let Some(menu) = controls.context.read().clone() else {
         return rsx! {};
     };
@@ -232,7 +232,7 @@ pub(super) fn open_on_remote(state: State, page: Page) {
 
 /// Opens the palette of Open on Remote From…, with the branches and the tags of the remote of a page, git asked off the window; or says
 /// why it does not.
-pub(super) fn pick_remote(state: State, controls: WorksetControls, page: Page) {
+pub(super) fn pick_remote(state: State, controls: Controls, page: Page) {
     let Some(target) = (*state.hub.peek()).clone().and_then(|hub| remote_target(&hub, &page)) else { return };
     let mut notice = state.notice;
     let mut picker = controls.picker;
@@ -262,7 +262,7 @@ pub(super) fn pick_remote(state: State, controls: WorksetControls, page: Page) {
 /// the arrows move the choice, Enter or a click opens the page there, and Escape, or a click beside it, closes it.
 #[component]
 pub(super) fn RemotePicker() -> Element {
-    let controls = use_context::<WorksetControls>();
+    let controls = use_context::<Controls>();
     let mut picker = controls.picker;
     let Some(open) = picker.read().clone() else {
         return rsx! {};
@@ -371,7 +371,7 @@ pub(super) fn change_settings(mut settings: Signal<Settings>, next: Settings) {
 #[component]
 pub(super) fn ManageMenu() -> Element {
     let state = use_context::<State>();
-    let controls = use_context::<WorksetControls>();
+    let controls = use_context::<Controls>();
     if !*controls.manage.read() {
         return rsx! {};
     }
