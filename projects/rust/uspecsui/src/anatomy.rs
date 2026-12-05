@@ -1,7 +1,14 @@
 //! A page that `check.py --fix` writes in a specification, the anatomy of an interaction context or the navigation map of a channel, in a
 //! window of its own beside the main one: the page and the files it loads served from the folder of the product, so that it works as it
 //! does in a browser, its parts named under the mouse; loaded again as a file of the design changes.
+//!
+//! Served under the protocol `anatomy` of the window, and not under `dioxus`, the protocol of the app: dioxus allows one navigation to a
+//! URL of its own per window, the page of the window itself, and cancels the rest, so the frame of the page, a navigation of its own,
+//! never loads. On Windows no handler of dioxus sees the frame at all, as WebView2 tells of a navigation of a frame apart from one of the
+//! window, and wry listens for the one of the window alone; on macOS WKWebView tells of both as one, so the frame was cancelled and the
+//! window stayed white.
 
+use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::{Component, Path, PathBuf};
@@ -9,7 +16,7 @@ use std::rc::{Rc, Weak};
 use std::time::{Duration, SystemTime};
 
 use dioxus::desktop::wry::http::Response;
-use dioxus::desktop::{use_asset_handler, Config, DesktopService, LogicalSize, WindowBuilder};
+use dioxus::desktop::{Config, DesktopService, LogicalSize, WindowBuilder};
 use dioxus::prelude::*;
 
 thread_local! {
@@ -30,7 +37,12 @@ pub fn open(root: &Path, page: &str, title: &str) {
     let props = PageWindowProps { root: root.to_path_buf(), page: page.to_string(), fragment };
     let dom = VirtualDom::new_with_props(PageWindow, props);
     let window = WindowBuilder::new().with_title(format!("{title} · uspecsui")).with_inner_size(LogicalSize::new(1200.0, 860.0));
-    let config = Config::new().with_window(window).with_data_directory(crate::data_dir()).with_menu(None);
+    let served = root.to_path_buf();
+    let config = Config::new()
+        .with_window(window)
+        .with_data_directory(crate::data_dir())
+        .with_menu(None)
+        .with_custom_protocol("anatomy", move |_webview, request| respond(&served, request.uri().path()));
     let pending = dioxus::desktop::window().new_window(dom, config);
     spawn(async move {
         let window = pending.resolve().await;
@@ -46,20 +58,17 @@ pub fn close_all() {
     }
 }
 
-/// The page in a frame that fills the window, served under `/anatomy/` from the folder of the product, so that the paths in it, such as
-/// `../../../ds/tokens.css`, find their files; drawn again as a file of the design of the product changes.
+/// Where the pages are served: the protocol is the scheme of the URL, except on Windows, where wry serves a protocol of its own over
+/// http, as `http://{protocol}.{host}/`, since WebView2 loads no scheme but http and https.
+#[cfg(windows)]
+const SERVED: &str = "http://anatomy.localhost";
+#[cfg(not(windows))]
+const SERVED: &str = "anatomy://localhost";
+
+/// The page in a frame that fills the window, served by the protocol `anatomy` from the folder of the product, so that the paths in it,
+/// such as `../../../ds/tokens.css`, find their files; drawn again as a file of the design of the product changes.
 #[component]
 fn PageWindow(root: PathBuf, page: String, fragment: String) -> Element {
-    let served = root.clone();
-    use_asset_handler("anatomy", move |request, responder| {
-        let response = match served_file(&served, request.uri().path()) {
-            Some((bytes, kind)) => Response::builder().header("Content-Type", kind).header("Cache-Control", "no-store").body(bytes),
-            None => Response::builder().status(404).body(Vec::new()),
-        };
-        if let Ok(response) = response {
-            responder.respond(response);
-        }
-    });
     let mut version = use_signal(|| 0u64);
     use_future(move || {
         let design = root.join("design");
@@ -76,13 +85,22 @@ fn PageWindow(root: PathBuf, page: String, fragment: String) -> Element {
         }
     });
     rsx! {
-        iframe { title: "{page}", src: "/anatomy/{page}?v={version}{fragment}", style: "position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #fff" }
+        iframe { title: "{page}", src: "{SERVED}/{page}?v={version}{fragment}", style: "position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #fff" }
     }
 }
 
-/// The file of the folder of a product that a request under `/anatomy/` asks for, with its type; none outside the folder.
+/// The response to a request under the protocol `anatomy`: the file of the folder of the product that it asks for, or 404.
+fn respond(root: &Path, uri: &str) -> Response<Cow<'static, [u8]>> {
+    let built = match served_file(root, uri) {
+        Some((bytes, kind)) => Response::builder().header("Content-Type", kind).header("Cache-Control", "no-store").body(Cow::Owned(bytes)),
+        None => Response::builder().status(404).body(Cow::Owned(Vec::new())),
+    };
+    built.unwrap_or_else(|_| Response::new(Cow::Owned(Vec::new())))
+}
+
+/// The file of the folder of a product that a request asks for, with its type; none outside the folder.
 fn served_file(root: &Path, uri: &str) -> Option<(Vec<u8>, &'static str)> {
-    let rest = uri.trim_start_matches('/').strip_prefix("anatomy/")?.replace("%20", " ");
+    let rest = uri.trim_start_matches('/').replace("%20", " ");
     let relative = Path::new(&rest);
     if !relative.components().all(|part| matches!(part, Component::Normal(_))) {
         return None;
@@ -117,4 +135,30 @@ fn latest(folder: &Path) -> Option<SystemTime> {
         newest = newest.max(time);
     }
     newest
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn served() {
+        let root = std::env::temp_dir().join("uspecsui-anatomy-served");
+        let page = root.join("design/channels/Window/ic");
+        std::fs::create_dir_all(&page).expect("the folder");
+        std::fs::write(page.join("An Anatomy.html"), b"<!doctype html>").expect("the page");
+
+        // The path of the URL, which the protocol of the window carries whole, and no prefix of its own to strip
+        let (bytes, kind) = served_file(&root, "/design/channels/Window/ic/An%20Anatomy.html").expect("the page");
+        assert_eq!(bytes, b"<!doctype html>");
+        assert_eq!(kind, "text/html; charset=utf-8");
+        assert_eq!(respond(&root, "/design/channels/Window/ic/An%20Anatomy.html").status(), 200);
+
+        // Nothing outside the folder of the product, and nothing that is not there
+        assert_eq!(served_file(&root, "/../../etc/passwd"), None);
+        assert_eq!(served_file(&root, "/design/channels/Window/ic/None.html"), None);
+        assert_eq!(respond(&root, "/../../etc/passwd").status(), 404);
+
+        std::fs::remove_dir_all(&root).expect("the folder gone");
+    }
 }
