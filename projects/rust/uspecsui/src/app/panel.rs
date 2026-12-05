@@ -1,0 +1,434 @@
+//! The panel under the page: the open questions, the problems, and Output, the log.
+
+use super::*;
+
+/// The panel under the page, the tree keeping the whole height, open on its tab: the open questions, or the problems.
+#[component]
+pub(super) fn Panel() -> Element {
+    let state = use_context::<State>();
+    let Some(tab) = *state.panel.read() else {
+        return rsx! {};
+    };
+    // The log needs no specification
+    if tab == Tab::Output {
+        return rsx! {
+            SashHandle { sash: Sash::Panel }
+            div { class: "panel", OutputPanel {} }
+        };
+    }
+    let Some(hub) = (*state.hub.read()).clone() else {
+        return rsx! {};
+    };
+    let page = state.page.read().clone();
+    let Some(model) = shown_product(&hub, &page).cloned() else {
+        return rsx! {};
+    };
+    // Those of the product shown, of the items that the tree shows, as its filter leaves it; of every item, when nothing filters it
+    let tree = tree_items(&model, &tree_filter(state));
+    let content = match tab {
+        Tab::Todo => todo_panel(&model, state, tree.as_ref()),
+        Tab::Problems => problems_panel(&model, state, tree.as_ref()),
+        Tab::Output => rsx! {},
+    };
+    rsx! {
+        SashHandle { sash: Sash::Panel }
+        div { class: "panel", {content} }
+    }
+}
+
+/// The interval of Output: the lines of this run, of the last hour, of today, or of the 7 days that the log keeps.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) enum Interval {
+    ThisRun,
+    LastHour,
+    Today,
+    Week,
+}
+
+impl Interval {
+    pub(super) const ALL: [(Interval, &'static str); 4] = [(Interval::ThisRun, "This run"), (Interval::LastHour, "Last hour"), (Interval::Today, "Today"), (Interval::Week, "7 days")];
+}
+
+/// The levels that Output shows: all, the warnings and the errors, or the errors.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) enum Levels {
+    All,
+    Warnings,
+    Errors,
+}
+
+impl Levels {
+    pub(super) const ALL: [(Levels, &'static str); 3] = [(Levels::All, "All"), (Levels::Warnings, "Warnings"), (Levels::Errors, "Errors")];
+
+    pub(super) fn shows(self, level: &str) -> bool {
+        match self {
+            Levels::All => true,
+            Levels::Warnings => level == "WARN" || level == "ERROR",
+            Levels::Errors => level == "ERROR",
+        }
+    }
+}
+
+/// The most lines that Output shows, the newest.
+pub(super) const OUTPUT_LINES: usize = 2000;
+
+/// The lines of the log in an interval, the oldest first; those of this run are those of this process since it started.
+pub(super) fn read_log(interval: Interval) -> Vec<crate::log::Entry> {
+    let since = match interval {
+        Interval::ThisRun => crate::log::started().to_string(),
+        Interval::LastHour => crate::log::ago(3600),
+        Interval::Today => format!("{} 00:00:00.000", crate::log::now().get(..10).unwrap_or_default()),
+        Interval::Week => String::new(),
+    };
+    let mut entries = crate::log::entries(&since);
+    if interval == Interval::ThisRun {
+        let pid = std::process::id();
+        entries.retain(|entry| entry.pid == pid);
+    }
+    entries
+}
+
+/// The tab Output: the log of uspecsui, live, read again every second, over an interval, by its levels, the newest at the end; Copy
+/// copies the lines shown, the version and the folder first, for a report.
+#[component]
+pub(super) fn OutputPanel() -> Element {
+    let mut interval = use_signal(|| Interval::ThisRun);
+    let mut levels = use_signal(|| Levels::All);
+    let mut entries = use_signal(|| read_log(Interval::ThisRun));
+    let mut copied = use_signal(|| false);
+    use_future(move || async move {
+        loop {
+            tokio::time::sleep(Duration::from_secs(1)).await;
+            let read = read_log(*interval.peek());
+            if *entries.peek() != read {
+                entries.set(read);
+            }
+        }
+    });
+    // The end of the log in view, as it grows
+    use_effect(move || {
+        let _ = entries.read().len();
+        let _ = document::eval("setTimeout(() => { const body = document.getElementById('output-body'); if (body) body.scrollTop = body.scrollHeight; }, 30);");
+    });
+    let this_run = *interval.read() == Interval::ThisRun;
+    let shown_levels = *levels.read();
+    let all = entries.read().clone();
+    let shown: Vec<crate::log::Entry> = all.into_iter().filter(|entry| shown_levels.shows(&entry.level)).collect();
+    let shown: Vec<crate::log::Entry> = shown[shown.len().saturating_sub(OUTPUT_LINES)..].to_vec();
+    let count = shown.len();
+    let text = {
+        let root = crate::ROOT.get().map(|root| root.display().to_string()).unwrap_or_default();
+        let lines: Vec<String> = shown.iter().map(crate::log::Entry::line).collect();
+        format!("uspecsui {}, {root}\n{}", env!("CARGO_PKG_VERSION"), lines.join("\n"))
+    };
+    let current = *interval.read();
+    rsx! {
+        div { class: "panel-bar",
+            span { class: "panel-title", "Output" }
+            span { class: "sh-count", title: "the lines shown", "{count}" }
+            for (value, label) in Interval::ALL {
+                button {
+                    key: "{label}",
+                    class: if current == value { "toggle on" } else { "toggle" },
+                    onclick: move |_| {
+                        interval.set(value);
+                        entries.set(read_log(value));
+                    },
+                    "{label}"
+                }
+            }
+            span { class: "panel-label", "Levels" }
+            for (value, label) in Levels::ALL {
+                button {
+                    key: "{label}",
+                    class: if shown_levels == value { "toggle on" } else { "toggle" },
+                    onclick: move |_| levels.set(value),
+                    "{label}"
+                }
+            }
+            button {
+                class: "sh-btn sm",
+                title: "Copies the lines shown, the version and the folder first",
+                onclick: move |_| {
+                    copy_text(&text);
+                    copied.set(true);
+                },
+                if *copied.read() { "Copied" } else { "Copy" }
+            }
+        }
+        div { class: "panel-body output", id: "output-body",
+            if shown.is_empty() { p { class: "status", "No line in this interval." } }
+            for (at, entry) in shown.into_iter().enumerate() {
+                div { key: "{at}", class: "line {entry.level.to_lowercase()}",
+                    span { class: "time", "{entry.time}" }
+                    if !this_run { span { class: "pid", "pid {entry.pid}" } }
+                    span { class: "level", "{entry.level}" }
+                    span { class: "msg", "{entry.message}" }
+                }
+            }
+        }
+    }
+}
+
+/// The filter of the tree, as its search, Starred only, and the workset shown set it; the panel lists what it leaves too.
+pub(super) fn tree_filter(state: State) -> Filter {
+    let by = *state.search_by.read();
+    let typed = if by == SearchBy::Names { state.filter.read().clone() } else { state.contents.read().clone() };
+    let starred = (*state.starred_only.read()).then(|| (state.stars.read().clone(), state.star_groups.read().clone()));
+    let workset = state.worksets.read().shown().map(|set| (set.items.iter().cloned().collect(), set.groups.iter().cloned().collect()));
+    Filter { text: typed.to_lowercase(), by, found: state.found.read().clone(), starred, workset }
+}
+
+/// The items of a product that the tree shows, Contexts too, as its filter leaves it; none when nothing filters it, and it shows all.
+pub(super) fn tree_items(model: &Model, filter: &Filter) -> Option<HashSet<usize>> {
+    fn walk(model: &Model, product: &str, filter: &Filter, group: &Group, within: Within, items: &mut HashSet<usize>) {
+        let within = filter.inner(group, within);
+        for index in group.rows.iter().copied().chain(group.head) {
+            if filter.matches(model, product, index, within) {
+                items.insert(index);
+            }
+        }
+        for child in &group.children {
+            walk(model, product, filter, child, within, items);
+        }
+    }
+    if !filter.active() {
+        return None;
+    }
+    let mut items = HashSet::new();
+    walk(model, &name_of(model), filter, &product_group(model), Within::default(), &mut items);
+    Some(items)
+}
+
+/// An open question: the item that holds its mark, its place among the marks of that item, the item whose page shows it, where that
+/// item lives, and the parts of the mark.
+pub(super) struct TodoRow {
+    pub(super) item: usize,
+    pub(super) n: usize,
+    pub(super) top: usize,
+    pub(super) place: (u8, String),
+    pub(super) todo: Todo,
+}
+
+/// Where an item lives, in the order in which the overview lists the open questions: the Product, the model of the product, the
+/// Journeys, then each context.
+pub(super) fn place_of(model: &Model, top: usize) -> (u8, String) {
+    let item = &model.items[top];
+    if let Some(context) = context_of(model, top) {
+        (3, model.items[context].id.clone())
+    } else if item.kind == Kind::UseCase && item.journey {
+        (2, "Journeys".to_string())
+    } else if item.container == Container::ProductModel {
+        (1, "Model".to_string())
+    } else {
+        (0, "Product".to_string())
+    }
+}
+
+/// Every `// TODO` mark of a product, sorted as the overview sorts them: by where its item lives, then in the order of the items.
+pub(super) fn todo_rows(model: &Model) -> Vec<TodoRow> {
+    let mut rows = Vec::new();
+    for (item, held) in model.items.iter().enumerate() {
+        for (n, text) in held.todos.iter().enumerate() {
+            let top = model.top(item);
+            rows.push(TodoRow { item, n, top, place: place_of(model, top), todo: parse_todo(text) });
+        }
+    }
+    rows.sort_by(|a, b| (a.place.0, &a.place.1, a.top, a.item, a.n).cmp(&(b.place.0, &b.place.1, b.top, b.item, b.n)));
+    rows
+}
+
+/// What the text filter of the open questions looks in: the question, the proposed answer, and the IDs and names of the items.
+pub(super) fn todo_haystack(model: &Model, row: &TodoRow) -> String {
+    let mut text = format!("{} {}", row.todo.question, row.todo.proposed.as_deref().unwrap_or_default());
+    for index in [row.item, row.top] {
+        text.push(' ');
+        text.push_str(&model.items[index].qid);
+        text.push(' ');
+        text.push_str(model.items[index].name.as_deref().unwrap_or_default());
+    }
+    text.to_lowercase()
+}
+
+/// The open questions of the product shown, of the items that the tree shows, filtered by who answers them and by a text; its count
+/// says how many of all it shows.
+pub(super) fn todo_panel(model: &Model, state: State, tree: Option<&HashSet<usize>>) -> Element {
+    let all = todo_rows(model);
+    let total = all.len();
+    let rows: Vec<TodoRow> = all.into_iter().filter(|row| tree.is_none_or(|items| items.contains(&row.top))).collect();
+    let mut whos: BTreeMap<String, usize> = BTreeMap::new();
+    for row in &rows {
+        *whos.entry(row.todo.who.clone().unwrap_or_default()).or_default() += 1;
+    }
+    let whos: Vec<(String, usize)> = whos.into_iter().collect();
+    let who = state.todo_who.read().clone();
+    let text = state.todo_text.read().clone();
+    let needle = text.to_lowercase();
+    let shown: Vec<&TodoRow> = rows
+        .iter()
+        .filter(|row| who.as_deref().is_none_or(|who| row.todo.who.as_deref().unwrap_or_default() == who))
+        .filter(|row| needle.is_empty() || todo_haystack(model, row).contains(&needle))
+        .collect();
+    let shown_count = shown.len();
+    let all_class = if who.is_none() { "toggle on" } else { "toggle" };
+    let mut who_signal = state.todo_who;
+    let mut text_signal = state.todo_text;
+    rsx! {
+        div { class: "panel-bar",
+            span { class: "panel-title", "Open questions" }
+            span { class: "sh-count", title: "of all, in the items that the tree shows", "{shown_count} of {total}" }
+            span { class: "panel-label", "Who" }
+            button { class: "{all_class}", onclick: move |_| who_signal.set(None), "All" }
+            for (name, count) in whos {
+                {who_button(state, name, count, who.as_deref())}
+            }
+            input {
+                class: "filter",
+                r#type: "search",
+                placeholder: "Filter the questions, the answers, the items",
+                value: "{text}",
+                oninput: move |event| text_signal.set(event.value()),
+            }
+        }
+        div { class: "panel-body",
+            table { class: "links panel-table",
+                tr {
+                    th { "Where" }
+                    th { "Item" }
+                    th { "Who" }
+                    th { "Question" }
+                    th { "Proposed" }
+                }
+                for row in shown {
+                    {todo_row(model, state, row)}
+                }
+            }
+        }
+    }
+}
+
+/// A button of the filter Who: a Stakeholder, or nobody for the marks that name none, with the number of questions.
+pub(super) fn who_button(state: State, name: String, count: usize, selected: Option<&str>) -> Element {
+    let class = if selected == Some(name.as_str()) { "toggle on" } else { "toggle" };
+    let label = if name.is_empty() { "nobody".to_string() } else { name.clone() };
+    let mut who = state.todo_who;
+    rsx! {
+        button { key: "{label}", class: "{class}", onclick: move |_| who.set(Some(name.clone())),
+            "{label} "
+            span { class: "sh-count", "{count}" }
+        }
+    }
+}
+
+/// A row of the open questions; a click opens the page of its item, the tree down to it, and the page at its mark.
+pub(super) fn todo_row(model: &Model, state: State, row: &TodoRow) -> Element {
+    let holder = key_of(model, row.item);
+    let n = row.n;
+    let key = format!("{holder}#{n}");
+    let place = row.place.1.clone();
+    let top_key = key_of(model, row.top);
+    let top = model.items[row.top].qid.clone();
+    let part = &model.items[row.item];
+    let item = if row.item == row.top {
+        top.clone()
+    } else if part.label.is_empty() {
+        part.qid.clone()
+    } else {
+        format!("{top} {}", part.label)
+    };
+    let who = row.todo.who.clone().unwrap_or_default();
+    let question = plain(model, &row.todo.question);
+    let proposed = row.todo.proposed.as_deref().map(|text| plain(model, text)).unwrap_or_default();
+    let focused = state.todo_focus.read().as_ref().is_some_and(|(focus, m)| *focus == holder && *m == n);
+    let class = if focused { "selected" } else { "" };
+    let mut focus = state.todo_focus;
+    rsx! {
+        tr {
+            key: "{key}",
+            class: "{class}",
+            onclick: move |_| {
+                focus.set(Some((holder.clone(), n)));
+                state.open(Page::Item(top_key.clone()));
+                scroll_to("todo-focus");
+            },
+            td { "{place}" }
+            td { class: "mono", "{item}" }
+            td { "{who}" }
+            td { "{question}" }
+            td { "{proposed}" }
+        }
+    }
+}
+
+/// The problems of the product shown: of the items that the tree shows, and, when nothing filters the tree, those of no item too;
+/// filtered by a text; its count says how many of all it shows.
+pub(super) fn problems_panel(model: &Model, state: State, tree: Option<&HashSet<usize>>) -> Element {
+    let text = state.problem_text.read().clone();
+    let needle = text.to_lowercase();
+    let total = model.problems.len();
+    let shown: Vec<usize> = (0..total)
+        .filter(|&position| {
+            let problem = &model.problems[position];
+            let owner = model.problem_items[position].map(|owner| model.top(owner));
+            let in_tree = tree.is_none_or(|items| owner.is_some_and(|owner| items.contains(&owner)));
+            let qid = owner.map(|owner| model.items[owner].qid.as_str()).unwrap_or_default();
+            in_tree && (needle.is_empty() || format!("{}:{} {} {} {qid}", problem.file, problem.line, problem.rule, problem.message).to_lowercase().contains(&needle))
+        })
+        .collect();
+    let shown_count = shown.len();
+    let mut text_signal = state.problem_text;
+    rsx! {
+        div { class: "panel-bar",
+            span { class: "panel-title", "Problems" }
+            span { class: "sh-count", title: "of all, in the items that the tree shows", "{shown_count} of {total}" }
+            span { class: "panel-label", "what the parser finds wrong in the files: links, the places of the format, unique IDs" }
+            input {
+                class: "filter",
+                r#type: "search",
+                placeholder: "Filter the files, the rules, the messages",
+                value: "{text}",
+                oninput: move |event| text_signal.set(event.value()),
+            }
+        }
+        div { class: "panel-body",
+            if total == 0 { p { class: "status", "None." } }
+            table { class: "links panel-table",
+                tr {
+                    th { "File" }
+                    th { "Rule" }
+                    th { "Message" }
+                    th { "Item" }
+                }
+                for position in shown {
+                    {problem_row(model, state, position)}
+                }
+            }
+        }
+    }
+}
+
+/// A row of the problems; a click opens the page of the item that holds it, at its problems.
+pub(super) fn problem_row(model: &Model, state: State, position: usize) -> Element {
+    let problem = &model.problems[position];
+    let place = format!("{}:{}", problem.file, problem.line);
+    let rule = problem.rule.clone();
+    let message = problem.message.clone();
+    let owner = model.problem_items[position].map(|owner| model.top(owner));
+    let item = owner.map(|owner| model.items[owner].qid.clone()).unwrap_or_default();
+    let open = owner.map(|owner| key_of(model, owner));
+    rsx! {
+        tr {
+            key: "{position}",
+            onclick: move |_| {
+                if let Some(open) = &open {
+                    state.open(Page::Item(open.clone()));
+                    scroll_to("problems");
+                }
+            },
+            td { class: "mono", "{place}" }
+            td { "{rule}" }
+            td { "{message}" }
+            td { class: "mono", "{item}" }
+        }
+    }
+}
