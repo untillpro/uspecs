@@ -620,7 +620,9 @@ pub fn App() -> Element {
         themes: Signal::new(false),
         products: Signal::new(None),
         history: Signal::new(None),
-        page_menu: Signal::new(None),
+        context: Signal::new(None),
+        remote: Signal::new(false),
+        picker: Signal::new(None),
     });
     // The scroll position of the page as it scrolls, for the state saved, and the one to restore once the model is read
     let scroll = use_signal(|| start_tabs[start_active].scroll);
@@ -663,6 +665,8 @@ pub fn App() -> Element {
                         controls.close_menus();
                         let mut dialog = controls.dialog;
                         dialog.set(None);
+                        let mut picker = controls.picker;
+                        picker.set(None);
                     }
                     _ => {}
                 }
@@ -799,10 +803,8 @@ pub fn App() -> Element {
                                 return;
                             }
                             event.prevent_default();
-                            controls.close_menus();
-                            let point = event.client_coordinates();
-                            let mut page_menu = controls.page_menu;
-                            page_menu.set(Some((point.x, point.y)));
+                            let (page, point) = (state.page.peek().clone(), event.client_coordinates());
+                            open_context(controls, point.x, point.y, page, true);
                         },
                         PageView {}
                     }
@@ -829,6 +831,7 @@ pub fn App() -> Element {
             HistoryMenu {}
             PageMenu {}
             WorksetDialog {}
+            RemotePicker {}
             ManageMenu {}
             Notification {}
         }
@@ -1220,39 +1223,296 @@ fn HistoryMenu() -> Element {
     }
 }
 
-/// The menu of a right click on the page: Back and Forward, each with its key, as a browser has them.
+/// Opens the menu of a right click at a point of the window, for a page; its submenu to the left when it would run off the window.
+fn open_context(controls: WorksetControls, x: f64, y: f64, page: Page, on_page: bool) {
+    controls.close_menus();
+    let window = dioxus::desktop::window();
+    let width = window.inner_size().to_logical::<f64>(window.scale_factor()).width;
+    let mut context = controls.context;
+    context.set(Some(ContextMenu { x, y, page, on_page, flip: x + 480.0 > width }));
+}
+
+/// A right click on a row of the tree: its menu, Open on Remote (Web), where the specification has a remote it opens on; else nothing.
+fn row_context(controls: WorksetControls, event: MouseEvent, page: Page) {
+    event.stop_propagation();
+    if remote_known() {
+        event.prevent_default();
+        let point = event.client_coordinates();
+        open_context(controls, point.x, point.y, page, false);
+    }
+}
+
+/// Whether the specification is in a repo whose remote `origin` is on a host that Open on Remote knows.
+fn remote_known() -> bool {
+    crate::REPO.get().cloned().flatten().is_some_and(|(remote, _)| crate::remote::Host::of(&remote).is_some())
+}
+
+/// The menu of a right click: on the page, Back and Forward, each with its key, as a browser has them; then, on the page and on a row
+/// of the tree, Open on Remote (Web), as VS Code has it, with Open File on Remote, or Open Folder on Remote, and From….
 #[component]
 fn PageMenu() -> Element {
     let state = use_context::<State>();
     let controls = use_context::<WorksetControls>();
-    let Some((x, y)) = *controls.page_menu.read() else {
+    let Some(menu) = controls.context.read().clone() else {
         return rsx! {};
     };
     let can_go_back = !state.back.read().is_empty();
     let can_go_forward = !state.forward.read().is_empty();
     let (back, forward) = (HISTORY_KEYS.back, HISTORY_KEYS.forward);
+    let mut remote = controls.remote;
+    let remote_open = *remote.read();
+    let known = remote_known();
+    // A folder or a Product page opens a folder, and says so; anything else a file
+    let hub = (*state.hub.read()).clone();
+    let folder = hub.as_ref().and_then(|hub| remote_target(hub, &menu.page)).is_some_and(|target| matches!(target, crate::remote::Target::Folder(_)));
+    let thing = if folder { "Folder" } else { "File" };
+    let (on_now, on_picked) = (menu.page.clone(), menu.page.clone());
+    let sub_class = if menu.flip { "sh-menu sub left" } else { "sh-menu sub" };
     rsx! {
         div {
-            class: "actions keyed",
-            style: "left: {x}px; top: {y}px",
+            class: "sh-menu context",
+            role: "menu",
+            style: "left: {menu.x}px; top: {menu.y}px",
             onclick: move |event| event.stop_propagation(),
-            button {
-                disabled: !can_go_back,
-                onclick: move |_| {
-                    controls.close_menus();
-                    state.go_back();
-                },
-                span { "Back" }
-                span { class: "key", "{back}" }
+            if menu.on_page {
+                div {
+                    class: if can_go_back { "mi" } else { "mi off" },
+                    role: "menuitem",
+                    onmouseenter: move |_| remote.set(false),
+                    onclick: move |_| {
+                        if can_go_back {
+                            controls.close_menus();
+                            state.go_back();
+                        }
+                    },
+                    "Back"
+                    span { class: "kbd", "{back}" }
+                }
+                div {
+                    class: if can_go_forward { "mi" } else { "mi off" },
+                    role: "menuitem",
+                    onmouseenter: move |_| remote.set(false),
+                    onclick: move |_| {
+                        if can_go_forward {
+                            controls.close_menus();
+                            state.go_forward();
+                        }
+                    },
+                    "Forward"
+                    span { class: "kbd", "{forward}" }
+                }
+                if known { hr {} }
             }
-            button {
-                disabled: !can_go_forward,
-                onclick: move |_| {
-                    controls.close_menus();
-                    state.go_forward();
+            if known {
+                div {
+                    class: if remote_open { "mi on" } else { "mi" },
+                    role: "menuitem",
+                    "aria-haspopup": "menu",
+                    onmouseenter: move |_| remote.set(true),
+                    onclick: move |_| remote.set(true),
+                    "Open on Remote (Web)"
+                    span { class: "chev", {icon("twisty")} }
+                    if remote_open {
+                        div { class: "{sub_class}", role: "menu",
+                            div {
+                                class: "mi",
+                                role: "menuitem",
+                                title: "On the branch that the checkout tracks",
+                                onclick: move |event| {
+                                    event.stop_propagation();
+                                    controls.close_menus();
+                                    open_on_remote(state, on_now.clone());
+                                },
+                                "Open {thing} on Remote"
+                            }
+                            div {
+                                class: "mi",
+                                role: "menuitem",
+                                title: "On a branch or a tag picked",
+                                onclick: move |event| {
+                                    event.stop_propagation();
+                                    controls.close_menus();
+                                    pick_remote(state, controls, on_picked.clone());
+                                },
+                                "Open {thing} on Remote From…"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// What a page opens on the remote: an item, its file, at its line; a group, the README.md of its folder, at its header; a Feature, its
+/// file; a folder, and a Product, the folder.
+fn remote_target(hub: &Hub, page: &Page) -> Option<crate::remote::Target> {
+    use crate::remote::Target;
+    match page {
+        Page::Product(name) => Some(Target::Folder(hub.product(name)?.root.clone())),
+        Page::Item(key) => {
+            let (model, index) = hub.item(key)?;
+            let item = &model.items[index];
+            Some(Target::File { path: model.root.join(&model.files[item.file]), line: item.line })
+        }
+        Page::Collection(key) => {
+            let (model, path) = hub.resolve(key)?;
+            if let Some((index, group)) = model.group(path) {
+                return Some(Target::File { path: model.root.join(&index.path).join("README.md"), line: group.line });
+            }
+            if let Some(feature) = (0..model.features.len()).find(|&at| feature_key(model, at) == path) {
+                return Some(Target::File { path: model.root.join(&model.files[model.features[feature].file]), line: 1 });
+            }
+            Some(Target::Folder(model.root.join(path)))
+        }
+    }
+}
+
+/// Opens a page on its remote, on the branch that the checkout tracks, git asked off the window; or says why it does not.
+fn open_on_remote(state: State, page: Page) {
+    let Some(target) = (*state.hub.peek()).clone().and_then(|hub| remote_target(&hub, &page)) else { return };
+    let mut notice = state.notice;
+    spawn(async move {
+        let found = tokio::task::spawn_blocking(move || {
+            let placed = crate::remote::place(&target)?;
+            Ok::<String, String>(crate::remote::url(&placed, &crate::remote::tracked(&placed)))
+        })
+        .await;
+        match found {
+            Ok(Ok(url)) => open_url(&url),
+            Ok(Err(why)) => {
+                tracing::warn!("Open on Remote: {why}");
+                notice.set(Some(Notice::Remote(why)));
+            }
+            Err(error) => tracing::warn!("Open on Remote: {error}"),
+        }
+    });
+}
+
+/// Opens the palette of Open on Remote From…, with the branches and the tags of the remote of a page, git asked off the window; or says
+/// why it does not.
+fn pick_remote(state: State, controls: WorksetControls, page: Page) {
+    let Some(target) = (*state.hub.peek()).clone().and_then(|hub| remote_target(&hub, &page)) else { return };
+    let mut notice = state.notice;
+    let mut picker = controls.picker;
+    spawn(async move {
+        let found = tokio::task::spawn_blocking(move || {
+            let placed = crate::remote::place(&target)?;
+            let refs = crate::remote::refs(&placed);
+            let tracked = crate::remote::tracked(&placed);
+            Ok::<Picker, String>(Picker { placed, refs, tracked, query: String::new(), chosen: 0 })
+        })
+        .await;
+        match found {
+            Ok(Ok(found)) => {
+                picker.set(Some(found));
+                let _ = document::eval("setTimeout(() => document.getElementById('remote-pick')?.focus(), 30);");
+            }
+            Ok(Err(why)) => {
+                tracing::warn!("Open on Remote From…: {why}");
+                notice.set(Some(Notice::Remote(why)));
+            }
+            Err(error) => tracing::warn!("Open on Remote From…: {error}"),
+        }
+    });
+}
+
+/// The palette of Open on Remote From…, as VS Code's quick pick: the branches of the remote, then its tags, filtered by what is typed;
+/// the arrows move the choice, Enter or a click opens the page there, and Escape, or a click beside it, closes it.
+#[component]
+fn RemotePicker() -> Element {
+    let controls = use_context::<WorksetControls>();
+    let mut picker = controls.picker;
+    let Some(open) = picker.read().clone() else {
+        return rsx! {};
+    };
+    let query = open.query.trim().to_lowercase();
+    let matches: Vec<crate::remote::Ref> = open.refs.iter().filter(|found| found.name.to_lowercase().contains(&query)).cloned().collect();
+    let chosen = open.chosen.min(matches.len().saturating_sub(1));
+    let what = open.placed.path.rsplit('/').next().filter(|name| !name.is_empty()).unwrap_or("the repo").to_string();
+    let host = match open.placed.host {
+        crate::remote::Host::GitHub => "GitHub",
+        crate::remote::Host::GitLab => "GitLab",
+    };
+    let mut choose = move |reference: String| {
+        let placed = picker.peek().as_ref().map(|open| open.placed.clone());
+        picker.set(None);
+        if let Some(placed) = placed {
+            open_url(&crate::remote::url(&placed, &reference));
+        }
+    };
+    let names: Vec<String> = matches.iter().map(|found| found.name.clone()).collect();
+    let count = names.len();
+    let mut rows: Vec<Element> = Vec::new();
+    for (at, found) in matches.iter().enumerate() {
+        // A heading before the first branch and the first tag
+        if at == 0 || matches[at - 1].tag != found.tag {
+            rows.push(rsx! { div { key: "grp-{found.tag}", class: "grp", if found.tag { "Tags" } else { "Branches" } } });
+        }
+        let name = found.name.clone();
+        let tracked = !found.tag && found.name == open.tracked;
+        rows.push(rsx! {
+            div {
+                key: "{found.tag}-{found.name}",
+                class: if at == chosen { "opt on" } else { "opt" },
+                onmouseenter: move |_| {
+                    if let Some(open) = picker.write().as_mut() {
+                        open.chosen = at;
+                    }
                 },
-                span { "Forward" }
-                span { class: "key", "{forward}" }
+                onclick: move |_| choose(name.clone()),
+                span { {icon(if found.tag { "tag" } else { "branch" })} }
+                span { {highlighted(&found.name, &query)} }
+                if tracked { span { class: "where", "tracked" } }
+            }
+        });
+    }
+    rsx! {
+        div { class: "overlay", onclick: move |_| picker.set(None),
+            div { class: "sh-palette remote-pick", onclick: move |event| event.stop_propagation(),
+                div { class: "q",
+                    input {
+                        id: "remote-pick",
+                        r#type: "text",
+                        placeholder: "Choose a branch or tag to open {what} on {host}",
+                        value: "{open.query}",
+                        oninput: move |event| {
+                            if let Some(open) = picker.write().as_mut() {
+                                open.query = event.value();
+                                open.chosen = 0;
+                            }
+                        },
+                        onkeydown: move |event| {
+                            let step = match event.key() {
+                                Key::ArrowDown => 1,
+                                Key::ArrowUp => -1,
+                                Key::Enter => {
+                                    if let Some(name) = names.get(chosen) {
+                                        choose(name.clone());
+                                    }
+                                    return;
+                                }
+                                _ => return,
+                            };
+                            event.prevent_default();
+                            if let Some(open) = picker.write().as_mut() {
+                                open.chosen = chosen.saturating_add_signed(step).min(count.saturating_sub(1));
+                            }
+                            let _ = document::eval("setTimeout(() => document.querySelector('.remote-pick .opt.on')?.scrollIntoView({ block: 'nearest' }), 0);");
+                        },
+                    }
+                }
+                div { class: "list",
+                    if rows.is_empty() {
+                        div { class: "opt none", "No branch or tag of origin matches" }
+                    }
+                    {rows.into_iter()}
+                }
+                div { class: "foot",
+                    span { "↑↓ to choose" }
+                    span { "Enter to open" }
+                    span { "Esc to close" }
+                }
             }
         }
     }
@@ -1462,8 +1722,24 @@ fn ManageMenu() -> Element {
 fn open_log_folder() {
     let Some(dir) = crate::log::dir() else { return };
     let _ = std::fs::create_dir_all(&dir);
-    if let Err(error) = std::process::Command::new("explorer").arg(&dir).spawn() {
+    // The file manager of the system: Finder on macOS, Explorer on Windows, and what xdg-open names elsewhere
+    let manager = if cfg!(target_os = "macos") {
+        "open"
+    } else if cfg!(windows) {
+        "explorer"
+    } else {
+        "xdg-open"
+    };
+    if let Err(error) = std::process::Command::new(manager).arg(&dir).spawn() {
         tracing::warn!("{} not opened: {error}", dir.display());
+    }
+}
+
+/// Opens a page of the web in the browser of the system, its `#` kept.
+fn open_url(url: &str) {
+    tracing::info!("open {url}");
+    if let Err(error) = webbrowser::open(url) {
+        tracing::warn!("{url} not opened: {error}");
     }
 }
 
@@ -1477,6 +1753,8 @@ enum Notice {
     Failed(String),
     /// A product written in a version of the format newer than uspecsui reads: its title, and its version.
     Format { product: String, version: String },
+    /// Open on Remote that opened nothing, and why.
+    Remote(String),
 }
 
 /// The command that updates uspecsui, and the page of its package.
@@ -1534,7 +1812,7 @@ fn Notification() -> Element {
     let Some(said) = notice.read().clone() else {
         return rsx! {};
     };
-    let (tone, shape) = if matches!(said, Notice::Failed(_) | Notice::Format { .. }) { ("ic warning", "error") } else { ("ic", "info") };
+    let (tone, shape) = if matches!(said, Notice::Failed(_) | Notice::Format { .. } | Notice::Remote(_)) { ("ic warning", "error") } else { ("ic", "info") };
     rsx! {
         div { class: "sh-notice", role: "status",
             span { class: "{tone}", {icon(shape)} }
@@ -1543,6 +1821,7 @@ fn Notification() -> Element {
                     Notice::Checking => rsx! { div { "Checking for updates…" } },
                     Notice::Latest(current) => rsx! { div { "uspecsui {current} is the latest." } },
                     Notice::Failed(why) => rsx! { div { "npm could not be reached: {why}" } },
+                    Notice::Remote(why) => rsx! { div { "Open on Remote: {why}" } },
                     Notice::Format { product, version } => rsx! {
                         div { "{product} is written in specshub {version}; uspecsui reads {SPECSHUB}, and may miss what is new." }
                         div { class: "sub",
@@ -1560,9 +1839,7 @@ fn Notification() -> Element {
                             }
                             button {
                                 class: "sh-btn sm",
-                                onclick: move |_| {
-                                    let _ = std::process::Command::new("explorer").arg(PACKAGE_PAGE).spawn();
-                                },
+                                onclick: move |_| open_url(PACKAGE_PAGE),
                                 "npm page"
                             }
                         }
@@ -1586,9 +1863,7 @@ fn Notification() -> Element {
                             }
                             button {
                                 class: "sh-btn sm",
-                                onclick: move |_| {
-                                    let _ = std::process::Command::new("explorer").arg(PACKAGE_PAGE).spawn();
-                                },
+                                onclick: move |_| open_url(PACKAGE_PAGE),
                                 "npm page"
                             }
                         }
@@ -2240,9 +2515,15 @@ fn group_view(view: &View, group: &Group, depth: usize, within: Within) -> Eleme
         (None, None) => rsx! { span { class: "fi product", {icon(folder_icon(hub::split(&group.key).1))} } },
     };
     let name_class = if group.head.is_some() { "nm pri context" } else { "nm pri" };
+    let controls = consume_context::<WorksetControls>();
+    let pointed = target.clone();
     rsx! {
         div { key: "{key}", class: "group",
-            div { class: "sh-row cat{selected}", style: "padding-left: {indent}px", onclick: move |event| state.click(&event, target.clone()),
+            div {
+                class: "sh-row cat{selected}",
+                style: "padding-left: {indent}px",
+                onclick: move |event| state.click(&event, target.clone()),
+                oncontextmenu: move |event| row_context(controls, event, pointed.clone()),
                 span {
                     class: "tw",
                     onclick: move |event| {
@@ -2304,8 +2585,16 @@ fn row(view: &View, index: usize, depth: usize) -> Element {
     let fold = key.clone();
     let mut folds = state.folded;
     let in_row = view.filter.found_in(view.product, index).map_or(0, |found| found.in_row);
+    let controls = consume_context::<WorksetControls>();
+    let pointed = open.clone();
     rsx! {
-        li { key: "{key}", class: "sh-row{selected}", style: "padding-left: {indent}px", title: "{name}", onclick: move |event| state.click(&event, open.clone()),
+        li {
+            key: "{key}",
+            class: "sh-row{selected}",
+            style: "padding-left: {indent}px",
+            title: "{name}",
+            onclick: move |event| state.click(&event, open.clone()),
+            oncontextmenu: move |event| row_context(controls, event, pointed.clone()),
             span {
                 class: "tw",
                 onclick: move |event| {
@@ -2488,8 +2777,33 @@ struct WorksetControls {
     products: Signal<Option<(f64, f64)>>,
     /// The list of the history, Back or Forward, open under its button, at the left of the button.
     history: Signal<Option<(Direction, f64)>>,
-    /// The menu of a right click on the page, open at a point of the window.
-    page_menu: Signal<Option<(f64, f64)>>,
+    /// The menu of a right click, on the page or on a row of the tree, and its submenu Open on Remote (Web), open.
+    context: Signal<Option<ContextMenu>>,
+    remote: Signal<bool>,
+    /// The palette of Open on Remote From…, open.
+    picker: Signal<Option<Picker>>,
+}
+
+/// A menu of a right click: at a point of the window, for a page; on the page itself, with Back and Forward, or on a row of the tree;
+/// its submenu to the left when the window has no room to its right.
+#[derive(Clone, Debug, PartialEq)]
+struct ContextMenu {
+    x: f64,
+    y: f64,
+    page: Page,
+    on_page: bool,
+    flip: bool,
+}
+
+/// The palette of Open on Remote From…, as VS Code's quick pick: what it opens, placed in its repo; the branches and the tags of the
+/// remote, and the branch that the checkout tracks; what is typed; and the choice, among those that match.
+#[derive(Clone, Debug, PartialEq)]
+struct Picker {
+    placed: crate::remote::Placed,
+    refs: Vec<crate::remote::Ref>,
+    tracked: String,
+    query: String,
+    chosen: usize,
 }
 
 /// A workset, by where it is: its place, and its position there.
@@ -2523,8 +2837,11 @@ impl WorksetControls {
         if self.history.peek().is_some() {
             self.history.set(None);
         }
-        if self.page_menu.peek().is_some() {
-            self.page_menu.set(None);
+        if self.context.peek().is_some() {
+            self.context.set(None);
+        }
+        if *self.remote.peek() {
+            self.remote.set(false);
         }
     }
 

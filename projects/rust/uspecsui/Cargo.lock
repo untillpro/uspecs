@@ -4711,6 +4711,7 @@ dependencies = [
  "tracing-appender",
  "tracing-subscriber",
  "uspecs-model",
+ "webbrowser",
 ]
 
 [[package]]

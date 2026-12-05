@@ -381,8 +381,7 @@ ul.rows {
   overflow-y: auto;
 }
 
-.actions.history button,
-.actions.keyed button {
+.actions.history button {
   display: flex;
   flex-shrink: 0;
   align-items: center;
@@ -394,22 +393,68 @@ ul.rows {
   text-overflow: ellipsis;
 }
 
-.actions.keyed .key {
-  margin-left: auto;
-  padding-left: var(--space-6);
-  color: var(--text-muted);
+/* The menu of a right click, on the page or on a row of the tree, at the point clicked: its submenu Open on Remote (Web) to its right,
+   or to its left when the window has no room; an item that does nothing now dimmed */
+
+.sh-menu.context {
+  position: fixed;
+  z-index: 30;
 }
 
-.actions button:disabled,
-.actions button:disabled:hover {
+.sh-menu.context .mi {
+  position: relative;
+}
+
+.sh-menu.context .sub {
+  position: absolute;
+  top: calc(-1 * var(--space-1) - 1px);
+  left: 100%;
+  margin-left: var(--space-1);
+  color: var(--text);
+}
+
+.sh-menu.context .sub.left {
+  right: 100%;
+  left: auto;
+  margin-right: var(--space-1);
+  margin-left: 0;
+}
+
+.sh-menu .mi.off,
+.sh-menu .mi.off:hover {
   background: none;
   color: var(--text-muted);
   opacity: 0.5;
   cursor: default;
 }
 
-.actions button:hover .key {
-  color: inherit;
+.sh-menu .mi.off:hover .kbd {
+  border-color: var(--line-strong);
+  background: var(--raised);
+  color: var(--text-muted);
+}
+
+/* The palette of Open on Remote From…: its box, and its list, which scrolls */
+
+.sh-palette.remote-pick .q input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+}
+
+.sh-palette.remote-pick .list {
+  max-height: 50vh;
+  overflow-y: auto;
+  padding-bottom: var(--space-1);
+}
+
+.sh-palette.remote-pick .opt.none {
+  color: var(--text-muted);
+  cursor: default;
 }
 
 .overlay {

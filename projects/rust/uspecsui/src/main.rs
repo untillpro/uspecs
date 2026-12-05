@@ -6,6 +6,7 @@ mod app;
 mod hub;
 mod icons;
 mod log;
+mod remote;
 mod settings;
 mod state;
 mod watch;

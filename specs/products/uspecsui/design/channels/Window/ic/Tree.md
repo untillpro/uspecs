@@ -1,6 +1,6 @@
 # Tree
 
-The tree of the side bar, where the analyst finds and picks what to read: the hub and the product shown, with its switch, and its items, which a search by names or by contents, Starred only, or a workset narrows, in place; a pick opens the page of an item or a group.
+The tree of the side bar, where the analyst finds and picks what to read: the hub and the product shown, with its switch, and its items, which a search by names or by contents, Starred only, or a workset narrows, in place; a pick opens the page of an item or a group, and a right click on a row its menu, Open on Remote (Web).
 
 - upstreams:
   - [USPECSUI]

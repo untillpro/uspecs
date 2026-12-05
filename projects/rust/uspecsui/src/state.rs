@@ -264,21 +264,22 @@ impl Status {
     }
 }
 
+/// What git prints, run in a folder, trimmed; none when it fails, as in a folder in no repo, or cannot be run, which is logged.
+pub fn git(folder: &Path, args: &[&str]) -> Option<String> {
+    let mut command = std::process::Command::new("git");
+    command.arg("-C").arg(folder).args(args);
+    // No console window flashes up, as one would for a program of the console started by a window
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::creation_flags(&mut command, 0x0800_0000);
+    let output = command.output().inspect_err(|error| tracing::warn!("git cannot be run: {error}")).ok()?;
+    output.status.success().then(|| String::from_utf8_lossy(&output.stdout).trim().to_string())
+}
+
 /// The repo of a folder, by the URL of its remote `origin`, normalized, and the path of the folder in the repo, as git says them;
-/// none when the folder is in no repo, its repo has no `origin`, or git cannot be run.
+/// none when the folder is in no repo, its repo has no `origin`, or git cannot be run, when the state is kept by the folder.
 pub fn repo_of(folder: &Path) -> Option<(String, String)> {
-    let git = |args: &[&str]| -> Option<String> {
-        let mut command = std::process::Command::new("git");
-        command.arg("-C").arg(folder).args(args);
-        // No console window flashes up, as one would for a program of the console started by a window
-        #[cfg(windows)]
-        std::os::windows::process::CommandExt::creation_flags(&mut command, 0x0800_0000);
-        // git that cannot be run is logged; a folder in no repo, or a repo with no `origin`, is not a failure
-        let output = command.output().inspect_err(|error| tracing::warn!("git cannot be run, so the state is kept by the folder: {error}")).ok()?;
-        output.status.success().then(|| String::from_utf8_lossy(&output.stdout).trim().to_string())
-    };
-    let url = git(&["remote", "get-url", "origin"]).filter(|url| !url.is_empty())?;
-    let path = git(&["rev-parse", "--show-prefix"]).unwrap_or_default();
+    let url = git(folder, &["remote", "get-url", "origin"]).filter(|url| !url.is_empty())?;
+    let path = git(folder, &["rev-parse", "--show-prefix"]).unwrap_or_default();
     Some((normalize(&url), path.trim_end_matches('/').to_string()))
 }
 
