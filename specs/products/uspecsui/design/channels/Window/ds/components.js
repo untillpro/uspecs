@@ -339,18 +339,19 @@
       '<div class="tip"><b>' + escape(attribute(element, 'part')) + '</b><span>' + escape(attribute(element, 'tip')) + '</span></div></div>';
   }));
 
-  // The glossary on a page: its search, live, which starts with the text of `search`, and its terms, `section | name | entry`, by section,
-  // Product or a context, each section under its heading, collapsed when `collapsed` names it; in an entry, `{Refund}` is a link, and
-  // `// TODO(Maxim):` at its start a mark of its own. A click on a heading, or Enter or Space on it, collapses or expands its section, and
-  // Collapse all and Expand all do it to every section. As one types, the search narrows the terms to those whose name or entry holds the
-  // text, in any case, marks it in them, and counts them, the sections that hold one open and the others hidden; Esc or its × clears it, and
-  // the sections collapsed before it are collapsed again
+  // The glossary on a page, a table per section: its search, live, which starts with the text of `search`, and its terms,
+  // `section | name | entry`, by section, Product or a context, each section under its heading, collapsed when `collapsed` names it, and its
+  // table, Term and Definition, a term a row; in an entry, `{Refund}` is a link, and `// TODO(Maxim):` at its start a mark of its own. The
+  // name on a heading is a link to the page of its context, or to the Product page, which a drawing opens not; a click elsewhere on the
+  // heading, or Enter or Space on its twisty, collapses or expands its section, and Collapse all and Expand all do it to every section. As
+  // one types, the search narrows the rows to those whose name or entry holds the text, in any case, marks it in them, and counts them, the
+  // sections that hold one open and the others hidden; Esc or its × clears it, and the sections collapsed before it are collapsed again
   customElements.define('win-glossary', component(function (element) {
     var terms = rows(attribute(element, 'terms')).map(function (cells) {
       return { section: cells[0] || '', name: cells[1] || '', entry: cells[2] || '' };
     });
     element.innerHTML = '<div class="search"><span class="box">' + icon('filter') +
-      '<input type="text" spellcheck="false" placeholder="Find a term by its name or its entry" aria-label="Find a term">' +
+      '<input type="text" spellcheck="false" placeholder="Find a term by its name or a word of its definition" aria-label="Find a term">' +
       '<span class="clear" role="button" aria-label="Clear the search">' + icon('close') + '</span></span><span class="count"></span>' +
       '<span class="btn" role="button" tabindex="0" data-act="collapse">Collapse all</span><span class="btn" role="button" tabindex="0" data-act="expand">Expand all</span>' +
       '</div><div class="terms"></div>';
@@ -409,16 +410,20 @@
       body.innerHTML = shown.length ? sections.map(function (name) {
         var under = shown.filter(function (term) { return term.section === name; });
         var open = !closed[name];
-        return '<section class="sec' + (open ? '' : ' collapsed') + '"><h2 class="head" role="button" tabindex="0" aria-expanded="' + open + '" data-section="' +
-          escape(name) + '">' + icon(open ? 'twisty-open' : 'twisty') + '<win-kind-tile kind="' + (name === 'Product' ? 'PRD' : 'CTX') + '"></win-kind-tile>' +
-          '<span class="name">' + escape(name) + '</span><span class="count">' + under.length + '</span></h2>' +
-          (open ? '<dl>' + under.map(function (term) {
-            return '<div class="term"><dt>' + marked(term.name, query) + '</dt><dd>' + entry(term.entry, query) + '</dd></div>';
-          }).join('') + '</dl>' : '') + '</section>';
+        var product = name === 'Product';
+        return '<section class="sec' + (open ? '' : ' collapsed') + '"><h2 class="head" data-section="' + escape(name) + '">' +
+          '<span class="tw" role="button" tabindex="0" aria-expanded="' + open + '" aria-label="' + (open ? 'Collapse ' : 'Expand ') + escape(name) + '">' +
+          icon(open ? 'twisty-open' : 'twisty') + '</span><win-kind-tile kind="' + (product ? 'PRD' : 'CTX') + '"></win-kind-tile>' +
+          '<a class="name" role="link" tabindex="0" title="' + (product ? 'Open the Product page' : 'Open the context ' + escape(name)) + '">' + escape(name) + '</a>' +
+          '<span class="count">' + under.length + '</span></h2>' +
+          (open ? '<table><colgroup><col class="name-col"><col></colgroup><thead><tr><th>Term</th><th>Definition</th></tr></thead><tbody>' +
+            under.map(function (term) {
+              return '<tr><td class="term">' + marked(term.name, query) + '</td><td class="def">' + entry(term.entry, query) + '</td></tr>';
+            }).join('') + '</tbody></table>' : '') + '</section>';
       }).join('') : '<p class="none">None.</p>';
     }
 
-    // Collapse or expand a section, its heading focused again when the keyboard did it
+    // Collapse or expand a section, its twisty focused again when the keyboard did it
     function toggle(name, focus) {
       var closed = state();
       closed[name] = !closed[name];
@@ -426,7 +431,7 @@
       if (focus) {
         Array.prototype.forEach.call(body.querySelectorAll('.head'), function (head) {
           if (head.getAttribute('data-section') === name) {
-            head.focus();
+            head.querySelector('.tw').focus();
           }
         });
       }
@@ -477,17 +482,18 @@
         }
       });
     });
+    // A click on a heading collapses or expands its section, but on its name, a link
     body.addEventListener('click', function (event) {
       var head = event.target.closest('.head');
-      if (head) {
+      if (head && !event.target.closest('.name')) {
         toggle(head.getAttribute('data-section'), false);
       }
     });
     body.addEventListener('keydown', function (event) {
-      var head = event.target.closest('.head');
-      if (head && (event.key === 'Enter' || event.key === ' ')) {
+      var twisty = event.target.closest('.tw');
+      if (twisty && (event.key === 'Enter' || event.key === ' ')) {
         event.preventDefault();
-        toggle(head.getAttribute('data-section'), true);
+        toggle(twisty.closest('.head').getAttribute('data-section'), true);
       }
     });
     draw();

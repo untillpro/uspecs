@@ -2,7 +2,7 @@
 
 The specifications that a window opens: a spec hub, a folder of products, each read into its model, and read again as its files change.
 
-- status: proposed
+- status: approved
 - exposes: [`Product`], [`Item`], [`Group`], [`Problem`], [`OpenQuestion`], [`Term`]
 
 ## Contents

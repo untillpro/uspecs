@@ -1,6 +1,6 @@
 # OpenQuestion: Open question
 
-A question of an item that is not answered yet, a mark in its text, as the format writes it, with who answers it.
+A question of an item, or of a term of the glossary, that is not answered yet, a mark in its text, as the format writes it, with who answers it.
 
 - status: approved
 - type: ValueObject

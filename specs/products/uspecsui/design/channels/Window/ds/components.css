@@ -997,10 +997,15 @@ win-glossary {
   display: block;
 }
 win-glossary .search {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) 0;
+  background: var(--canvas);
 }
 win-glossary .box {
   display: flex;
@@ -1060,28 +1065,46 @@ win-glossary .btn {
   cursor: pointer;
 }
 win-glossary .sec {
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-5);
 }
+win-glossary .collapsed {
+  margin-bottom: var(--space-1);
+}
+/* The heading of a section: on the page, as the h2 of an item page, with a strong line under it, which holds in every theme */
 win-glossary .head {
   position: sticky;
-  top: 0;
+  top: calc(var(--size-input) + 2 * var(--space-2));
   z-index: 1;
   display: flex;
   align-items: center;
   gap: var(--space-1-5);
-  margin: 0 0 var(--space-2);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm);
-  background: var(--hover);
+  margin: 0;
+  padding: var(--space-1-5) 0;
+  border-bottom: var(--size-line) solid var(--line-strong);
+  background: var(--canvas);
+  color: var(--text);
   font: 600 var(--font-size-prose)/var(--leading-body) var(--font-sans);
   cursor: pointer;
   user-select: none;
 }
-win-glossary .head:focus-visible {
-  outline: var(--size-focus) solid var(--accent);
+win-glossary .head .tw {
+  display: inline-flex;
+  color: var(--text-muted);
 }
-win-glossary .collapsed .head {
-  margin-bottom: 0;
+/* The name: a link to the page of its context, or to the Product page; the rest of the heading collapses */
+win-glossary .head .name {
+  color: inherit;
+  text-decoration: none;
+}
+win-glossary .head .name:hover {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}
+win-glossary .head .tw:focus-visible,
+win-glossary .head .name:focus-visible {
+  border-radius: var(--radius-xs);
+  outline: var(--size-focus) solid var(--accent);
 }
 win-glossary .head .count {
   margin-left: auto;
@@ -1090,32 +1113,35 @@ win-glossary .head .count {
 [data-theme="warm-dark"] win-glossary .head .name {
   font-family: var(--font-serif);
 }
-win-glossary dl {
-  margin: 0;
-  padding: 0 var(--space-2);
+/* The table: Term and Definition, as the tables of an item page, in sans in every theme */
+win-glossary table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font: 400 var(--font-size-body)/var(--leading-body) var(--font-sans);
 }
-win-glossary .term {
-  padding: var(--space-2) 0;
+win-glossary col.name-col {
+  width: 28%;
+}
+win-glossary th {
+  padding: var(--space-1) var(--space-2);
   border-bottom: var(--size-line) solid var(--line);
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+  font-weight: 400;
+  text-align: left;
 }
-win-glossary .term:first-child {
-  padding-top: 0;
+win-glossary td {
+  padding: var(--space-1-5) var(--space-2);
+  border-bottom: var(--size-line) solid var(--line);
+  color: var(--text);
+  vertical-align: top;
 }
-win-glossary .term:last-child {
-  border-bottom: 0;
+win-glossary td.term {
+  font-weight: 600;
 }
-win-glossary dt {
-  margin-bottom: var(--space-0-5);
-  font: 600 var(--font-size-prose)/var(--leading-body) var(--font-sans);
-}
-win-glossary dd {
-  margin: 0;
-}
-[data-theme="warm-light"] win-glossary dt,
-[data-theme="warm-dark"] win-glossary dt,
-[data-theme="warm-light"] win-glossary dd,
-[data-theme="warm-dark"] win-glossary dd {
-  font-family: var(--font-serif);
+win-glossary tbody tr:hover td {
+  background: var(--hover);
 }
 win-glossary mark {
   border-radius: var(--radius-xs);

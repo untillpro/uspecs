@@ -2,7 +2,7 @@
 
 A term of the glossary of a specification, under its section, with its entry, as the format writes it; it is no item.
 
-- status: proposed
+- status: approved
 - type: ValueObject
 - fields:
   - section: string(255), the `##` of the glossary that it is under, Product or the ID of a context

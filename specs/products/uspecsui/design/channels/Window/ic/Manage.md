@@ -17,7 +17,7 @@ The Manage menu of the gear, at the foot of the activity bar, where the analyst 
 <win-frame product="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
   <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
-  <win-spec-tree product="shop" count="42" rows="0 | > | Origins | | 2; 0 | > | Goals and non-goals | | 2; 0 | > | Actors | | 3; 0 | > | Contexts | | 24; 0 | > | Design | | 6"></win-spec-tree>
+  <win-spec-tree product="shop" count="42" rows="0 | GL | Glossary | | 8; 0 | > | Origins | | 2; 0 | > | Goals and non-goals | | 2; 0 | > | Actors | | 3; 0 | > | Contexts | | 24; 0 | > | Design | | 6"></win-spec-tree>
   <win-editor-tabs tabs="PRD | shop" active="shop" crumbs="shop"></win-editor-tabs>
   <win-item-header kind="PRD" large kind-name="Product" version="0.14" file="C:\work\shop\products\shop" name="shop" description="An online shop of a restaurant: guests order from the menu of a location, and pay by card."></win-item-header>
   <win-manage-menu open="Themes" look="Warm" appearance="System" icons="Muted"></win-manage-menu>
@@ -30,7 +30,7 @@ The Manage menu of the gear, at the foot of the activity bar, where the analyst 
 <win-frame product="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
   <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
-  <win-spec-tree product="shop" count="42" rows="0 | > | Origins | | 2; 0 | > | Goals and non-goals | | 2; 0 | > | Actors | | 3; 0 | > | Contexts | | 24; 0 | > | Design | | 6"></win-spec-tree>
+  <win-spec-tree product="shop" count="42" rows="0 | GL | Glossary | | 8; 0 | > | Origins | | 2; 0 | > | Goals and non-goals | | 2; 0 | > | Actors | | 3; 0 | > | Contexts | | 24; 0 | > | Design | | 6"></win-spec-tree>
   <win-editor-tabs tabs="PRD | shop" active="shop" crumbs="shop"></win-editor-tabs>
   <win-item-header kind="PRD" large kind-name="Product" version="0.14" file="C:\work\shop\products\shop" name="shop" description="An online shop of a restaurant: guests order from the menu of a location, and pay by card."></win-item-header>
   <win-notification message="uspecsui 0.8.0 is out, and this is 0.7.0." command="npm install -g uspecsui@latest"></win-notification>
