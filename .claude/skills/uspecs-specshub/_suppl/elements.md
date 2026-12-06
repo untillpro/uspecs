@@ -69,7 +69,7 @@ The elements are in [model/](../model/README.md) of the skill, a file per elemen
 ### Differences with our approach
 
 - **What is traced**
-  - Ours: origins, goals and non-goals, business rules, requirements, knowledge, architecture and UI/UX constraints, use cases with their paths and steps, and verification cases
+  - Ours: origins, goals and non-goals, knowledge, business rules, requirements, those on the architecture and the UI and UX included, use cases with their paths and steps, and verification cases
   - The RUP and Wiegers: also design and code. Ours stops at verification; design and code belong to the technical specification
 - **Where a link is written**
   - Ours: in the downstream item, as an Upstream
@@ -187,7 +187,7 @@ The elements are in [model/](../model/README.md) of the skill, a file per elemen
 ### Differences with our approach
 
 - **What varies**
-  - Ours: the product as a whole, along a Variation such as the market, whose variants scope its rules, requirements, Knowledge, constraints, use cases, and extensions; nothing is configured or built per variant
+  - Ours: the product as a whole, along a Variation such as the market, whose variants scope its rules, requirements, Knowledge, use cases, and extensions; nothing is configured or built per variant
   - Product line engineering: a variation point may sit in any artefact, down to the code, and binding its variants derives a product of the line
   - SysML v2: a variation is part of the model of the system, and a configuration chooses its variant
 - **Direction of the link**
@@ -495,33 +495,38 @@ Neither gives a use case a structure. Adzic works with specifications with examp
   - Ours: a VerificationCase, a Scenario or a Review
   - SysML 2.0: a verification case. SysML 1.7: a test case or another model element
 - **Methods**
-  - Ours: two types. A Scenario is a test, or a demonstration; a Review is an inspection
-  - SysML: four methods, inspection, analysis, demonstration, and test. Ours has no type for analysis, such as a calculation that proves an NFR
+  - Ours: two types. A Scenario is the method test; a Review is one of the three others, its `method`, inspection, analysis, or demonstration, as the three leave the same record, the reviewer, the verdict, the date, and the version
+  - SysML, ISO 29148, and Wiegers: four methods, inspection, analysis, demonstration, and test, each of its own
 - **Subject**
   - Ours: fixed by the type, not written per case: a Context or the Product for a Scenario, the Product for a Review
   - SysML 2.0: an explicit parameter of every verification case
 
-## UIUXConstraint
+## Requirements on the architecture and the UI and UX
 
 ### Definitions in the industry
 
+- **Wiegers**: a constraint is "a restriction that is imposed on the choices available to the developer for the design and construction of a product", and a kind of requirement
+- **Larman**: "Constraints are not behaviors, but some other kind of restriction on the design or project. They are also requirements"; usability, with human factors, help, and documentation, is a kind of requirement in FURPS+, written in the Supplementary Specification
+- **RUP**: a design requirement, "often called a design constraint", is one kind of requirement; the Supplementary Specifications hold the quality attributes, usability among them
+- **arc42**: architecture constraints, a section of their own, divided into technical constraints, organizational and political constraints, and conventions
 - **Cockburn**: use cases do not hold the design of the user interface. UI requirements are one of the spokes around the use cases
-- **Larman**: usability, with human factors, help, and documentation, is a kind of requirement in FURPS+, written in the Supplementary Specification. A use case is written in an essential style and keeps the user interface out
-- **RUP**: the Supplementary Specifications hold the quality attributes, usability among them
 - **Adzic**: low-fidelity prototypes of a user interface can illustrate non-functional requirements, and the interaction is specified at a higher level, such as "logging in"
 
 ### Differences with our approach
 
 - **Type**
-  - Ours: a constraint of its own, apart from the ArchitectureConstraint and from the requirements
-  - Larman and the RUP: usability is a quality requirement, and a constraint restricts the design and the implementation
+  - Ours: a ProductRequirement, in the group Architecture or UI and UX of `normative/README.md`, in the series `R-ARCH` or `R-UX`, which a step cites; no type of constraint, which comes when a project needs one, e.g. for a constraint on the project rather than the product
+  - Wiegers, Larman, the RUP, and arc42: a constraint, a kind of requirement, kept apart from the functional and the quality requirements
+- **Wording**
+  - Ours: what the product does or is, and a restriction only where its source states one, Requirement-BR-4
+  - Wiegers and arc42: a restriction on the choices of the developer
 - **Verification**
-  - Ours: a Review; what can be measured is a ProductRequirement with an NFR Scenario
+  - Ours: mostly a Review, by its method, inspection, analysis, or demonstration; what can be measured has an NFR Scenario
   - Adzic: examples and prototypes
 
 ### Caveats
 
-1. Whether a statement about the UI is a UIUXConstraint or a usability requirement depends on whether it can be measured: "large touch targets" becomes a requirement once it gives a size
+1. "Constraint" names how a requirement is worded, as a restriction, rather than what it is about; the group and the series name what it is about
 
 ## Knowledge
 
@@ -539,8 +544,8 @@ Neither gives a use case a structure. Adzic works with specifications with examp
   - Ours: it applies at the behaviours and requirements that rely on it, so a refuted item leads to what must be revised
   - Larman and Wiegers: no links
 - **Grouping**
-  - Ours: in `normative/` with the business rules and the requirements, by topic, nested, at product level only
-  - Larman: a part of the Supplementary Specification
+  - Ours: in `knowledge/`, apart from the business rules and the requirements, by topic, at product level only, after Jackson and Zave, who keep domain knowledge, what holds in the world, apart from the requirements, what is wanted of it
+  - Larman: a part of the Supplementary Specification. Wiegers and ISO 29148: a section of their own for assumptions and dependencies
 
 ### Caveats
 

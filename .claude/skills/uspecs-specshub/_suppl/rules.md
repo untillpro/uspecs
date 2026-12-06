@@ -110,7 +110,7 @@ The terms are in [model/README.md](../model/README.md) of the skill, and the rul
   - Ours: pass or fail, and an item is verified when every VerificationCase directly downstream of it passes
   - SysML 2.0: four verdicts, pass, fail, inconclusive, and error
 - **What is verified**
-  - Ours: requirements, architecture constraints, and the paths of use cases
+  - Ours: requirements, those on the architecture and the UI and UX included, and the paths of use cases
   - SysML: requirements. In SysML 2.0 a use case is verified through its objective, which is a requirement
 
 #### Caveats

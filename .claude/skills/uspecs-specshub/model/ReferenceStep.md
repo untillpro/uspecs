@@ -33,7 +33,7 @@ In a use case with a home context, a ReferenceStep names only use cases of that 
 
 ### ReferenceStep-BR-3: No upstreams, no verification
 
-A ReferenceStep has no upstreams and no VerificationCase downstream: the Normative items and the VerificationCases are those of the steps of the use case it names.
+A ReferenceStep has no upstreams and no VerificationCase downstream: the Normative items, the Knowledge, and the VerificationCases are those of the steps of the use case it names.
 
 - checked_by: tool, partly
 - violation: `2. [UC-7] Pay online ([BR-3])`

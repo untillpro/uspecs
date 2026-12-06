@@ -260,10 +260,22 @@ def suppl_model(skill: Path) -> str:
         "```",
         "",
     ]
-    # The groups of Traceable: the subgraphs of Tracing at its top, in their order, e.g. Origin, Goal, Normative
+    # The groups of Traceable: the subgraphs of Tracing at its top, and the types outside every subgraph, each a group of its own, in their order,
+    # e.g. Origin, Goal, Knowledge, Normative
     subgraphs: list[str] = re.findall(r"^\s*subgraph (\w+)", graph, re.M)
-    groups: list[str] = [element_of.get(name, name) for name in subgraphs if name not in tracing.parents]
-    grouped: set[str] = {element_of.get(name, name) for name in [*tracing.parents, *subgraphs]}
+    tops: list[str] = []
+    depth: int = 0
+    for raw in graph.splitlines():
+        line: str = raw.strip()
+        if line.startswith("subgraph "):
+            tops += [line.split()[1]] if depth == 0 else []
+            depth += 1
+        elif line == "end":
+            depth -= 1
+        elif depth == 0 and re.fullmatch(r"\w+", line):
+            tops.append(line)
+    groups: list[str] = [element_of.get(name, name) for name in tops]
+    grouped: set[str] = {element_of.get(name, name) for name in [*tracing.parents, *subgraphs, *tops]}
 
     def entry(element: str, depth: int) -> str:
         return f"{'  ' * depth}- [{element}](../model/{element}.md): {sentences[element]}"

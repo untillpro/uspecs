@@ -8,7 +8,7 @@ Items of a type, in a folder: its items are files of the folder, its groups are 
 
 | Field                     | Written | Meaning                                                                                                                        |
 | ------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `name`                    | title   | The title of its README, e.g. `Rules, requirements, and knowledge`                                                             |
+| `name`                    | title   | The title of its README, e.g. `Rules and requirements`                                                                         |
 | `description`             | title   | What it holds, the sentence after the title of its README                                                                      |
 | `items: T*`               | files   | Its items in no group: files of the folder, named by their IDs, rows of `## Items`, or of `## Ungrouped` once it has a group   |
 | `groups: Group<T>*`       | section | Its groups, `##` headers of its README, see [Group](Group.md)                                                                  |

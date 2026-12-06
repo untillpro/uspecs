@@ -7,7 +7,7 @@ An important term of a specification that its model does not define, in its [Glo
 | Field   | Written     | Meaning                                                                                                                                                                                                                                  |
 | ------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `name`  | heading     | The term as the product, its sources, or its people write it, e.g. `Tap to Pay`                                                                                                                                                         |
-| `entry` | description | One of: its definition, in a sentence or two, with where it comes from, e.g. "(PRD 1.0)", or the items it is drawn from, e.g. "([AC-1])"; the link of the item that the term names otherwise, alone, e.g. `` [`Bill`] `` under `### Open bill`; or a `// TODO([Stakeholder])` while the sources do not say what it means ([BR-23](../rules/BR-23.md)) |
+| `entry` | description | One of: its definition, in a sentence or two, with where it comes from, e.g. "(PRD 1.0)", or the items it is drawn from, e.g. "([R-ARCH-1])"; the link of the item that the term names otherwise, alone, e.g. `` [`Bill`] `` under `### Open bill`; or a `// TODO([Stakeholder])` while the sources do not say what it means ([BR-23](../rules/BR-23.md)) |
 
 ## Rules
 

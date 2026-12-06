@@ -31,7 +31,7 @@ Its description says who or what it is.
 
 ### Actor-BR-3: Only where the product deals with it
 
-An actor scoped to variants takes part only where its path runs in them: it is the primary actor of a use case, the actor of a step, or named in a step, only in a use case or an extension whose `applies_in`, its own or that of its context, names no variant outside the scope of the actor, counting the variants of a group and the regions within a variant; never in a path that runs everywhere. It is for an actor what [BR-27](../rules/BR-27.md) is for a Normative item. The System is never scoped.
+An actor scoped to variants takes part only where its path runs in them: it is the primary actor of a use case, the actor of a step, or named in a step, only in a use case or an extension whose `applies_in`, its own or that of its context, names no variant outside the scope of the actor, counting the variants of a group and the regions within a variant; never in a path that runs everywhere. It is for an actor what [BR-27](../rules/BR-27.md) is for a Normative item or a Knowledge item. The System is never scoped.
 
 - checked_by: tool
 - violation: "4. System has the [`Payment`] signed by the [`FiscalDevice`]" in the main path of a use case that holds everywhere, with `FiscalDevice` scoped to ``[`Market`] `Austria` ``

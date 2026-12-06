@@ -1,6 +1,6 @@
 # Knowledge
 
-A fact that the product relies on but does not enforce, confirmed or only assumed, e.g. "The payment provider allows Tap to Pay on an unattended kiosk", or "The kitchen screens of both POS systems report Ready through the API". It is Normative: it is sourced by an Origin, and applies at the behaviours and requirements that rely on it.
+A fact that the product relies on but does not enforce, confirmed or only assumed, e.g. "The payment provider allows Tap to Pay on an unattended kiosk", or "The kitchen screens of both POS systems report Ready through the API". It is sourced by an Origin, and applies at the behaviours and requirements that rely on it. It is in `knowledge/` at the root, a `Grouped<Knowledge>`, see `knowledge` of the [Product](Product.md), and is no Normative item, as the product does not enforce it: after Jackson and Zave, what holds in the world is kept apart from what is wanted of it.
 
 Its description states the fact. Its status says whether the fact holds: `proposed` while it is only assumed, `approved` once someone confirms it, and `rejected` when it turns out false; the items that relied on a rejected fact are revised, see [SpecificationItem-BR-13](SpecificationItem.md#specificationitem-br-13-references-by-status).
 

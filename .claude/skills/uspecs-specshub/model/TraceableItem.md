@@ -20,8 +20,6 @@ The prefix of the ID of a TraceableItem says its type:
 - `AR`: an AccessRule, e.g. `AR-1`
 - `G`: a ProductGoal, e.g. `G-1`
 - `NG`: a ProductNonGoal, e.g. `NG-2`
-- `AC`: an ArchitectureConstraint, e.g. `AC-5`
-- `UX`: a UIUXConstraint, e.g. `UX-2`
 - `KB`: a Knowledge item, e.g. `KB-4`
 - `SC`: a Scenario, e.g. `SC-7`
 - `RV`: a Review, e.g. `RV-3`
@@ -42,7 +40,7 @@ Every upstream names an existing TraceableItem, linked by its ID.
 
 ### TraceableItem-BR-2: Links follow Tracing
 
-The type of each upstream of an item is joined to the type of the item by an arrow of Tracing, the graph below, whose label is the type of the link. A subgraph is a group of types, e.g. Normative, and an arrow from or to it stands for an arrow from or to each type in it; a use case is `UC`. Only two links are not written as upstreams: "references", as the use case of a ReferenceStep, and "supported by", as `supports` of an [InteractionContext](InteractionContext.md).
+The type of each upstream of an item is joined to the type of the item by an arrow of Tracing, the graph below, whose label is the type of the link. A subgraph is a group of types, e.g. Normative, and an arrow from or to it stands for an arrow from or to each type in it; a type outside every subgraph, Knowledge, is a group of its own; a use case is `UC`. Only two links are not written as upstreams: "references", as the use case of a ReferenceStep, and "supported by", as `supports` of an [InteractionContext](InteractionContext.md).
 
 ```mermaid
 graph TD
@@ -56,6 +54,8 @@ graph TD
     ProductNonGoal
   end
 
+  Knowledge
+
   subgraph Normative
     BusinessRule
     subgraph Requirement
@@ -64,12 +64,6 @@ graph TD
     end
     AccessRule
     Grant
-    Knowledge
-  end
-
-  subgraph Constraint
-    ArchitectureConstraint
-    UIUXConstraint
   end
 
   subgraph Behavior
@@ -94,12 +88,10 @@ graph TD
 
   Origin -->|sources| ProductGoal
   Origin -->|sources| ProductNonGoal
+  Origin -->|sources| Knowledge
   Origin -->|sources| BusinessRule
   Origin -->|sources| Requirement
   Origin -->|sources| AccessRule
-  Origin -->|sources| ArchitectureConstraint
-  Origin -->|sources| UIUXConstraint
-  Origin -->|sources| Knowledge
   Origin -->|requests| UC
   Origin -->|sources| DesignItem
 
@@ -116,12 +108,13 @@ graph TD
   Normative -->|applies at| UC
   Normative -->|applies at| Path
   Normative -->|applies at| ActionStep
+  Knowledge -->|applies at| UC
+  Knowledge -->|applies at| Path
+  Knowledge -->|applies at| ActionStep
   Knowledge -->|applies at| Requirement
 
   Requirement -->|verified by| VerificationCase
   Grant -->|verified by| VerificationCase
-  ArchitectureConstraint -->|verified by| Review
-  UIUXConstraint -->|verified by| Review
   Path -->|verified by| VerificationCase
   ActionStep -->|verified by| Scenario
 ```

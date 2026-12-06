@@ -2,7 +2,7 @@
 name: uspecs-specshub
 description: Edit and apply specifications written in specshub, a typed language for the specifications of products and of the software projects that implement them -- typed items in a fixed folder format, which a checker verifies. Use it when someone wants to create, change, check, read, or apply the specification of a product or of a software project.
 metadata:
-  specshub: "0.16"
+  specshub: "0.17"
 ---
 
 # specshub
@@ -37,7 +37,7 @@ Read what the task needs, when it needs it; never the whole skill first.
   uv run {skill}/scripts/check.py --model UseCase BusinessRule
   ```
 
-  The kinds: Product, Stakeholder, ExternalSpec, ProductGoal, ProductNonGoal, Role, ExternalSystem, Channel, Variation, Context, ModelElement, UseCase, BusinessRule, ProductRequirement, Knowledge, ArchitectureConstraint, UIUXConstraint, Scenario, Feature, Review, Coverage, for `.coverage.md`, Glossary and Term, for `glossary.md`, and for the design, Design, DesignSystem, Component, Shell, and InteractionContext
+  The kinds: Product, Stakeholder, ExternalSpec, ProductGoal, ProductNonGoal, Role, ExternalSystem, Channel, Variation, Context, ModelElement, UseCase, BusinessRule, ProductRequirement, Knowledge, Scenario, Feature, Review, Coverage, for `.coverage.md`, Glossary and Term, for `glossary.md`, and for the design, Design, DesignSystem, Component, Shell, and InteractionContext
 - For the map of a specification, every folder of items with its groups, each by its path, with its header and its count; then for the rows of a folder or of a group, one line per item, with its ID, type, status, file, and name, 100 a page, `--page 2` for the next; list the files of a folder so, never by a pattern of files, nor by reading its README.md whole ([Grouped](model/Grouped.md)):
 
   ```bash
@@ -84,6 +84,7 @@ uv run {skill}/scripts/check.py <folder-of-the-specification> --reserve G UC 4
 ```
 
 - It prints the IDs, one per line, in the order asked, here one G and four UCs, and reserves them all in one push, or none
+- A requirement on the architecture takes the series `R-ARCH`, and one on the UI and UX `R-UX`, unless the person asks for others, though its source has an ID of its own, which stays in its `part`, see [Series](model/README.md#series), e.g. `--reserve R-ARCH 2 R-UX 1`
 - The numbers within an item need no reservation: a UCRequirement, e.g. `UC-12-R1`, a grant, e.g. `AR-1-1`, a rule of an element, e.g. `Order-BR-2`, and the labels of steps and extensions
 - The counters are files on the branch `_uspecs-ids` of the remote `origin`, or of `--remote`, one per product specification and series, named by the path of the specification and the series, e.g. `products/ordering/UC`, each holding the last number reserved; the first number is the highest of the counter and of the numbers of the series in the checkout, plus one, so the IDs written already, by hand too, move it on
 - A reserved number that no item takes leaves a gap, which is no error

@@ -62,14 +62,11 @@ class Overview(Designer):
         section("Use cases", self.catalogue(), ("contexts", "contexts/README.md"))
         section("Business rules", self.business_rules(), ("business rules", "normative/README.md"))
         section("Access rules", self.access_rules(), ("access rules", "normative/README.md"))
-        constraints: list[str] = [self.line(item, item.name) for item in self.of_kind("ArchitectureConstraint")]
-        constraints += [self.line(item, item.name) for item in self.of_kind("UIUXConstraint")]
-        section("Constraints", constraints, ("constraints", "constraints/README.md"))
         knowledge: list[str] = []
         for item in self.of_kind("Knowledge"):
             state: str = KNOWLEDGE_WORDS.get(field_value(item, STATUS) or "", "no status")
             knowledge.append(self.line(item, f"{item.name} ({state})"))
-        section("Knowledge", knowledge, ("knowledge", "normative/README.md"))
+        section("Knowledge", knowledge, ("knowledge", "knowledge/README.md"))
         section("Domain model", self.domain_model(), ("contexts", "contexts/README.md"))
         section("Open questions", self.open_questions())
         section("Risks", self.risks())

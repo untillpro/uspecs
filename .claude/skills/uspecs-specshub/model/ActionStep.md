@@ -8,7 +8,7 @@ One actor doing one thing, written as one sentence. It is what Cockburn calls an
 
 | Field                                                            | Written    | Meaning                                                                                                                        |
 | ---------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `upstreams`                                                      | step       | The Normative items that apply at it, in parentheses at the end of the step                                                    |
+| `upstreams`                                                      | step       | The Normative items and the Knowledge that apply at it, in parentheses at the end of the step                                  |
 | `actor: Actor`                                                   | step       | A Role, a RoleGroup, an ExternalSystem, or the System                                                                          |
 | `action`                                                         | step       | What the actor does                                                                                                            |
 | `outcomes: Outcome*`                                             | sub-bullet | The Entities of the product that it writes, under the step, see [Outcome](Outcome.md)                                          |
@@ -36,7 +36,7 @@ It starts with its actor: a linked Actor, or `System`.
 
 ### ActionStep-BR-3: Its upstreams are what applies at it
 
-The Normative items that apply at it are its upstreams: items at product level, or UCRequirements of its own use case.
+The Normative items and the Knowledge that apply at it are its upstreams: items at product level, or UCRequirements of its own use case.
 
 - checked_by: agent
 - violation: "System closes the [`Bill`], so it can't be paid again", without BR-3

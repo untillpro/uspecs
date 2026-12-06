@@ -8,7 +8,7 @@ A sequence of steps that ends in one outcome: the main success scenario, or an e
 
 | Field                           | Written | Meaning                                                                                                                                                         |
 | ------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `upstreams`                     | heading | The Normative items that apply at it, in parentheses at the end of its heading                                                                                  |
+| `upstreams`                     | heading | The Normative items and the Knowledge that apply at it, in parentheses at the end of its heading                                                                |
 | `status` (derived)              | -       | The status of its use case                                                                                                                                      |
 | `anchor` (optional)             | heading | Where an extension starts: a step, a range of steps, or any step; none for the main success scenario                                                            |
 | `condition` (optional)          | heading | What happened at the anchor, e.g. "Payment is declined"; none for the main success scenario. In a Journey: a failure ending of the use case named at the anchor |

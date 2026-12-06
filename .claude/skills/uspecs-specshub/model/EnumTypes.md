@@ -6,6 +6,7 @@ An enum type has a fixed set of values, written in snake_case. A field of an enu
 - `Ending`: `success`, `fail`, `back`
 - `VerificationStatus`: `verified`, `not_verified`
 - `Verdict`: `pass`, `fail`
+- `VerificationMethod`: `inspection`, `analysis`, `demonstration`
 - `ItemStatus`: `proposed`, `approved`, `deferred`, `rejected`
 - `Operation`: `see`, `change`, `create`, `delete`
 - `ChannelKind`: `ui`, `api`, `cli`

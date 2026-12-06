@@ -1,9 +1,9 @@
 # VerificationCase
 
-The means of [verification](README.md#verification); its result is a `Verdict`, `pass` or `fail`. The subject of a Scenario is a Context or the Product; the subject of a Review is the Product. It is one of two types:
+The means of [verification](README.md#verification); its result is a `Verdict`, `pass` or `fail`. The subject of a Scenario is a Context or the Product; the subject of a Review is the Product. Of the four methods of verification of ISO 29148 and Wiegers, it is one of two types:
 
-- [Scenario](Scenario.md): Gherkin; tests behavior and quantified NFRs
-- [Review](Review.md): architecture constraints and what can't be executed, such as usability, wording, or compliance text
+- [Scenario](Scenario.md): the method test, in Gherkin; tests behavior and quantified NFRs
+- [Review](Review.md): one of the three other methods, inspection, analysis, or demonstration, its `method`, as the three leave the same record: requirements on the architecture or on the UI and UX, and what can't be executed, such as usability, wording, or compliance text
 
 A Scenario passes when it runs to the end against the current version of the product and every `Then` holds; a pending, skipped, or failing Scenario does not pass. A Review passes when its reviewer accepts the item, recorded with the date and the version reviewed; a change to the item after that makes the Review stale, and it no longer passes.
 

@@ -22,7 +22,7 @@ RULES: str = "Rules"
 GRANTS: str = "Grants"
 # The order in which a `## contents` section lists what sits next to its README.md; anything else follows, by name
 CONTENTS_ORDER: list[str] = [
-    "origins", "goals", "actors", "channels", "variations", "model", "normative", "constraints", "journeys", "contexts", "uc", "verification", "design", "ds", "ic",
+    "origins", "goals", "actors", "channels", "variations", "model", "knowledge", "normative", "journeys", "contexts", "uc", "verification", "design", "ds", "ic",
 ]
 # The one dot-file of a specification, which the checker writes and never reads (BR-12, BR-18)
 OVERVIEW: str = ".overview.md"
@@ -35,8 +35,7 @@ STATUS: str = "status"
 DECIDED: dict[str, int] = {"approved": 0, "proposed": 1, "deferred": 2, "rejected": 3}
 STATUS_KINDS: frozenset[str] = frozenset(
     {
-        "ProductGoal", "ProductNonGoal", "BusinessRule", "ProductRequirement", "UCRequirement", "AccessRule", "Grant", "ArchitectureConstraint", "UIUXConstraint",
-        "Knowledge", "UC",
+        "ProductGoal", "ProductNonGoal", "BusinessRule", "ProductRequirement", "UCRequirement", "AccessRule", "Grant", "Knowledge", "UC",
     }
 )
 UC_PARTS: frozenset[str] = frozenset({"Path", "ActionStep", "ReferenceStep"})
@@ -54,8 +53,6 @@ PREFIXES: dict[str, str] = {
     "AccessRule": "AR",
     "ProductGoal": "G",
     "ProductNonGoal": "NG",
-    "ArchitectureConstraint": "AC",
-    "UIUXConstraint": "UX",
     "Knowledge": "KB",
     "Scenario": "SC",
     "Review": "RV",
@@ -71,7 +68,7 @@ LANGUAGE: frozenset[str] = ACTORS | {"Actor", "ModelElement", "Context", "Channe
 DESIGN: frozenset[str] = frozenset({"Shell", "InteractionContext", "Component"})
 # The kinds whose items are linked in backticks
 NAMED: frozenset[str] = LANGUAGE | DESIGN
-VERIFIED: frozenset[str] = frozenset({"ProductRequirement", "UCRequirement", "Grant", "ArchitectureConstraint", "UIUXConstraint"})
+VERIFIED: frozenset[str] = frozenset({"ProductRequirement", "UCRequirement", "Grant"})
 # The operations of a request, which the lines of an AccessRule govern, read from the outcomes of the step of the System that answers it
 OPERATIONS: dict[str | None, str] = {None: "change", "new": "create", "deleted": "delete"}
 
@@ -81,14 +78,17 @@ TYPE: str = "type"
 TYPED: dict[str, tuple[str, tuple[str, ...]]] = {"origins": ("Origin", ("Stakeholder", "ExternalSpec")), "actors": ("Actor", ("Role", "RoleGroup", "ExternalSystem"))}
 # The types of a ModelElement, whose fields are those of the element of its type
 ELEMENT_TYPES: tuple[str, ...] = ("Lookup", "EntityGroup", "Entity", "Enum", "SimpleType", "ValueObject")
-# The folders of the root whose items are of several kinds, told by the prefixes of their IDs; `verification/` also holds `.feature` files
+# The folders of the root whose items are told by the prefixes of their IDs, of several kinds, or of one, `knowledge/`; `verification/` also holds
+# `.feature` files
 PREFIXED: dict[str, dict[str, str]] = {
     "goals": {"G": "ProductGoal", "NG": "ProductNonGoal"},
-    "normative": {"BR": "BusinessRule", "R": "ProductRequirement", "AR": "AccessRule", "KB": "Knowledge"},
-    "constraints": {"AC": "ArchitectureConstraint", "UX": "UIUXConstraint"},
+    "knowledge": {"KB": "Knowledge"},
+    "normative": {"BR": "BusinessRule", "R": "ProductRequirement", "AR": "AccessRule"},
     "verification": {"RV": "Review"},
 }
-# The heading of a group of a Grouped folder in its README.md, `## Name: description`, or a `###` within one (Group-BR-2)
+# The heading of a group of a Grouped folder in its README.md, `## Name: description`, a `###` within one, or a `####` within a `###` (Group-BR-2)
+# The deepest level of the header of a group (Group-BR-1)
+GROUP_LEVELS: int = 4
 GROUP_HEADING: re.Pattern[str] = re.compile(r"(\S.*?): (\S.*)")
 # What the Type column of the index of a folder of several kinds says of each kind, and of a `.feature` file
 TYPE_WORDS: dict[str, str] = {
@@ -103,8 +103,6 @@ TYPE_WORDS: dict[str, str] = {
     "ProductRequirement": "Requirement",
     "AccessRule": "Access rule",
     "Knowledge": "Knowledge",
-    "ArchitectureConstraint": "Architecture",
-    "UIUXConstraint": "UI and UX",
     "Review": "Review",
     "Feature": "Feature",
 }
@@ -178,8 +176,6 @@ SECTIONS: dict[str, str] = {
     "ProductRequirement": "Requirements",
     "AccessRule": "Access rules",
     "Knowledge": "Knowledge",
-    "ArchitectureConstraint": "Architecture",
-    "UIUXConstraint": "UI and UX",
     "Review": "Reviews",
     "Shell": "Shell",
     "InteractionContext": "Interaction contexts",
@@ -201,8 +197,8 @@ DESCRIPTIONS: dict[str, str] = {
     "channels": "A channel is a medium that the product provides, through which a person or another system reaches it, such as an app, a web page, or an API.",
     "variations": "A variation is a dimension along which the product behaves differently, such as the market of a location; its variants are its values, and each item says in which of them it holds.",
     "model": "The value types that two or more contexts of the product use alike.",
-    "normative": "A business rule is a rule of the business that the product enforces, a requirement is what the product must do, and knowledge is a fact that it relies on but does not enforce.",
-    "constraints": "A constraint is a restriction on how the product is designed or built, or on how its screens look and behave, rather than a behaviour of it.",
+    "knowledge": "Knowledge is a fact that the product relies on but does not enforce, confirmed or only assumed.",
+    "normative": "A business rule is a rule of the business that the product enforces, and a requirement is what the product must do.",
     "journeys": "A journey is a use case whose steps reach more than one context, each step a use case of its own.",
     "contexts": "A context is an area of the business with its own language, in which each term has one meaning; it owns its model and its use cases.",
     "verification": "The Scenarios of the requirements of the product, and the Reviews of what no Scenario tests.",
@@ -225,7 +221,7 @@ LEGACY_DESCRIPTIONS: dict[str, str] = {
     "The media that the product provides, through which its Roles reach it.": DESCRIPTIONS["channels"],
     "The dimensions along which the product behaves differently, with their variants and groups.": DESCRIPTIONS["variations"],
     "The business rules, the requirements, and the facts of the whole product.": DESCRIPTIONS["normative"],
-    "The constraints on how the product is built, and on its screens.": DESCRIPTIONS["constraints"],
+    "A business rule is a rule of the business that the product enforces, a requirement is what the product must do, and knowledge is a fact that it relies on but does not enforce.": DESCRIPTIONS["normative"],
     "The use cases of the product whose steps reach more than one context.": DESCRIPTIONS["journeys"],
     "The contexts of the product, each with its own model and its own language.": DESCRIPTIONS["contexts"],
     "What the channels of kind `ui` share: their foundations, their tokens, with the values of each channel, and their components.": DESCRIPTIONS["design ds"],
@@ -311,8 +307,6 @@ MODEL_MAP: dict[str, tuple[list[str], list[str]]] = {
     "ProductRequirement": (["ProductRequirement", "Upstream"], ["Items"]),
     "AccessRule": (["AccessRule", "Grant", "EntityGroup", "RoleGroup", "Upstream"], ["Items"]),
     "Knowledge": (["Knowledge", "Upstream"], ["Items"]),
-    "ArchitectureConstraint": (["ArchitectureConstraint", "Upstream"], ["Items"]),
-    "UIUXConstraint": (["UIUXConstraint", "Upstream"], ["Items"]),
     "Scenario": (["Scenario", "Feature", "Upstream"], ["Scenarios"]),
     "Feature": (["Feature", "Scenario"], ["Scenarios"]),
     "Review": (["Review", "Upstream"], ["Reviews"]),

@@ -2,6 +2,15 @@
 
 The versions of the specification format, `specshub`, that the skill writes, the newest first, each with what a specification has to do. The minor is raised for a new form that no specification breaks, the major for a change that makes specifications fail, once the format is at 1.0; before it, `0.x` raises the minor for both, and makes no promise.
 
+## 0.17
+
+- The constraints are requirements: each ArchitectureConstraint and UIUXConstraint of `constraints/` becomes a ProductRequirement in `normative/`, in a group `## Architecture: …` or `## UI and UX: …` of `normative/README.md`, in the series `R-ARCH` or `R-UX`, its number from `check.py --reserve R-ARCH <n> R-UX <m>` in the order of the old IDs, the ID of its source kept in its `part`, and its `channels` kept, now a field of ProductRequirement; a step that names one in its text cites it, e.g. `([R-ARCH-4])`; `git mv` each file, rename its title, remove `constraints/`, and run `check.py --fix`, which writes the links to them
+- A requirement states what the product does or is, and is worded as a restriction only where its source states one, Requirement-BR-4; it states what an Origin imposes or the product needs, never a choice of design of the team, Requirement-BR-3, as ArchitectureConstraint-BR-1 did; one on the architecture or on the UI and UX of the product as a whole is in `normative/` though one use case needs it, Requirement-BR-1; read the name and the description of each requirement moved against them
+- Knowledge in a folder of its own, `knowledge/`, titled Knowledge, after `model/` and before `normative/`, now titled Rules and requirements: `git mv` each `KB-*.md` of `normative/` to `knowledge/`, with the headers of its groups and its rows, retitle `normative/README.md`, and run `check.py --fix`, which writes the sentences of the two README.md, their rows, and the links; Knowledge is no Normative item, and still applies at the use cases, the paths, the steps, and the requirements that rely on it
+- A Review says its method, `- method: inspection`, `analysis`, or `demonstration`, after its status, VerificationMethod, as a Scenario is the method test; add it to every Review
+- Three levels of groups, a `####` within a `###`, Group-BR-1; nothing to change in a specification
+- The glossary comes first among the collections of the Product, as the root `README.md` lists it; nothing to change in a specification
+
 ## 0.16
 
 - Groups: the README.md of a folder of items, a Grouped, groups its items, when the person asks, under headers, `## Name: description`, and `###` within one, each with the table of its items, which `check.py --fix` writes from the rows the person places; the items in no group are under `## Items`, or `## Ungrouped` once the folder has a group; a group is shown by its name, and addressed by it in kebab-case, unique in its folder, Group-BR-3; a folder holds groups or subfolders, not both, Grouped-BR-3; Grouped, Group, Grouped-BR-1 to 3, Group-BR-1 to 3

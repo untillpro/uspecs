@@ -13,5 +13,5 @@ Help the person close the open questions of a specification. The [overview](../f
   - "BR-7 never": reject the item
   - "no delivery at all": a ProductNonGoal, and reject the items it rules out
   - "R-PAY-6 ask the payment provider": the mark stays, and asks the payment provider through the Stakeholder who gets the answer, e.g. `// TODO([ProductManagement]): ask the payment provider: …`
-  - "AC-1 no longer applies": delete the mark
+  - "R-ARCH-1 no longer applies": delete the mark
 - Deciding a question does not approve its item; "approve BR-3" does ([BR-4](../rules/BR-4.md))

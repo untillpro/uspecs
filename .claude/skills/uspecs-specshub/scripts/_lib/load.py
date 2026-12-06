@@ -10,7 +10,7 @@ from functools import partial
 from pathlib import Path
 
 from .format import (
-    CHANNEL_DS_FILES, CHANNELS, COMPONENTS, CONTENTS, DECIDED, DESCRIPTIONS, DESIGN, DESIGN_FOLDER, DS, DS_FILES, EXTENSION, GENERATED, GLOSSARY, GROUP, GROUP_HEADING, IC,
+    CHANNEL_DS_FILES, CHANNELS, COMPONENTS, CONTENTS, DECIDED, DESCRIPTIONS, DESIGN, DESIGN_FOLDER, DS, DS_FILES, EXTENSION, GENERATED, GLOSSARY, GROUP, GROUP_HEADING, GROUP_LEVELS, IC,
     LANGUAGE, LEGACY,
     LOWER_KEBAB, MANY_ITEMS, NAVIGATION, OUTCOME, OUTCOMES, OUTCOME_LIST, PREFIXED, REFERENCE_STEP, REQUIREMENTS, GRANTS, ROOT_ENTRIES, RULES, SHELL, STEP, SUB_BULLET, TODO,
     TYPE, TYPED, UPSTREAMS, VARIANT,
@@ -430,7 +430,10 @@ class Loader:
             else:
                 kinds: str = ", ".join(f"`{prefix}-`" for prefix in prefixes)
                 self.error(entry, 0, "BR-12", f"`{folder.name}/` holds its README.md, a file per item" + (f" whose ID starts with {kinds}" if prefixes else "") + (", the `.feature` files of Scenarios" if name == "verification" else "") + ", and its subfolders")
-        self.register_index(folder, None, items, grouped=True, features=features)
+        # A folder of one kind, `knowledge/`, has the table of its kind, with no column Type
+        own: set[str] = set(prefixes.values())
+        one: str | None = next(iter(own)) if len(own) == 1 and name != "verification" and name not in TYPED else None
+        self.register_index(folder, one, items, grouped=True, features=features)
 
     def typed(self, item: Item, types: tuple[str, ...]) -> str | None:
         """The type that the file of an item says in `- type:`, one of `types` (BR-24)."""
@@ -602,7 +605,7 @@ class Loader:
 
     def register_index(self, folder: Path, kind: str | None, items: list[Item], grouped: bool = False, features: list[Path] | None = None) -> None:
         """The README.md of a folder of item files: its title, a body, `## Contents`, and the sections of its items that the checker writes; a
-        Grouped folder adds its groups, `##` headers, and `###` within them, whose tables the checker writes from the rows the person placed."""
+        Grouped folder adds its groups, `##` headers, `###` and `####` within them, whose tables the checker writes from the rows the person placed."""
         readme: Path = folder / "README.md"
         if not readme.is_file():
             self.error(folder, 0, "BR-11", "every folder has a README.md")
@@ -636,20 +639,22 @@ class Loader:
         return keys
 
     def read_groups(self, doc: Doc, index: Index) -> list[Group]:
-        """The groups of a Grouped README.md: every `##` section but those the checker writes, and the `###` within one, with the rows the person
-        placed in them; a group is `Name: description` (Group-BR-2), and two levels at most (Group-BR-1). Its rows are read once the qualified IDs
-        are known, see `resolve_rows`."""
+        """The groups of a Grouped README.md: every `##` section but those the checker writes, the `###` within one, and the `####` within a `###`,
+        with the rows the person placed in them; a group is `Name: description` (Group-BR-2), and three levels at most (Group-BR-1). Its rows are
+        read once the qualified IDs are known, see `resolve_rows`."""
         groups: list[Group] = []
-        current: Group | None = None
+        # The open group of each level, `##` first; a section the checker writes closes them all
+        open_groups: list[Group] = []
         for section in doc.sections[1:]:
             if section.level == 2 and section.title in GENERATED | LEGACY:
-                current = None
+                open_groups = []
                 continue
-            if section.level > 3:
-                self.error(doc.path, section.line, "Group-BR-1", "a group is a `##` header of the README.md, or a `###` within one; no group is deeper")
+            if section.level > GROUP_LEVELS:
+                self.error(doc.path, section.line, "Group-BR-1", "a group is a `##` header of the README.md, a `###` within one, or a `####` within a `###`; no group is deeper")
                 continue
-            if section.level == 3 and current is None:
-                self.error(doc.path, section.line, "Group-BR-1", "a `###` group is within a `##` group; a section the checker writes holds none")
+            if section.level - 2 > len(open_groups):
+                outer: str = "#" * (section.level - 1)
+                self.error(doc.path, section.line, "Group-BR-1", f"a `{'#' * section.level}` group is within a `{outer}` group; a section the checker writes holds none")
                 continue
             if not GROUP_HEADING.fullmatch(section.title):
                 self.error(doc.path, section.line, "Group-BR-2", "the header of a group is its name, `: `, and what it holds, e.g. `## POS: what the product takes from the POS`")
@@ -664,14 +669,12 @@ class Loader:
                 if not cells or set(cells[0]) <= set("-: ") or cells[0] in ("ID", "Feature"):
                     continue
                 group.rows.append((cells[0], section.start + offset + 1))
-            siblings: list[Group] = groups if section.level == 2 else current.groups if current is not None else []
+            del open_groups[section.level - 2 :]
+            siblings: list[Group] = open_groups[-1].groups if open_groups else groups
             if any(group_path(other.heading) == group_path(group.heading) for other in siblings):
                 self.error(doc.path, section.line, "Group-BR-3", f"another group within the same group or folder has the path `{group_path(group.heading)}`, its name in kebab-case")
-            if section.level == 2:
-                groups.append(group)
-                current = group
-            elif current is not None:
-                current.groups.append(group)
+            siblings.append(group)
+            open_groups.append(group)
         return groups
 
     def resolve_rows(self, index: Index) -> None:

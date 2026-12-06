@@ -13,7 +13,7 @@ A dimension along which the product behaves differently, e.g. `Market`, whose va
 
 How the other items name it:
 
-- `applies_in: Scope+`, on BusinessRules, Requirements, Knowledge, ArchitectureConstraints, UIUXConstraints, and UseCases, after `status`, and on Actors and Contexts, after their other fields: the variation, linked, then its variants or groups in backticks, as a state follows its entity, e.g. ``- applies_in: [`Market`] `Germany`, `Austria` ``. The item holds in any of the values listed, and in the regions within them; with two variations, `; ` separates them, and the item holds where both match
+- `applies_in: Scope+`, on BusinessRules, Requirements, Knowledge, and UseCases, after `status`, and on Actors and Contexts, after their other fields: the variation, linked, then its variants or groups in backticks, as a state follows its entity, e.g. ``- applies_in: [`Market`] `Germany`, `Austria` ``. The item holds in any of the values listed, and in the regions within them; with two variations, `; ` separates them, and the item holds where both match
 - An extension carries the same bullet, next to its `ending`, and its heading names the variant in words, e.g. `## 4b. In Austria, with a fiscal device, the payment is signed`
 - An actor scoped to variants is one that the product deals with there only, and it takes part only where its path runs in them, see [Actor-BR-3](Actor.md#actor-br-3-only-where-the-product-deals-with-it); a context scoped to variants is a part of the product that exists there only, and its use cases hold within them, see [Context-BR-11](Context.md#context-br-11-its-use-cases-within-its-scope)
 - An entity holds the variant of its instance in a field typed by the variation, e.g. ``market?: [`Market`]`` of a Location

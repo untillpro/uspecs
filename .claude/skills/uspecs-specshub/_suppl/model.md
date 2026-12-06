@@ -46,7 +46,6 @@ classDiagram
   SpecificationItem <|-- TraceableItem
   LanguageItem <|-- Actor
   LanguageItem <|-- ModelElement
-  TraceableItem <|-- Constraint
   TraceableItem <|-- DesignItem
   TraceableItem <|-- Goal
   TraceableItem <|-- Origin
@@ -65,11 +64,10 @@ classDiagram
 - [TraceableItem](../model/TraceableItem.md): A SpecificationItem that takes part in links, e.g. a ProductRequirement or a Path.
 - [Actor](../model/Actor.md): Someone or something that acts in a step of a use case.
 - [ModelElement](../model/ModelElement.md): A term of the language of a context, or of the Model of the product: what use cases act on.
-- [Constraint](../model/Constraint.md): A restriction on the choices of design, construction, or project, as arc42, Larman, the RUP, and Wiegers define it: not a behaviour, and verified by a Review.
 - [DesignItem](../model/DesignItem.md): An item of the design of the product, which says how one of its channels works, apart from what the product does: a Shell, an InteractionContext, or a Component.
 - [Goal](../model/Goal.md): What the product is for, or is not for: a ProductGoal or a ProductNonGoal.
 - [Origin](../model/Origin.md): Who or what a TraceableItem comes from: a Stakeholder or an ExternalSpec.
-- [Requirement](../model/Requirement.md): A "shall" statement, narrower than Wiegers' usage, functional or non-functional.
+- [Requirement](../model/Requirement.md): A "shall" statement, narrower than Wiegers' usage, functional or non-functional: what the product does or is, its architecture and its UI and UX included, as Wiegers, the RUP, Larman, and arc42 count a constraint among the requirements.
 - [Step](../model/Step.md): One line of a path.
 - [VerificationCase](../model/VerificationCase.md): The means of verification; its result is a `Verdict`, `pass` or `fail`.
 
@@ -89,6 +87,8 @@ graph TD
     ProductNonGoal
   end
 
+  Knowledge
+
   subgraph Normative
     BusinessRule
     subgraph Requirement
@@ -97,12 +97,6 @@ graph TD
     end
     AccessRule
     Grant
-    Knowledge
-  end
-
-  subgraph Constraint
-    ArchitectureConstraint
-    UIUXConstraint
   end
 
   subgraph Behavior
@@ -127,12 +121,10 @@ graph TD
 
   Origin -->|sources| ProductGoal
   Origin -->|sources| ProductNonGoal
+  Origin -->|sources| Knowledge
   Origin -->|sources| BusinessRule
   Origin -->|sources| Requirement
   Origin -->|sources| AccessRule
-  Origin -->|sources| ArchitectureConstraint
-  Origin -->|sources| UIUXConstraint
-  Origin -->|sources| Knowledge
   Origin -->|requests| UC
   Origin -->|sources| DesignItem
 
@@ -149,12 +141,13 @@ graph TD
   Normative -->|applies at| UC
   Normative -->|applies at| Path
   Normative -->|applies at| ActionStep
+  Knowledge -->|applies at| UC
+  Knowledge -->|applies at| Path
+  Knowledge -->|applies at| ActionStep
   Knowledge -->|applies at| Requirement
 
   Requirement -->|verified by| VerificationCase
   Grant -->|verified by| VerificationCase
-  ArchitectureConstraint -->|verified by| Review
-  UIUXConstraint -->|verified by| Review
   Path -->|verified by| VerificationCase
   ActionStep -->|verified by| Scenario
 ```
@@ -166,7 +159,6 @@ classDiagram
   SpecificationItem <|-- TraceableItem
   TraceableItem <|-- AccessRule
   TraceableItem <|-- BusinessRule
-  TraceableItem <|-- Constraint
   TraceableItem <|-- DesignItem
   TraceableItem <|-- Goal
   TraceableItem <|-- Grant
@@ -177,8 +169,6 @@ classDiagram
   TraceableItem <|-- Step
   TraceableItem <|-- UseCase
   TraceableItem <|-- VerificationCase
-  Constraint <|-- ArchitectureConstraint
-  Constraint <|-- UIUXConstraint
   DesignItem <|-- Component
   DesignItem <|-- InteractionContext
   DesignItem <|-- Shell
@@ -203,7 +193,6 @@ classDiagram
   Normative <|.. Requirement
   Normative <|.. AccessRule
   Normative <|.. Grant
-  Normative <|.. Knowledge
   AccessRule *-- "1..*" Grant : grants
   ActionStep *-- "*" Outcome : outcomes
   Attribute *-- "*" Attribute : fields
@@ -225,17 +214,14 @@ Grouped:
 - [Goal](../model/Goal.md): What the product is for, or is not for: a ProductGoal or a ProductNonGoal.
   - [ProductGoal](../model/ProductGoal.md): An outcome that the product commits to, e.g. "Guests order and pay without waiting for staff".
   - [ProductNonGoal](../model/ProductNonGoal.md): What the product does not do, e.g. "No delivery to the guest's home".
-- [Normative](../model/Normative.md): The items that state what the product must do, or what it relies on: the BusinessRules, the ProductRequirements and the UCRequirements, the AccessRules with their grants, and the Knowledge.
+- [Knowledge](../model/Knowledge.md): A fact that the product relies on but does not enforce, confirmed or only assumed, e.g. "The payment provider allows Tap to Pay on an unattended kiosk", or "The kitchen screens of both POS systems report Ready through the API".
+- [Normative](../model/Normative.md): The items that state what the product must do: the BusinessRules, the ProductRequirements and the UCRequirements, and the AccessRules with their grants.
   - [BusinessRule](../model/BusinessRule.md): A rule of the business that the product enforces, e.g. "A bill is paid only once".
-  - [Requirement](../model/Requirement.md): A "shall" statement, narrower than Wiegers' usage, functional or non-functional.
-    - [ProductRequirement](../model/ProductRequirement.md): A requirement at product level: shared by two or more use cases, applying at none, such as an NFR, or a need from an ExternalSystem, see Requirement-BR-1.
+  - [Requirement](../model/Requirement.md): A "shall" statement, narrower than Wiegers' usage, functional or non-functional: what the product does or is, its architecture and its UI and UX included, as Wiegers, the RUP, Larman, and arc42 count a constraint among the requirements.
+    - [ProductRequirement](../model/ProductRequirement.md): A requirement at product level: shared by two or more use cases, applying at none, such as an NFR, a need from an ExternalSystem, or on the architecture or the UI and UX of the product as a whole, see Requirement-BR-1.
     - [UCRequirement](../model/UCRequirement.md): A requirement of one use case, written under `## Requirements` of its file, e.g. `UC-12-R1`.
   - [AccessRule](../model/AccessRule.md): A rule of access, at product level: what actors may do with the data of the product, written as grants, each a mask over who, what, and how, see Grant, e.g. `AR-1` "Kiosk guests", with a grant `AR-1-1` over the context `ordering`.
   - [Grant](../model/Grant.md): A grant of an AccessRule, a `###` item under `## Grants` of its file, e.g. `AR-1-1`: a mask over who, what, and how, which enables what it covers.
-  - [Knowledge](../model/Knowledge.md): A fact that the product relies on but does not enforce, confirmed or only assumed, e.g. "The payment provider allows Tap to Pay on an unattended kiosk", or "The kitchen screens of both POS systems report Ready through the API".
-- [Constraint](../model/Constraint.md): A restriction on the choices of design, construction, or project, as arc42, Larman, the RUP, and Wiegers define it: not a behaviour, and verified by a Review.
-  - [ArchitectureConstraint](../model/ArchitectureConstraint.md): A constraint on the architecture of the product, imposed by an Origin, e.g. "Payments go through one payment provider only".
-  - [UIUXConstraint](../model/UIUXConstraint.md): A constraint on how the user interface looks or behaves that no step of a use case states, e.g. "The QR app does not reuse the full-screen linear flow of the kiosk", or "One fixed design that each venue brands".
 - Behavior
   - [UseCase](../model/UseCase.md): An actor's goal against the system, described as a set of paths.
   - [Path](../model/Path.md): A sequence of steps that ends in one outcome: the main success scenario, or an extension of it.
@@ -245,7 +231,7 @@ Grouped:
         - [Attribute](../model/Attribute.md): A field of an entity or a value object, written as a sub-bullet of its `fields`; a field whose type is an inline ValueObject has its inner fields as sub-bullets under it, see ValueObject.
     - [ReferenceStep](../model/ReferenceStep.md): A step that names another use case, which runs there as written.
 - [VerificationCase](../model/VerificationCase.md): The means of verification; its result is a `Verdict`, `pass` or `fail`.
-  - [Review](../model/Review.md): The review of items that no Scenario can test, such as an ArchitectureConstraint, a UIUXConstraint, the wording of a screen, or a compliance text. // TODO: its fields are a draft; it records the reviewer, the verdict, the date, and the version reviewed.
+  - [Review](../model/Review.md): The review of items that no Scenario can test, such as a requirement on the architecture or on the UI and UX, the wording of a screen, or a compliance text, by one of the three methods of verification that are not a test, after ISO 29148 and Wiegers: inspection, analysis, or demonstration.
   - [Scenario](../model/Scenario.md): A Gherkin scenario in a Feature, a `.feature` file, that tests behavior or a quantified NFR.
 - [DesignItem](../model/DesignItem.md): An item of the design of the product, which says how one of its channels works, apart from what the product does: a Shell, an InteractionContext, or a Component.
   - [Component](../model/Component.md): A reusable part of the screens of the channels of kind `ui`, e.g. the lines of a bill, a button, or the frame of an app.
@@ -306,7 +292,7 @@ Grouped:
   - [SimpleType](../model/SimpleType.md): A ModelElement that is a single value with a format or a range, and has no parts, e.g. `PickupNumber`.
   - [ValueObject](../model/ValueObject.md): A ModelElement of two or more fields that together are one value; two are equal when all their fields are equal.
 - [Variation](../model/Variation.md): A dimension along which the product behaves differently, e.g. `Market`, whose variants are its values, e.g. `Germany`, `Austria`.
-  - [Group](../model/Group.md): Items of a Grouped under a header of its README.md: `## Name: description`, or `###` within one.
+  - [Group](../model/Group.md): Items of a Grouped under a header of its README.md: `## Name: description`, a `###` within one, or a `####` within a `###`.
 
 ## Other
 
@@ -315,7 +301,7 @@ Grouped:
 - [Feature](../model/Feature.md): A Gherkin `.feature` file: its `Feature:` line, and its Scenarios.
 - [Grouped](../model/Grouped.md): Items of a type, in a folder: its items are files of the folder, its groups are headers of its README.md, and its subfolders are Grouped of their own.
 - [Model](../model/Model.md): The ModelElements that two or more contexts use alike, e.g. `Money`.
-- [Normative](../model/Normative.md): The items that state what the product must do, or what it relies on: the BusinessRules, the ProductRequirements and the UCRequirements, the AccessRules with their grants, and the Knowledge.
+- [Normative](../model/Normative.md): The items that state what the product must do: the BusinessRules, the ProductRequirements and the UCRequirements, and the AccessRules with their grants.
 - [Product](../model/Product.md): The root of the product specification, held by its root `README.md`.
 - [Token](../model/Token.md): A named value of the design, such as a colour, a size, or a font, which the styles of the components take in place of a value of their own: a design token, "the single source of truth to name and store a design decision", as the Design Tokens Community Group of the W3C defines it.
 - [UIDesign](../model/UIDesign.md): The design of a channel of kind `ui`: its Shell, `Shell.md`, its design system, `ds/`, with the Components of the channel, and its InteractionContexts, a file each in `ic/`; its `README.md` indexes its Shell, and `ic/README.md` its interaction contexts with their anatomy. `check.py --fix` writes next to each interaction context its anatomy, `ic/<ID>.html`: its drawing, in the shell of the channel and with the values of its profile, each part named under the mouse, with what its component is and what it does there; and next to the `README.md`, `index.html`, the navigation map of the channel, from where it starts.

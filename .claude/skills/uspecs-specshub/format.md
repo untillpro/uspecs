@@ -30,16 +30,16 @@ A specification is a folder, the Product. Every collection written `folder` in [
   model/
     README.md            index of its elements, by group
     Money.md             a ModelElement that two or more contexts use alike
+  knowledge/
+    README.md            index of its items, by group
+    KB-1.md              a Knowledge item
   normative/
     README.md            index of its items, by group
     BR-1.md              a BusinessRule
     R-1.md               a ProductRequirement
+    R-ARCH-1.md          a ProductRequirement on the architecture, in the group Architecture
+    R-UX-1.md            a ProductRequirement on the UI and UX, in the group UI and UX
     AR-1.md              an AccessRule, with its grants
-    KB-1.md              a Knowledge item
-  constraints/
-    README.md            index of its items, by group
-    AC-1.md              an ArchitectureConstraint
-    UX-1.md              a UIUXConstraint
   journeys/
     README.md            index
     UC-1.md              a Journey
@@ -77,7 +77,7 @@ A specification is a folder, the Product. Every collection written `folder` in [
   # Kiosk & QR Ordering Platform
   ```
 - Each item of a collection has a file of its own, named by its ID, e.g. `G-1.md`, `UC-12.md`, or `TableGuest.md` ([BR-13](rules/BR-13.md))
-- The folders of the root follow the groups of [Tracing](model/TraceableItem.md#traceableitem-br-2-links-follow-tracing): `goals/` for the Goals, `normative/` for the Normative items at product level, `constraints/` for the Constraints, and `verification/` for the VerificationCases at product level. They come in the order of Tracing, with the language of the product, `actors/`, `channels/`, `variations/`, and `model/`, before the first Normative item: where the items come from and what the product is for, then its terms, then its statements, its behaviour, and their verification
+- The folders of the root follow the groups of [Tracing](model/TraceableItem.md#traceableitem-br-2-links-follow-tracing): `goals/` for the Goals, `knowledge/` for the Knowledge, `normative/` for the Normative items at product level, and `verification/` for the VerificationCases at product level. They come in the order of Tracing, with the language of the product, `actors/`, `channels/`, `variations/`, and `model/`, before the Knowledge: where the items come from and what the product is for, then its terms, then the facts it relies on, its statements, its behaviour, and their verification; the glossary comes first of all, right after the overview, as a reader reads it first
 - A folder of several types is one list, and the column Type of its `README.md` tells them apart. The prefix of an ID tells its type, e.g. `G-` and `NG-` in `goals/`; an actor, an origin, and a ModelElement, whose IDs are names, say their type in `- type:`, e.g. `- type: Role` ([BR-24](rules/BR-24.md))
 - A folder of items groups them in its README.md, see [Groups](#groups), and may hold subfolders, each written as the folder itself, e.g. `normative/payment-provider/`, named in lowercase kebab-case, only when the person asks; a group comes first ([BR-25](rules/BR-25.md)); the ID of an item depends neither on its group nor on its subfolder ([BR-26](rules/BR-26.md))
 - A folder has a short name, a word for what it holds, e.g. `goals`, `normative`, `uc`; the collections inside one item, such as `paths` and `steps`, are written in its file
@@ -99,7 +99,7 @@ It holds the sections below. Each item is linked, the heading of each section li
 - The Journeys, as a table of their IDs, names, and the contexts their steps reach, in the order they reach them; then, to review, the use cases that no Journey names, and the channels of none of the use cases that Journeys name
 - The state flow: for each state of an Entity, the use cases whose steps set it, as an outcome, and the use cases whose precondition names it
 - The use cases of each context, as a table of their context, primary actors, channels, goals, and status
-- The business rules at product level, as a table of their sources, the items they apply at, and their status, without the rules of the elements; the constraints; and the Knowledge
+- The business rules at product level, as a table of their sources, the items they apply at, and their status, without the rules of the elements; and the Knowledge, each fact assumed, confirmed, or refuted
 - The domain model, as a table of the ModelElements, those of the product first, by subfolder and group, then those of each context, then by ID, with their type and definition
 - The open questions: a table of every `// TODO` mark, sorted by where its item lives, the Product, the model of the product, the Journeys, then each context, then in the order of the items; with the item, the Stakeholder who answers, the question, and its proposed answer, if any
 - The approved items that rely on proposed Knowledge, as risks; then the deferred items, and the rejected items, without the rules of the elements
@@ -184,18 +184,18 @@ Every `README.md` says what its folder holds, in a sentence right after its titl
 - **Index**: it lists every item of its folder exactly once
   - Its title, e.g. `# Channels`, then a sentence that says what the folder holds, then an optional body. For a folder of a fixed type, such as `actors/`, `variations/`, or `uc/`, `check.py --fix` writes the sentence of the skill when there is none, e.g. "A channel is a medium that the product provides, through which a person or another system reaches it, such as an app, a web page, or an API."; it never overwrites one that is written, and replaces the sentence it wrote before, which said what the folder holds rather than defining it. A subfolder has no sentence of the skill: its author writes one, e.g. "The facts about the payment provider that the product relies on."
   - Its items in no group under `## Items` while it has no group, and `## Ungrouped` once it has one, after `## Contents`, if any; then its groups, see [Groups](#groups)
-  - The folder of one type, `channels/`, `variations/`, `journeys/`, `model/`, and `uc/`: a table of items by ID, with their name and status, the primary actor of a use case, the type and definition of a ModelElement, and the variants and groups of a Variation
-  - The folder of several types, `origins/`, `goals/`, `actors/`, `normative/`, `constraints/`, and the `verification/` of the product: the same table, with a column Type, e.g. `Rule`, `Requirement`, `Knowledge`; a `.feature` file is a row, its link and the name of its Feature, as in the `verification/` of a context
+  - The folder of one type, `channels/`, `variations/`, `model/`, `knowledge/`, `journeys/`, and `uc/`: a table of items by ID, with their name and status, the primary actor of a use case, the type and definition of a ModelElement, and the variants and groups of a Variation
+  - The folder of several types, `origins/`, `goals/`, `actors/`, `normative/`, and the `verification/` of the product: the same table, with a column Type, e.g. `Rule`, `Requirement`, `Access rule`; a `.feature` file is a row, its link and the name of its Feature, as in the `verification/` of a context
   - The checker writes these tables with `--fix`, in place of the sections per type that it wrote before
   - The `#` title of the README of a subfolder names it in words, e.g. `# Payment provider` ([BR-25](rules/BR-25.md))
   - `contexts/`: one bullet per context, the link, then what the context is about, e.g. `` - [`payments`] Paying the bill of a table ``
 
 ## Groups
 
-A folder of items, a [Grouped](model/Grouped.md), groups its items in its README.md, when the person asks ([Grouped-BR-2](model/Grouped.md#grouped-br-2-groups-and-subfolders-when-the-person-asks)): a group is a header, its name, `: `, and what it holds ([Group-BR-2](model/Group.md#group-br-2-a-group-says-what-it-holds)), and a group within it a `###` ([Group-BR-1](model/Group.md#group-br-1-two-levels)), each with the table of its items. The person places the row of each item, and `check.py --fix` writes its columns: the README, not the file of the item, says its group.
+A folder of items, a [Grouped](model/Grouped.md), groups its items in its README.md, when the person asks ([Grouped-BR-2](model/Grouped.md#grouped-br-2-groups-and-subfolders-when-the-person-asks)): a group is a header, its name, `: `, and what it holds ([Group-BR-2](model/Group.md#group-br-2-a-group-says-what-it-holds)), a group within it a `###`, and a group within that a `####`, three levels at most ([Group-BR-1](model/Group.md#group-br-1-three-levels)), each with the table of its items. The person places the row of each item, and `check.py --fix` writes its columns: the README, not the file of the item, says its group.
 
 ```markdown
-# Rules, requirements, and knowledge
+# Rules and requirements
 
 A business rule is a rule of the business that the product enforces, ...
 
@@ -205,11 +205,19 @@ A business rule is a rule of the business that the product enforces, ...
 | ------ | ---- | ------------------------- | -------- |
 | [BR-2] | Rule | Open tab for table orders | approved |
 
-## Payment provider: the facts about the payment provider that the product relies on
+## Architecture: what the product is built on, and how it is deployed
 
-| ID     | Type      | Name               | Status   |
-| ------ | --------- | ------------------ | -------- |
-| [KB-2] | Knowledge | No setup per venue | approved |
+| ID         | Type        | Name         | Status   |
+| ---------- | ----------- | ------------ | -------- |
+| [R-ARCH-1] | Requirement | No card data | approved |
+
+### Payment: how the product takes payments
+
+#### Provider: what the product takes from the payment provider
+
+| ID         | Type        | Name                    | Status   |
+| ---------- | ----------- | ----------------------- | -------- |
+| [R-PAY-11] | Requirement | Refunds by the provider | approved |
 ```
 
 - Every item is a row once: under `## Items` while the folder has no group, `## Ungrouped` once it has one, or in the table of one group ([Grouped-BR-1](model/Grouped.md#grouped-br-1-each-item-once)); `--fix` adds a new item to `## Items` or `## Ungrouped`, and the agent moves its row into the group it belongs to
@@ -229,7 +237,7 @@ An item is a heading, an optional description, its fields, and an optional body;
   - A collection field of an item in the same file, such as `requirements` of a use case or `rules` of a ModelElement, is a heading one level below the item, named after the field and capitalized, e.g. `## Requirements`, `## Rules`, with its items one level below it
   - A heading holds no formatting, and no links except the upstreams of a path, so its anchor stays plain
 - **Description**: the first paragraph, right after the heading and before the fields: what the item is, in a sentence or two ([SpecificationItem-BR-5](model/SpecificationItem.md#specificationitem-br-5-the-description-comes-first)). The indexes and the overview show it where they describe an item, such as the definition of a ModelElement, or who an Actor is
-  - A goal, a non-goal, a business rule, a requirement, a constraint, or a Knowledge item is a statement, e.g. `# BR-3: One payment per bill`, then "A bill is paid only once." ([SpecificationItem-BR-6](model/SpecificationItem.md#specificationitem-br-6-a-statement-has-a-name-and-a-description))
+  - A goal, a non-goal, a business rule, a requirement, or a Knowledge item is a statement, e.g. `# BR-3: One payment per bill`, then "A bill is paid only once." ([SpecificationItem-BR-6](model/SpecificationItem.md#specificationitem-br-6-a-statement-has-a-name-and-a-description))
 - **Fields**: bullets after the description, `- field: value`, in the order of the tables of the model, the inherited `upstreams` and `status` first; every item writes its status, a Scenario as a tag, e.g. `@proposed` ([SpecificationItem-BR-11](model/SpecificationItem.md#specificationitem-br-11-the-status-is-written), [SpecificationItem-BR-7](model/SpecificationItem.md#specificationitem-br-7-a-field-is-one-bullet), [SpecificationItem-BR-8](model/SpecificationItem.md#specificationitem-br-8-the-fields-of-its-type), [SpecificationItem-BR-9](model/SpecificationItem.md#specificationitem-br-9-the-values-of-the-fields))
   - A reference is a link, and a collection of references is a list of links separated by commas, e.g. `- channels: [`Kiosk`], [`TableQR`]`
   - An enum value is written bare, e.g. `- status: approved`
@@ -252,15 +260,15 @@ A second payment of a closed bill is rejected, whatever the channel.
 ```
 
 ```markdown
-# Rules, requirements, and knowledge
+# Rules and requirements
 
-The business rules, the requirements, and the facts of the whole product.
+A business rule is a rule of the business that the product enforces, and a requirement is what the product must do.
 
-## Rules
+## Items
 
-| ID     | Name                 | Status   |
-| ------ | -------------------- | -------- |
-| [BR-3] | One payment per bill | approved |
+| ID     | Type | Name                 | Status   |
+| ------ | ---- | -------------------- | -------- |
+| [BR-3] | Rule | One payment per bill | approved |
 
 [BR-3]: BR-3.md
 ```
@@ -469,7 +477,7 @@ The bill shows each line with its tip.
 [R-PAY-1]: ../../../normative/R-PAY-1.md
 [R-PAY-2]: ../../../normative/R-PAY-2.md
 [R-PAY-4]: ../../../normative/R-PAY-4.md
-[KB-4]: ../../../normative/payment-provider/KB-4.md
+[KB-4]: ../../../knowledge/payment-provider/KB-4.md
 [BR-3]: ../../../normative/BR-3.md
 [R-POS-1]: ../../../normative/R-POS-1.md
 ```

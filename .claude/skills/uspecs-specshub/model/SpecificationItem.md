@@ -61,7 +61,7 @@ The description is the first paragraph, right after the heading and before the f
 
 ### SpecificationItem-BR-6: A statement has a name and a description
 
-A ProductGoal, a ProductNonGoal, a BusinessRule, a Requirement, an ArchitectureConstraint, a UIUXConstraint, or a Knowledge item is a statement: its name is a short title that a table can show, and its description is the statement; both are required.
+A ProductGoal, a ProductNonGoal, a BusinessRule, a Requirement, or a Knowledge item is a statement: its name is a short title that a table can show, and its description is the statement; both are required.
 
 - checked_by: tool
 - violation: `# BR-16` with the statement in its title
