@@ -32,4 +32,4 @@
 [`POS`]: ../../../actors/POS.md
 [`BillLine`]: ../model/BillLine.md
 [R-POS-11]: ../../../normative/R-POS-11.md
-[KB-1]: ../../../normative/KB-1.md
+[KB-1]: ../../../knowledge/KB-1.md

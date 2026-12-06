@@ -1,4 +1,4 @@
-# AC-1: No card data
+# R-ARCH-1: No card data
 
 Our apps never handle card data.
 

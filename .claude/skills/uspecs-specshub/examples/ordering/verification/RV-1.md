@@ -1,6 +1,11 @@
 # RV-1: Card data stays with the payment provider
 
-- upstreams: [AC-1]
+- upstreams: [R-ARCH-1]
 - status: approved
+- method: inspection
+- reviewer: Security officer
+- verdict: pass
+- date: 2026-12-06
+- version: 1.4.0
 
-[AC-1]: ../constraints/AC-1.md
+[R-ARCH-1]: ../normative/R-ARCH-1.md

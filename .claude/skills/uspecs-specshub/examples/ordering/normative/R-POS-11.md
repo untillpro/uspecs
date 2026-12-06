@@ -8,5 +8,5 @@ The live open bill of a table is read from the POS.
     - part: R-POS-11
 - status: approved
 
-[KB-1]: KB-1.md
+[KB-1]: ../knowledge/KB-1.md
 [PRD]: ../origins/PRD.md

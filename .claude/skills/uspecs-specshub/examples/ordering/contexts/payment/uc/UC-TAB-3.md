@@ -107,7 +107,7 @@ The guest's email address is used only to send the receipt.
 [`POS`]: ../../../actors/POS.md
 [UC-TAB-2]: UC-TAB-2.md
 [R-PAY-6]: ../../../normative/R-PAY-6.md
-[KB-2]: ../../../normative/KB-2.md
+[KB-2]: ../../../knowledge/KB-2.md
 [R-POS-12]: ../../../normative/R-POS-12.md
 [R-POS-14]: ../../../normative/R-POS-14.md
 [UC-TAB-3-R1]: #uc-tab-3-r1-receipt-options
