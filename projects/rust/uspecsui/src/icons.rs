@@ -62,7 +62,8 @@ fn draw(name: &str, class: &str) -> Element {
         "normative" => {
             r#"<path d="M8 2v12M5 14h6M3 4.5h10"/><path d="M3 4.5 1.4 8.6a1.7 1.7 0 0 0 3.2 0Z"/><path d="M13 4.5l-1.6 4.1a1.7 1.7 0 0 0 3.2 0Z"/>"#
         }
-        "constraints" => r#"<rect x="3" y="7" width="10" height="7" rx="1.2"/><path d="M5.3 7V5a2.7 2.7 0 0 1 5.4 0v2"/>"#,
+        // Knowledge, the facts that the product relies on: an open book
+        "knowledge" => r#"<path d="M8 4.2C6.4 3 4.4 2.8 2 3.4v9.4c2.4-.6 4.4-.4 6 .8 1.6-1.2 3.6-1.4 6-.8V3.4c-2.4-.6-4.4-.4-6 .8Z"/><path d="M8 4.2v9.4"/>"#,
         "contexts" => {
             r#"<rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/>"#
         }
@@ -128,7 +129,7 @@ fn last_icon(name: &str) -> &'static str {
         "variations" => "variations",
         "model" => "model",
         "normative" => "normative",
-        "constraints" => "constraints",
+        "knowledge" => "knowledge",
         "contexts" => "contexts",
         "journeys" => "journeys",
         "verification" => "verification",

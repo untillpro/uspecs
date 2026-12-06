@@ -25,8 +25,6 @@ pub enum Kind {
     AccessRule,
     Grant,
     Knowledge,
-    ArchitectureConstraint,
-    UIUXConstraint,
     UseCase,
     Path,
     ActionStep,
@@ -60,8 +58,6 @@ impl Kind {
             Kind::AccessRule => "AccessRule",
             Kind::Grant => "Grant",
             Kind::Knowledge => "Knowledge",
-            Kind::ArchitectureConstraint => "ArchitectureConstraint",
-            Kind::UIUXConstraint => "UIUXConstraint",
             Kind::UseCase => "UseCase",
             Kind::Path => "Path",
             Kind::ActionStep => "ActionStep",
@@ -98,8 +94,6 @@ impl Kind {
                 | Kind::Grant
                 | Kind::ProductGoal
                 | Kind::ProductNonGoal
-                | Kind::ArchitectureConstraint
-                | Kind::UIUXConstraint
                 | Kind::Knowledge
                 | Kind::Scenario
                 | Kind::Review
@@ -280,7 +274,7 @@ pub struct Product {
 }
 
 /// The version of the specification format that this parser reads, `specshub`, as the uspecs-specshub skill writes it.
-pub const SPECSHUB: &str = "0.16";
+pub const SPECSHUB: &str = "0.17";
 
 /// A version of the specification format, `major.minor`, as numbers to compare; none when it is not one.
 pub fn version_key(version: &str) -> Option<(u32, u32)> {
@@ -297,13 +291,14 @@ pub struct Index {
     pub path: String,
     pub title: String,
     pub text: Vec<String>,
-    /// The groups of a folder of items, a Grouped: the `##` headers of its README.md, each with the `###` within it.
+    /// The groups of a folder of items, a Grouped: the `##` headers of its README.md, each with the `###` within it, and each `###` with
+    /// the `####` within it.
     pub groups: Vec<Group>,
 }
 
 /// A group of the items of a folder, a header of its README.md, `## Name: description`, or a `###` within one: its name as written,
 /// e.g. `POS`, and what it holds; its path, the path of what holds it and its name in lowercase kebab-case, e.g. `normative/pos`, or
-/// `normative/pos/kitchen` for a `###` within it (Group-BR-3); the line of its header; the lines of its section that are no rows, such
+/// `normative/pos/kitchen` for a `###` within it, and `normative/pos/kitchen/bar` for a `####` within that (Group-BR-3); the line of its header; the lines of its section that are no rows, such
 /// as a paragraph before its table; the keys of its rows, the qualified IDs of its items and the names of its `.feature` files; and the
 /// groups within it.
 #[derive(Clone, Debug)]

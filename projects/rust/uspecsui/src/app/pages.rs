@@ -24,8 +24,10 @@ pub(super) fn PageView() -> Element {
             Some(&index) => item_page(&model, state, index),
             // --open takes the path of a folder, a group, or a Feature too, e.g. `shop:actors/guests` or `shop:normative/pos`
             None if find_group(&groups(&model), local).is_some() => collection_page(&model, state, local),
+            None if local == GLOSSARY && model.glossary.is_some() => rsx! { GlossaryPage { product: name_of(&model) } },
             None => home(&model, state, Some(local)),
         },
+        Page::Collection(_) if local == GLOSSARY && model.glossary.is_some() => rsx! { GlossaryPage { product: name_of(&model) } },
         Page::Collection(_) => collection_page(&model, state, local),
     }
 }
@@ -185,8 +187,6 @@ pub(super) fn has_status(kind: Kind) -> bool {
             | Kind::UCRequirement
             | Kind::AccessRule
             | Kind::Grant
-            | Kind::ArchitectureConstraint
-            | Kind::UIUXConstraint
             | Kind::Knowledge
             | Kind::UseCase
     )
@@ -1243,15 +1243,13 @@ pub(super) fn type_word(kind: Kind) -> Option<&'static str> {
         Kind::ProductRequirement => "Requirement",
         Kind::AccessRule => "Access rule",
         Kind::Knowledge => "Knowledge",
-        Kind::ArchitectureConstraint => "Architecture",
-        Kind::UIUXConstraint => "UI and UX",
         Kind::Review => "Review",
         _ => return None,
     };
     Some(word)
 }
 
-/// A name in camel case as words, in sentence case, its acronyms kept: `UseCase` as Use case, `UIUXConstraint` as UIUX constraint.
+/// A name in camel case as words, in sentence case, its acronyms kept: `UseCase` as Use case, `UCRequirement` as UC requirement.
 pub(super) fn spell(name: &str) -> String {
     let chars: Vec<char> = name.chars().collect();
     let mut words: Vec<String> = Vec::new();
@@ -1333,7 +1331,7 @@ mod tests {
     #[test]
     fn spelled() {
         assert_eq!(spell("UseCase"), "Use case");
-        assert_eq!(spell("UIUXConstraint"), "UIUX constraint");
+        assert_eq!(spell("UCRequirement"), "UC requirement");
         assert_eq!(spell("ProductNonGoal"), "Product non goal");
         assert_eq!(spell_key("success_guarantee"), "Success guarantee");
     }

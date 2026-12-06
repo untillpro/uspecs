@@ -27,6 +27,7 @@ use crate::state::{self, Place};
 
 mod bars;
 mod drawing;
+mod glossary;
 mod menus;
 mod pages;
 mod panel;
@@ -37,6 +38,7 @@ mod worksets;
 
 use bars::*;
 use drawing::*;
+use glossary::*;
 use menus::*;
 use pages::*;
 use panel::*;
@@ -822,10 +824,10 @@ pub fn App() -> Element {
     use_effect(move || {
         let page = state.page.read().clone();
         let Some(hub) = (*state.hub.read()).clone() else { return };
-        // --open with the path of a folder, a group, or a Feature opens its page
+        // --open with the path of a folder, a group, or a Feature opens its page, and with `glossary` the glossary
         if let Page::Item(key) = &page
             && hub.item(key).is_none()
-            && hub.resolve(key).is_some_and(|(model, path)| find_group(&groups(model), path).is_some())
+            && hub.resolve(key).is_some_and(|(model, path)| (path == GLOSSARY && model.glossary.is_some()) || find_group(&groups(model), path).is_some())
         {
             state.replace_active(Page::Collection(key.clone()));
             return;
@@ -1013,7 +1015,9 @@ fn exists(hub: &Hub, page: &Page) -> bool {
     match page {
         Page::Product(name) => hub.product(name).is_some(),
         Page::Item(key) => hub.item(key).is_some(),
-        Page::Collection(key) => hub.resolve(key).is_some_and(|(model, path)| find_group(&groups(model), path).is_some()),
+        Page::Collection(key) => {
+            hub.resolve(key).is_some_and(|(model, path)| (path == GLOSSARY && model.glossary.is_some()) || find_group(&groups(model), path).is_some())
+        }
     }
 }
 

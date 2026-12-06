@@ -198,6 +198,9 @@ pub(super) fn remote_target(hub: &Hub, page: &Page) -> Option<crate::remote::Tar
         }
         Page::Collection(key) => {
             let (model, path) = hub.resolve(key)?;
+            if path == GLOSSARY {
+                return Some(Target::File { path: model.root.join("glossary.md"), line: 1 });
+            }
             if let Some((index, group)) = model.group(path) {
                 return Some(Target::File { path: model.root.join(&index.path).join("README.md"), line: group.line });
             }

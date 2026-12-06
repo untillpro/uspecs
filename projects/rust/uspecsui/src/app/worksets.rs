@@ -64,12 +64,14 @@ pub(super) fn open_entry(hub: &Hub, page: &Page) -> Option<(bool, String, String
             Some((model, index)) => Some((false, key.clone(), model.items[index].qid.clone())),
             None => None,
         },
+        // The glossary is no group of the tree, which a workset could show
+        Page::Collection(key) if hub::split(key).1 == GLOSSARY => None,
         Page::Collection(key) => Some((true, key.clone(), hub::split(key).1.to_string())),
         Page::Product(_) => None,
     }
 }
 
-/// The worksets on the bar of the tree, after L1, L2, and Starred only, the one shown marked; then the menu Worksets, with the number
+/// The worksets on the bar of the tree, after L1, L2, L3, and Starred only, the one shown marked; then the menu Worksets, with the number
 /// of its worksets, and `+`.
 #[component]
 pub(super) fn WorksetBar() -> Element {

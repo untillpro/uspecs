@@ -8,7 +8,7 @@ use std::sync::Arc;
 use uspecs_model::Model;
 
 /// The collections of a product, one of which, with a README, makes a folder a product.
-const COLLECTIONS: [&str; 10] = ["origins", "goals", "actors", "channels", "model", "normative", "constraints", "journeys", "contexts", "verification"];
+const COLLECTIONS: [&str; 10] = ["origins", "goals", "actors", "channels", "model", "knowledge", "normative", "journeys", "contexts", "verification"];
 
 /// Whether a folder is a specshub product: a README, and one of the collections of a product at least.
 pub fn is_product(folder: &Path) -> bool {

@@ -86,6 +86,7 @@ pub(super) fn tab_label(hub: &Hub, page: &Page) -> (Element, String, String) {
             }
             None => (rsx! {}, hub::split(key).1.to_string(), String::new()),
         },
+        Page::Collection(key) if hub::split(key).1 == GLOSSARY => (glossary_tile(), "Glossary".to_string(), format!("Glossary, of {product}")),
         Page::Collection(key) => {
             let path = hub::split(key).1;
             let groups = groups(model);
@@ -228,6 +229,9 @@ pub(super) fn crumbs(hub: &Hub, state: State, page: &Page) -> Element {
             let target = group.head.map_or_else(|| collection_page_of(model, &prefix), |head| page_of(model, head));
             parts.push((group.title.clone(), target));
         }
+    }
+    if path == GLOSSARY {
+        parts.push(("Glossary".to_string(), page.clone()));
     }
     for index in items {
         let item = &model.items[index];

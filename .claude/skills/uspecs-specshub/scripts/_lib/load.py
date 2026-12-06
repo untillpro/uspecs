@@ -669,7 +669,7 @@ class Loader:
                 if not cells or set(cells[0]) <= set("-: ") or cells[0] in ("ID", "Feature"):
                     continue
                 group.rows.append((cells[0], section.start + offset + 1))
-            del open_groups[section.level - 2 :]
+            del open_groups[max(section.level - 2, 0) :]
             siblings: list[Group] = open_groups[-1].groups if open_groups else groups
             if any(group_path(other.heading) == group_path(group.heading) for other in siblings):
                 self.error(doc.path, section.line, "Group-BR-3", f"another group within the same group or folder has the path `{group_path(group.heading)}`, its name in kebab-case")

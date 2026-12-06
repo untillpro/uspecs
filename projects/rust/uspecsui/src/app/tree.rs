@@ -27,9 +27,12 @@ pub(super) fn product_key(name: &str) -> String {
 
 /// The collections of the Product, in the order of the format, its design last.
 pub(super) const COLLECTIONS: [&str; 12] =
-    ["origins", "goals", "actors", "channels", "variations", "model", "normative", "constraints", "journeys", "contexts", "verification", "design"];
+    ["origins", "goals", "actors", "channels", "variations", "model", "knowledge", "normative", "journeys", "contexts", "verification", "design"];
 /// The collections of a Context, in the order of the format.
 pub(super) const CONTEXT_COLLECTIONS: [&str; 3] = ["model", "uc", "verification"];
+/// The path of the glossary of a product, the page of `glossary.md`, which is no folder: it opens as a Collection whose key is the product
+/// and `glossary`, e.g. `shop:glossary`, its row first in the tree, as a reader reads it first.
+pub(super) const GLOSSARY: &str = "glossary";
 
 /// What the browser shows: the items whose ID or name holds the text, by names, or whose text holds it, by contents; and, with
 /// Starred only, those starred, or within a group starred.
@@ -431,9 +434,11 @@ pub(super) fn Browser() -> Element {
     let within = filter.inner(&group, Within::default());
     let placeholder = if by == SearchBy::Names { "Find items by ID or name" } else { "Search the text of the items" };
     let mut search_by = state.search_by;
-    // The levels of the product shown: 1 its collections, closed, and 2 them open, to their groups, subfolders, and items; each sets
-    // its level exactly, leaves the groups open in the other products as they are, and every filter
+    // The levels of the product shown: 1 its collections, closed, 2 them open, to their groups, subfolders, and items, and 3 those
+    // open too, a level deeper; each sets its level exactly, leaves the groups open in the other products as they are, and every filter
     let level_two: Vec<String> = group.children.iter().map(|child| child.key.clone()).collect();
+    let level_three: Vec<String> =
+        group.children.iter().flat_map(|child| std::iter::once(child.key.clone()).chain(child.children.iter().map(|inner| inner.key.clone()))).collect();
     let set_level = {
         let name = name.clone();
         move |keys: Vec<String>| {
@@ -444,6 +449,9 @@ pub(super) fn Browser() -> Element {
         }
     };
     let level = set_level.clone();
+    let three = set_level.clone();
+    // The glossary, first under the product, while no filter is on, as it holds no items
+    let glossary = (!filtering).then(|| glossary_row(&model, state, &page)).flatten();
     let mut only = state.starred_only;
     let only_class = if starred_only { "toggle level star-only on" } else { "toggle level star-only" };
     let empty = filtering && !shown;
@@ -466,6 +474,12 @@ pub(super) fn Browser() -> Element {
         div { class: "tree-bar",
             button { class: "toggle level", title: "The collections of the product shown, closed", onclick: move |_| level(Vec::new()), "L1" }
             button { class: "toggle level", title: "The collections of the product shown, open", onclick: move |_| set_level(level_two.clone()), "L2" }
+            button {
+                class: "toggle level",
+                title: "The collections of the product shown, open, and their groups, subfolders, and contexts open too",
+                onclick: move |_| three(level_three.clone()),
+                "L3"
+            }
             button {
                 class: "{only_class}",
                 title: "Starred only: the items starred, and the groups starred, whole, with the groups that hold them",
@@ -548,10 +562,43 @@ pub(super) fn Browser() -> Element {
                     }
                 }
             }
+            if let Some(glossary) = glossary { {glossary} }
             for child in group.children.iter() {
                 {group_view(&view, child, 1, within)}
             }
         }
+    }
+}
+
+/// The row of the glossary of a product, if it has one: its tile, its title, and the count of its terms; a click opens its page.
+pub(super) fn glossary_row(model: &Model, state: State, page: &Page) -> Option<Element> {
+    let glossary = model.glossary.as_ref()?;
+    let count = glossary.terms.len();
+    let target = collection_page_of(model, GLOSSARY);
+    let selected = if *page == target { " sel" } else { "" };
+    let controls = consume_context::<Controls>();
+    let pointed = target.clone();
+    Some(rsx! {
+        div { key: "{GLOSSARY}", class: "group",
+            div {
+                class: "sh-row cat glossary{selected}",
+                style: "padding-left: 16px",
+                title: "The important terms of the specification that its model does not define, by the context they belong to",
+                onclick: move |event| state.click(&event, target.clone()),
+                oncontextmenu: move |event| row_context(controls, event, pointed.clone()),
+                span { class: "tw" }
+                {glossary_tile()}
+                span { class: "nm pri", "Glossary" }
+                span { class: "end", span { class: "sh-count", "{count}" } }
+            }
+        }
+    })
+}
+
+/// The kind tile of the glossary, which is no item.
+pub(super) fn glossary_tile() -> Element {
+    rsx! {
+        span { class: "sh-kind product", title: "Glossary", "GL" }
     }
 }
 
@@ -807,7 +854,6 @@ pub(super) fn kind_code(model: &Model, index: usize) -> String {
         Kind::AccessRule => "AR",
         Kind::Grant => "GR",
         Kind::Knowledge => "KB",
-        Kind::ArchitectureConstraint | Kind::UIUXConstraint => "C",
         Kind::UseCase => "UC",
         Kind::Path => "PTH",
         Kind::ActionStep | Kind::ReferenceStep => "STP",

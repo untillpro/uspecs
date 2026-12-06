@@ -924,3 +924,114 @@ td.mono {
   font-size: 12px;
   white-space: nowrap;
 }
+
+/* --- the glossary, the page of glossary.md: a bar with its search, then its sections, each a band that sticks at the top of the page
+   while its terms scroll under it, and collapses */
+
+.gl-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 var(--space-3);
+  padding: var(--space-2) 0;
+  background: var(--canvas);
+}
+
+.gl-bar .sh-find {
+  flex: 1;
+  max-width: 420px;
+}
+
+.gl-sec {
+  margin-bottom: var(--space-2);
+}
+
+.gl-head {
+  position: sticky;
+  /* under the bar, 24px and its padding */
+  top: 40px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-1-5) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--hover);
+  font-size: var(--font-size-prose);
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+
+.gl-head:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.gl-head .tw {
+  display: inline-flex;
+  color: var(--text-muted);
+}
+
+.gl-head .sh-count {
+  margin-left: auto;
+}
+
+:root[data-look="warm"] .gl-head {
+  font-family: var(--font-serif);
+}
+
+.gl-terms {
+  margin: 0;
+  padding: 0 var(--space-2);
+}
+
+.gl-term {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.gl-term:last-child {
+  border-bottom: 0;
+}
+
+.gl-term dt {
+  font-size: var(--font-size-prose);
+  font-weight: 600;
+}
+
+.gl-term dd {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-prose);
+  line-height: 22px;
+}
+
+:root[data-look="warm"] .gl-term dt,
+:root[data-look="warm"] .gl-term dd {
+  font-family: var(--font-serif);
+}
+
+.gl-entry {
+  margin: 0 0 var(--space-1);
+}
+
+.gl-entry:last-child {
+  margin-bottom: 0;
+}
+
+.gl-entry .todo,
+.gl-entry .proposed {
+  color: var(--warning);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.glossary mark {
+  border-radius: 2px;
+  background: var(--accent-weak);
+  color: inherit;
+}

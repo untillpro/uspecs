@@ -9,7 +9,7 @@ use uspecs_model::Loader;
 
 const ROOT: &str = "---\nspecshub: 0.16\n---\n\n# Shop\n\nA small shop.\n\n- status: proposed\n";
 
-const GROUPED: [(&str, &str); 17] = [
+const GROUPED: [(&str, &str); 18] = [
     ("README.md", ROOT),
     ("channels/README.md", "# Channels\n\nWhere customers reach the shop.\n\n## Online: the channels on the web\n\n| ID      | Name     |\n| ------- | -------- |\n| [`Web`] | Web shop |\n"),
     ("channels/Web.md", "# Web: Web shop\n\nThe shop in a browser.\n\n- status: proposed\n- kind: ui\n"),
@@ -18,11 +18,13 @@ const GROUPED: [(&str, &str); 17] = [
         "# Normative\n\nThe rules of the shop.\n\n## Ungrouped\n\n| ID     | Type | Name  | Status   |\n| ------ | ---- | ----- | -------- |\n| [BR-3] | Rule | Three | proposed |\n\n\
          ## POS: what the shop takes from the POS\n\nThe POS sends the orders.\n\n| ID     | Type | Name | Status   |\n| ------ | ---- | ---- | -------- |\n| [BR-1] | Rule | One  | proposed |\n\n\
          ### Kitchen orders: what the kitchen gets\n\n| ID     | Type | Name | Status   |\n| ------ | ---- | ---- | -------- |\n| [BR-2] | Rule | Two  | proposed |\n\n\
+         #### Bar orders: what the bar gets\n\n| ID     | Type | Name | Status   |\n| ------ | ---- | ---- | -------- |\n| [BR-4] | Rule | Four | proposed |\n\n\
          ## Payment: how customers pay\n\n| ID    | Type        | Name | Status   |\n| ----- | ----------- | ---- | -------- |\n| [R-1] | Requirement | Pay  | proposed |\n",
     ),
     ("normative/BR-1.md", "# BR-1: One\n\nRule one, of a [tab](../glossary.md#tab).\n\n- status: proposed\n"),
     ("normative/BR-2.md", "# BR-2: Two\n\nRule two.\n\n- status: proposed\n"),
     ("normative/BR-3.md", "# BR-3: Three\n\nRule three.\n\n- status: proposed\n"),
+    ("normative/BR-4.md", "# BR-4: Four\n\nRule four.\n\n- status: proposed\n"),
     ("normative/R-1.md", "# R-1: Pay\n\nThe customer pays.\n\n- status: proposed\n"),
     ("contexts/README.md", "# Contexts\n\nThe areas of the shop.\n\n- [`shop`] Selling\n"),
     ("contexts/shop/README.md", "# shop\n\nSelling.\n\n- status: proposed\n"),
@@ -47,7 +49,7 @@ const BROKEN: [(&str, &str); 9] = [
     ("README.md", ROOT),
     ("channels/README.md", "# Channels\n\nWhere customers reach the shop.\n"),
     ("channels/Web.md", "# Web: Web shop\n\nThe shop in a browser.\n\n- status: proposed\n- kind: ui\n"),
-    // Lines: 7 a `###` under a section the checker writes, 9 a header with no description, 14 a row of no item, 16 a group too deep, 20
+    // Lines: 7 a `###` under a section the checker writes, 9 a header with no description, 14 a row of no item, 16 a `####` within no `###`, 20
     // a row of an item in a group before, 22 the path of the group before
     (
         "normative/README.md",
@@ -93,7 +95,7 @@ fn groups_and_features() {
     assert!(problems.is_empty(), "{}", problems.join("\n"));
     let item = |qid: &str| model.by_qid[qid];
 
-    // The groups of normative/, a `###` within a `##`, each with its name as written, what it holds, its path, and the items of its rows
+    // The groups of normative/, a `###` within a `##`, and a `####` within the `###`, each with its name as written, what it holds, its path, and the items of its rows
     let normative = &model.indexes[model.index_by_path["normative"]];
     let tops: Vec<(&str, &str, &str)> = normative.groups.iter().map(|group| (group.name.as_str(), group.description.as_str(), group.path.as_str())).collect();
     assert_eq!(tops, [("POS", "what the shop takes from the POS", "normative/pos"), ("Payment", "how customers pay", "normative/payment")]);
@@ -102,18 +104,21 @@ fn groups_and_features() {
     assert_eq!(pos.text, ["The POS sends the orders."]);
     assert_eq!(pos.groups[0].path, "normative/pos/kitchen-orders");
     assert_eq!(pos.groups[0].keys, ["BR-2"]);
+    assert_eq!(pos.groups[0].groups[0].path, "normative/pos/kitchen-orders/bar-orders");
+    assert_eq!(pos.groups[0].groups[0].keys, ["BR-4"]);
     assert_eq!(normative.groups[1].keys, ["R-1"]);
     // An item is in the innermost group whose rows name it, or in its folder, in no group
     assert_eq!(model.place_of(item("BR-1")), "normative/pos");
     assert_eq!(model.place_of(item("BR-2")), "normative/pos/kitchen-orders");
     assert_eq!(model.place_of(item("BR-3")), "normative");
+    assert_eq!(model.place_of(item("BR-4")), "normative/pos/kitchen-orders/bar-orders");
     let (index, group) = model.group("normative/pos/kitchen-orders").expect("the group");
     assert_eq!((index.path.as_str(), group.name.as_str()), ("normative", "Kitchen orders"));
     // A row by the qualified ID of a LanguageItem, in backticks
     assert_eq!(model.place_of(item("Web")), "channels/online");
 
     // The Features, which are no items, each with its Scenarios; a `.feature` file in a group by its row, by the name of the file
-    assert_eq!(model.items.len(), 10);
+    assert_eq!(model.items.len(), 11);
     let features: Vec<(&str, &str, usize)> =
         model.features.iter().map(|feature| (model.files[feature.file].as_str(), feature.name.as_str(), feature.scenarios.len())).collect();
     assert_eq!(features, [("contexts/shop/verification/UC-1.feature", "Pay an order", 2), ("contexts/shop/verification/UC-2.feature", "Refund", 1)]);

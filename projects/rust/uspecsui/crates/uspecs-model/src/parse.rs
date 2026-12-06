@@ -36,12 +36,15 @@ static GROUP_HEADING: LazyLock<Regex> = LazyLock::new(|| re(r"^(\S.*?): (\S.*)$"
 static NOT_KEBAB: LazyLock<Regex> = LazyLock::new(|| re(r"[^a-z0-9]+"));
 
 const DECIDED: [&str; 4] = ["approved", "proposed", "deferred", "rejected"];
+/// The deepest level of the header of a group (Group-BR-1)
+const GROUP_LEVELS: usize = 4;
 /// The sections of a README.md that the checker writes, `## Contents`, `## Items`, `## Ungrouped`, and a section per kind, as it wrote
-/// them before 0.16, then as it wrote them before that, in lowercase; any other `##` of a folder of items is a group.
-const GENERATED: [&str; 33] = [
+/// them before 0.16, then as it wrote them before that, in lowercase; any other `##` of a folder of items is a group, `## Architecture`
+/// and `## UI and UX` too since 0.17, which has no constraints.
+const GENERATED: [&str; 31] = [
     "Contents", "Items", "Ungrouped", "Goals", "Non-goals", "Stakeholders", "Specs", "Roles", "Role groups", "Systems", "Rules", "Requirements", "Access rules",
-    "Knowledge", "Architecture", "UI and UX", "Reviews", "Shell", "Interaction contexts", "contents", "items", "goals", "nongoals", "stakeholders", "specs", "roles",
-    "systems", "rules", "requirements", "knowledge", "architecture", "ui_ux", "reviews",
+    "Knowledge", "Reviews", "Shell", "Interaction contexts", "contents", "items", "goals", "nongoals", "stakeholders", "specs", "roles", "systems", "rules",
+    "requirements", "knowledge", "architecture", "ui_ux", "reviews",
 ];
 
 /// What a file is in the format, which tells how to read it.
@@ -316,24 +319,27 @@ impl File<'_> {
         }
     }
 
-    /// The groups of the README.md of a folder of items, a Grouped: every `##` section but those the checker writes, and the `###` within
-    /// one, with the rows placed in them. A group is `Name: description` (Group-BR-2), two levels at most (Group-BR-1), its path unique
-    /// among the groups beside it (Group-BR-3); and a folder has groups or subfolders, not both (Grouped-BR-3).
+    /// The groups of the README.md of a folder of items, a Grouped: every `##` section but those the checker writes, the `###` within
+    /// one, and the `####` within a `###`, with the rows placed in them. A group is `Name: description` (Group-BR-2), three levels at most
+    /// (Group-BR-1), its path unique among the groups beside it (Group-BR-3); and a folder has groups or subfolders, not both (Grouped-BR-3).
     fn groups(&mut self, subfolders: bool) -> Vec<Placed> {
         let mut groups: Vec<Placed> = Vec::new();
-        // The `##` group that a `###` is within
-        let mut current: Option<usize> = None;
+        // The open group of each level, `##` first, by its place among the groups beside it; a section the checker writes closes them all
+        let mut open: Vec<usize> = Vec::new();
         for section in self.doc.sections.iter().skip(1).cloned() {
             if section.level == 2 && GENERATED.contains(&section.title.as_str()) {
-                current = None;
+                open.clear();
                 continue;
             }
-            if section.level > 3 {
-                self.problem(section.line, "Group-BR-1", "a group is a `##` header of the README.md, or a `###` within one; no group is deeper");
+            if section.level > GROUP_LEVELS {
+                let message = "a group is a `##` header of the README.md, a `###` within one, or a `####` within a `###`; no group is deeper";
+                self.problem(section.line, "Group-BR-1", message);
                 continue;
             }
-            if section.level == 3 && current.is_none() {
-                self.problem(section.line, "Group-BR-1", "a `###` group is within a `##` group; a section the checker writes holds none");
+            let depth = section.level.saturating_sub(2);
+            if depth > open.len() {
+                let (inner, outer) = ("#".repeat(section.level), "#".repeat(section.level - 1));
+                self.problem(section.line, "Group-BR-1", format!("a `{inner}` group is within a `{outer}` group; a section the checker writes holds none"));
                 continue;
             }
             let (name, description) = match GROUP_HEADING.captures(&section.title) {
@@ -345,21 +351,14 @@ impl File<'_> {
             };
             let (rows, text) = self.rows(&section);
             let group = Placed { name, description, path: group_path(&section.title), line: section.line, text, rows, groups: Vec::new() };
-            let siblings: &[Placed] = match current {
-                _ if section.level == 2 => &groups,
-                Some(at) => &groups[at].groups,
-                None => &[],
-            };
+            open.truncate(depth);
+            let siblings: &mut Vec<Placed> = open.iter().fold(&mut groups, |siblings, &at| &mut siblings[at].groups);
             if siblings.iter().any(|other| other.path == group.path) {
                 let message = format!("another group within the same group or folder has the path `{}`, its name in kebab-case", group.path);
                 self.problem(section.line, "Group-BR-3", message);
             }
-            if section.level == 2 {
-                groups.push(group);
-                current = Some(groups.len() - 1);
-            } else if let Some(at) = current {
-                groups[at].groups.push(group);
-            }
+            siblings.push(group);
+            open.push(siblings.len() - 1);
         }
         if let (true, Some(first)) = (subfolders, groups.first()) {
             let line = first.line;

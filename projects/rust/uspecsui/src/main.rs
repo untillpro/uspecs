@@ -29,8 +29,8 @@ them, opens its products, one at a time, which the heading Products of the tree 
 
   --list        print the items of each product by kind, and its problems, with no window
   --open <id>   open the page of an item, by its product and its qualified ID, e.g. shop:UC-3 or shop:payment/Payment, or
-                of a folder, a group, or a Feature, by its product and its path, e.g. shop:actors/guests or shop:normative/pos;
-                with no product, the first
+                of a folder, a group, or a Feature, by its product and its path, e.g. shop:actors/guests or shop:normative/pos,
+                or of the glossary, e.g. shop:glossary; with no product, the first
   --verbose     write the debug lines to the log too, as USPECSUI_LOG=debug does; the log is a file a day in
                 ~/.local/state/uspecsui/logs, or $XDG_STATE_HOME/uspecsui/logs, the last 7 kept
   --version     print the version

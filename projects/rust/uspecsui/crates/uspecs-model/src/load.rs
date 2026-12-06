@@ -17,19 +17,20 @@ use crate::parse::{parse, Parsed, Role};
 
 static LOWER_KEBAB: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$").expect("a valid pattern"));
 
-/// The entries of the root, `glossary.md` among them since 0.15: the terms that the model does not define, which are no items.
+/// The entries of the root, `glossary.md` among them since 0.15: the terms that the model does not define, which are no items; and
+/// `knowledge/` since 0.17, in place of `constraints/`.
 const ROOT_ENTRIES: [&str; 14] = [
-    "README.md", "glossary.md", "origins", "goals", "actors", "channels", "variations", "model", "normative", "constraints", "journeys", "contexts",
+    "README.md", "glossary.md", "origins", "goals", "actors", "channels", "variations", "model", "knowledge", "normative", "journeys", "contexts",
     "verification", "design",
 ];
 /// The files of the shared design system, `design/ds/`, beside its README.md and `components/`; a channel's own has them but the tokens.
 const DS_FILES: [&str; 5] = ["assets.css", "tokens.resolver.json", "tokens.css", "components.css", "components.js"];
 const CHANNEL_DS_FILES: [&str; 3] = ["assets.css", "components.css", "components.js"];
-/// The folders of the root whose items are of several kinds, told by the prefixes of their IDs.
+/// The folders of the root whose items are told by the prefixes of their IDs, of several kinds, or of one, `knowledge/`.
 const PREFIXED: [(&str, &[(&str, Kind)]); 4] = [
     ("goals", &[("G", Kind::ProductGoal), ("NG", Kind::ProductNonGoal)]),
-    ("normative", &[("BR", Kind::BusinessRule), ("R", Kind::ProductRequirement), ("AR", Kind::AccessRule), ("KB", Kind::Knowledge)]),
-    ("constraints", &[("AC", Kind::ArchitectureConstraint), ("UX", Kind::UIUXConstraint)]),
+    ("knowledge", &[("KB", Kind::Knowledge)]),
+    ("normative", &[("BR", Kind::BusinessRule), ("R", Kind::ProductRequirement), ("AR", Kind::AccessRule)]),
     ("verification", &[("RV", Kind::Review)]),
 ];
 /// The folders of the root whose items say their kind in `- type:`.
@@ -139,7 +140,7 @@ impl Walk {
                 walk.problem(&entry.path, "BR-12", "not part of the format of a specshub specification");
             }
         }
-        for name in ["goals", "normative", "constraints", "verification", "origins", "actors"] {
+        for name in ["goals", "knowledge", "normative", "verification", "origins", "actors"] {
             let folder = root.join(name);
             if folder.is_dir() {
                 walk.subfolders(&folder, &Load::Kinds(name));
