@@ -530,7 +530,14 @@ pub(super) fn home(model: &Model, state: State, gone: Option<&str>) -> Element {
     let root = model.root.display().to_string();
     let problem_count = model.problems.len();
     let todos: Vec<(usize, String)> = model.items.iter().enumerate().flat_map(|(index, item)| item.todos.iter().map(move |todo| (index, todo.clone()))).collect();
-    let todo_count = todos.len();
+    // Then those of the terms of the glossary, each by its term and its place among the marks of the term
+    let term_todos: Vec<(usize, usize, String)> = model
+        .glossary
+        .iter()
+        .flat_map(|glossary| glossary.terms.iter().enumerate())
+        .flat_map(|(term, held)| held.todos.iter().enumerate().map(move |(n, todo)| (term, n, todo.clone())))
+        .collect();
+    let todo_count = todos.len() + term_todos.len();
     // The star of the product, which has no row of its own in the tree
     let star = Star::Group(product_key(&name_of(model)));
     let starred = state.is_starred(&star);
@@ -580,10 +587,13 @@ pub(super) fn home(model: &Model, state: State, gone: Option<&str>) -> Element {
             }
             section { class: "sh-sec",
                 h2 { "Open questions" span { class: "sh-count", "{todo_count}" } }
-                if todos.is_empty() { p { class: "status", "None." } }
+                if todo_count == 0 { p { class: "status", "None." } }
                 ul { class: "plain",
                     for (position, (index, todo)) in todos.iter().enumerate() {
                         li { key: "{position}", {chip(model, state, model.top(*index))} span { {rich(model, state, todo)} } }
+                    }
+                    for (term, n, todo) in term_todos.iter() {
+                        li { key: "term-{term}-{n}", {term_chip(model, state, *term, *n)} span { {rich(model, state, todo)} } }
                     }
                 }
             }

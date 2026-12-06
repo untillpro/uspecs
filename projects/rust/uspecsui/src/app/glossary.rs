@@ -1,6 +1,7 @@
 //! The page of the glossary of a product, `glossary.md`: its terms by section, `## Product` first, then a section per context, each a
-//! band that sticks at the top of the page and collapses, by a click or all at once; and a search over the names and the entries of the
-//! terms, which opens the sections that hold the text.
+//! heading that sticks under the search at the top of the page and collapses, by a click or all at once, over a table, Term and
+//! Definition, a term a row, as the tables of an item page; and a search over the names and the entries of the terms, which opens the
+//! sections that hold the text.
 
 use super::*;
 use uspecs_model::Term;
@@ -18,6 +19,33 @@ pub(super) fn GlossaryPage(product: String) -> Element {
     let mut find = use_signal(String::new);
     let collapsed = use_signal(BTreeSet::<String>::new);
     let mut searching = use_signal(BTreeSet::<String>::new);
+    // An open question of a term, picked in the panel or on the Product page: the section of the term opened, and the search cleared,
+    // so that its mark shows for `scroll_to`
+    let prefix = format!("{product}:{GLOSSARY}#");
+    let (watched, wanted) = (prefix.clone(), product.clone());
+    use_effect(move || {
+        let focus = state.todo_focus.read().clone();
+        let Some(anchor) = focus.as_ref().and_then(|(holder, _)| holder.strip_prefix(watched.as_str())) else {
+            return;
+        };
+        let section: Option<String> = {
+            let hub = state.hub.peek();
+            let terms = hub.as_ref().and_then(|hub| hub.product(&wanted)).and_then(|model| model.glossary.as_ref()).map(|glossary| glossary.terms.as_slice());
+            terms.unwrap_or_default().iter().find(|term| term.anchor == anchor).map(|term| term.section.clone().unwrap_or_default())
+        };
+        let Some(section) = section else {
+            return;
+        };
+        if !find.peek().is_empty() {
+            find.set(String::new());
+            searching.set(BTreeSet::new());
+        }
+        if collapsed.peek().contains(&section) {
+            let mut collapsed = collapsed;
+            collapsed.write().remove(&section);
+        }
+    });
+    let focused: Option<(String, usize)> = state.todo_focus.read().as_ref().and_then(|(holder, n)| holder.strip_prefix(prefix.as_str()).map(|anchor| (anchor.to_string(), *n)));
     let Some(hub) = (*state.hub.read()).clone() else {
         return rsx! {};
     };
@@ -67,7 +95,7 @@ pub(super) fn GlossaryPage(product: String) -> Element {
                     {icon("filter")}
                     input {
                         r#type: "text",
-                        placeholder: "Find a term by its name or a word of its entry",
+                        placeholder: "Find a term by its name or a word of its definition",
                         value: "{typed}",
                         oninput: move |event| {
                             find.set(event.value());
@@ -100,15 +128,18 @@ pub(super) fn GlossaryPage(product: String) -> Element {
                 p { class: "status", "None." }
             }
             for (name, terms) in shown {
-                {section_view(&model, state, &name, &terms, closed.contains(&name), closing, &text)}
+                {section_view(&model, state, &name, &terms, closed.contains(&name), closing, &text, focused.as_ref())}
             }
         }
     }
 }
 
-/// A section of the glossary: its band, with its twisty, its kind tile, its name, and the count of its terms shown, which a click, Enter,
-/// or Space collapses or expands; then, open, its terms.
-fn section_view(model: &Model, state: State, name: &str, terms: &[&Term], closed: bool, closing: Signal<BTreeSet<String>>, text: &str) -> Element {
+/// A section of the glossary: its heading, with its twisty, its kind tile, its name, and the count of its terms shown, which a click
+/// collapses or expands, or Enter or Space on its twisty, but on its name, a link to the page of its context, or to the Product page;
+/// then, open, the table of its terms, Term and Definition, the mark of an open question picked in the panel marked, by the anchor of its
+/// term and its place among the marks of the term.
+#[allow(clippy::too_many_arguments)]
+fn section_view(model: &Model, state: State, name: &str, terms: &[&Term], closed: bool, closing: Signal<BTreeSet<String>>, text: &str, focused: Option<&(String, usize)>) -> Element {
     let (code, kind) = if name == PRODUCT_SECTION { ("PRD", "The product as a whole") } else { ("CTX", "A context") };
     let count = terms.len();
     let twisty = if closed { "twisty" } else { "twisty-open" };
@@ -121,29 +152,78 @@ fn section_view(model: &Model, state: State, name: &str, terms: &[&Term], closed
             set.insert(name.to_string());
         }
     };
+    let action = if closed { "Expand" } else { "Collapse" };
+    // The page that the name opens: the Product page, or the page of the context that the section names, as every section but Product
+    // does (Glossary-BR-1); a name that names no context is no link
+    let target: Option<(Page, String)> = if name == PRODUCT_SECTION {
+        Some((Page::Product(name_of(model)), "Open the Product page".to_string()))
+    } else {
+        model.items.iter().position(|item| item.kind == Kind::Context && item.id == name).map(|index| {
+            let title = model.items[index].name.as_ref().map_or_else(|| format!("Open the context {name}"), |named| format!("Open the context {name}: {named}"));
+            (page_of(model, index), title)
+        })
+    };
+    let label = match target {
+        Some((page, title)) => {
+            let pressed = page.clone();
+            rsx! {
+                a {
+                    class: "nm gl-open",
+                    tabindex: "0",
+                    title: "{title}",
+                    onclick: move |event| {
+                        event.stop_propagation();
+                        state.click(&event, page.clone());
+                    },
+                    onkeydown: move |event| {
+                        if event.key() == Key::Enter {
+                            event.prevent_default();
+                            state.open(pressed.clone());
+                        }
+                    },
+                    {highlighted(name, text)}
+                }
+            }
+        }
+        None => rsx! { span { class: "nm", {highlighted(name, text)} } },
+    };
     rsx! {
         section { key: "{name}", class: "{class}",
-            h2 {
-                class: "gl-head",
-                role: "button",
-                tabindex: "0",
-                "aria-expanded": "{!closed}",
-                onclick: move |_| toggle(&clicked),
-                onkeydown: move |event| {
-                    if event.key() == Key::Enter || event.key() == Key::Character(" ".to_string()) {
-                        event.prevent_default();
-                        toggle(&keyed);
-                    }
-                },
-                span { class: "tw", {icon(twisty)} }
+            h2 { class: "gl-head", onclick: move |_| toggle(&clicked),
+                span {
+                    class: "tw",
+                    role: "button",
+                    tabindex: "0",
+                    title: "{action} the section",
+                    "aria-expanded": "{!closed}",
+                    onkeydown: move |event| {
+                        if event.key() == Key::Enter || event.key() == Key::Character(" ".to_string()) {
+                            event.prevent_default();
+                            toggle(&keyed);
+                        }
+                    },
+                    {icon(twisty)}
+                }
                 span { class: "sh-kind product", title: "{kind}", "{code}" }
-                span { class: "nm", {highlighted(name, text)} }
+                {label}
                 span { class: "sh-count", "{count}" }
             }
             if !closed {
-                dl { class: "gl-terms",
-                    for term in terms.iter() {
-                        {term_view(model, state, term, text)}
+                table { class: "sh-links gl-table",
+                    colgroup {
+                        col { class: "gl-name-col" }
+                        col {}
+                    }
+                    thead {
+                        tr {
+                            th { "Term" }
+                            th { "Definition" }
+                        }
+                    }
+                    tbody {
+                        for term in terms.iter() {
+                            {term_view(model, state, term, text, focused.filter(|(anchor, _)| *anchor == term.anchor).map(|(_, n)| *n))}
+                        }
                     }
                 }
             }
@@ -151,30 +231,41 @@ fn section_view(model: &Model, state: State, name: &str, terms: &[&Term], closed
     }
 }
 
-/// A term: its name on a line of its own, above its entry, a definition with its source, the link of the item it names, or an open
-/// question, `// TODO`, marked as one.
-fn term_view(model: &Model, state: State, term: &Term, text: &str) -> Element {
-    let lines = entry_lines(term);
+/// A term, a row: its name in a column of its own, and its entry beside it, a definition with its source, the link of the item it names,
+/// or an open question, `// TODO`, marked as one, and the one picked in the panel, the `focus`-th, marked as picked.
+fn term_view(model: &Model, state: State, term: &Term, text: &str, focus: Option<usize>) -> Element {
+    // Each line with whether it is the mark picked, by its place among the marks of the term
+    let mut marks = 0;
+    let lines: Vec<(String, bool)> = entry_lines(term)
+        .into_iter()
+        .map(|line| {
+            let mark = line.starts_with("// TODO");
+            let picked = mark && focus == Some(marks);
+            marks += usize::from(mark);
+            (line, picked)
+        })
+        .collect();
     rsx! {
-        div { key: "{term.anchor}", id: "{term.anchor}", class: "gl-term",
-            dt { {highlighted(&term.name, text)} }
-            dd {
-                for (position, line) in lines.into_iter().enumerate() {
-                    {entry_line(model, state, position, &line, text)}
+        tr { key: "{term.anchor}", id: "{term.anchor}",
+            td { class: "gl-name", {highlighted(&term.name, text)} }
+            td { class: "gl-def",
+                for (position, (line, picked)) in lines.into_iter().enumerate() {
+                    {entry_line(model, state, position, &line, text, picked)}
                 }
             }
         }
     }
 }
 
-/// A line of an entry, its links opening the items they name, and the text searched marked; an open question with who answers it.
-fn entry_line(model: &Model, state: State, position: usize, line: &str, text: &str) -> Element {
+/// A line of an entry, its links opening the items they name, and the text searched marked; an open question with who answers it,
+/// marked when the panel picked it.
+fn entry_line(model: &Model, state: State, position: usize, line: &str, text: &str, picked: bool) -> Element {
     if let Some(rest) = line.strip_prefix("// TODO") {
         let todo = parse_todo(rest);
         let who = todo.who.map(|who| format!("({who})")).unwrap_or_default();
         let proposed = todo.proposed.unwrap_or_default();
         return rsx! {
-            p { key: "{position}", class: "gl-entry",
+            p { key: "{position}", class: if picked { "gl-entry focus" } else { "gl-entry" }, id: if picked { "todo-focus" } else { "" },
                 span { class: "todo", "// TODO{who}:" }
                 " "
                 {marked(model, state, &todo.question, text)}
@@ -201,6 +292,36 @@ fn marked(model: &Model, state: State, line: &str, text: &str) -> Element {
                 Segment::Text(plain) => rsx! { span { key: "{position}", {highlighted(&plain, text)} } },
                 other => segment_view(model, state, position, other),
             }
+        }
+    }
+}
+
+/// The key of a term in `State::todo_focus`, as a term is no item: the glossary of its product, then its anchor, e.g. `shop:glossary#course`.
+pub(super) fn term_holder(model: &Model, term: &Term) -> String {
+    format!("{}:{GLOSSARY}#{}", name_of(model), term.anchor)
+}
+
+/// A link to an open question of a term, by the place of the term in the glossary, as the chip of an item links its page: the tile of
+/// the glossary and the name of the term; a click opens the glossary at the `n`-th mark of the term, its section open.
+pub(super) fn term_chip(model: &Model, state: State, term: usize, n: usize) -> Element {
+    let Some(term) = model.glossary.as_ref().and_then(|glossary| glossary.terms.get(term)) else {
+        return rsx! {};
+    };
+    let holder = term_holder(model, term);
+    let page = collection_page_of(model, GLOSSARY);
+    let name = term.name.clone();
+    let mut focus = state.todo_focus;
+    rsx! {
+        a {
+            class: "chip",
+            title: "The term {name} of the glossary",
+            onclick: move |event| {
+                focus.set(Some((holder.clone(), n)));
+                state.click(&event, page.clone());
+                scroll_to("todo-focus");
+            },
+            {glossary_tile()}
+            span { class: "sh-ref", "{name}" }
         }
     }
 }

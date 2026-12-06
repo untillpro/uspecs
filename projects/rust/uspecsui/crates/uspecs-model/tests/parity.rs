@@ -1,5 +1,5 @@
-//! The parser against `check.py` of the uspecs-specshub skill: on each specification, the same number of items, and no problem where
-//! `check.py` reports no error.
+//! The parser against `check.py` of the uspecs-specshub skill: on each specification, the same number of items and of open questions,
+//! and no problem where `check.py` reports no error.
 //!
 //! `USPECS_SPECSHUB_CHECK` names `check.py`, and `USPECS_SPECSHUB_SPECS` the folders of the specifications, separated by `;`; the test does nothing
 //! when either is not set. It runs `check.py` with `uv run`.
@@ -26,13 +26,20 @@ fn parity_with_check_py() {
         let summary = stdout.lines().rev().find(|line| line.ends_with(" errors")).unwrap_or_else(|| panic!("{spec}: no summary from check.py:\n{stdout}"));
         let numbers: Vec<usize> = summary.split_whitespace().filter_map(|word| word.parse().ok()).collect();
         let (items, errors) = (numbers[0], numbers[1]);
+        // The open questions, a line each of an item or of a term of the glossary that holds some: `todo: <file>:<line>: <holder>: 2 // TODO`
+        let todos: usize = stdout
+            .lines()
+            .filter(|line| line.starts_with("todo: "))
+            .filter_map(|line| line.strip_suffix(" // TODO")?.rsplit_once(' ')?.1.parse::<usize>().ok())
+            .sum();
 
         let model = Loader::new(spec).load();
         assert_eq!(model.items.len(), items, "{spec}: the items, as check.py counts them");
+        assert_eq!(model.todo_count(), todos, "{spec}: the open questions, as check.py counts them");
         if errors == 0 {
             let problems: Vec<String> = model.problems.iter().map(|p| format!("{}:{}: {}: {}", p.file, p.line, p.rule, p.message)).collect();
             assert!(problems.is_empty(), "{spec}: check.py reports no error, the parser reports:\n{}", problems.join("\n"));
         }
-        eprintln!("{spec}: {items} items, {} links, {} problems, as check.py", model.links.len(), model.problems.len());
+        eprintln!("{spec}: {items} items, {todos} open questions, {} links, {} problems, as check.py", model.links.len(), model.problems.len());
     }
 }

@@ -925,18 +925,29 @@ td.mono {
   white-space: nowrap;
 }
 
-/* --- the glossary, the page of glossary.md: a bar with its search, then its sections, each a band that sticks at the top of the page
-   while its terms scroll under it, and collapses */
+/* --- the glossary, the page of glossary.md: a bar with its search, sticky at the very top of the page, then its sections, each a heading
+   with a strong line under it, sticky under the bar, which collapses, and a table, Term and Definition, as the tables of an item page */
+
+.glossary {
+  /* the padding of the top of the page, which a sticky element keeps clear of, and the height of the bar */
+  --gl-pad: var(--space-4);
+  --gl-bar-h: 42px;
+}
+
+:root[data-look="warm"] .glossary {
+  --gl-pad: var(--space-6);
+}
 
 .gl-bar {
   position: sticky;
-  top: 0;
+  /* up into the padding of the page, so that no text scrolls above the bar */
+  top: calc(-1 * var(--gl-pad));
   z-index: 2;
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  margin: var(--space-4) 0 var(--space-3);
-  padding: var(--space-2) 0;
+  height: var(--gl-bar-h);
+  margin: var(--space-3) 0 var(--space-2);
   background: var(--canvas);
 }
 
@@ -946,30 +957,29 @@ td.mono {
 }
 
 .gl-sec {
-  margin-bottom: var(--space-2);
+  margin-bottom: var(--space-5);
 }
 
+.gl-sec.closed {
+  margin-bottom: var(--space-1);
+}
+
+/* The heading of a section: on the page, with a strong line under it, which holds in every theme */
 .gl-head {
   position: sticky;
-  /* under the bar, 24px and its padding */
-  top: 40px;
+  top: calc(var(--gl-bar-h) - var(--gl-pad));
   z-index: 1;
   display: flex;
   align-items: center;
   gap: var(--space-2);
   margin: 0;
-  padding: var(--space-1-5) var(--space-2);
-  border-radius: var(--radius-sm);
-  background: var(--hover);
+  padding: var(--space-1-5) 0;
+  border-bottom: 1px solid var(--line-strong);
+  background: var(--canvas);
   font-size: var(--font-size-prose);
   font-weight: 600;
   cursor: pointer;
   user-select: none;
-}
-
-.gl-head:focus-visible {
-  outline: 1px solid var(--accent);
-  outline-offset: -1px;
 }
 
 .gl-head .tw {
@@ -977,42 +987,58 @@ td.mono {
   color: var(--text-muted);
 }
 
+/* The name of a section: a link to the page of its context, or to the Product page; the rest of the heading collapses */
+.gl-head .gl-open {
+  color: inherit;
+  text-decoration: none;
+}
+
+.gl-head .gl-open:hover {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.gl-head .tw:focus-visible,
+.gl-head .gl-open:focus-visible {
+  border-radius: 2px;
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+
 .gl-head .sh-count {
   margin-left: auto;
 }
 
-:root[data-look="warm"] .gl-head {
+:root[data-look="warm"] .gl-head .nm {
   font-family: var(--font-serif);
 }
 
-.gl-terms {
-  margin: 0;
-  padding: 0 var(--space-2);
+/* The table of a section: Term and Definition, in sans in every look, the names in a column of their own, the definitions wrapped */
+.sh-links.gl-table {
+  table-layout: fixed;
+  font-family: var(--font-sans);
 }
 
-.gl-term {
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--line);
+.gl-table col.gl-name-col {
+  width: 28%;
 }
 
-.gl-term:last-child {
-  border-bottom: 0;
+.gl-table th {
+  padding-left: var(--space-2);
 }
 
-.gl-term dt {
-  font-size: var(--font-size-prose);
+.gl-table td {
+  height: auto;
+  padding: var(--space-1-5) var(--space-3) var(--space-1-5) var(--space-2);
+  color: var(--text);
+  line-height: 20px;
+  vertical-align: top;
+  white-space: normal;
+}
+
+.gl-table td.gl-name {
   font-weight: 600;
-}
-
-.gl-term dd {
-  margin: var(--space-1) 0 0;
-  font-size: var(--font-size-prose);
-  line-height: 22px;
-}
-
-:root[data-look="warm"] .gl-term dt,
-:root[data-look="warm"] .gl-term dd {
-  font-family: var(--font-serif);
 }
 
 .gl-entry {
@@ -1021,6 +1047,12 @@ td.mono {
 
 .gl-entry:last-child {
   margin-bottom: 0;
+}
+
+/* The open question picked in the panel, or on the Product page, as the page of an item marks it */
+.gl-entry.focus {
+  border-radius: var(--radius-sm);
+  background: var(--warning-weak);
 }
 
 .gl-entry .todo,

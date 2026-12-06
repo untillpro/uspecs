@@ -471,7 +471,9 @@ impl Model {
         self.problems.iter().filter(move |problem| &problem.file == file && problem.line >= it.line && problem.line <= it.end)
     }
 
+    /// The open questions, the `// TODO` marks of the items and of the terms of the glossary, as `check.py` counts them.
     pub fn todo_count(&self) -> usize {
-        self.items.iter().map(|item| item.todos.len()).sum()
+        let terms: usize = self.glossary.as_ref().map_or(0, |glossary| glossary.terms.iter().map(|term| term.todos.len()).sum());
+        self.items.iter().map(|item| item.todos.len()).sum::<usize>() + terms
     }
 }

@@ -570,10 +570,12 @@ pub(super) fn Browser() -> Element {
     }
 }
 
-/// The row of the glossary of a product, if it has one: its tile, its title, and the count of its terms; a click opens its page.
+/// The row of the glossary of a product, if it has one: its tile, its title, the count of the open questions of its terms, if any, as an
+/// item has it, and the count of its terms; a click opens its page.
 pub(super) fn glossary_row(model: &Model, state: State, page: &Page) -> Option<Element> {
     let glossary = model.glossary.as_ref()?;
     let count = glossary.terms.len();
+    let todos: usize = glossary.terms.iter().map(|term| term.todos.len()).sum();
     let target = collection_page_of(model, GLOSSARY);
     let selected = if *page == target { " sel" } else { "" };
     let controls = consume_context::<Controls>();
@@ -589,7 +591,10 @@ pub(super) fn glossary_row(model: &Model, state: State, page: &Page) -> Option<E
                 span { class: "tw" }
                 {glossary_tile()}
                 span { class: "nm pri", "Glossary" }
-                span { class: "end", span { class: "sh-count", "{count}" } }
+                span { class: "end",
+                    if todos > 0 { span { class: "sh-count warning", title: "open questions, the // TODO marks", "{todos}" } }
+                    span { class: "sh-count", "{count}" }
+                }
             }
         }
     })

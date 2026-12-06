@@ -200,62 +200,106 @@ pub(super) fn tree_items(model: &Model, filter: &Filter) -> Option<HashSet<usize
     Some(items)
 }
 
-/// An open question: the item that holds its mark, its place among the marks of that item, the item whose page shows it, where that
-/// item lives, and the parts of the mark.
+/// What holds the mark of an open question: an item, with the item whose page shows it, or a term of the glossary, by its place among
+/// the terms, which is no item.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) enum Holder {
+    Item { item: usize, top: usize },
+    Term(usize),
+}
+
+impl Holder {
+    /// Its order among the marks of the same place: by the item whose page shows it, then by the item that holds it; or by the term.
+    fn order(self) -> (usize, usize) {
+        match self {
+            Holder::Item { item, top } => (top, item),
+            Holder::Term(term) => (term, 0),
+        }
+    }
+}
+
+/// An open question: what holds its mark, its place among the marks of that holder, where it lives, and the parts of the mark.
 pub(super) struct TodoRow {
-    pub(super) item: usize,
+    pub(super) holder: Holder,
     pub(super) n: usize,
-    pub(super) top: usize,
     pub(super) place: (u8, String),
     pub(super) todo: Todo,
 }
 
-/// Where an item lives, in the order in which the overview lists the open questions: the Product, the model of the product, the
-/// Journeys, then each context.
+/// Where an item lives, in the order in which the overview lists the open questions: the Product, the glossary, which holds no item,
+/// the model of the product, the Journeys, then each context.
 pub(super) fn place_of(model: &Model, top: usize) -> (u8, String) {
     let item = &model.items[top];
     if let Some(context) = context_of(model, top) {
-        (3, model.items[context].id.clone())
+        (4, model.items[context].id.clone())
     } else if item.kind == Kind::UseCase && item.journey {
-        (2, "Journeys".to_string())
+        (3, "Journeys".to_string())
     } else if item.container == Container::ProductModel {
-        (1, "Model".to_string())
+        (2, "Model".to_string())
     } else {
         (0, "Product".to_string())
     }
 }
 
-/// Every `// TODO` mark of a product, sorted as the overview sorts them: by where its item lives, then in the order of the items.
+/// Where the open questions of the terms of the glossary live, between the Product and the model of the product, as the overview has it.
+fn glossary_place() -> (u8, String) {
+    (1, "Glossary".to_string())
+}
+
+/// Every `// TODO` mark of a product, of its items and of the terms of its glossary, sorted as the overview sorts them: by where it
+/// lives, then in the order of the items, or of the terms.
 pub(super) fn todo_rows(model: &Model) -> Vec<TodoRow> {
     let mut rows = Vec::new();
     for (item, held) in model.items.iter().enumerate() {
         for (n, text) in held.todos.iter().enumerate() {
             let top = model.top(item);
-            rows.push(TodoRow { item, n, top, place: place_of(model, top), todo: parse_todo(text) });
+            rows.push(TodoRow { holder: Holder::Item { item, top }, n, place: place_of(model, top), todo: parse_todo(text) });
         }
     }
-    rows.sort_by(|a, b| (a.place.0, &a.place.1, a.top, a.item, a.n).cmp(&(b.place.0, &b.place.1, b.top, b.item, b.n)));
+    for (term, held) in model.glossary.iter().flat_map(|glossary| glossary.terms.iter().enumerate()) {
+        for (n, text) in held.todos.iter().enumerate() {
+            rows.push(TodoRow { holder: Holder::Term(term), n, place: glossary_place(), todo: parse_todo(text) });
+        }
+    }
+    rows.sort_by(|a, b| (a.place.0, &a.place.1, a.holder.order(), a.n).cmp(&(b.place.0, &b.place.1, b.holder.order(), b.n)));
     rows
 }
 
-/// What the text filter of the open questions looks in: the question, the proposed answer, and the IDs and names of the items.
+/// What the text filter of the open questions looks in: the question, the proposed answer, and the IDs and names of the items, or the
+/// name of the term and the word Glossary.
 pub(super) fn todo_haystack(model: &Model, row: &TodoRow) -> String {
     let mut text = format!("{} {}", row.todo.question, row.todo.proposed.as_deref().unwrap_or_default());
-    for index in [row.item, row.top] {
-        text.push(' ');
-        text.push_str(&model.items[index].qid);
-        text.push(' ');
-        text.push_str(model.items[index].name.as_deref().unwrap_or_default());
+    match row.holder {
+        Holder::Item { item, top } => {
+            for index in [item, top] {
+                text.push(' ');
+                text.push_str(&model.items[index].qid);
+                text.push(' ');
+                text.push_str(model.items[index].name.as_deref().unwrap_or_default());
+            }
+        }
+        Holder::Term(term) => {
+            if let Some(term) = model.glossary.as_ref().and_then(|glossary| glossary.terms.get(term)) {
+                text.push_str(" Glossary ");
+                text.push_str(&term.name);
+            }
+        }
     }
     text.to_lowercase()
 }
 
-/// The open questions of the product shown, of the items that the tree shows, filtered by who answers them and by a text; its count
-/// says how many of all it shows.
+/// The open questions of the product shown, of the items that the tree shows, and of the terms of the glossary while the tree shows its
+/// row, as nothing filters it; filtered by who answers them and by a text; its count says how many of all it shows.
 pub(super) fn todo_panel(model: &Model, state: State, tree: Option<&HashSet<usize>>) -> Element {
     let all = todo_rows(model);
     let total = all.len();
-    let rows: Vec<TodoRow> = all.into_iter().filter(|row| tree.is_none_or(|items| items.contains(&row.top))).collect();
+    let rows: Vec<TodoRow> = all
+        .into_iter()
+        .filter(|row| match row.holder {
+            Holder::Item { top, .. } => tree.is_none_or(|items| items.contains(&top)),
+            Holder::Term(_) => tree.is_none(),
+        })
+        .collect();
     let mut whos: BTreeMap<String, usize> = BTreeMap::new();
     for row in &rows {
         *whos.entry(row.todo.who.clone().unwrap_or_default()).or_default() += 1;
@@ -320,22 +364,32 @@ pub(super) fn who_button(state: State, name: String, count: usize, selected: Opt
     }
 }
 
-/// A row of the open questions; a click opens the page of its item, the tree down to it, and the page at its mark.
+/// A row of the open questions; a click opens the page of its item, the tree down to it, and the page at its mark; or the glossary at
+/// the mark of its term, the section of the term open.
 pub(super) fn todo_row(model: &Model, state: State, row: &TodoRow) -> Element {
-    let holder = key_of(model, row.item);
+    let (holder, page, item, item_class) = match row.holder {
+        Holder::Item { item, top } => {
+            let qid = model.items[top].qid.clone();
+            let part = &model.items[item];
+            let shown = if item == top {
+                qid
+            } else if part.label.is_empty() {
+                part.qid.clone()
+            } else {
+                format!("{qid} {}", part.label)
+            };
+            (key_of(model, item), Page::Item(key_of(model, top)), shown, "mono")
+        }
+        Holder::Term(term) => {
+            let Some(term) = model.glossary.as_ref().and_then(|glossary| glossary.terms.get(term)) else {
+                return rsx! {};
+            };
+            (term_holder(model, term), collection_page_of(model, GLOSSARY), term.name.clone(), "")
+        }
+    };
     let n = row.n;
     let key = format!("{holder}#{n}");
     let place = row.place.1.clone();
-    let top_key = key_of(model, row.top);
-    let top = model.items[row.top].qid.clone();
-    let part = &model.items[row.item];
-    let item = if row.item == row.top {
-        top.clone()
-    } else if part.label.is_empty() {
-        part.qid.clone()
-    } else {
-        format!("{top} {}", part.label)
-    };
     let who = row.todo.who.clone().unwrap_or_default();
     let question = plain(model, &row.todo.question);
     let proposed = row.todo.proposed.as_deref().map(|text| plain(model, text)).unwrap_or_default();
@@ -348,11 +402,11 @@ pub(super) fn todo_row(model: &Model, state: State, row: &TodoRow) -> Element {
             class: "{class}",
             onclick: move |_| {
                 focus.set(Some((holder.clone(), n)));
-                state.open(Page::Item(top_key.clone()));
+                state.open(page.clone());
                 scroll_to("todo-focus");
             },
             td { "{place}" }
-            td { class: "mono", "{item}" }
+            td { class: "{item_class}", "{item}" }
             td { "{who}" }
             td { "{question}" }
             td { "{proposed}" }
