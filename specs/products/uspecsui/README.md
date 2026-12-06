@@ -1,5 +1,5 @@
 ---
-specshub: 0.16
+specshub: 0.17
 ---
 
 # uspecsui
@@ -17,8 +17,8 @@ uspecsui, a desktop viewer of specshub specifications, restated in specshub from
 - [Goals and non-goals](goals/README.md): A goal is an outcome that the product commits to, and a non-goal one that it does not
 - [Actors](actors/README.md): an actor is someone or something that acts in the use cases of the product: a Role, which people play, or an external system
 - [Channels](channels/README.md): A channel is a medium that the product provides, through which a person or another system reaches it, such as an app, a web page, or an API
-- [Rules, requirements, and knowledge](normative/README.md): A business rule is a rule of the business that the product enforces, a requirement is what the product must do, and knowledge is a fact that it relies on but does not enforce
-- [Constraints](constraints/README.md): A constraint is a restriction on how the product is designed or built, or on how its screens look and behave, rather than a behaviour of it
+- [Knowledge](knowledge/README.md): knowledge is a fact that the product relies on but does not enforce, confirmed or only assumed
+- [Rules and requirements](normative/README.md): A business rule is a rule of the business that the product enforces, and a requirement is what the product must do
 - [Contexts](contexts/README.md): A context is an area of the business with its own language, in which each term has one meaning; it owns its model and its use cases
 - [Verification](verification/README.md): the Scenarios of the requirements of the product, and the Reviews of what no Scenario tests
 - [Design](design/README.md): how the product works, apart from what it does: the design system of its window, and the design of the window

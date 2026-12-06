@@ -1,14 +1,12 @@
-# Rules, requirements, and knowledge
+# Rules and requirements
 
-A business rule is a rule of the business that the product enforces, a requirement is what the product must do, and knowledge is a fact that it relies on but does not enforce.
+A business rule is a rule of the business that the product enforces, and a requirement is what the product must do.
 
-## Items
+## Ungrouped
 
 | ID     | Type        | Name                                     | Status   |
 | ------ | ----------- | ---------------------------------------- | -------- |
 | [BR-1] | Rule        | The state of a specification by its repo | approved |
-| [KB-1] | Knowledge   | The version in the frontmatter           | approved |
-| [KB-2] | Knowledge   | WebView2 in Windows 11                   | approved |
 | [R-1]  | Requirement | Read as the checker reads                | approved |
 | [R-2]  | Requirement | The window as it was closed              | approved |
 | [R-3]  | Requirement | A log of the last 7 days                 | approved |
@@ -17,9 +15,22 @@ A business rule is a rule of the business that the product enforces, a requireme
 | [R-6]  | Requirement | Voice input                              | proposed |
 | [R-7]  | Requirement | Terminals and agents end with the app    | proposed |
 
+## Architecture: what the product is built on, and what it holds to as a whole
+
+| ID         | Type        | Name                         | Status   |
+| ---------- | ----------- | ---------------------------- | -------- |
+| [R-ARCH-1] | Requirement | Windows, on x64              | approved |
+| [R-ARCH-2] | Requirement | A desktop app with a webview | approved |
+| [R-ARCH-3] | Requirement | macOS on Apple Silicon       | proposed |
+
+## UI and UX: how the screens of the product look and behave as a whole
+
+| ID       | Type        | Name                           | Status   |
+| -------- | ----------- | ------------------------------ | -------- |
+| [R-UX-1] | Requirement | The workbench of a code editor | approved |
+| [R-UX-2] | Requirement | The look of the design system  | approved |
+
 [BR-1]: BR-1.md
-[KB-1]: KB-1.md
-[KB-2]: KB-2.md
 [R-1]: R-1.md
 [R-2]: R-2.md
 [R-3]: R-3.md
@@ -27,3 +38,8 @@ A business rule is a rule of the business that the product enforces, a requireme
 [R-5]: R-5.md
 [R-6]: R-6.md
 [R-7]: R-7.md
+[R-ARCH-1]: R-ARCH-1.md
+[R-ARCH-2]: R-ARCH-2.md
+[R-ARCH-3]: R-ARCH-3.md
+[R-UX-1]: R-UX-1.md
+[R-UX-2]: R-UX-2.md

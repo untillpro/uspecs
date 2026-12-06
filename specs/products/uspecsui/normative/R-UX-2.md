@@ -1,4 +1,4 @@
-# UX-2: The look of the design system
+# R-UX-2: The look of the design system
 
 The design system of uspecsui, the stylesheet `src/uspecsui.css` and the line icons of `src/icons.rs`, is the one source of its look: its tokens, its two looks, Warm and Code editor, each light or dark, its kind tiles, and its line icons. Its tokens are those of the design of this specification, in `design/ds/`, which `scripts/tokens.mjs` writes into the stylesheet.
 

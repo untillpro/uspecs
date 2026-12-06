@@ -38,7 +38,7 @@ The analyst opens a specification, one product or a hub of them, in the window.
 - back_to: 3
 
 [G-1]: ../../../goals/G-1.md
-[KB-2]: ../../../normative/KB-2.md
+[KB-2]: ../../../knowledge/KB-2.md
 [USPECSUI]: ../../../origins/USPECSUI.md
 [`Analyst`]: ../../../actors/Analyst.md
 [`NpmPackage`]: ../../../channels/NpmPackage.md

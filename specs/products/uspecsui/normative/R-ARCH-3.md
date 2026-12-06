@@ -1,4 +1,4 @@
-# AC-3: macOS on Apple Silicon
+# R-ARCH-3: macOS on Apple Silicon
 
 uspecsui runs on macOS on Apple Silicon too, as an alpha through [`AlphaRelease`], not from the package on npm.
 

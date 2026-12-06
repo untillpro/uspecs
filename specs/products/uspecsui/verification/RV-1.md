@@ -1,7 +1,8 @@
 # RV-1: A desktop app for Windows
 
-- upstreams: [AC-1], [AC-2]
+- upstreams: [R-ARCH-1], [R-ARCH-2]
 - status: approved
+- method: demonstration
 
-[AC-1]: ../constraints/AC-1.md
-[AC-2]: ../constraints/AC-2.md
+[R-ARCH-1]: ../normative/R-ARCH-1.md
+[R-ARCH-2]: ../normative/R-ARCH-2.md

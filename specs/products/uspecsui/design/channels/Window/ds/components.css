@@ -28,6 +28,7 @@ win-item-header .i,
 win-fields-table .i,
 win-drawing .i,
 win-panel .i,
+win-glossary .i,
 win-manage-menu .i,
 win-notification .i,
 win-page-window .i {
@@ -990,4 +991,150 @@ win-page-window .tip {
 }
 win-page-window .tip b {
   font-family: var(--font-mono);
+}
+
+win-glossary {
+  display: block;
+}
+win-glossary .search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+win-glossary .box {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-1-5);
+  height: var(--size-input);
+  padding: 0 var(--space-2);
+  border: var(--size-line) solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--raised);
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+}
+win-glossary .box.on {
+  border-color: var(--accent);
+  color: var(--text);
+}
+win-glossary input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+}
+win-glossary input::placeholder {
+  color: var(--text-faint);
+}
+win-glossary .clear {
+  display: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+win-glossary .box.on .clear {
+  display: grid;
+}
+win-glossary .count {
+  padding: 0;
+  background: none;
+  color: var(--text-faint);
+  font: 500 var(--font-size-small)/var(--leading-small) var(--font-sans);
+  white-space: nowrap;
+}
+win-glossary .btn {
+  display: inline-flex;
+  align-items: center;
+  height: var(--size-control);
+  padding: 0 var(--space-2);
+  border: var(--size-line) solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+  white-space: nowrap;
+  cursor: pointer;
+}
+win-glossary .sec {
+  margin-bottom: var(--space-3);
+}
+win-glossary .head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  margin: 0 0 var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--hover);
+  font: 600 var(--font-size-prose)/var(--leading-body) var(--font-sans);
+  cursor: pointer;
+  user-select: none;
+}
+win-glossary .head:focus-visible {
+  outline: var(--size-focus) solid var(--accent);
+}
+win-glossary .collapsed .head {
+  margin-bottom: 0;
+}
+win-glossary .head .count {
+  margin-left: auto;
+}
+[data-theme="warm-light"] win-glossary .head .name,
+[data-theme="warm-dark"] win-glossary .head .name {
+  font-family: var(--font-serif);
+}
+win-glossary dl {
+  margin: 0;
+  padding: 0 var(--space-2);
+}
+win-glossary .term {
+  padding: var(--space-2) 0;
+  border-bottom: var(--size-line) solid var(--line);
+}
+win-glossary .term:first-child {
+  padding-top: 0;
+}
+win-glossary .term:last-child {
+  border-bottom: 0;
+}
+win-glossary dt {
+  margin-bottom: var(--space-0-5);
+  font: 600 var(--font-size-prose)/var(--leading-body) var(--font-sans);
+}
+win-glossary dd {
+  margin: 0;
+}
+[data-theme="warm-light"] win-glossary dt,
+[data-theme="warm-dark"] win-glossary dt,
+[data-theme="warm-light"] win-glossary dd,
+[data-theme="warm-dark"] win-glossary dd {
+  font-family: var(--font-serif);
+}
+win-glossary mark {
+  border-radius: var(--radius-xs);
+  background: var(--accent-weak);
+  color: var(--text);
+}
+win-glossary .ref {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-small);
+}
+win-glossary .todo {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-xs);
+  background: var(--warning-weak);
+  color: var(--warning);
+  font: 500 var(--font-size-small)/var(--leading-small) var(--font-mono);
+}
+win-glossary .none {
+  margin: 0;
+  color: var(--text-muted);
 }

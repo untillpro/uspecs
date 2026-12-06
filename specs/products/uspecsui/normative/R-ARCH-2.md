@@ -1,4 +1,4 @@
-# AC-2: A desktop app with a webview
+# R-ARCH-2: A desktop app with a webview
 
 uspecsui is a desktop app whose window is a webview, WebView2 on Windows.
 

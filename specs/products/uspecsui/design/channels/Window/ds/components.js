@@ -140,7 +140,7 @@
   // The bar of the tree: the levels, Starred only, the worksets, their menu, and a new one
   customElements.define('win-worksets', component(function (element) {
     var active = attribute(element, 'active');
-    element.innerHTML = '<span class="btn">L1</span><span class="btn">L2</span><span class="btn' + (element.hasAttribute('starred') ? ' on' : '') + '">' +
+    element.innerHTML = '<span class="btn">L1</span><span class="btn">L2</span><span class="btn">L3</span><span class="btn' + (element.hasAttribute('starred') ? ' on' : '') + '">' +
       icon(element.hasAttribute('starred') ? 'star-on' : 'star') + '</span><span class="sep"></span>' +
       list(attribute(element, 'sets')).map(function (name) {
         return '<span class="set' + (name === active ? ' on' : '') + '">' + escape(name) + '</span>';
@@ -337,5 +337,159 @@
       list(attribute(element, 'switches')).map(function (name, index) { return '<span' + (index === 0 ? ' class="on"' : '') + '>' + escape(name) + '</span>'; }).join('') +
       '</p><h3>' + escape(attribute(element, 'heading')) + '</h3><div class="screen"><i></i><i></i><i class="pinned"></i><i></i></div>' +
       '<div class="tip"><b>' + escape(attribute(element, 'part')) + '</b><span>' + escape(attribute(element, 'tip')) + '</span></div></div>';
+  }));
+
+  // The glossary on a page: its search, live, which starts with the text of `search`, and its terms, `section | name | entry`, by section,
+  // Product or a context, each section under its heading, collapsed when `collapsed` names it; in an entry, `{Refund}` is a link, and
+  // `// TODO(Maxim):` at its start a mark of its own. A click on a heading, or Enter or Space on it, collapses or expands its section, and
+  // Collapse all and Expand all do it to every section. As one types, the search narrows the terms to those whose name or entry holds the
+  // text, in any case, marks it in them, and counts them, the sections that hold one open and the others hidden; Esc or its × clears it, and
+  // the sections collapsed before it are collapsed again
+  customElements.define('win-glossary', component(function (element) {
+    var terms = rows(attribute(element, 'terms')).map(function (cells) {
+      return { section: cells[0] || '', name: cells[1] || '', entry: cells[2] || '' };
+    });
+    element.innerHTML = '<div class="search"><span class="box">' + icon('filter') +
+      '<input type="text" spellcheck="false" placeholder="Find a term by its name or its entry" aria-label="Find a term">' +
+      '<span class="clear" role="button" aria-label="Clear the search">' + icon('close') + '</span></span><span class="count"></span>' +
+      '<span class="btn" role="button" tabindex="0" data-act="collapse">Collapse all</span><span class="btn" role="button" tabindex="0" data-act="expand">Expand all</span>' +
+      '</div><div class="terms"></div>';
+    var input = element.querySelector('input');
+    var box = element.querySelector('.box');
+    var count = element.querySelector('.search > .count');
+    var body = element.querySelector('.terms');
+    // The sections collapsed: those of the analyst, and, while a search holds a text, those collapsed since it last changed
+    var collapsed = {};
+    var searching = {};
+    list(attribute(element, 'collapsed')).forEach(function (name) {
+      collapsed[name] = true;
+    });
+
+    function state() {
+      return input.value.trim() ? searching : collapsed;
+    }
+
+    // The text, escaped, each place that holds the query, in any case, marked
+    function marked(text, query) {
+      if (!query) {
+        return escape(text);
+      }
+      var lower = text.toLowerCase(), needle = query.toLowerCase(), html = '', from = 0, at;
+      while ((at = lower.indexOf(needle, from)) >= 0) {
+        html += escape(text.slice(from, at)) + '<mark>' + escape(text.slice(at, at + needle.length)) + '</mark>';
+        from = at + needle.length;
+      }
+      return html + escape(text.slice(from));
+    }
+
+    // An entry: its `// TODO` mark, if any, then its text, its links in the accent
+    function entry(text, query) {
+      var todo = /^(\/\/ TODO(?:\([^)]*\))?:?)\s*(.*)$/.exec(text);
+      var rest = todo ? todo[2] : text;
+      return (todo ? '<span class="todo">' + marked(todo[1], query) + '</span> ' : '') + rest.split(/\{([^}]+)\}/).map(function (part, index) {
+        return index % 2 ? '<span class="ref">' + marked(part, query) + '</span>' : marked(part, query);
+      }).join('');
+    }
+
+    function draw() {
+      var query = input.value.trim();
+      var needle = query.toLowerCase();
+      var shown = terms.filter(function (term) {
+        return !query || (term.name + '\n' + term.entry.replace(/[{}]/g, '')).toLowerCase().indexOf(needle) >= 0;
+      });
+      var sections = [];
+      shown.forEach(function (term) {
+        if (sections.indexOf(term.section) < 0) {
+          sections.push(term.section);
+        }
+      });
+      var closed = state();
+      box.classList.toggle('on', input.value !== '');
+      count.textContent = query ? shown.length + ' of ' + terms.length : String(terms.length);
+      body.innerHTML = shown.length ? sections.map(function (name) {
+        var under = shown.filter(function (term) { return term.section === name; });
+        var open = !closed[name];
+        return '<section class="sec' + (open ? '' : ' collapsed') + '"><h2 class="head" role="button" tabindex="0" aria-expanded="' + open + '" data-section="' +
+          escape(name) + '">' + icon(open ? 'twisty-open' : 'twisty') + '<win-kind-tile kind="' + (name === 'Product' ? 'PRD' : 'CTX') + '"></win-kind-tile>' +
+          '<span class="name">' + escape(name) + '</span><span class="count">' + under.length + '</span></h2>' +
+          (open ? '<dl>' + under.map(function (term) {
+            return '<div class="term"><dt>' + marked(term.name, query) + '</dt><dd>' + entry(term.entry, query) + '</dd></div>';
+          }).join('') + '</dl>' : '') + '</section>';
+      }).join('') : '<p class="none">None.</p>';
+    }
+
+    // Collapse or expand a section, its heading focused again when the keyboard did it
+    function toggle(name, focus) {
+      var closed = state();
+      closed[name] = !closed[name];
+      draw();
+      if (focus) {
+        Array.prototype.forEach.call(body.querySelectorAll('.head'), function (head) {
+          if (head.getAttribute('data-section') === name) {
+            head.focus();
+          }
+        });
+      }
+    }
+
+    // Collapse every section shown, or expand them all
+    function all(act) {
+      var closed = state();
+      Object.keys(closed).forEach(function (name) {
+        delete closed[name];
+      });
+      if (act === 'collapse') {
+        Array.prototype.forEach.call(body.querySelectorAll('.head'), function (head) {
+          closed[head.getAttribute('data-section')] = true;
+        });
+      }
+      draw();
+    }
+
+    function clear() {
+      input.value = '';
+      searching = {};
+      draw();
+    }
+
+    input.value = attribute(element, 'search');
+    input.addEventListener('input', function () {
+      searching = {};
+      draw();
+    });
+    input.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') {
+        clear();
+      }
+    });
+    element.querySelector('.clear').addEventListener('click', function () {
+      clear();
+      input.focus();
+    });
+    Array.prototype.forEach.call(element.querySelectorAll('.search > .btn'), function (button) {
+      button.addEventListener('click', function () {
+        all(button.getAttribute('data-act'));
+      });
+      button.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          all(button.getAttribute('data-act'));
+        }
+      });
+    });
+    body.addEventListener('click', function (event) {
+      var head = event.target.closest('.head');
+      if (head) {
+        toggle(head.getAttribute('data-section'), false);
+      }
+    });
+    body.addEventListener('keydown', function (event) {
+      var head = event.target.closest('.head');
+      if (head && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault();
+        toggle(head.getAttribute('data-section'), true);
+      }
+    });
+    draw();
   }));
 })();

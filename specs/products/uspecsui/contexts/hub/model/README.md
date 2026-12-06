@@ -12,6 +12,7 @@ The terms of the language of this context, which its use cases act on.
 | [`OpenQuestion`] | ValueObject | A question of an item that is not answered yet, a mark in its text, as the format writes it, with who answers it.                                                                                              |
 | [`Problem`]      | ValueObject | What uspecsui finds wrong in the files of a product, as `check.py` reports it.                                                                                                                                 |
 | [`Product`]      | Entity      | A specification in a folder of a hub, read into its model: a folder whose `README.md` is a Product of the format, next to one folder of its collections at least, such as `goals/` or `contexts/`.             |
+| [`Term`]         | ValueObject | A term of the glossary of a specification, under its section, with its entry, as the format writes it; it is no item.                                                                                          |
 
 [`Group`]: Group.md
 [`Hub`]: Hub.md
@@ -19,3 +20,4 @@ The terms of the language of this context, which its use cases act on.
 [`OpenQuestion`]: OpenQuestion.md
 [`Problem`]: Problem.md
 [`Product`]: Product.md
+[`Term`]: Term.md
