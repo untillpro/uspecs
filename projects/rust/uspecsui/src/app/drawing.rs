@@ -119,13 +119,14 @@ pub(super) fn map_of(model: &Model, channel: &str) -> Option<(String, String)> {
     model.root.join(&page).is_file().then(|| (page.clone(), format!("{channel} · navigation map")))
 }
 
-/// The section Drawing of an interaction context or of a component: the drawings of an interaction context, and a component alone in each
-/// place that a drawing gives it, or inside the components that use it when none does; with the button of the navigation map of its channel
-/// on the page of an interaction context. A shell has none: its frame drawn would be every drawing of its channel again.
-pub(super) fn drawing_view(model: &Model, index: usize) -> Element {
+/// The section Drawing of an interaction context or of a component, with the number of its drawings: the drawings of an interaction
+/// context, and a component alone in each place that a drawing gives it, or inside the components that use it when none does; with the
+/// button of the navigation map of its channel on the page of an interaction context; none when it has no drawing. A shell has none: its
+/// frame drawn would be every drawing of its channel again.
+pub(super) fn drawing_view(model: &Model, index: usize) -> Option<(usize, Element)> {
     let item = &model.items[index];
     let Container::Design(channel) = &item.container else {
-        return rsx! {};
+        return None;
     };
     let (drawings, map) = match item.kind {
         Kind::InteractionContext => {
@@ -155,11 +156,12 @@ pub(super) fn drawing_view(model: &Model, index: usize) -> Element {
         _ => (Vec::new(), None),
     };
     if drawings.is_empty() {
-        return rsx! {};
+        return None;
     }
-    rsx! {
+    let count = drawings.len();
+    Some((count, rsx! {
         DrawingView { key: "{item.qid}", id: format!("drawing-{}", item.qid.replace('/', "-")), drawings, root: model.root.to_string_lossy().into_owned(), map }
-    }
+    }))
 }
 
 /// The places of a component: each element of its tag in the drawings of the interaction contexts of its channel, or of all channels for a
@@ -289,7 +291,7 @@ pub(super) fn open_page_button(root: &str, page: &str, title: &str, label: &str)
 /// The page listens once for the heights that the frames of the drawings tell it.
 pub(super) const DRAWING_HEIGHTS: &str = "if (!window.uspecsuiDrawings) { window.uspecsuiDrawings = true; window.addEventListener('message', (event) => { const data = event.data; if (data && data.uspecsuiDrawing) { const frame = document.getElementById(data.uspecsuiDrawing); if (frame) frame.style.height = data.height + 'px'; } }); }";
 
-/// The section Drawing: a sandboxed frame of its own, which nothing of uspecsui reaches, with a switch of its drawings when it has several,
+/// What the section Drawing holds: a sandboxed frame of its own, which nothing of uspecsui reaches, under a bar of a switch of its drawings when it has several,
 /// the named drawings of an interaction context or the places of a component, and of the theme and of the layout when the shell names
 /// several, the first on, and its zoom, Fit first, a choice drawing it again, none kept; the button that opens the anatomy of the drawing
 /// shown, at its named drawing, where its parts are named under the mouse; and that of the navigation map of its channel, `map`, if any.
@@ -344,75 +346,72 @@ pub(super) fn DrawingView(id: String, drawings: Vec<Drawn>, root: String, map: O
         "<!doctype html>\n<html lang=\"en\" {root_attributes}>\n<head>\n<meta charset=\"utf-8\">\n{head}<style>body{{margin:0}} body.alone{{padding:16px}} body.alone>:not(script):not([data-uspecsui-host]){{position:static !important}}</style>\n</head>\n{body}\n<script>\n{script}\n</script>\n</body>\n</html>"
     );
     rsx! {
-        section { class: "sh-sec",
-            h2 {
-                "Drawing"
-                // The named drawings right after the heading, which their names complete, with no label of their own
-                if names.len() > 1 {
-                    span { class: "sh-seg", role: "group", "aria-label": "Drawing",
-                        for name in names.iter().cloned() {
-                            button {
-                                key: "{name}",
-                                class: if drawing_on.as_ref() == Some(&name) { "on" } else { "" },
-                                onclick: { let name = name.clone(); move |_| drawing.set(Some(name.clone())) },
-                                "{name}"
-                            }
+        // Over the frame, as the section draws the heading: the named drawings first, which name themselves, then the switches
+        div { class: "sh-drawbar",
+            if names.len() > 1 {
+                span { class: "sh-seg", role: "group", "aria-label": "Drawing",
+                    for name in names.iter().cloned() {
+                        button {
+                            key: "{name}",
+                            class: if drawing_on.as_ref() == Some(&name) { "on" } else { "" },
+                            onclick: { let name = name.clone(); move |_| drawing.set(Some(name.clone())) },
+                            "{name}"
                         }
                     }
                 }
-                span { class: "switches",
-                    if themes.len() > 1 {
-                        span { class: "switch",
-                            "Theme"
-                            span { class: "sh-seg", role: "group", "aria-label": "Theme",
-                                for name in themes.iter().cloned() {
-                                    button {
-                                        key: "{name}",
-                                        class: if theme_on.as_ref() == Some(&name) { "on" } else { "" },
-                                        onclick: { let name = name.clone(); move |_| theme.set(Some(name.clone())) },
-                                        "{name}"
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    if layouts.len() > 1 {
-                        span { class: "switch",
-                            "Layout"
-                            span { class: "sh-seg", role: "group", "aria-label": "Layout",
-                                for name in layouts.iter().cloned() {
-                                    button {
-                                        key: "{name}",
-                                        class: if layout_on.as_ref() == Some(&name) { "on" } else { "" },
-                                        onclick: { let name = name.clone(); move |_| layout.set(Some(name.clone())) },
-                                        "{name}"
-                                    }
-                                }
-                            }
-                        }
-                    }
+            }
+            span { class: "switches",
+                if themes.len() > 1 {
                     span { class: "switch",
-                        "Zoom"
-                        span { class: "sh-seg", role: "group", "aria-label": "Zoom",
-                            button { class: if fit { "on" } else { "" }, title: "Scale the drawing to the width of the page", onclick: move |_| zoom.set(None), "Fit" }
-                            button { title: "Smaller", disabled: scale <= 0.25, onclick: move |_| zoom.set(Some(smaller)), "−" }
-                            button { class: if fit { "" } else { "on" }, title: "Its real size", onclick: move |_| zoom.set(Some(1.0)), "{percent}%" }
-                            button { title: "Larger", disabled: scale >= 2.0, onclick: move |_| zoom.set(Some(larger)), "+" }
+                        "Theme"
+                        span { class: "sh-seg", role: "group", "aria-label": "Theme",
+                            for name in themes.iter().cloned() {
+                                button {
+                                    key: "{name}",
+                                    class: if theme_on.as_ref() == Some(&name) { "on" } else { "" },
+                                    onclick: { let name = name.clone(); move |_| theme.set(Some(name.clone())) },
+                                    "{name}"
+                                }
+                            }
                         }
                     }
-                    if let Some(page) = &anatomy {
-                        {open_page_button(&root, page, &title, "Anatomy")}
-                    }
-                    if let Some((page, title)) = &map {
-                        {open_page_button(&root, page, title, "Navigation map")}
+                }
+                if layouts.len() > 1 {
+                    span { class: "switch",
+                        "Layout"
+                        span { class: "sh-seg", role: "group", "aria-label": "Layout",
+                            for name in layouts.iter().cloned() {
+                                button {
+                                    key: "{name}",
+                                    class: if layout_on.as_ref() == Some(&name) { "on" } else { "" },
+                                    onclick: { let name = name.clone(); move |_| layout.set(Some(name.clone())) },
+                                    "{name}"
+                                }
+                            }
+                        }
                     }
                 }
+                span { class: "switch",
+                    "Zoom"
+                    span { class: "sh-seg", role: "group", "aria-label": "Zoom",
+                        button { class: if fit { "on" } else { "" }, title: "Scale the drawing to the width of the page", onclick: move |_| zoom.set(None), "Fit" }
+                        button { title: "Smaller", disabled: scale <= 0.25, onclick: move |_| zoom.set(Some(smaller)), "−" }
+                        button { class: if fit { "" } else { "on" }, title: "Its real size", onclick: move |_| zoom.set(Some(1.0)), "{percent}%" }
+                        button { title: "Larger", disabled: scale >= 2.0, onclick: move |_| zoom.set(Some(larger)), "+" }
+                    }
+                }
+                if let Some(page) = &anatomy {
+                    {open_page_button(&root, page, &title, "Anatomy")}
+                }
+                if let Some((page, title)) = &map {
+                    {open_page_button(&root, page, title, "Navigation map")}
+                }
             }
-            div { class: "sh-drawing",
-                iframe { id: "{id}", title: "The drawing of {channel}", "sandbox": "allow-scripts", srcdoc: "{srcdoc}" }
-            }
-            if !from.is_empty() { p { class: "sh-drawing-from", "{from}" } }
         }
+        div { class: "sh-drawing",
+            iframe { id: "{id}", title: "The drawing of {channel}", "sandbox": "allow-scripts", srcdoc: "{srcdoc}" }
+        }
+        if !from.is_empty() { p { class: "sh-drawing-from", "{from}" } }
     }
 }
 
@@ -421,39 +420,32 @@ pub(super) fn fragment(name: &str) -> String {
     name.bytes().map(|byte| if byte.is_ascii_alphanumeric() || b"-._~".contains(&byte) { (byte as char).to_string() } else { format!("%{byte:02X}") }).collect()
 }
 
-/// The parts of an interaction context: the components that its drawings use, what each does there, the steps it serves, and the fields
-/// it shows.
-pub(super) fn parts_view(model: &Model, state: State, index: usize) -> Element {
+/// The parts of an interaction context, with their count, the section Parts of its page: the components that its drawings use, what each
+/// does there, the steps it serves, and the fields it shows; none for one with no parts.
+pub(super) fn parts_view(model: &Model, state: State, index: usize) -> Option<(usize, Element)> {
     let parts = model.items[index].parts.clone();
     let from = model.items[index].file;
     if parts.is_empty() {
-        return rsx! {};
+        return None;
     }
-    let count = parts.len();
-    rsx! {
-        section { class: "sh-sec",
-            h2 {
-                "Parts "
-                span { class: "sh-count", "{count}" }
-            }
-            table { class: "sh-links parts",
-                tr { th { "Component" } th { "Does" } th { "Steps" } th { "Shows" } }
-                for (at, part) in parts.iter().enumerate() {
-                    tr { key: "{at}",
-                        td {
-                            match model.resolve(&format!("`{}`", part.component)) {
-                                Some(component) => rsx! { span { class: "cell", {chip(model, state, component)} } },
-                                None => rsx! { span { class: "sh-mono", "{part.component}" } },
-                            }
+    Some((parts.len(), rsx! {
+        table { class: "sh-links parts",
+            tr { th { "Component" } th { "Does" } th { "Steps" } th { "Shows" } }
+            for (at, part) in parts.iter().enumerate() {
+                tr { key: "{at}",
+                    td {
+                        match model.resolve(&format!("`{}`", part.component)) {
+                            Some(component) => rsx! { span { class: "cell", {chip(model, state, component)} } },
+                            None => rsx! { span { class: "sh-mono", "{part.component}" } },
                         }
-                        td { class: "nm", "{part.does}" }
-                        td { class: "steps", {rich(model, state, from, &part.steps.iter().map(|step| format!("[{step}]")).collect::<Vec<_>>().join(", "))} }
-                        td { {rich(model, state, from, part.shows.as_deref().unwrap_or_default())} }
                     }
+                    td { class: "nm", "{part.does}" }
+                    td { class: "steps", {rich(model, state, from, &part.steps.iter().map(|step| format!("[{step}]")).collect::<Vec<_>>().join(", "))} }
+                    td { {rich(model, state, from, part.shows.as_deref().unwrap_or_default())} }
                 }
             }
         }
-    }
+    }))
 }
 
 #[cfg(test)]

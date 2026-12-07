@@ -1,0 +1,306 @@
+//! The sections of the page of an item, after its head, its fields, and its body, which has no heading of its own: each under a rule, its
+//! heading in capitals and its count, which a click on its head folds; what its kind holds, the conditions and the paths of a use case,
+//! the fields of an element, the rows of a Lookup, the drawing and the parts of an interaction context, or the drawing of a component, the
+//! states of an Entity, the steps of a Scenario, and the requirements of a use case, the rules of an element, or the grants of an access
+//! rule; then what it links, what links it, its open questions, and its problems. Over them, on a page of two sections or more, a bar of
+//! them, each with its count, which stays over the page as it scrolls, the section in view marked, and a click going to it, and at its end
+//! Collapse all, or Expand all; a page of one section has none, as a bar of one goes nowhere. What is folded is kept while the window is
+//! open, by the page, in `State::sections`.
+
+use super::*;
+
+/// The script of the bar of the sections, run once: it marks the section in view as the page scrolls or changes, the last whose top is
+/// under the bar, or the one a click went to until the reader scrolls, and `shGo` scrolls the page to an element, under the bar, and
+/// marks it for a moment.
+pub(super) const SECTIONS_SCRIPT: &str = r#"(function () {
+  if (window.shGo) return;
+  var picked = null;
+  function page() { return document.querySelector('main.page'); }
+  // The bottom of the bar as it stays over the page, from the top of the page: it sticks at its top within the padding of the page
+  function under(scroller, bar) {
+    return bar ? bar.offsetHeight + (parseFloat(getComputedStyle(bar).top) || 0) + (parseFloat(getComputedStyle(scroller).paddingTop) || 0) : 0;
+  }
+  function within(scroller, target) { return target.getBoundingClientRect().top - scroller.getBoundingClientRect().top; }
+  function mark() {
+    var scroller = page();
+    var bar = scroller && scroller.querySelector('.sh-secbar');
+    if (!bar) return;
+    var links = bar.querySelectorAll('a[data-section]');
+    var shown = picked && bar.querySelector('a[data-section="' + picked + '"]') ? picked : null;
+    if (!shown) {
+      var limit = under(scroller, bar) + 24;
+      scroller.querySelectorAll('.sh-psec').forEach(function (section) { if (within(scroller, section) <= limit) shown = section.id; });
+    }
+    if (!shown && links.length) shown = links[0].getAttribute('data-section');
+    links.forEach(function (link) {
+      var on = link.getAttribute('data-section') === shown;
+      if (on && !link.hasAttribute('aria-current')) link.setAttribute('aria-current', 'location');
+      if (!on && link.hasAttribute('aria-current')) link.removeAttribute('aria-current');
+    });
+  }
+  var queued = false;
+  function soon() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(function () { queued = false; mark(); });
+  }
+  document.addEventListener('scroll', soon, true);
+  ['wheel', 'keydown', 'mousedown', 'touchstart'].forEach(function (name) {
+    document.addEventListener(name, function () { picked = null; }, true);
+  });
+  new MutationObserver(soon).observe(document.body, { childList: true, subtree: true, characterData: true });
+  window.shGo = function (id, section, flash) {
+    setTimeout(function () {
+      var scroller = page();
+      var target = document.getElementById(id);
+      if (!scroller || !target) return;
+      picked = section;
+      var top = within(scroller, target) + scroller.scrollTop - under(scroller, scroller.querySelector('.sh-secbar')) - 12;
+      scroller.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      if (flash) {
+        target.classList.remove('sh-flash');
+        void target.offsetWidth;
+        target.classList.add('sh-flash');
+      }
+      mark();
+    }, 60);
+  };
+})();"#;
+
+impl State {
+    /// Folds or unfolds a section or a path of a page, by its key, `shop:UC-3#sec-links`.
+    pub(super) fn set_folded(mut self, key: &str, folded: bool) {
+        if self.sections.peek().contains(key) != folded {
+            let mut sections = self.sections.write();
+            if folded {
+                sections.insert(key.to_string());
+            } else {
+                sections.remove(key);
+            }
+        }
+    }
+
+    pub(super) fn toggle_folded(self, key: &str) {
+        let folded = self.sections.peek().contains(key);
+        self.set_folded(key, !folded);
+    }
+
+    /// Opens every section and path of a page, so that what the panel or the search picks on it is drawn.
+    pub(super) fn unfold_page(mut self, page: &Page) {
+        let Page::Item(key) = page else { return };
+        let prefix = format!("{key}#");
+        if self.sections.peek().iter().any(|folded| folded.starts_with(&prefix)) {
+            self.sections.write().retain(|folded| !folded.starts_with(&prefix));
+        }
+    }
+}
+
+/// The key of a section or a path of a page in `State::sections`.
+pub(super) fn fold_key(page: &str, id: &str) -> String {
+    format!("{page}#{id}")
+}
+
+/// Scrolls the page to an element of it, by its id, under the bar of the sections, the section `section` marked in the bar, and the
+/// element marked for a moment when `flash`.
+pub(super) fn go_to(id: &str, section: &str, flash: bool) {
+    let (id, section) = (serde_json::to_string(id).unwrap_or_default(), serde_json::to_string(section).unwrap_or_default());
+    let _ = document::eval(&format!("window.shGo && window.shGo({id}, {section}, {flash});"));
+}
+
+/// A section of the page of an item: its id on the page, its heading, its count, whether it is the section that the page is about, Paths
+/// on the page of a use case, its action, and what it holds.
+pub(super) struct Section {
+    pub(super) id: &'static str,
+    pub(super) heading: &'static str,
+    pub(super) count: usize,
+    pub(super) emphasis: bool,
+    pub(super) action: Option<Element>,
+    pub(super) body: Element,
+}
+
+impl Section {
+    /// A section with no action, which the page is not about.
+    fn plain(id: &'static str, heading: &'static str, count: usize, body: Element) -> Self {
+        Section { id, heading, count, emphasis: false, action: None, body }
+    }
+}
+
+/// The words that start a step of a Scenario.
+pub(super) const GHERKIN_WORDS: [&str; 6] = ["Given", "When", "Then", "And", "But", "*"];
+
+/// Whether the body of an item is the rows of a Lookup, a section of its page, and not its body after its fields.
+pub(super) fn lookup_rows(item: &Item) -> bool {
+    item.kind == Kind::ModelElement && item.element_type() == Some("Lookup") && !item.body.is_empty()
+}
+
+/// The sections of the page of an item, after its head, its fields, and its body: the bar of them, on a page of two or more, then each.
+pub(super) fn item_sections(model: &Model, state: State, index: usize) -> Element {
+    let item = &model.items[index];
+    let page = key_of(model, index);
+    let parts: Vec<usize> = model.parts(index).collect();
+    let mut own: Vec<usize> = vec![index];
+    own.extend(&parts);
+    let mut sections: Vec<Section> = Vec::new();
+    // What its kind holds
+    if item.kind == Kind::UseCase {
+        sections.extend(use_case_sections(model, state, index, &page));
+    }
+    if let Some((count, body)) = fields_table(model, state, index) {
+        sections.push(Section::plain("sec-fields", "Fields", count, body));
+    }
+    if lookup_rows(item) {
+        sections.push(Section::plain("sec-rows", "Rows", body_rows(&item.body), body_view(model, state, item.file, &item.body)));
+    }
+    if matches!(item.kind, Kind::InteractionContext | Kind::Component)
+        && let Some((count, body)) = drawing_view(model, index)
+    {
+        sections.push(Section::plain("sec-drawing", "Drawing", count, body));
+    }
+    if item.kind == Kind::InteractionContext
+        && let Some((count, body)) = parts_view(model, state, index)
+    {
+        sections.push(Section::plain("sec-parts", "Parts", count, body));
+    }
+    if let Some((count, body)) = states_view(model, state, index) {
+        sections.push(Section::plain("sec-states", "States", count, body));
+    }
+    if item.kind == Kind::Scenario && !item.steps.is_empty() {
+        let count = item.steps.iter().filter(|step| step.split_once(' ').is_some_and(|(word, _)| GHERKIN_WORDS.contains(&word))).count();
+        sections.push(Section::plain("sec-steps", "Steps", count, gherkin_steps(&item.steps)));
+    }
+    let requirements: Vec<usize> =
+        parts.iter().copied().filter(|&part| matches!(model.items[part].kind, Kind::UCRequirement | Kind::BusinessRule | Kind::Grant)).collect();
+    if !requirements.is_empty() {
+        // On the page of a use case, a step or a path that a requirement cites goes to it on the page
+        let at = (item.kind == Kind::UseCase).then_some(page.as_str());
+        let (id, heading) = match item.kind {
+            Kind::UseCase => ("sec-requirements", "Requirements"),
+            Kind::AccessRule => ("sec-grants", "Grants"),
+            _ => ("sec-rules", "Rules"),
+        };
+        let body = rsx! {
+            for &part in requirements.iter() { {statement(model, state, part, at)} }
+        };
+        sections.push(Section::plain(id, heading, requirements.len(), body));
+    }
+    // What it links, and what links it
+    let targets = link_targets(model, &own);
+    if !targets.is_empty() {
+        sections.push(Section::plain("sec-links", "Links", targets.len(), links_table(model, state, targets)));
+    }
+    let sources = link_sources(model, index, &own);
+    if !sources.is_empty() {
+        sections.push(Section::plain("sec-linked-by", "Linked by", sources.len(), linked_by_table(model, state, sources)));
+    }
+    // The marks of the item and of its parts, the one last clicked in the panel marked
+    let focus = state.todo_focus.read().clone();
+    let mut todos: Vec<(usize, String, bool)> = Vec::new();
+    for &part in &own {
+        for (n, todo) in model.items[part].todos.iter().enumerate() {
+            let focused = focus.as_ref().is_some_and(|(key, m)| *key == key_of(model, part) && *m == n);
+            todos.push((part, todo.clone(), focused));
+        }
+    }
+    if !todos.is_empty() {
+        sections.push(Section::plain("sec-questions", "Open questions", todos.len(), todos_list(model, state, index, &todos)));
+    }
+    let problems: Vec<usize> = (0..model.problems.len()).filter(|&position| model.problem_items[position].is_some_and(|owner| own.contains(&owner))).collect();
+    if !problems.is_empty() {
+        // `problems`, as a problem picked in the panel scrolls to it
+        sections.push(Section::plain("problems", "Problems", problems.len(), problems_list(model, state, &problems)));
+    }
+    let bar: Vec<(&'static str, &'static str, usize, bool)> = sections.iter().map(|section| (section.id, section.heading, section.count, section.emphasis)).collect();
+    let keys: Vec<String> = sections.iter().map(|section| fold_key(&page, section.id)).collect();
+    rsx! {
+        if bar.len() > 1 {
+            nav { class: "sh-secbar", "aria-label": "Sections",
+                for (id, heading, count, emphasis) in bar {
+                    {bar_link(state, &page, id, heading, count, emphasis)}
+                }
+                {sections_toggle(state, keys)}
+            }
+        }
+        for section in sections {
+            {section_view(state, &page, section)}
+        }
+    }
+}
+
+/// A section in the bar: its name and its count, the one that the page is about in bold; a click opens the section and goes to it.
+fn bar_link(state: State, page: &str, id: &'static str, heading: &'static str, count: usize, emphasis: bool) -> Element {
+    let fold = fold_key(page, id);
+    rsx! {
+        a {
+            key: "{id}",
+            class: if emphasis { "emphasis" } else { "" },
+            "data-section": "{id}",
+            title: "Go to {heading}",
+            onclick: move |_| {
+                state.set_folded(&fold, false);
+                go_to(id, id, false);
+            },
+            "{heading}"
+            span { class: "n", "{count}" }
+        }
+    }
+}
+
+/// Collapse all, at the end of the bar, which folds every section of the page to its head, by `keys`, theirs in `State::sections`, or
+/// Expand all, while every one is folded, which opens them; what is folded inside a section, such as the paths in Paths, keeps how it is,
+/// as its keys are not among these.
+fn sections_toggle(state: State, keys: Vec<String>) -> Element {
+    let folded = {
+        let sections = state.sections.read();
+        !keys.is_empty() && keys.iter().all(|key| sections.contains(key))
+    };
+    let (text, title) = if folded { ("Expand all", "Open every section") } else { ("Collapse all", "Fold every section to its head") };
+    rsx! {
+        button {
+            class: "all",
+            title: "{title}",
+            onclick: move |_| {
+                for key in keys.iter() {
+                    state.set_folded(key, !folded);
+                }
+            },
+            "{text}"
+        }
+    }
+}
+
+/// A section of the page: a rule over it, its head, a twisty, its heading, its count, and its action, which a click folds, or Enter or
+/// Space on its twisty; then, open, what it holds.
+fn section_view(state: State, page: &str, section: Section) -> Element {
+    let fold = fold_key(page, section.id);
+    let folded = state.sections.read().contains(&fold);
+    let keyed = fold.clone();
+    let class = format!("sh-psec{}{}", if section.emphasis { " emphasis" } else { "" }, if folded { " folded" } else { "" });
+    let (twisty, action) = if folded { ("twisty", "Expand") } else { ("twisty-open", "Collapse") };
+    let Section { id, heading, count, action: act, body, .. } = section;
+    rsx! {
+        section { key: "{id}", id: "{id}", class: "{class}",
+            div { class: "head", onclick: move |_| state.toggle_folded(&fold),
+                span {
+                    class: "tw",
+                    role: "button",
+                    tabindex: "0",
+                    title: "{action} the section",
+                    "aria-expanded": "{!folded}",
+                    onkeydown: move |event| {
+                        if event.key() == Key::Enter || event.key() == Key::Character(" ".to_string()) {
+                            event.prevent_default();
+                            state.toggle_folded(&keyed);
+                        }
+                    },
+                    {icon(twisty)}
+                }
+                h2 { "{heading}" }
+                span { class: "sh-count", "{count}" }
+                if let Some(act) = act { {act} }
+            }
+            if !folded {
+                div { class: "sec-body", {body} }
+            }
+        }
+    }
+}

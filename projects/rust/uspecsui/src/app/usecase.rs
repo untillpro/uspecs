@@ -1,10 +1,8 @@
-//! The page of a use case, its sections apart and its paths first among them: under its head, a bar of its sections, each with its
-//! count, which stays over the page as it scrolls, the section in view marked, and a click going to it, and at its end Collapse all, or
-//! Expand all; each section under a rule, its heading in capitals, which a click folds; Conditions, the precondition and the guarantees; Paths, under a thick rule, the main path a
-//! card, under each of its steps the extensions that start at it, a chip each by how it ends, and those of any step in its head, then
-//! each extension a card, its rail by how it ends, which a click on its head folds; then the requirements, a card each, what it links,
-//! what links it, its open questions, and its problems. What is folded is kept while the window is open, by the page, in
-//! `State::sections`.
+//! The page of a use case, its paths first among its sections: before the sections of every page of an item, Conditions, the precondition
+//! and the guarantees, and Paths, the section that the page is about, under a thick rule, the main path a card, under each of its steps the
+//! extensions that start at it, a chip each by how it ends, and those of any step in its head, then each extension a card, its rail by how
+//! it ends, which a click on its head folds; its requirements, a card each, a step or a path that one cites going to it on the page. What
+//! is folded is kept while the window is open, by the page, in `State::sections`.
 
 use super::*;
 
@@ -13,97 +11,6 @@ pub(super) const CONDITIONS: [&str; 3] = ["precondition", "success_guarantee", "
 
 /// The id of the section Paths on the page, which a chip of an extension and a step of a requirement scroll in.
 const PATHS: &str = "sec-paths";
-
-/// The script of the bar of the sections, run once: it marks the section in view as the page scrolls or changes, the last whose top is
-/// under the bar, or the one a click went to until the reader scrolls, and `shGo` scrolls the page to an element, under the bar, and
-/// marks it for a moment.
-pub(super) const SECTIONS_SCRIPT: &str = r#"(function () {
-  if (window.shGo) return;
-  var picked = null;
-  function page() { return document.querySelector('main.page'); }
-  // The bottom of the bar as it stays over the page, from the top of the page: it sticks at its top within the padding of the page
-  function under(scroller, bar) {
-    return bar ? bar.offsetHeight + (parseFloat(getComputedStyle(bar).top) || 0) + (parseFloat(getComputedStyle(scroller).paddingTop) || 0) : 0;
-  }
-  function within(scroller, target) { return target.getBoundingClientRect().top - scroller.getBoundingClientRect().top; }
-  function mark() {
-    var scroller = page();
-    var bar = scroller && scroller.querySelector('.sh-secbar');
-    if (!bar) return;
-    var links = bar.querySelectorAll('a[data-section]');
-    var shown = picked && bar.querySelector('a[data-section="' + picked + '"]') ? picked : null;
-    if (!shown) {
-      var limit = under(scroller, bar) + 24;
-      scroller.querySelectorAll('.sh-psec').forEach(function (section) { if (within(scroller, section) <= limit) shown = section.id; });
-    }
-    if (!shown && links.length) shown = links[0].getAttribute('data-section');
-    links.forEach(function (link) {
-      var on = link.getAttribute('data-section') === shown;
-      if (on && !link.hasAttribute('aria-current')) link.setAttribute('aria-current', 'location');
-      if (!on && link.hasAttribute('aria-current')) link.removeAttribute('aria-current');
-    });
-  }
-  var queued = false;
-  function soon() {
-    if (queued) return;
-    queued = true;
-    requestAnimationFrame(function () { queued = false; mark(); });
-  }
-  document.addEventListener('scroll', soon, true);
-  ['wheel', 'keydown', 'mousedown', 'touchstart'].forEach(function (name) {
-    document.addEventListener(name, function () { picked = null; }, true);
-  });
-  new MutationObserver(soon).observe(document.body, { childList: true, subtree: true, characterData: true });
-  window.shGo = function (id, section, flash) {
-    setTimeout(function () {
-      var scroller = page();
-      var target = document.getElementById(id);
-      if (!scroller || !target) return;
-      picked = section;
-      var top = within(scroller, target) + scroller.scrollTop - under(scroller, scroller.querySelector('.sh-secbar')) - 12;
-      scroller.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
-      if (flash) {
-        target.classList.remove('sh-flash');
-        void target.offsetWidth;
-        target.classList.add('sh-flash');
-      }
-      mark();
-    }, 60);
-  };
-})();"#;
-
-impl State {
-    /// Folds or unfolds a section or a path of a page, by its key, `shop:UC-3#sec-links`.
-    pub(super) fn set_folded(mut self, key: &str, folded: bool) {
-        if self.sections.peek().contains(key) != folded {
-            let mut sections = self.sections.write();
-            if folded {
-                sections.insert(key.to_string());
-            } else {
-                sections.remove(key);
-            }
-        }
-    }
-
-    fn toggle_folded(self, key: &str) {
-        let folded = self.sections.peek().contains(key);
-        self.set_folded(key, !folded);
-    }
-
-    /// Opens every section and path of a page, so that what the panel or the search picks on it is drawn.
-    pub(super) fn unfold_page(mut self, page: &Page) {
-        let Page::Item(key) = page else { return };
-        let prefix = format!("{key}#");
-        if self.sections.peek().iter().any(|folded| folded.starts_with(&prefix)) {
-            self.sections.write().retain(|folded| !folded.starts_with(&prefix));
-        }
-    }
-}
-
-/// The key of a section or a path of a page in `State::sections`.
-fn fold_key(page: &str, id: &str) -> String {
-    format!("{page}#{id}")
-}
 
 /// The id of a path on the page of its use case, by its label, e.g. `path-2a`.
 fn path_id(label: &str) -> String {
@@ -116,43 +23,23 @@ pub(super) fn anchor_of(label: &str) -> &str {
     label.char_indices().last().map_or("", |(at, _)| &label[..at])
 }
 
-/// Scrolls the page to an element of it, by its id, under the bar of the sections, the section `section` marked in the bar, and the
-/// element marked for a moment when `flash`.
-fn go_to(id: &str, section: &str, flash: bool) {
-    let (id, section) = (serde_json::to_string(id).unwrap_or_default(), serde_json::to_string(section).unwrap_or_default());
-    let _ = document::eval(&format!("window.shGo && window.shGo({id}, {section}, {flash});"));
-}
-
-/// A section of the page of a use case: its id on the page, its heading, its count, whether it is the section that the page is about,
-/// its action, and what it holds.
-struct Section {
-    id: &'static str,
-    heading: &'static str,
-    count: usize,
-    emphasis: bool,
-    action: Option<Element>,
-    body: Element,
-}
-
-/// The sections of the page of a use case, after its head, its description, its fields, and its body: the bar of them, then each.
-pub(super) fn use_case_sections(model: &Model, state: State, index: usize, own: &[usize], requirements: &[usize], todos: &[(usize, String, bool)], problems: &[usize]) -> Element {
+/// The sections of the page of a use case before those of every page of an item: Conditions, its precondition and its guarantees, and
+/// Paths, the section that the page is about, with Collapse extensions.
+pub(super) fn use_case_sections(model: &Model, state: State, index: usize, page: &str) -> Vec<Section> {
     let item = &model.items[index];
-    let page = key_of(model, index);
     let conditions: Vec<&uspecs_model::Field> = CONDITIONS.iter().filter_map(|key| item.field(key)).collect();
     let paths: Vec<usize> = model.parts(index).filter(|&part| model.items[part].kind == Kind::Path).collect();
     let main = paths.iter().copied().find(|&path| model.items[path].label == "main");
     let extensions: Vec<usize> = paths.iter().copied().filter(|&path| model.items[path].label != "main").collect();
-    let targets = link_targets(model, own);
-    let sources = link_sources(model, index, own);
     let mut sections: Vec<Section> = Vec::new();
     if !conditions.is_empty() {
         let body = conditions_view(model, state, item.file, &conditions);
         sections.push(Section { id: "sec-conditions", heading: "Conditions", count: conditions.len(), emphasis: false, action: None, body });
     }
     if !paths.is_empty() {
-        let action = extensions_action(model, state, &page, &extensions);
+        let action = extensions_action(model, state, page, &extensions);
         let body = rsx! {
-            if let Some(main) = main { {path_card(model, state, main, &extensions, Some(&page))} }
+            if let Some(main) = main { {path_card(model, state, main, &extensions, Some(page))} }
             if !extensions.is_empty() {
                 div { class: "sh-subhead",
                     h3 { "Extensions" }
@@ -160,126 +47,13 @@ pub(super) fn use_case_sections(model: &Model, state: State, index: usize, own: 
                     span { class: "hint", "each at the step where it starts, by how it ends" }
                 }
                 for &path in extensions.iter() {
-                    {path_card(model, state, path, &extensions, Some(&page))}
+                    {path_card(model, state, path, &extensions, Some(page))}
                 }
             }
         };
         sections.push(Section { id: PATHS, heading: "Paths", count: paths.len(), emphasis: true, action, body });
     }
-    if !requirements.is_empty() {
-        let body = rsx! {
-            for &part in requirements.iter() { {statement(model, state, part, Some(&page))} }
-        };
-        sections.push(Section { id: "sec-requirements", heading: "Requirements", count: requirements.len(), emphasis: false, action: None, body });
-    }
-    if !targets.is_empty() {
-        let count = targets.len();
-        sections.push(Section { id: "sec-links", heading: "Links", count, emphasis: false, action: None, body: links_table(model, state, targets) });
-    }
-    if !sources.is_empty() {
-        let count = sources.len();
-        sections.push(Section { id: "sec-linked-by", heading: "Linked by", count, emphasis: false, action: None, body: linked_by_table(model, state, sources) });
-    }
-    if !todos.is_empty() {
-        let body = todos_list(model, state, index, todos);
-        sections.push(Section { id: "sec-questions", heading: "Open questions", count: todos.len(), emphasis: false, action: None, body });
-    }
-    if !problems.is_empty() {
-        // `problems`, as a problem picked in the panel scrolls to it
-        let body = problems_list(model, state, problems);
-        sections.push(Section { id: "problems", heading: "Problems", count: problems.len(), emphasis: false, action: None, body });
-    }
-    let bar: Vec<(&'static str, &'static str, usize, bool)> = sections.iter().map(|section| (section.id, section.heading, section.count, section.emphasis)).collect();
-    let keys: Vec<String> = sections.iter().map(|section| fold_key(&page, section.id)).collect();
-    rsx! {
-        nav { class: "sh-secbar", "aria-label": "Sections",
-            for (id, heading, count, emphasis) in bar {
-                {bar_link(state, &page, id, heading, count, emphasis)}
-            }
-            {sections_toggle(state, keys)}
-        }
-        for section in sections {
-            {section_view(state, &page, section)}
-        }
-    }
-}
-
-/// A section in the bar: its name and its count, the one that the page is about in bold; a click opens the section and goes to it.
-fn bar_link(state: State, page: &str, id: &'static str, heading: &'static str, count: usize, emphasis: bool) -> Element {
-    let fold = fold_key(page, id);
-    rsx! {
-        a {
-            key: "{id}",
-            class: if emphasis { "emphasis" } else { "" },
-            "data-section": "{id}",
-            title: "Go to {heading}",
-            onclick: move |_| {
-                state.set_folded(&fold, false);
-                go_to(id, id, false);
-            },
-            "{heading}"
-            span { class: "n", "{count}" }
-        }
-    }
-}
-
-/// Collapse all, at the end of the bar, which folds every section of the page to its head, by `keys`, theirs in `State::sections`, or
-/// Expand all, while every one is folded, which opens them; the paths in Paths keep how they are, as their keys are not among these.
-fn sections_toggle(state: State, keys: Vec<String>) -> Element {
-    let folded = {
-        let sections = state.sections.read();
-        !keys.is_empty() && keys.iter().all(|key| sections.contains(key))
-    };
-    let (text, title) = if folded { ("Expand all", "Open every section") } else { ("Collapse all", "Fold every section to its head") };
-    rsx! {
-        button {
-            class: "all",
-            title: "{title}",
-            onclick: move |_| {
-                for key in keys.iter() {
-                    state.set_folded(key, !folded);
-                }
-            },
-            "{text}"
-        }
-    }
-}
-
-/// A section of the page: a rule over it, its head, a twisty, its heading, its count, and its action, which a click folds, or Enter or
-/// Space on its twisty; then, open, what it holds.
-fn section_view(state: State, page: &str, section: Section) -> Element {
-    let fold = fold_key(page, section.id);
-    let folded = state.sections.read().contains(&fold);
-    let keyed = fold.clone();
-    let class = format!("sh-psec{}{}", if section.emphasis { " emphasis" } else { "" }, if folded { " folded" } else { "" });
-    let (twisty, action) = if folded { ("twisty", "Expand") } else { ("twisty-open", "Collapse") };
-    let Section { id, heading, count, action: act, body, .. } = section;
-    rsx! {
-        section { key: "{id}", id: "{id}", class: "{class}",
-            div { class: "head", onclick: move |_| state.toggle_folded(&fold),
-                span {
-                    class: "tw",
-                    role: "button",
-                    tabindex: "0",
-                    title: "{action} the section",
-                    "aria-expanded": "{!folded}",
-                    onkeydown: move |event| {
-                        if event.key() == Key::Enter || event.key() == Key::Character(" ".to_string()) {
-                            event.prevent_default();
-                            state.toggle_folded(&keyed);
-                        }
-                    },
-                    {icon(twisty)}
-                }
-                h2 { "{heading}" }
-                span { class: "sh-count", "{count}" }
-                if let Some(act) = act { {act} }
-            }
-            if !folded {
-                div { class: "sec-body", {body} }
-            }
-        }
-    }
+    sections
 }
 
 /// Collapse extensions, which folds every extension, or Expand extensions, when every one is folded, which opens them; none for a use

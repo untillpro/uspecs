@@ -6,7 +6,7 @@ use super::*;
 #[component]
 pub(super) fn PageView() -> Element {
     let state = use_context::<State>();
-    // The bar of the sections of the page of a use case marks the section in view, and goes to one, by a script of its own
+    // The bar of the sections of the page of an item marks the section in view, and goes to one, by a script of its own
     use_hook(|| {
         let _ = document::eval(SECTIONS_SCRIPT);
     });
@@ -454,7 +454,7 @@ pub(super) fn gherkin_steps(steps: &[String]) -> Element {
     let lines: Vec<(&str, &str)> = steps
         .iter()
         .map(|step| match step.split_once(' ') {
-            Some((word, rest)) if ["Given", "When", "Then", "And", "But", "*"].contains(&word) => (word, rest),
+            Some((word, rest)) if GHERKIN_WORDS.contains(&word) => (word, rest),
             _ => ("", step.as_str()),
         })
         .collect();
@@ -635,28 +635,6 @@ pub(super) fn item_page(model: &Model, state: State, index: usize) -> Element {
         .filter(|field| !(use_case && CONDITIONS.contains(&field.key.as_str())))
         .cloned()
         .collect();
-    let parts: Vec<usize> = model.parts(index).collect();
-    let mut own: Vec<usize> = vec![index];
-    own.extend(&parts);
-    let requirements: Vec<usize> =
-        parts.iter().copied().filter(|&part| matches!(model.items[part].kind, Kind::UCRequirement | Kind::BusinessRule | Kind::Grant)).collect();
-    let requirements_title = match item.kind {
-        Kind::UseCase => "Requirements",
-        Kind::AccessRule => "Grants",
-        _ => "Rules",
-    };
-    // The marks of the item and of its parts, the one last clicked in the panel marked
-    let focus = state.todo_focus.read().clone();
-    let mut todos: Vec<(usize, String, bool)> = Vec::new();
-    for &part in &own {
-        for (n, todo) in model.items[part].todos.iter().enumerate() {
-            let focused = focus.as_ref().is_some_and(|(key, m)| *key == key_of(model, part) && *m == n);
-            todos.push((part, todo.clone(), focused));
-        }
-    }
-    let todo_count = todos.len();
-    let problems: Vec<usize> = (0..model.problems.len()).filter(|&position| model.problem_items[position].is_some_and(|owner| own.contains(&owner))).collect();
-    let problem_count = problems.len();
     // An item of the tree has a star, and a Context the star of its group, one star; a part, such as a step, has none
     let starrable = !item.kind.is_part() && !item.is_element_rule();
     let star = if item.kind == Kind::Context { Star::Group(format!("{}:contexts/{}", name_of(model), item.id)) } else { Star::Item(key_of(model, index)) };
@@ -672,9 +650,8 @@ pub(super) fn item_page(model: &Model, state: State, index: usize) -> Element {
     let root = model.root.to_string_lossy().into_owned();
     // A Scenario is of the Feature of its `.feature` file
     let feature = if item.kind == Kind::Scenario { model.feature_of(index) } else { None };
-    // The body after the fields, under no heading of its own; that of a Lookup is its rows, a section after its fields
-    let lookup = item.kind == Kind::ModelElement && item.element_type() == Some("Lookup") && !item.body.is_empty();
-    let rows = body_rows(&item.body);
+    // The body after the fields, under no heading of its own; that of a Lookup is its rows, a section of the page
+    let lookup = lookup_rows(item);
     rsx! {
         article {
             div { class: "sh-head",
@@ -704,48 +681,10 @@ pub(super) fn item_page(model: &Model, state: State, index: usize) -> Element {
             if !description.is_empty() { p { class: "sh-desc", {rich(model, state, item.file, &description)} } }
             {fields_with(model, state, item.file, &fields, channel_design(model, state, index))}
             if !lookup { {body_view(model, state, item.file, &item.body)} }
-            // A use case has its sections apart, with a bar of them, and its paths first among them
-            if use_case {
-                {use_case_sections(model, state, index, &own, &requirements, &todos, &problems)}
-            } else {
-                {fields_table(model, state, index)}
-                if lookup {
-                    section { class: "sh-sec",
-                        h2 { "Rows" span { class: "sh-count", "{rows}" } }
-                        {body_view(model, state, item.file, &item.body)}
-                    }
-                }
-                if matches!(item.kind, Kind::InteractionContext | Kind::Component) { {drawing_view(model, index)} }
-                if item.kind == Kind::InteractionContext { {parts_view(model, state, index)} }
-                {states_view(model, state, index)}
-                if item.kind == Kind::Path { {path_page_card(model, state, index)} }
-                if item.kind == Kind::Scenario && !item.steps.is_empty() {
-                    section { class: "sh-sec",
-                        h2 { "Steps" }
-                        {gherkin_steps(&item.steps)}
-                    }
-                }
-                if !requirements.is_empty() {
-                    section { class: "sh-sec",
-                        h2 { "{requirements_title}" }
-                        for &part in requirements.iter() { {statement(model, state, part, None)} }
-                    }
-                }
-                {links_view(model, state, &own)}
-                {linked_by_view(model, state, index, &own)}
-                if todo_count > 0 {
-                    section { class: "sh-sec",
-                        h2 { "Open questions" span { class: "sh-count", "{todo_count}" } }
-                        {todos_list(model, state, index, &todos)}
-                    }
-                }
-                if problem_count > 0 {
-                    section { class: "sh-sec", id: "problems",
-                        h2 { "Problems" span { class: "sh-count", "{problem_count}" } }
-                        {problems_list(model, state, &problems)}
-                    }
-                }
-            }
+            // The page of a path draws it as the page of its use case does, a card after its fields, under no heading of its own
+            if item.kind == Kind::Path { {path_page_card(model, state, index)} }
+            // Its sections, each under a rule and folded by a click on its head, under a bar of them when it has two or more
+            {item_sections(model, state, index)}
         }
     }
 }
@@ -944,15 +883,13 @@ pub(super) fn bullet_view(model: &Model, state: State, from: usize, bullet: &Bul
     }
 }
 
-/// The states of an Entity, each with the use cases whose steps set it, and those whose precondition needs it.
-/// The fields of a model element, `- fields:`, as a table of Field, Type, and Note: the identity of an Entity first, after a key, as
-/// the key of the table, `a generated ID; none stated` when its file states none; then each field, how many values it holds after its type, and the inner fields of an inline ValueObject under
-/// it, indented. Its count is the fields, the identity not among them.
-pub(super) fn fields_table(model: &Model, state: State, index: usize) -> Element {
+/// The fields of a model element, `- fields:`, as a table of Field, Type, and Note, with their count, the section Fields of its page:
+/// the identity of an Entity first, after a key, as the key of the table, `a generated ID; none stated` when its file states none; then
+/// each field, how many values it holds after its type, and the inner fields of an inline ValueObject under it, indented. Its count is
+/// the fields, the identity not among them; none for an item with no fields.
+pub(super) fn fields_table(model: &Model, state: State, index: usize) -> Option<(usize, Element)> {
     let item = &model.items[index];
-    let Some(fields) = item.field("fields").filter(|_| item.kind == Kind::ModelElement) else {
-        return rsx! {};
-    };
+    let fields = item.field("fields").filter(|_| item.kind == Kind::ModelElement)?;
     // An Entity has the row of the key, the identity its file states, or what none means in practice
     let identity = item.field("identity").map(|identity| identity.value.clone());
     let unstated = item.is_entity() && identity.is_none();
@@ -965,36 +902,30 @@ pub(super) fn fields_table(model: &Model, state: State, index: usize) -> Element
             rows.push(attribute_row(model, state, from, &child.text, true, format!("{at}.{inner}")));
         }
     }
-    rsx! {
-        section { class: "sh-sec",
-            h2 {
-                "Fields "
-                span { class: "sh-count", "{count}" }
-            }
-            table { class: "sh-links fields",
-                tr { th { "Field" } th { "Type" } th { "Note" } }
-                if let Some(identity) = identity {
-                    tr { class: "identity",
-                        td {
-                            span { class: "key", title: "The key of the table", {icon("key")} }
-                            "identity"
-                        }
-                        td { colspan: "2", {rich(model, state, from, &identity)} }
+    Some((count, rsx! {
+        table { class: "sh-links fields",
+            tr { th { "Field" } th { "Type" } th { "Note" } }
+            if let Some(identity) = identity {
+                tr { class: "identity",
+                    td {
+                        span { class: "key", title: "The key of the table", {icon("key")} }
+                        "identity"
                     }
+                    td { colspan: "2", {rich(model, state, from, &identity)} }
                 }
-                if unstated {
-                    tr { class: "identity none",
-                        td {
-                            span { class: "key", title: "The key of the table", {icon("key")} }
-                            "identity"
-                        }
-                        td { colspan: "2", title: "The file of the Entity says nothing of how people tell one from another", "a generated ID; none stated" }
-                    }
-                }
-                {rows.into_iter()}
             }
+            if unstated {
+                tr { class: "identity none",
+                    td {
+                        span { class: "key", title: "The key of the table", {icon("key")} }
+                        "identity"
+                    }
+                    td { colspan: "2", title: "The file of the Entity says nothing of how people tell one from another", "a generated ID; none stated" }
+                }
+            }
+            {rows.into_iter()}
         }
-    }
+    }))
 }
 
 /// A row of the table of fields: the name, what it holds with how many, and its note; a text that is no attribute shows whole, as its
@@ -1024,21 +955,18 @@ pub(super) fn attribute_row(model: &Model, state: State, from: usize, text: &str
     }
 }
 
-pub(super) fn states_view(model: &Model, state: State, index: usize) -> Element {
-    let Some(rows) = model.states.get(&index).filter(|rows| !rows.is_empty()) else {
-        return rsx! {};
-    };
-    rsx! {
-        section { class: "sh-sec",
-            h2 { "States" }
-            table { class: "sh-links",
-                tr { th { "State" } th { "Set by" } th { "Needed by" } }
-                for row in rows.iter() {
-                    {state_row(model, state, row)}
-                }
+/// The states of an Entity, with their count, the section States of its page: each with the use cases whose steps set it, and those
+/// whose precondition needs it; none for an item with none.
+pub(super) fn states_view(model: &Model, state: State, index: usize) -> Option<(usize, Element)> {
+    let rows = model.states.get(&index).filter(|rows| !rows.is_empty())?;
+    Some((rows.len(), rsx! {
+        table { class: "sh-links",
+            tr { th { "State" } th { "Set by" } th { "Needed by" } }
+            for row in rows.iter() {
+                {state_row(model, state, row)}
             }
         }
-    }
+    }))
 }
 
 pub(super) fn state_row(model: &Model, state: State, row: &uspecs_model::StateRow) -> Element {
@@ -1131,21 +1059,6 @@ pub(super) fn link_order(model: &Model, index: usize) -> (String, bool, Vec<(i12
     (context, model.items[index].kind != Kind::Context, natural(&model.items[index].qid))
 }
 
-/// What the item and its parts link, one item per row, with whether it is an upstream.
-pub(super) fn links_view(model: &Model, state: State, own: &[usize]) -> Element {
-    let rows = link_targets(model, own);
-    if rows.is_empty() {
-        return rsx! {};
-    }
-    let count = rows.len();
-    rsx! {
-        section { class: "sh-sec",
-            h2 { "Links" span { class: "sh-count", "{count}" } }
-            {links_table(model, state, rows)}
-        }
-    }
-}
-
 /// What the item and its parts link, each with whether it is an upstream, in the order of the tables of links.
 pub(super) fn link_targets(model: &Model, own: &[usize]) -> Vec<(usize, bool)> {
     let mut targets: BTreeMap<usize, bool> = BTreeMap::new();
@@ -1170,21 +1083,6 @@ pub(super) fn links_table(model: &Model, state: State, rows: Vec<(usize, bool)>)
             for (target, upstream) in rows {
                 {link_row(model, state, target, Some(upstream), &[])}
             }
-        }
-    }
-}
-
-/// What links the item or its parts, one item per row, with the steps of it that do, e.g. those of a use case.
-pub(super) fn linked_by_view(model: &Model, state: State, index: usize, own: &[usize]) -> Element {
-    let rows = link_sources(model, index, own);
-    if rows.is_empty() {
-        return rsx! {};
-    }
-    let count = rows.len();
-    rsx! {
-        section { class: "sh-sec",
-            h2 { "Linked by" span { class: "sh-count", "{count}" } }
-            {linked_by_table(model, state, rows)}
         }
     }
 }

@@ -62,3 +62,13 @@ Feature: Open an item
     And Collapse all at the end of the bar folds every section to its head and reads Expand all
     And a click on Paths in the bar then opens Paths alone, 3a and 2a still folded
     And Collapse all again, then Expand all, unfolds every section, 3a and 2a still folded
+
+  @SC-43 @approved @UC-4-main @UC-4-R1
+  Scenario: The page of an item has its sections, with a bar of them when it has two or more
+    Given the value object shop:Tip, with two fields and the rule Tip-BR-1, which links G-1 and which Payment links, and the requirement shop:R-1, which links G-1 and nothing links
+    When the analyst opens shop:Tip
+    Then its page shows, after its head and its fields, the bar of its sections, Fields, Rules, Links, and Linked by, each with its count, none in bold, and under it each section under a rule, its heading in capitals and its count
+    And Rules shows Tip-BR-1, a card, with no heading of its own over it
+    And a click on the head of Fields folds it, and a click on Links in the bar goes to Links, under the bar, which stays over the page
+    And Collapse all folds every section to its head and reads Expand all, which unfolds them all
+    And the page of R-1 shows its body, then Links, a section under a rule, and no bar

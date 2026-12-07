@@ -34,6 +34,7 @@ mod menus;
 mod pages;
 mod panel;
 mod saved;
+mod sections;
 mod tabs;
 mod tree;
 mod usecase;
@@ -48,6 +49,7 @@ use menus::*;
 use pages::*;
 use panel::*;
 use saved::*;
+use sections::*;
 use tabs::*;
 use tree::*;
 use usecase::*;
@@ -205,8 +207,8 @@ struct State {
     /// The place of the glossary that an inline link opened last: the glossary of its product, then the anchor of a term or of a section,
     /// e.g. `shop:glossary#course`.
     glossary_at: Signal<Option<String>>,
-    /// The sections and the paths folded on the pages of use cases, each by the key of its page and its id on the page, e.g.
-    /// `shop:UC-3#sec-links` or `shop:UC-3#path-2a`, kept while the window is open, so that a page shows again as it was left.
+    /// The sections folded on the pages of items, and the paths on the pages of use cases, each by the key of its page and its id on the
+    /// page, e.g. `shop:Order#sec-fields` or `shop:UC-3#path-2a`, kept while the window is open, so that a page shows again as it was left.
     sections: Signal<BTreeSet<String>>,
     /// The worksets, on the bar of the tree and in its menu, with the one shown, whose items and groups the tree shows.
     worksets: Signal<state::Worksets>,

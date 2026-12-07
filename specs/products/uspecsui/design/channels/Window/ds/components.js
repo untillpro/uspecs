@@ -324,15 +324,13 @@
     }).join('');
   }));
 
-  // A requirement of a use case, a rule of an element, or a grant of an access rule, as a card: `item` and `kind`, its kind tile, `R` when
-  // none, `name`, `status`, `at`, where it applies, `text`, its statement, its fields, `label | value`, and its body, `blocks`, as
-  // <win-item-body> takes them; the first card of a section with its `heading` and its `count`, the heading of the section over it
+  // A requirement of a use case, a rule of an element, or a grant of an access rule, as a card in the section of what holds it, which
+  // draws the heading: `item` and `kind`, its kind tile, `R` when none, `name`, `status`, `at`, where it applies, `text`, its statement,
+  // its fields, `label | value`, and its body, `blocks`, as <win-item-body> takes them
   customElements.define('win-requirement-card', component(function (element) {
-    var heading = attribute(element, 'heading');
     var status = attribute(element, 'status');
     var blocks = attribute(element, 'blocks');
-    element.innerHTML = (heading ? section(heading, attribute(element, 'count'), '') : '') +
-      '<div class="card"><div class="head">' + rich('[' + attribute(element, 'kind', 'R') + '] ' + attribute(element, 'item')) +
+    element.innerHTML = '<div class="card"><div class="head">' + rich('[' + attribute(element, 'kind', 'R') + '] ' + attribute(element, 'item')) +
       '<span class="name">' + escape(attribute(element, 'name')) + '</span>' +
       (status ? '<win-status-badge status="' + escape(status) + '"></win-status-badge>' : '') +
       (attribute(element, 'at') ? '<span class="at">at ' + rich(attribute(element, 'at')) + '</span>' : '') + '</div>' +
@@ -573,17 +571,18 @@
   }));
 
   // The drawing of an interaction context or a component: its named drawings or its places after the heading, the switches of the
-  // themes and the layouts, the zoom, the button of its anatomy, and with `map` the one of the navigation map; then the screen of the product
-  // in its frame, here a stand-in, and what it is drawn from
+  // themes and the layouts, the zoom, the button of its anatomy, and with `map` the one of the navigation map; in a section, which draws the
+  // heading, these in a bar over the drawing; then the screen of the product in its frame, here a stand-in, and what it is drawn from
   customElements.define('win-drawing', component(function (element) {
     var drawings = list(attribute(element, 'drawings'));
     var themes = list(attribute(element, 'themes'));
     var layouts = list(attribute(element, 'layouts'));
-    element.innerHTML = '<h2>Drawing' + (drawings.length > 1 ? segment(drawings, attribute(element, 'drawing', drawings[0])) : '') + '<span class="switches">' +
+    var tools = (drawings.length > 1 ? segment(drawings, attribute(element, 'drawing', drawings[0])) : '') + '<span class="switches">' +
       (themes.length > 1 ? '<span class="switch">Theme' + segment(themes, attribute(element, 'theme', themes[0])) + '</span>' : '') +
       (layouts.length > 1 ? '<span class="switch">Layout' + segment(layouts, attribute(element, 'layout', layouts[0])) + '</span>' : '') +
       '<span class="switch">Zoom' + segment(['Fit', '−', attribute(element, 'zoom', '100') + '%', '+'], 'Fit') + '</span>' +
-      '<span class="btn">' + icon('popout') + 'Anatomy</span>' + (element.hasAttribute('map') ? '<span class="btn">' + icon('popout') + 'Navigation map</span>' : '') + '</span></h2>' +
+      '<span class="btn">' + icon('popout') + 'Anatomy</span>' + (element.hasAttribute('map') ? '<span class="btn">' + icon('popout') + 'Navigation map</span>' : '') + '</span>';
+    element.innerHTML = (element.closest('win-page-section') ? '<div class="bar">' + tools + '</div>' : '<h2>Drawing' + tools + '</h2>') +
       '<div class="frame"><div class="screen"><div class="nav"></div><div class="list"><i></i><i></i><i></i><i></i></div><div class="tiles"><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div>' +
       '<p class="from">Drawn from ' + escape(attribute(element, 'from')) + '</p>';
   }));

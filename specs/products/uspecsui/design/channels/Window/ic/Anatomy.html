@@ -25,7 +25,10 @@
   <win-spec-tree product="shop" count="42" selected="Checkout" rows="0 | v | Design | | 6; 1 | v | Channels | | 4; 2 | v | Web | | 4; 3 | v | Interaction contexts | | 2; 4 | IC | Checkout | | proposed; 4 | IC | Menu | | proposed; 3 | SHL | Shell | | proposed"></win-spec-tree>
   <win-editor-tabs tabs="PRD | shop; IC | Web/Checkout" active="Web/Checkout" crumbs="shop; Design; Channels; Web; Interaction contexts; Web/Checkout"></win-editor-tabs>
   <win-item-header kind="IC" kind-name="Interaction context" place="CH | Web" product="shop" file="design/channels/Web/ic/Checkout.md:1" item="Web/Checkout" status="proposed" description="Where the guest checks the order and pays it."></win-item-header>
-  <win-drawing drawings="Open; Paid" drawing="Paid" themes="light; dark" zoom="64" from="design/ds and design/channels/Web/ds, profile Web"></win-drawing>
+  <win-page-sections sections="Drawing | 2; Parts | 2; Links | 2"></win-page-sections>
+  <win-page-section heading="Drawing" count="2">
+    <win-drawing drawings="Open; Paid" drawing="Paid" themes="light; dark" zoom="64" from="design/ds and design/channels/Web/ds, profile Web"></win-drawing>
+  </win-page-section>
   <win-page-window caption="Web/Checkout · anatomy · uspecsui" channel="Web" switches="Paid; Open; light; dark" heading="Checkout" part="Web/OrderLines" tip="The lines of an order, each with its quantity and its price; the lines of the order, UC-1-2"></win-page-window>
 </win-frame>
 </main>
@@ -66,10 +69,20 @@ const ANATOMY = {
    "is": "The head of a page: the kind line, the kind tile and the kind in words, its context or its channel, its product, and its file; the ID in mono and the name, its status, its actions, and its star; its description; and its fields, each a label and its value, the links in the accent.",
    "does": "the head of the page of the interaction context"
   },
+  "win-page-sections": {
+   "name": "Window/PageSections",
+   "is": "The bar of the sections of the page of an item that has two sections or more, after its head, its fields, and its body, as wide as the page, with a line under it, which stays over the page as it scrolls; a page of one section has none, as a bar of one goes nowhere: a pill each, its name, muted, and its count, faint, the one of the section that the page is about, if any, such as Paths on the page of a use case, in the colour of the text and bold; the section in view, the last whose top is under the bar, or the first at the top of the page, on the weak ground of the accent, in the accent; a click on a pill goes to its section, unfolded, under the bar, and keeps it marked while the page scrolls there. At its right end, after the pills, one toggle, a button in the face of the text, as the action of a section: Collapse all, which folds every section of the page to its head, so that the page is a list of their heads, and a pill opens the one, or Expand all while every section is folded, which unfolds them all; it folds the sections only, and what is inside them, such as the extensions in Paths, stays as it was.",
+   "does": "the bar of the sections of the page, Drawing marked"
+  },
+  "win-page-section": {
+   "name": "Window/PageSection",
+   "is": "A section of the page of an item, after its head, its fields, and its body, around what is in it, such as its fields, its rules, its links, or what links it, under a strong line: its head, muted, a twisty, its heading in capitals, small and spaced, its count, faint, and its action, if any, at the end, a button in the face of the text; a click on the head, or Enter or Space on its twisty, folds the section to its head, or unfolds it; what is in it draws no heading of its own, and the switches of a drawing go over it. The section that the page is about, Paths on the page of a use case and none on another page, is under a thick line, the line and its head in the colour of the text, as colour on the page means a status or an ending only, its heading larger; its action, Collapse extensions, folds every extension in it to its head, and reads Expand extensions while they are all folded, which unfolds them.",
+   "does": "the section Drawing, its first"
+  },
   "win-drawing": {
    "name": "Window/Drawing",
-   "is": "The drawing of an interaction context or of a component: right after the heading, the named drawings of an interaction context, or the places of a component, each an interaction context and its named drawing, which their names complete; the switches of the themes and the layouts of the shell, and the zoom, Fit first; the buttons of the anatomy of the place shown and of the navigation map of its channel; then the screen of the product, or the component alone, with the width, the face, and the ground that it has where it is placed, in a dashed frame, drawn by the design systems of the product, and what it is drawn from, its place, and whether a component that uses it draws it there.",
-   "does": "its drawing, with the button Anatomy, which opens the window at the named drawing shown"
+   "is": "The drawing of an interaction context or of a component: right after the heading, or first in a bar over the drawing in its section, which draws the heading, the named drawings of an interaction context, or the places of a component, each an interaction context and its named drawing, which their names complete; the switches of the themes and the layouts of the shell, and the zoom, Fit first; the buttons of the anatomy of the place shown and of the navigation map of its channel; then the screen of the product, or the component alone, with the width, the face, and the ground that it has where it is placed, in a dashed frame, drawn by the design systems of the product, and what it is drawn from, its place, and whether a component that uses it draws it there.",
+   "does": "its drawing, with the button Anatomy in the bar over it, which opens the window at the named drawing shown"
   },
   "win-page-window": {
    "name": "Window/PageWindow",

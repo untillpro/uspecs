@@ -600,7 +600,7 @@ win-item-body .todo {
 }
 
 /* A requirement of a use case, a rule of an element, or a grant of an access rule: a card, its head, its statement, its fields, and its
-   body; the heading of its section, when it is the first, over it */
+   body, in the section of what holds it, which draws the heading */
 win-requirement-card {
   display: block;
 }
@@ -662,8 +662,7 @@ win-parts-table {
 win-item-table h2,
 win-fields-table h2,
 win-trace-links h2,
-win-parts-table h2,
-win-requirement-card h2 {
+win-parts-table h2 {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -679,17 +678,14 @@ win-requirement-card h2 {
 [data-theme="warm-light"] win-trace-links h2,
 [data-theme="warm-dark"] win-trace-links h2,
 [data-theme="warm-light"] win-parts-table h2,
-[data-theme="warm-dark"] win-parts-table h2,
-[data-theme="warm-light"] win-requirement-card h2,
-[data-theme="warm-dark"] win-requirement-card h2 {
+[data-theme="warm-dark"] win-parts-table h2 {
   border-bottom: 0;
   font-family: var(--font-serif);
 }
 win-item-table .count,
 win-fields-table .count,
 win-trace-links .count,
-win-parts-table .count,
-win-requirement-card .count {
+win-parts-table .count {
   color: var(--text-faint);
   font: 500 var(--font-size-small)/var(--leading-small) var(--font-sans);
 }
@@ -766,7 +762,7 @@ win-trace-links .upstream {
 win-parts-table .steps {
   white-space: nowrap;
 }
-/* The page of a use case scrolls, so that the bar of its sections stays over it as it does in the app */
+/* The page of an item with a bar of its sections scrolls, so that the bar stays over it as it does in the app */
 win-frame .page:has(> win-page-sections) {
   overflow: auto;
 }
@@ -1149,6 +1145,14 @@ win-drawing h2 {
 [data-theme="warm-dark"] win-drawing h2 {
   border-bottom: 0;
   font-family: var(--font-serif);
+}
+/* In its section, which draws the heading, the named drawings and the switches in a bar over the drawing */
+win-drawing .bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1-5) var(--space-3);
+  margin: 0 0 var(--space-2);
 }
 win-drawing .switches {
   display: flex;

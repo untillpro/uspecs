@@ -1,6 +1,6 @@
 # Item
 
-The page of an item in a tab of the editor, where the analyst reads it: its kind, its context, and its product, its ID and its name, its status, and its star; its description and its fields, and its body, the text, the lists, the tables, and the code after them; then what its kind holds, the fields of an entity, the rows of a lookup, the drawing and the parts of an interaction context, or the drawing of a component, alone, in each place that a drawing gives it; the rules of an element and the grants of an access rule, each a card under its heading, with its status, its fields, and its body; and its links. The page of a use case has its sections apart, under a bar of them, each with its count, which stays over the page as it scrolls, the section in view marked, and a click going to it, and Collapse all at its end, which folds every section, each section under a rule, folded by a click on its head: Conditions, its precondition and its guarantees; Paths, the section it is about, under a thick rule, its main path, a card, the extensions that start at a step as chips under it, a click going to one, then the extensions, a card each, its rail by how it ends, folded by a click on its head, and Collapse extensions folding them all; its requirements, a card each, with where it applies; its links, what links it, and its open questions. A tab is closed by its ×, and Back and Forward go through the pages seen.
+The page of an item in a tab of the editor, where the analyst reads it: its kind, its context, and its product, its ID and its name, its status, and its star; its description and its fields, and its body, the text, the lists, the tables, and the code after them, under no heading of its own; then its sections, each under a rule, its heading in capitals and its count, folded by a click on its head: what its kind holds, the fields and the rules of an element, the rows of a lookup, the drawing and the parts of an interaction context, or the drawing of a component, alone, in each place that a drawing gives it, or the grants of an access rule, each rule or grant a card with its status, its fields, and its body; then its links, what links it, its open questions, and its problems; and over them, on a page of two sections or more, a bar of them, each with its count, which stays over the page as it scrolls, the section in view marked, and a click going to it, and Collapse all at its end, which folds every section. The page of a use case has its conditions and its paths first among its sections: Conditions, its precondition and its guarantees; Paths, the section it is about, under a thick rule, its main path, a card, the extensions that start at a step as chips under it, a click going to one, then the extensions, a card each, its rail by how it ends, folded by a click on its head, and Collapse extensions folding them all; then its requirements, a card each, with where it applies. A tab is closed by its ×, and Back and Forward go through the pages seen.
 
 - upstreams:
   - [USPECSUI]
@@ -56,9 +56,19 @@ The page of an item in a tab of the editor, where the analyst reads it: its kind
   <win-spec-tree product="shop" count="42" selected="Order" rows="0 | v | Contexts | | 24; 1 | v | sales | | 14; 2 | v | Model | | 6; 3 | E | Order | | approved; 3 | E | OrderLine | | approved; 3 | VO | Money | | approved; 2 | > | Use cases | | 2; 1 | > | payment | | 10"></win-spec-tree>
   <win-editor-tabs tabs="PRD | shop; UC | UC-1; E | Order" active="Order" crumbs="shop; Contexts; sales; Model; Order"></win-editor-tabs>
   <win-item-header kind="E" kind-name="Entity" place="CTX | sales" product="shop" file="contexts/sales/model/Order.md:1" item="Order" status="approved" description="An order of a guest, from the menu of one location." fields="owner | {Location}"></win-item-header>
-  <win-fields-table identity fields="number | int | its number, within its location; lines | [E] OrderLine | one or more; total | [VO] Money | the sum of its lines; state | one of Open, Sent, Paid | "></win-fields-table>
-  <win-requirement-card heading="Rules" count="1" item="Order-BR-1" kind="BR" name="Never empty" status="proposed" text="An order holds one line at least." fields="upstreams | {G-1}"></win-requirement-card>
-  <win-trace-links links="sales | UC | UC-1 | Place an order | ; payment | UC | UC-2 | Pay the order | "></win-trace-links>
+  <win-page-sections sections="Fields | 4; Rules | 1; Links | 4; Linked by | 2"></win-page-sections>
+  <win-page-section heading="Fields" count="4">
+    <win-fields-table identity fields="number | int | its number, within its location; lines | [E] OrderLine | one or more; total | [VO] Money | the sum of its lines; state | one of Open, Sent, Paid | "></win-fields-table>
+  </win-page-section>
+  <win-page-section heading="Rules" count="1">
+    <win-requirement-card item="Order-BR-1" kind="BR" name="Never empty" status="proposed" text="An order holds one line at least." fields="upstreams | {G-1}"></win-requirement-card>
+  </win-page-section>
+  <win-page-section heading="Links" count="4">
+    <win-trace-links links="| G | G-1 | Sell online | yes; sales | E | Location | Location | ; sales | VO | Money | Money | ; sales | E | OrderLine | OrderLine | "></win-trace-links>
+  </win-page-section>
+  <win-page-section heading="Linked by" count="2">
+    <win-item-table heading="Linked by" head="Context | ID | Name | Steps" rows="sales | [UC] UC-1 | Place an order | 1, 3; payment | [UC] UC-2 | Pay the order | "></win-item-table>
+  </win-page-section>
 </win-frame>
 ```
 
@@ -71,9 +81,14 @@ The page of an item in a tab of the editor, where the analyst reads it: its kind
   <win-spec-tree product="shop" count="42" selected="AR-1" rows="0 | > | Goals and non-goals | | 2; 0 | v | Rules and requirements | | 5; 1 | AR | AR-1 | Staff and orders | approved; 1 | BR | BR-1 | An order goes to one kitchen | approved; 1 | R | R-1 | Pay by card | proposed; 0 | > | Contexts | | 24; 0 | GL | Glossary | | 8"></win-spec-tree>
   <win-editor-tabs tabs="PRD | shop; AR | AR-1" active="AR-1" crumbs="shop; Rules and requirements; AR-1"></win-editor-tabs>
   <win-item-header kind="AR" kind-name="Access rule" product="shop" file="normative/AR-1.md:1" item="AR-1" name="Staff and orders" status="approved" description="What the staff of a location may do with its orders."></win-item-header>
-  <win-requirement-card heading="Grants" count="2" item="AR-1-1" kind="GR" name="Waiters see and change orders" status="approved" fields="actors | {Waiter}; entities | {Order}; operations | see, change"></win-requirement-card>
-  <win-requirement-card item="AR-1-2" kind="GR" name="Managers delete orders" status="approved" text="Only an order that is not paid yet." fields="actors | {Manager}; entities | {Order}; operations | see, change, delete"></win-requirement-card>
-  <win-trace-links links="| G | G-1 | Sell online | yes"></win-trace-links>
+  <win-page-sections sections="Grants | 2; Links | 4"></win-page-sections>
+  <win-page-section heading="Grants" count="2">
+    <win-requirement-card item="AR-1-1" kind="GR" name="Waiters see and change orders" status="approved" fields="actors | {Waiter}; entities | {Order}; operations | see, change"></win-requirement-card>
+    <win-requirement-card item="AR-1-2" kind="GR" name="Managers delete orders" status="approved" text="Only an order that is not paid yet." fields="actors | {Manager}; entities | {Order}; operations | see, change, delete"></win-requirement-card>
+  </win-page-section>
+  <win-page-section heading="Links" count="4">
+    <win-trace-links links="| G | G-1 | Sell online | yes; | RL | Manager | Manager | ; | RL | Waiter | Waiter | ; sales | E | Order | Order | "></win-trace-links>
+  </win-page-section>
 </win-frame>
 ```
 
@@ -87,7 +102,13 @@ The page of an item in a tab of the editor, where the analyst reads it: its kind
   <win-editor-tabs tabs="PRD | shop; R | R-1" active="R-1" crumbs="shop; Rules and requirements; R-1"></win-editor-tabs>
   <win-item-header kind="R" kind-name="Requirement" product="shop" file="normative/R-1.md:1" item="R-1" name="Pay by card" status="proposed" description="A guest pays an order by card, online or at the counter." fields="upstreams | {G-1}"></win-item-header>
   <win-item-body blocks="p | The cards that the shop takes, by where the order is paid:; table | Where it is paid / {Payment}.method | on the web shop / `Card` or `Wallet` | at the counter / `Card`; ul | A card that is declined leaves the order open, see {UC-2} and its Scenarios, [`UC-2.feature`](../../contexts/payment/verification/UC-2.feature) | The [tip](../../glossary.md#tip) goes on the card with the order | The {PaymentProvider} keeps the cards, and the shop none, as [PCI DSS](https://www.pcisecuritystandards.org/) asks; quote | Every card that the provider takes, from the first day (the brief of the shop); code | json | { &quot;method&quot;: &quot;Card&quot;, &quot;amount&quot;: 54.50 }; p | Visa and Mastercard first. // TODO(Maxim): which other cards? Proposed: American Express"></win-item-body>
-  <win-trace-links links="| G | G-1 | Sell online | yes; payment | E | Payment | Payment | ; payment | UC | UC-2 | Pay the order | "></win-trace-links>
+  <win-page-sections sections="Links | 3; Open questions | 1"></win-page-sections>
+  <win-page-section heading="Links" count="3">
+    <win-trace-links links="| G | G-1 | Sell online | yes; payment | E | Payment | Payment | ; payment | UC | UC-2 | Pay the order | "></win-trace-links>
+  </win-page-section>
+  <win-page-section heading="Open questions" count="1">
+    <win-item-table heading="Open questions" head="Question" rows="{Maxim}: which other cards? Proposed: American Express"></win-item-table>
+  </win-page-section>
 </win-frame>
 ```
 
@@ -100,8 +121,16 @@ The page of an item in a tab of the editor, where the analyst reads it: its kind
   <win-spec-tree product="shop" count="42" selected="Checkout" rows="0 | v | Design | | 6; 1 | > | Design system | | 2; 1 | v | Channels | | 4; 2 | v | Web | | 4; 3 | v | Interaction contexts | | 2; 4 | IC | Checkout | | proposed; 4 | IC | Menu | | proposed; 3 | SHL | Shell | | proposed"></win-spec-tree>
   <win-editor-tabs tabs="PRD | shop; UC | UC-1; IC | Web/Checkout" active="Web/Checkout" crumbs="shop; Design; Channels; Web; Interaction contexts; Web/Checkout"></win-editor-tabs>
   <win-item-header kind="IC" kind-name="Interaction context" place="CH | Web" product="shop" file="design/channels/Web/ic/Checkout.md:1" item="Web/Checkout" status="proposed" description="Where the guest checks the order and pays it." fields="supports | {UC-1-2}; leads to | {Web/Paid}"></win-item-header>
-  <win-drawing drawings="Open; Paid" themes="light; dark" zoom="64" map from="design/ds and design/channels/Web/ds, profile Web"></win-drawing>
-  <win-parts-table parts="Web/OrderLines | the lines of the order | {UC-1-2} | {Order}.lines; ds/PrimaryButton | pays the order | {UC-1-2} | "></win-parts-table>
+  <win-page-sections sections="Drawing | 2; Parts | 2; Links | 2"></win-page-sections>
+  <win-page-section heading="Drawing" count="2">
+    <win-drawing drawings="Open; Paid" themes="light; dark" zoom="64" map from="design/ds and design/channels/Web/ds, profile Web"></win-drawing>
+  </win-page-section>
+  <win-page-section heading="Parts" count="2">
+    <win-parts-table parts="Web/OrderLines | the lines of the order | {UC-1-2} | {Order}.lines; ds/PrimaryButton | pays the order | {UC-1-2} | "></win-parts-table>
+  </win-page-section>
+  <win-page-section heading="Links" count="2">
+    <win-trace-links links="| IC | Web/Paid | | ; sales | STP | UC-1-2 | The guest confirms the order | "></win-trace-links>
+  </win-page-section>
 </win-frame>
 ```
 
@@ -114,8 +143,16 @@ The page of an item in a tab of the editor, where the analyst reads it: its kind
   <win-spec-tree product="shop" count="42" selected="OrderLines" rows="0 | v | Design | | 6; 1 | > | Design system | | 2; 1 | v | Channels | | 4; 2 | v | Web | | 4; 3 | v | Design system of Web | | 2; 4 | CMP | OrderLines | Order lines | proposed; 4 | CMP | Tip | Tip | proposed; 3 | > | Interaction contexts | | 2"></win-spec-tree>
   <win-editor-tabs tabs="PRD | shop; IC | Web/Checkout; CMP | Web/OrderLines" active="Web/OrderLines" crumbs="shop; Design; Channels; Web; Design system of Web; Components; Web/OrderLines"></win-editor-tabs>
   <win-item-header kind="CMP" kind-name="Component" place="CH | Web" product="shop" file="design/channels/Web/ds/components/OrderLines.md:1" item="Web/OrderLines" name="Order lines" status="proposed" description="The lines of an order, each with its quantity, its article, and its price, and its total." fields="tag | web-order-lines; uses | {ds/Button}"></win-item-header>
-  <win-drawing drawings="Checkout · Open; Checkout · Paid" themes="light; dark" zoom="100" from="Checkout, Open, places it, from design/ds and design/channels/Web/ds, profile Web"></win-drawing>
-  <win-trace-links links="| IC | Web/Checkout | | ; | CMP | ds/Button | Button | "></win-trace-links>
+  <win-page-sections sections="Drawing | 2; Links | 1; Linked by | 1"></win-page-sections>
+  <win-page-section heading="Drawing" count="2">
+    <win-drawing drawings="Checkout · Open; Checkout · Paid" themes="light; dark" zoom="100" from="Checkout, Open, places it, from design/ds and design/channels/Web/ds, profile Web"></win-drawing>
+  </win-page-section>
+  <win-page-section heading="Links" count="1">
+    <win-trace-links links="| CMP | ds/Button | Button | "></win-trace-links>
+  </win-page-section>
+  <win-page-section heading="Linked by" count="1">
+    <win-item-table heading="Linked by" head="Context | ID | Name | Steps" rows="| [IC] Web/Checkout | | "></win-item-table>
+  </win-page-section>
 </win-frame>
 ```
 
@@ -127,16 +164,16 @@ The page of an item in a tab of the editor, where the analyst reads it: its kind
 - [`Window/EditorTabs`]: the tabs of the pages open, the active one with its ×, the preview one in italics, and the breadcrumbs of the item, [UC-4-2], [UC-8-1], [UC-8-2]
 - [`Window/ItemHeader`]: names the item, its kind, its context, and its status, with its description and its fields, and stars it, [UC-4-2], [UC-9-1], [UC-9-2]; shows [`Item`].status
 - [`Window/ItemBody`]: the body of the item, right after its fields, under no heading of its own, its links opening their items, its inline links what they name, a term or a section the glossary at it, a Feature or a folder its page, and a page outside the browser, and its open questions marked, [UC-4-2]; shows [`Item`].(body, open_questions)
-- [`Window/PageSections`]: the sections of the page of a use case, each with its count, over the page as it scrolls, the one in view marked, a click going to it, unfolded, and Collapse all, which folds every section to its head, or Expand all, which unfolds them, [UC-4-2]
-- [`Window/PageSection`]: a section of the page of a use case, Conditions, Paths, Requirements, Links, Linked by, or Open questions, folded by a click on its head, and Paths with Collapse extensions, which folds the extensions, or unfolds them, [UC-4-2]
+- [`Window/PageSections`]: the sections of the page of an item of two sections or more, each with its count, over the page as it scrolls, the one in view marked, a click going to it, unfolded, and Collapse all, which folds every section to its head, or Expand all, which unfolds them, [UC-4-2]
+- [`Window/PageSection`]: a section of the page of an item, Fields, Rules, Grants, Drawing, Parts, Links, Linked by, or Open questions, and on the page of a use case Conditions, Paths, and Requirements, folded by a click on its head, and Paths with Collapse extensions, which folds the extensions, or unfolds them, [UC-4-2]
 - [`Window/UseCaseConditions`]: the precondition and the guarantees of the use case, [UC-4-2]
 - [`Window/UseCasePath`]: a path of the use case, the main one, with the chips of the extensions under the steps where they start, a click going to one, or an extension, folded by a click on its head, each with its steps, the interaction contexts that support them, and their outcomes, [UC-4-2]
 - [`Window/UseCaseSubhead`]: the heading of the extensions of the use case, with their count, [UC-4-2]
-- [`Window/ItemTable`]: what links the use case, with the steps that link it, and its open questions, each with its step, [UC-4-2]; shows [`Item`].(links, open_questions)
+- [`Window/ItemTable`]: what links the item, with the steps that link it, and its open questions, each with its step on the page of a use case, [UC-4-2]; shows [`Item`].(links, open_questions)
 - [`Window/FieldsTable`]: the fields of an entity, its identity first, [UC-4-2]
-- [`Window/RequirementCard`]: a requirement of a use case, in its section, a rule of an element, or a grant of an access rule, under its heading, with its status, the steps that cite a requirement, its fields, its upstreams with their parts and where it holds, and its body, [UC-4-2]; shows [`Item`].(status, links, body)
-- [`Window/TraceLinks`]: what the item links, and what links it, [UC-4-2]; shows [`Item`].links
-- [`Window/Drawing`]: the drawing of an interaction context, in each of its named drawings, themes, and layouts, or of a component, alone, in each of its places, with the buttons of the anatomy and of the navigation map, [UC-4-2]
+- [`Window/RequirementCard`]: a requirement of a use case, a rule of an element, or a grant of an access rule, a card in its section, with its status, the steps that cite a requirement, its fields, its upstreams with their parts and where it holds, and its body, [UC-4-2]; shows [`Item`].(status, links, body)
+- [`Window/TraceLinks`]: what the item links, [UC-4-2]; shows [`Item`].links
+- [`Window/Drawing`]: the drawing of an interaction context, in each of its named drawings, themes, and layouts, or of a component, alone, in each of its places, with the buttons of the anatomy and of the navigation map, in a bar over it, [UC-4-2]
 - [`Window/PartsTable`]: the parts of an interaction context, [UC-4-2]
 
 [USPECSUI]: ../../../../origins/USPECSUI.md

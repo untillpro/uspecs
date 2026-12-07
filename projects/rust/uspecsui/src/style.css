@@ -775,8 +775,8 @@ table.counts {
   margin-top: var(--space-2);
 }
 
-/* --- the page of a use case: its sections apart, with a bar of them, and its paths first among them, as cards; colour on it means a
-   status or an ending only */
+/* --- the page of an item: its sections, each under a rule, with a bar of them when it has two or more; on the page of a use case its
+   paths first among them, as cards; colour on it means a status or an ending only */
 
 /* The bar of the sections: under the head of the page, over it as it scrolls, up into the padding of the page so that no text scrolls
    above it, and out to its sides; a pill per section, its count, Paths in bold, and the section in view marked */
@@ -862,6 +862,55 @@ table.counts {
 
 .sh-psec.folded {
   margin-bottom: var(--space-4);
+}
+
+/* the first section of a page with no bar, after the fields or the body, as far down as under a bar */
+:not(.sh-secbar):not(.sh-psec) + .sh-psec {
+  margin-top: var(--space-5);
+}
+
+/* the rows of a Lookup, and the steps of a Scenario, right under the head of their section */
+.sec-body > .sh-body,
+.sec-body > .sh-steps {
+  margin-top: 0;
+}
+
+/* The bar over the drawing in its section: the named drawings first, then the switches of the theme, the layout, and the zoom, and the
+   buttons of the anatomy and the navigation map, at its end */
+.sh-drawbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1-5) var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.sh-drawbar > .sh-seg {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.sh-drawbar .sh-seg button {
+  flex: 0 0 auto;
+  padding: 0 var(--space-2);
+}
+
+.sh-drawbar .switches {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-1-5) var(--space-3);
+  margin-left: auto;
+}
+
+.sh-drawbar .switch {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  color: var(--text-muted);
+  font-size: 12px;
 }
 
 .sh-psec > .head {
@@ -1219,11 +1268,6 @@ table.counts {
    and the marks of its open questions as the glossary has them */
 .sh-body {
   margin-top: var(--space-4);
-}
-
-/* the rows of a Lookup, under their heading */
-.sh-sec > .sh-body {
-  margin-top: 0;
 }
 
 .sh-body .sh-desc,
