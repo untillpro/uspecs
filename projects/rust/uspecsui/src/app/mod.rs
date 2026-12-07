@@ -29,6 +29,7 @@ mod bars;
 mod body;
 mod drawing;
 mod glossary;
+mod links;
 mod menus;
 mod pages;
 mod panel;
@@ -41,6 +42,7 @@ use bars::*;
 use body::*;
 use drawing::*;
 use glossary::*;
+use links::*;
 use menus::*;
 use pages::*;
 use panel::*;
@@ -198,6 +200,9 @@ struct State {
     problem_text: Signal<String>,
     /// The `// TODO` mark last clicked in the panel: the qualified ID of the item that holds it, and its place among its marks.
     todo_focus: Signal<Option<(String, usize)>>,
+    /// The place of the glossary that an inline link opened last: the glossary of its product, then the anchor of a term or of a section,
+    /// e.g. `shop:glossary#course`.
+    glossary_at: Signal<Option<String>>,
     /// The worksets, on the bar of the tree and in its menu, with the one shown, whose items and groups the tree shows.
     worksets: Signal<state::Worksets>,
     /// Starred, the one set of stars: the items, by their qualified IDs, and the groups, by their paths, which show whole; and
@@ -693,6 +698,7 @@ pub fn App() -> Element {
     let todo_text = use_signal(|| saved.panel.todo_text.clone());
     let problem_text = use_signal(|| saved.panel.problem_text.clone());
     let todo_focus = use_signal(|| None::<(String, usize)>);
+    let glossary_at = use_signal(|| None::<String>);
     // The stars of 0.3.0 stay, Starred; the worksets of the build whose worksets had stars of their own keep them as their items, and
     // the stars of its default set go back to Starred
     let (sets, before) = saved.worksets.clone().current();
@@ -724,6 +730,7 @@ pub fn App() -> Element {
         todo_text,
         problem_text,
         todo_focus,
+        glossary_at,
         worksets,
         stars,
         star_groups,

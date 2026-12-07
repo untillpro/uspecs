@@ -1,5 +1,5 @@
-//! A text of a specification cut into what a view shows: plain text, code, links to items, and links to pages outside; and the
-//! parts of a `// TODO` mark.
+//! A text of a specification cut into what a view shows: plain text, code, links to items, and inline links, to pages outside or to
+//! files of the specification; and the parts of a `// TODO` mark.
 
 use std::sync::LazyLock;
 
@@ -117,7 +117,9 @@ pub enum Segment {
     Code(String),
     /// A link to an item, by its label; the target is none when the label names no item.
     Link { text: String, code: bool, target: Option<usize> },
-    External { text: String, url: String },
+    /// An inline link, `[text](target)`, its target as written: a URL, or a path relative to the file of the text, which
+    /// `Model::target` resolves.
+    Inline { text: String, target: String },
 }
 
 pub fn segments(model: &Model, text: &str) -> Vec<Segment> {
@@ -131,7 +133,7 @@ pub fn segments(model: &Model, text: &str) -> Vec<Segment> {
     for caps in INLINE_LINK.captures_iter(text) {
         let whole = caps.get(0).expect("group 0");
         if !marks.iter().any(|(start, end, _)| *start < whole.end() && whole.start() < *end) {
-            marks.push((whole.start(), whole.end(), Segment::External { text: caps[1].to_string(), url: caps[2].to_string() }));
+            marks.push((whole.start(), whole.end(), Segment::Inline { text: caps[1].to_string(), target: caps[2].to_string() }));
         }
     }
     marks.sort_by_key(|(start, _, _)| *start);

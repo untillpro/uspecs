@@ -5,7 +5,7 @@ The page of the glossary of a specification in a tab of the editor, where the an
 - upstreams:
   - [Maxim]
 - status: approved
-- supports: [UC-19-1], [UC-19-2], [UC-19-3], [UC-19-4], [UC-19-1a1], [UC-19-2a1], [UC-19-2b1], [UC-19-4a1], [UC-19-4b1]
+- supports: [UC-19-1], [UC-19-2], [UC-19-3], [UC-19-4], [UC-19-1a1], [UC-19-1b1], [UC-19-2a1], [UC-19-2b1], [UC-19-4a1], [UC-19-4b1]
 - leads_to: [`Window/Item`], [`Window/Collection`], [`Window/Product`]
 
 ## Drawing
@@ -69,7 +69,7 @@ The page of the glossary of a specification in a tab of the editor, where the an
 - [`Window/SpecTree`]: the tree, its row Glossary first, right under the product and before its collections, as it is read first, selected, [UC-19-1]
 - [`Window/EditorTabs`]: the tab of the glossary, and its breadcrumbs, [UC-19-2]
 - [`Window/ItemHeader`]: names the glossary and its file, with what it holds
-- [`Window/GlossaryTerms`]: the terms by section, Product and then each context, each section a table, Term and Definition, under its heading, which stays under the search at the top of the page as its rows scroll, with its kind tile and its count; a click on a heading collapses or expands its section, but on its name, a link, which opens the page of its context, or the Product page, as a link does, and Collapse all and Expand all every section; each term a row, its name in a column of its own and its definition beside it, and its open question, if any, marked when the panel or the Product page opened the glossary at it, its section opened and the search cleared; its search narrows the rows to those whose name or definition holds the text, as the analyst types, marks the text in each, and counts them, opens the sections that hold one and hides the others, None when no term holds it, and Esc or its × clears it, the sections collapsed before it collapsed again; a link in a definition opens its page, [UC-19-2], [UC-19-3], [UC-19-4], [UC-19-1a1], [UC-19-2a1], [UC-19-2b1], [UC-19-4a1], [UC-19-4b1]; shows [`Term`].(section, name, entry, todo)
+- [`Window/GlossaryTerms`]: the terms by section, Product and then each context, each section a table, Term and Definition, under its heading, which stays under the search at the top of the page as its rows scroll, with its kind tile and its count; a click on a heading collapses or expands its section, but on its name, a link, which opens the page of its context, or the Product page, as a link does, and Collapse all and Expand all every section; each term a row, its name in a column of its own and its definition beside it, and its open question, if any, marked when the panel or the Product page opened the glossary at it, its section opened and the search cleared; the row of a term marked when an inline link of a page opened the glossary at it, or the heading of a section shown, the section opened and the search cleared; its search narrows the rows to those whose name or definition holds the text, as the analyst types, marks the text in each, and counts them, opens the sections that hold one and hides the others, None when no term holds it, and Esc or its × clears it, the sections collapsed before it collapsed again; a link in a definition opens its page, [UC-19-2], [UC-19-3], [UC-19-4], [UC-19-1a1], [UC-19-1b1], [UC-19-2a1], [UC-19-2b1], [UC-19-4a1], [UC-19-4b1]; shows [`Term`].(section, name, entry, todo)
 
 [Maxim]: ../../../../origins/Maxim.md
 [UC-19-1]: ../../../../contexts/browse/uc/UC-19.md
@@ -77,6 +77,7 @@ The page of the glossary of a specification in a tab of the editor, where the an
 [UC-19-3]: ../../../../contexts/browse/uc/UC-19.md
 [UC-19-4]: ../../../../contexts/browse/uc/UC-19.md
 [UC-19-1a1]: ../../../../contexts/browse/uc/UC-19.md
+[UC-19-1b1]: ../../../../contexts/browse/uc/UC-19.md
 [UC-19-2a1]: ../../../../contexts/browse/uc/UC-19.md
 [UC-19-2b1]: ../../../../contexts/browse/uc/UC-19.md
 [UC-19-4a1]: ../../../../contexts/browse/uc/UC-19.md

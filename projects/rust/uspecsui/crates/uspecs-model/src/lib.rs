@@ -12,5 +12,5 @@ pub mod text;
 pub use load::Loader;
 pub use md::{natural, Block, Bullet, ListItem};
 pub use model::{
-    version_key, Container, Drawing, Feature, Field, Glossary, Group, Index, Item, Kind, Link, Model, Outcome, Part, Problem, Product, StateRow, Stats, Term, SPECSHUB,
+    version_key, Container, Drawing, Feature, Field, Glossary, Group, Index, Item, Kind, Link, Model, Outcome, Part, Problem, Product, StateRow, Stats, Target, Term, SPECSHUB,
 };

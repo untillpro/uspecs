@@ -38,3 +38,14 @@ Feature: Open an item
     Then its page draws the lines of the order alone, as Checkout, Open, places them, in the face and the colours of the frame of the Web
     And a click on Checkout · Paid draws them as Paid places them
     And the page of ds/Button draws it inside Web/OrderLines, and says so
+
+  @SC-41 @approved @UC-4-main @UC-4-R7
+  Scenario: The inline links of a body open what they name
+    Given the rule shop:BR-4, whose body links the term QR code of the glossary, the section payment of it, the Feature UC-2.feature, a page outside, https://example.com/cards, and design/ds/tokens.css
+    When the analyst clicks QR code on the page of BR-4
+    Then the preview tab shows the glossary at QR code, its row marked, its section open, and the search cleared
+    And a click on the section payment shows the glossary at its heading, the section open
+    And a click on UC-2.feature shows the page of the Feature UC-2
+    And the page outside is in the accent with an icon after it, and its URL as its tooltip, and a click opens it in the browser of the system
+    And design/ds/tokens.css is drawn as written, its path as its tooltip, and a click on it opens nothing
+    And the links of BR-4 list none of them

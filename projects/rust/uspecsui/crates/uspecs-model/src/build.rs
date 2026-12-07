@@ -7,7 +7,7 @@ use std::sync::{Arc, LazyLock};
 
 use regex::Regex;
 
-use crate::md;
+use crate::md::{self, folder_of, joined};
 use crate::model::{Container, Feature, Glossary, Group, Kind, Link, Model, Problem, StateRow};
 use crate::parse::{Parsed, Placed};
 
@@ -24,6 +24,7 @@ pub(crate) fn build(root: &Path, files: &[(String, Arc<Parsed>)], walk_problems:
     let mut offsets = Vec::with_capacity(files.len());
     for (file, (rel, parsed)) in files.iter().enumerate() {
         model.files.push(rel.clone());
+        model.file_by_path.insert(rel.clone(), file);
         let offset = model.items.len();
         offsets.push(offset);
         if let Some(product) = &parsed.product {
@@ -38,7 +39,9 @@ pub(crate) fn build(root: &Path, files: &[(String, Arc<Parsed>)], walk_problems:
             model.features.push(Feature { file, name: name.clone(), scenarios: (offset..offset + parsed.items.len()).collect() });
         }
         if let Some(terms) = &parsed.terms {
-            model.glossary = Some(Glossary { file, terms: terms.clone() });
+            // Its sections, each `##` by its name and the anchor of its heading, which a link into the glossary names
+            let sections = parsed.doc.iter().flat_map(|doc| &doc.sections).filter(|section| section.level == 2).map(|section| (section.title.clone(), section.anchor.clone())).collect();
+            model.glossary = Some(Glossary { file, terms: terms.clone(), sections });
         }
         for item in &parsed.items {
             let mut item = item.clone();
@@ -61,11 +64,6 @@ pub(crate) fn build(root: &Path, files: &[(String, Arc<Parsed>)], walk_problems:
     model.problems.sort_by(|a, b| (&a.file, a.line).cmp(&(&b.file, b.line)));
     model.problem_items = problem_items(&model);
     model
-}
-
-/// The folder of a file, relative to the root, e.g. `normative` for `normative/BR-1.md`; empty for a file of the root.
-fn folder_of(rel: &str) -> &str {
-    rel.rsplit_once('/').map_or("", |(folder, _)| folder)
 }
 
 /// What the rows of the groups of one index name: the keys that a first cell may name, by its text without its brackets, each with the
@@ -129,21 +127,6 @@ fn place(placed: &Placed, within: &str, rows: &mut Rows) -> Group {
 /// A term or the name of an item as the glossary compares them: lowercase, with no spaces, hyphens, or underscores.
 fn glossary_key(name: &str) -> String {
     name.chars().filter(|char| !char.is_whitespace() && *char != '-' && *char != '_').collect::<String>().to_lowercase()
-}
-
-/// A path relative to the root, from the folder of a file and a relative link in it, with its `.` and `..` resolved.
-fn joined(folder: &str, target: &str) -> String {
-    let mut parts: Vec<&str> = folder.split('/').filter(|part| !part.is_empty()).collect();
-    for part in target.split('/') {
-        match part {
-            "" | "." => {}
-            ".." => {
-                parts.pop();
-            }
-            _ => parts.push(part),
-        }
-    }
-    parts.join("/")
 }
 
 /// The glossary: its title, `# Glossary`; a `##` per section, `Product` first, then contexts by their IDs, each once; a `###` per term

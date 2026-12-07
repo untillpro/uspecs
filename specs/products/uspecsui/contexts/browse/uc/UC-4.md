@@ -16,7 +16,7 @@ The analyst opens the page of an item, of a group, or of a product, in a tab of 
 ## main
 
 1. [`Analyst`] picks an [`Item`], a [`Group`], or a [`Product`]: a row of the tree, a link of a page, a crumb of the breadcrumbs, a line that the search found, or an [`OpenQuestion`] or a [`Problem`] in the panel
-2. System shows its page in the [`Tab`] that has it, or in the preview tab, which the next pick reuses, at its top, or at the mark or the match picked, makes a preview tab whose page is picked again a regular tab, and opens the [`Tree`] down to it ([Tab-BR-1], [UC-4-R1], [UC-4-R2], [UC-4-R3], [UC-4-R4])
+2. System shows its page in the [`Tab`] that has it, or in the preview tab, which the next pick reuses, at its top, or at the mark or the match picked, makes a preview tab whose page is picked again a regular tab, and opens the [`Tree`] down to it ([Tab-BR-1], [UC-4-R1], [UC-4-R2], [UC-4-R3], [UC-4-R4], [UC-4-R7])
    - outcomes: [`Tab`], [`Tree`].open
 
 - ending: success
@@ -97,6 +97,16 @@ The page of an interaction context of the design shows its drawing, or each of i
 
 The drawing is drawn as the anatomy that `check.py --fix` writes draws it, and scaled down to the width of the page when it is wider; rather than that anatomy itself, which is stale until `check.py --fix` runs. The anatomy opens in a window of its own, where the parts of the drawing are named under the mouse, from a button; and the navigation map of a channel opens the same way, from the pages of its shell, of each of its interaction contexts, and of the folder of its design. A component alone has the width, the face, the colours, and the ground that it has where its drawing places it. Whether a page that `check.py --fix` writes is up to date is for `check.py` to say: it compares the page with what it writes, while the time of a file does not tell, as `--fix` writes a page only when it changes.
 
+### UC-4-R7: Inline links that open what they name
+
+An inline link, its text in brackets and its target in parentheses after them, as Markdown writes one, in the description, the fields, or the body of an item, or in the text of a group, opens what its target names, its path resolved from the file that holds it, as `check.py` resolves the links of a file: a term or a section of the glossary, the glossary at it; an item, a Feature, a folder, or the product, its page; and a page outside, the browser of the system.
+
+- upstreams:
+  - [Maxim]
+- status: approved
+
+A link to a term of the glossary, to `glossary.md#qr-code` from the root, is drawn as a term, dotted under it, and opens the glossary at the term, its row marked, its section open, and the search cleared, as an open question of a term does; a link to a section of it, to `glossary.md#payment`, opens it at the heading of the section, open; and a link to the glossary itself, at its top. A link to a page outside, `https://` or `http://`, and the url of an origin, open in the browser of the system, drawn in the accent with an icon after them, their URL as their tooltip; a URL of another scheme, such as `mailto:`, is not opened. A link to a `.feature` file opens the page of its Feature; to a folder, or to its `README.md`, the page of its group; to the file of an item, the page of the item, or of the one at the heading that its anchor names, such as a requirement of a use case; and to the `README.md` of the product, the Product page; each in the accent, with what it opens as its tooltip, and, with Ctrl, in a new regular [`Tab`], as a link of a page opens one. A link to a file that the model does not read, such as a stylesheet of the design or a page that `check.py --fix` writes, or to no file at all, is drawn as written, dotted under it, its path as its tooltip, and opens nothing. An inline link is no link of the item, as `check.py` counts none: what it names is not among what the item links, and the item is not among what links it.
+
 [G-1]: ../../../goals/G-1.md
 [USPECSUI]: ../../../origins/USPECSUI.md
 [`Analyst`]: ../../../actors/Analyst.md
@@ -113,4 +123,5 @@ The drawing is drawn as the anatomy that `check.py --fix` writes draws it, and s
 [UC-4-R2]: #uc-4-r2-what-it-links-and-what-links-it
 [UC-4-R3]: #uc-4-r3-the-product-page
 [UC-4-R4]: #uc-4-r4-the-page-of-a-group
+[UC-4-R7]: #uc-4-r7-inline-links-that-open-what-they-name
 [Maxim]: ../../../origins/Maxim.md

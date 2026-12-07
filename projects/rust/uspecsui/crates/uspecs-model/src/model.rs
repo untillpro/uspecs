@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-use crate::md::{Block, Bullet};
+use crate::md::{folder_of, joined, Block, Bullet};
 
 /// The kinds of item, as `check.py` names them; a use case is `UseCase` here, `UC` there.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -337,11 +337,36 @@ pub struct Term {
     pub todos: Vec<String>,
 }
 
-/// The glossary, `glossary.md` beside the root `README.md`: the index of its file in `Model::files`, and its terms.
+/// The glossary, `glossary.md` beside the root `README.md`: the index of its file in `Model::files`, its terms, and its sections, each
+/// `##` by its name, `Product` or the ID of a context, and the anchor of its heading.
 #[derive(Clone, Debug)]
 pub struct Glossary {
     pub file: usize,
     pub terms: Vec<Term>,
+    pub sections: Vec<(String, String)>,
+}
+
+/// What an inline link of a text opens, `[text](target)`, its target resolved from the file that holds the text, as `check.py` resolves
+/// the links of a file; such a link is no link of the model, and the item that holds it links nothing by it.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Target {
+    /// A page outside the specification, by its URL, `http:` or `https:`, which opens in the browser of the system.
+    Web(String),
+    /// The Product page, by the root `README.md`.
+    Product,
+    /// An item: the one of its file whose heading the anchor names, else the first of its file.
+    Item(usize),
+    /// The glossary, at its top; at a term, by its place among its terms; or at a section, by its name.
+    Glossary,
+    Term(usize),
+    Section(String),
+    /// A Feature, by its place in `Model::features`.
+    Feature(usize),
+    /// A folder of items, a collection or a subfolder, by its path, linked by its `README.md` or by itself.
+    Folder(String),
+    /// What the model does not know, such as a stylesheet or a page that `check.py --fix` writes, by its path from the root; or a URL of
+    /// another scheme, such as `mailto:`.
+    Unknown(String),
 }
 
 #[derive(Clone, Debug)]
@@ -381,8 +406,9 @@ pub struct Stats {
 #[derive(Clone, Debug, Default)]
 pub struct Model {
     pub root: PathBuf,
-    /// The files read, relative to the root, with `/`.
+    /// The files read, relative to the root, with `/`, and each by its path.
     pub files: Vec<String>,
+    pub file_by_path: HashMap<String, usize>,
     pub product: Option<Product>,
     /// The indexes of the collections and their subfolders, and of the collections of each context, by their path.
     pub indexes: Vec<Index>,
@@ -418,6 +444,50 @@ impl Model {
         }
         let item = *self.by_qid.get(label)?;
         self.items[item].kind.is_traceable().then_some(item)
+    }
+
+    /// What an inline link opens, `[text](target)`, in a text of a file, by its index in `files`. A target with a scheme, `[a-z]+:`, is a
+    /// URL, as `check.py` takes it, which names no file; any other is a path relative to the folder of the file, or an anchor in the file
+    /// itself, `#…`, resolved as `check.py` resolves the links of a file, a folder by its `README.md`: the glossary, at the term or the
+    /// section that its anchor names; a Feature; an item of the file; the Product; or a folder of items.
+    pub fn target(&self, from: usize, link: &str) -> Target {
+        if link.split_once(':').is_some_and(|(scheme, _)| !scheme.is_empty() && scheme.bytes().all(|byte| byte.is_ascii_lowercase())) {
+            let web = link.starts_with("https://") || link.starts_with("http://");
+            return if web { Target::Web(link.to_string()) } else { Target::Unknown(link.to_string()) };
+        }
+        let (path, anchor) = link.split_once('#').unwrap_or((link, ""));
+        let here = self.files.get(from).map_or("", String::as_str);
+        let rel = if path.is_empty() { here.to_string() } else { joined(folder_of(here), path) };
+        let readme = if rel.is_empty() { "README.md".to_string() } else { format!("{rel}/README.md") };
+        let Some(&file) = self.file_by_path.get(&rel).or_else(|| self.file_by_path.get(&readme)) else {
+            return Target::Unknown(rel);
+        };
+        if let Some(glossary) = self.glossary.as_ref().filter(|glossary| glossary.file == file) {
+            if let Some(term) = glossary.terms.iter().position(|term| term.anchor == anchor) {
+                return Target::Term(term);
+            }
+            return match glossary.sections.iter().find(|(_, heading)| heading == anchor) {
+                Some((name, _)) => Target::Section(name.clone()),
+                None => Target::Glossary,
+            };
+        }
+        if let Some(feature) = self.features.iter().position(|feature| feature.file == file) {
+            return Target::Feature(feature);
+        }
+        // The item whose heading the anchor names, else the first of the file, such as the use case of its requirements
+        let in_file: Vec<usize> = (0..self.items.len()).filter(|&index| self.items[index].file == file).collect();
+        let named = in_file.iter().copied().find(|&index| !anchor.is_empty() && self.items[index].anchor.as_deref() == Some(anchor));
+        if let Some(item) = named.or_else(|| in_file.iter().copied().find(|&index| self.items[index].parent.is_none())) {
+            return Target::Item(item);
+        }
+        if self.product.as_ref().is_some_and(|product| product.file == file) {
+            return Target::Product;
+        }
+        let folder = self.files[file].strip_suffix("README.md").map(|folder| folder.trim_end_matches('/'));
+        match folder.filter(|folder| self.index_by_path.contains_key(*folder)) {
+            Some(folder) => Target::Folder(folder.to_string()),
+            None => Target::Unknown(self.files[file].clone()),
+        }
     }
 
     /// The path of the folder that holds an item, e.g. `actors/guests` for a Role of the subfolder `guests`, or `contexts/payment` for

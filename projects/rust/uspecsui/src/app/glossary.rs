@@ -4,7 +4,7 @@
 //! sections that hold the text.
 
 use super::*;
-use uspecs_model::Term;
+use uspecs_model::{Glossary, Term};
 
 /// What `## Contents` of the root says of the glossary, as `check.py --fix` writes it.
 const SENTENCE: &str = "The important terms of the specification that its model does not define, by the context they belong to.";
@@ -19,33 +19,26 @@ pub(super) fn GlossaryPage(product: String) -> Element {
     let mut find = use_signal(String::new);
     let collapsed = use_signal(BTreeSet::<String>::new);
     let mut searching = use_signal(BTreeSet::<String>::new);
-    // An open question of a term, picked in the panel or on the Product page: the section of the term opened, and the search cleared,
-    // so that its mark shows for `scroll_to`
+    // An open question of a term, picked in the panel or on the Product page, or a term or a section that an inline link names: its
+    // section opened, and the search cleared, so that it shows for `scroll_to`
     let prefix = format!("{product}:{GLOSSARY}#");
-    let (watched, wanted) = (prefix.clone(), product.clone());
+    let (marks, marked_in) = (prefix.clone(), product.clone());
     use_effect(move || {
         let focus = state.todo_focus.read().clone();
-        let Some(anchor) = focus.as_ref().and_then(|(holder, _)| holder.strip_prefix(watched.as_str())) else {
-            return;
-        };
-        let section: Option<String> = {
-            let hub = state.hub.peek();
-            let terms = hub.as_ref().and_then(|hub| hub.product(&wanted)).and_then(|model| model.glossary.as_ref()).map(|glossary| glossary.terms.as_slice());
-            terms.unwrap_or_default().iter().find(|term| term.anchor == anchor).map(|term| term.section.clone().unwrap_or_default())
-        };
-        let Some(section) = section else {
-            return;
-        };
-        if !find.peek().is_empty() {
-            find.set(String::new());
-            searching.set(BTreeSet::new());
+        if let Some(anchor) = focus.as_ref().and_then(|(holder, _)| holder.strip_prefix(marks.as_str())) {
+            reveal(state, &marked_in, anchor, find, searching, collapsed);
         }
-        if collapsed.peek().contains(&section) {
-            let mut collapsed = collapsed;
-            collapsed.write().remove(&section);
+    });
+    let (links, linked_in) = (prefix.clone(), product.clone());
+    use_effect(move || {
+        let at = state.glossary_at.read().clone();
+        if let Some(anchor) = at.as_deref().and_then(|place| place.strip_prefix(links.as_str())) {
+            reveal(state, &linked_in, anchor, find, searching, collapsed);
         }
     });
     let focused: Option<(String, usize)> = state.todo_focus.read().as_ref().and_then(|(holder, n)| holder.strip_prefix(prefix.as_str()).map(|anchor| (anchor.to_string(), *n)));
+    // The term that an inline link opened the glossary at, marked
+    let linked: Option<String> = state.glossary_at.read().as_deref().and_then(|place| place.strip_prefix(prefix.as_str())).map(str::to_string);
     let Some(hub) = (*state.hub.read()).clone() else {
         return rsx! {};
     };
@@ -128,7 +121,7 @@ pub(super) fn GlossaryPage(product: String) -> Element {
                 p { class: "status", "None." }
             }
             for (name, terms) in shown {
-                {section_view(&model, state, &name, &terms, closed.contains(&name), closing, &text, focused.as_ref())}
+                {section_view(&model, state, &name, &terms, closed.contains(&name), closing, &text, focused.as_ref(), linked.as_deref())}
             }
         }
     }
@@ -137,10 +130,22 @@ pub(super) fn GlossaryPage(product: String) -> Element {
 /// A section of the glossary: its heading, with its twisty, its kind tile, its name, and the count of its terms shown, which a click
 /// collapses or expands, or Enter or Space on its twisty, but on its name, a link to the page of its context, or to the Product page;
 /// then, open, the table of its terms, Term and Definition, the mark of an open question picked in the panel marked, by the anchor of its
-/// term and its place among the marks of the term.
+/// term and its place among the marks of the term, and the term that an inline link opened the glossary at marked, by its anchor.
 #[allow(clippy::too_many_arguments)]
-fn section_view(model: &Model, state: State, name: &str, terms: &[&Term], closed: bool, closing: Signal<BTreeSet<String>>, text: &str, focused: Option<&(String, usize)>) -> Element {
+fn section_view(
+    model: &Model,
+    state: State,
+    name: &str,
+    terms: &[&Term],
+    closed: bool,
+    closing: Signal<BTreeSet<String>>,
+    text: &str,
+    focused: Option<&(String, usize)>,
+    linked: Option<&str>,
+) -> Element {
     let (code, kind) = if name == PRODUCT_SECTION { ("PRD", "The product as a whole") } else { ("CTX", "A context") };
+    // Its heading, by the anchor of the `##` of the section, which an inline link scrolls to
+    let id = model.glossary.as_ref().and_then(|glossary| glossary.sections.iter().find(|(section, _)| section == name)).map_or_else(String::new, |(_, anchor)| glossary_id(anchor));
     let count = terms.len();
     let twisty = if closed { "twisty" } else { "twisty-open" };
     let class = if closed { "gl-sec closed" } else { "gl-sec" };
@@ -189,7 +194,7 @@ fn section_view(model: &Model, state: State, name: &str, terms: &[&Term], closed
     };
     rsx! {
         section { key: "{name}", class: "{class}",
-            h2 { class: "gl-head", onclick: move |_| toggle(&clicked),
+            h2 { class: "gl-head", id: "{id}", onclick: move |_| toggle(&clicked),
                 span {
                     class: "tw",
                     role: "button",
@@ -222,7 +227,7 @@ fn section_view(model: &Model, state: State, name: &str, terms: &[&Term], closed
                     }
                     tbody {
                         for term in terms.iter() {
-                            {term_view(model, state, term, text, focused.filter(|(anchor, _)| *anchor == term.anchor).map(|(_, n)| *n))}
+                            {term_view(model, state, term, text, focused.filter(|(anchor, _)| *anchor == term.anchor).map(|(_, n)| *n), linked == Some(term.anchor.as_str()))}
                         }
                     }
                 }
@@ -232,8 +237,9 @@ fn section_view(model: &Model, state: State, name: &str, terms: &[&Term], closed
 }
 
 /// A term, a row: its name in a column of its own, and its entry beside it, a definition with its source, the link of the item it names,
-/// or an open question, `// TODO`, marked as one, and the one picked in the panel, the `focus`-th, marked as picked.
-fn term_view(model: &Model, state: State, term: &Term, text: &str, focus: Option<usize>) -> Element {
+/// or an open question, `// TODO`, marked as one, and the one picked in the panel, the `focus`-th, marked as picked; the whole row marked
+/// when an inline link opened the glossary at the term, `linked`.
+fn term_view(model: &Model, state: State, term: &Term, text: &str, focus: Option<usize>, linked: bool) -> Element {
     // Each line with whether it is the mark picked, by its place among the marks of the term
     let mut marks = 0;
     let lines: Vec<(String, bool)> = entry_lines(term)
@@ -245,8 +251,9 @@ fn term_view(model: &Model, state: State, term: &Term, text: &str, focus: Option
             (line, picked)
         })
         .collect();
+    let id = glossary_id(&term.anchor);
     rsx! {
-        tr { key: "{term.anchor}", id: "{term.anchor}",
+        tr { key: "{term.anchor}", id: "{id}", class: if linked { "linked" } else { "" },
             td { class: "gl-name", {highlighted(&term.name, text)} }
             td { class: "gl-def",
                 for (position, (line, picked)) in lines.into_iter().enumerate() {
@@ -281,16 +288,17 @@ fn entry_line(model: &Model, state: State, position: usize, line: &str, text: &s
     }
 }
 
-/// A text of the specification with its links, and the text searched marked in its plain parts.
+/// A text of the glossary with its links, its inline links resolved from the glossary, and the text searched marked in its plain parts.
 fn marked(model: &Model, state: State, line: &str, text: &str) -> Element {
+    let from = model.glossary.as_ref().map_or(0, |glossary| glossary.file);
     if text.is_empty() {
-        return rich(model, state, line);
+        return rich(model, state, from, line);
     }
     rsx! {
         for (position, segment) in segments(model, line).into_iter().enumerate() {
             match segment {
                 Segment::Text(plain) => rsx! { span { key: "{position}", {highlighted(&plain, text)} } },
-                other => segment_view(model, state, position, other),
+                other => segment_view(model, state, from, position, other),
             }
         }
     }
@@ -298,7 +306,34 @@ fn marked(model: &Model, state: State, line: &str, text: &str) -> Element {
 
 /// The key of a term in `State::todo_focus`, as a term is no item: the glossary of its product, then its anchor, e.g. `shop:glossary#course`.
 pub(super) fn term_holder(model: &Model, term: &Term) -> String {
-    format!("{}:{GLOSSARY}#{}", name_of(model), term.anchor)
+    glossary_place(&name_of(model), &term.anchor)
+}
+
+/// The name of the section that a term or a section of the glossary is in, by its anchor; none for an anchor of neither.
+fn section_at(glossary: &Glossary, anchor: &str) -> Option<String> {
+    match glossary.terms.iter().find(|term| term.anchor == anchor) {
+        Some(term) => Some(term.section.clone().unwrap_or_default()),
+        None => glossary.sections.iter().find(|(_, heading)| heading == anchor).map(|(name, _)| name.clone()),
+    }
+}
+
+/// Shows a term or a section of the glossary of a product, by its anchor: the search cleared, and its section open, so that `scroll_to`
+/// finds it on the page.
+fn reveal(state: State, product: &str, anchor: &str, mut find: Signal<String>, mut searching: Signal<BTreeSet<String>>, mut collapsed: Signal<BTreeSet<String>>) {
+    let section: Option<String> = {
+        let hub = state.hub.peek();
+        hub.as_ref().and_then(|hub| hub.product(product)).and_then(|model| model.glossary.as_ref()).and_then(|glossary| section_at(glossary, anchor))
+    };
+    let Some(section) = section else {
+        return;
+    };
+    if !find.peek().is_empty() {
+        find.set(String::new());
+        searching.set(BTreeSet::new());
+    }
+    if collapsed.peek().contains(&section) {
+        collapsed.write().remove(&section);
+    }
 }
 
 /// A link to an open question of a term, by the place of the term in the glossary, as the chip of an item links its page: the tile of

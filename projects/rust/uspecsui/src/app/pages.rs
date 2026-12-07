@@ -56,6 +56,8 @@ pub(super) fn collection_page(model: &Model, state: State, path: &str) -> Elemen
         Some((index, of)) => format!("{}/README.md:{}", index.path, of.line),
         None => path.to_string(),
     };
+    // The README.md of the folder, whose links its text resolves from
+    let from = readme_of(model, folder);
     let in_context = path.strip_prefix("contexts/").and_then(|rest| rest.split_once('/')).and_then(|(context, _)| model.by_qid.get(context).copied());
     let collection = !path.contains('/') || (in_context.is_some() && path.matches('/').count() == 2);
     let label = match of_folder {
@@ -94,7 +96,7 @@ pub(super) fn collection_page(model: &Model, state: State, path: &str) -> Elemen
                     }
                 }
             }
-            {text_view(model, state, &text)}
+            {text_view(model, state, from, &text)}
             {children_section(model, state, "Contexts", &contexts)}
             {children_section(model, state, "Groups", &grouped)}
             {children_section(model, state, "Subfolders", &subfolders)}
@@ -106,6 +108,11 @@ pub(super) fn collection_page(model: &Model, state: State, path: &str) -> Elemen
             }
         }
     }
+}
+
+/// The `README.md` of a folder, by its index in `Model::files`; the root `README.md`, the first file, when the folder has none.
+pub(super) fn readme_of(model: &Model, folder: &str) -> usize {
+    model.file_by_path.get(&format!("{folder}/README.md")).copied().unwrap_or_default()
 }
 
 /// A link to the page of a folder: the icon of its folder and its title.
@@ -142,12 +149,13 @@ pub(super) fn children_section(model: &Model, state: State, heading: &str, child
 pub(super) fn child_row(model: &Model, state: State, group: &Group) -> Element {
     let key = group.key.clone();
     let title = group.title.clone();
-    let (target, sentence) = match (group.head, model.group(&group.key)) {
-        (Some(head), _) => (page_of(model, head), first_sentence(&model.items[head].description)),
-        (None, Some((_, of))) => (collection_page_of(model, &group.key), of.description.clone()),
+    // What it holds, from the file that says it: the Context, or the README.md of the folder of the group, or of the folder itself
+    let (target, sentence, from) = match (group.head, model.group(&group.key)) {
+        (Some(head), _) => (page_of(model, head), first_sentence(&model.items[head].description), model.items[head].file),
+        (None, Some((index, of))) => (collection_page_of(model, &group.key), of.description.clone(), readme_of(model, &index.path)),
         (None, None) => {
             let text = model.index_by_path.get(&group.key).map_or(String::new(), |&index| paragraph(&model.indexes[index].text));
-            (collection_page_of(model, &group.key), first_sentence(&text))
+            (collection_page_of(model, &group.key), first_sentence(&text), readme_of(model, &group.key))
         }
     };
     let count = total(group);
@@ -159,7 +167,7 @@ pub(super) fn child_row(model: &Model, state: State, group: &Group) -> Element {
     rsx! {
         tr { key: "{key}",
             td { a { class: "chip", onclick: move |event| state.click(&event, target.clone()), {mark} span { "{title}" } } }
-            td { class: "nm", {rich(model, state, &sentence)} }
+            td { class: "nm", {rich(model, state, from, &sentence)} }
             td { span { class: "sh-count", "{count}" } }
         }
     }
@@ -282,10 +290,11 @@ pub(super) fn table_row(model: &Model, state: State, columns: Columns, line: Lin
     let status = item.status().unwrap_or_default().to_string();
     let tone = tone(&status);
     let field = |key: &str| item.field(key).map(|field| field.value.clone()).unwrap_or_default();
+    let from = item.file;
     let cells: Vec<(&str, Element)> = match columns {
         Columns::Kind(Kind::ModelElement) => {
             let element_type = item.element_type().unwrap_or_default().to_string();
-            vec![("rel", rsx! { "{element_type}" }), ("nm", rich(model, state, &item.description))]
+            vec![("rel", rsx! { "{element_type}" }), ("nm", rich(model, state, from, &item.description))]
         }
         Columns::Kind(Kind::Variation) => {
             let (variants, groups) = (variants_of(item).join(", "), variation_groups(item).join(", "));
@@ -294,10 +303,10 @@ pub(super) fn table_row(model: &Model, state: State, columns: Columns, line: Lin
         Columns::Kind(kind) => {
             let mut cells = vec![("nm", rsx! { "{name}" })];
             if kind == Kind::UseCase {
-                cells.push(("nm", rich(model, state, &field("primary_actor"))));
+                cells.push(("nm", rich(model, state, from, &field("primary_actor"))));
             }
             if kind == Kind::Component {
-                cells.push(("", rich(model, state, &field("tag"))));
+                cells.push(("", rich(model, state, from, &field("tag"))));
             }
             if has_status(kind) || kind.is_design() {
                 cells.push(("", rsx! { if !status.is_empty() { span { class: "sh-badge {tone}", "{status}" } } }));
@@ -472,8 +481,9 @@ pub(super) fn first_sentence(text: &str) -> String {
     }
 }
 
-/// The text of an index before its first `##`: its paragraphs, and its bullets, with their links clickable.
-pub(super) fn text_view(model: &Model, state: State, lines: &[String]) -> Element {
+/// The text of an index before its first `##`: its paragraphs, and its bullets, with their links clickable, those inline resolved from
+/// its file, `from`.
+pub(super) fn text_view(model: &Model, state: State, from: usize, lines: &[String]) -> Element {
     // Each block is a paragraph, false, or a list, true, with its lines, each with its indent
     let mut blocks: Vec<(bool, Vec<(usize, String)>)> = Vec::new();
     for line in lines {
@@ -499,20 +509,20 @@ pub(super) fn text_view(model: &Model, state: State, lines: &[String]) -> Elemen
     blocks.retain(|(_, entries)| !entries.is_empty());
     rsx! {
         for (position, (list, entries)) in blocks.into_iter().enumerate() {
-            {text_block(model, state, position, list, entries)}
+            {text_block(model, state, from, position, list, entries)}
         }
     }
 }
 
-pub(super) fn text_block(model: &Model, state: State, position: usize, list: bool, entries: Vec<(usize, String)>) -> Element {
+pub(super) fn text_block(model: &Model, state: State, from: usize, position: usize, list: bool, entries: Vec<(usize, String)>) -> Element {
     if !list {
         let text = entries.into_iter().next().map(|(_, text)| text).unwrap_or_default();
-        return rsx! { p { key: "{position}", class: "sh-desc", {rich(model, state, &text)} } };
+        return rsx! { p { key: "{position}", class: "sh-desc", {rich(model, state, from, &text)} } };
     }
     rsx! {
         ul { key: "{position}", class: "bullets",
             for (line, (indent, text)) in entries.into_iter().enumerate() {
-                li { key: "{line}", style: "margin-left: {indent * 8}px", {rich(model, state, &text)} }
+                li { key: "{line}", style: "margin-left: {indent * 8}px", {rich(model, state, from, &text)} }
             }
         }
     }
@@ -523,6 +533,8 @@ pub(super) fn home(model: &Model, state: State, gone: Option<&str>) -> Element {
     let title = model.product.as_ref().map_or(String::new(), |product| product.title.clone());
     let description = model.product.as_ref().map_or(String::new(), |product| product.description.clone());
     let fields = model.product.as_ref().map_or(Vec::new(), |product| product.fields.clone());
+    let from = model.product.as_ref().map_or(0, |product| product.file);
+    let glossary_file = model.glossary.as_ref().map_or(0, |glossary| glossary.file);
     let mut kinds: BTreeMap<String, usize> = BTreeMap::new();
     for item in &model.items {
         *kinds.entry(spell(item.kind.name())).or_default() += 1;
@@ -566,8 +578,8 @@ pub(super) fn home(model: &Model, state: State, gone: Option<&str>) -> Element {
                     span { class: "acts", {star_button(state, star, &title, starred)} }
                 }
             }
-            if !description.is_empty() { p { class: "sh-desc", {rich(model, state, &description)} } }
-            {fields_view(model, state, &fields)}
+            if !description.is_empty() { p { class: "sh-desc", {rich(model, state, from, &description)} } }
+            {fields_view(model, state, from, &fields)}
             section { class: "sh-sec",
                 h2 { "Items" }
                 table { class: "sh-links counts",
@@ -590,10 +602,10 @@ pub(super) fn home(model: &Model, state: State, gone: Option<&str>) -> Element {
                 if todo_count == 0 { p { class: "status", "None." } }
                 ul { class: "plain",
                     for (position, (index, todo)) in todos.iter().enumerate() {
-                        li { key: "{position}", {chip(model, state, model.top(*index))} span { {rich(model, state, todo)} } }
+                        li { key: "{position}", {chip(model, state, model.top(*index))} span { {rich(model, state, model.items[*index].file, todo)} } }
                     }
                     for (term, n, todo) in term_todos.iter() {
-                        li { key: "term-{term}-{n}", {term_chip(model, state, *term, *n)} span { {rich(model, state, todo)} } }
+                        li { key: "term-{term}-{n}", {term_chip(model, state, *term, *n)} span { {rich(model, state, glossary_file, todo)} } }
                     }
                 }
             }
@@ -682,14 +694,14 @@ pub(super) fn item_page(model: &Model, state: State, index: usize) -> Element {
                     }
                 }
             }
-            if !description.is_empty() { p { class: "sh-desc", {rich(model, state, &description)} } }
-            {fields_with(model, state, &fields, channel_design(model, state, index))}
-            if !lookup { {body_view(model, state, &item.body)} }
+            if !description.is_empty() { p { class: "sh-desc", {rich(model, state, item.file, &description)} } }
+            {fields_with(model, state, item.file, &fields, channel_design(model, state, index))}
+            if !lookup { {body_view(model, state, item.file, &item.body)} }
             {fields_table(model, state, index)}
             if lookup {
                 section { class: "sh-sec",
                     h2 { "Rows" span { class: "sh-count", "{rows}" } }
-                    {body_view(model, state, &item.body)}
+                    {body_view(model, state, item.file, &item.body)}
                 }
             }
             if matches!(item.kind, Kind::InteractionContext | Kind::Component) { {drawing_view(model, index)} }
@@ -718,7 +730,7 @@ pub(super) fn item_page(model: &Model, state: State, index: usize) -> Element {
                         for (position, (part, todo, focused)) in todos.iter().enumerate() {
                             li { key: "{position}", class: if *focused { "focus" } else { "" }, id: if *focused { "todo-focus" } else { "" },
                                 if *part != index { {chip(model, state, *part)} }
-                                span { {rich(model, state, todo)} }
+                                span { {rich(model, state, model.items[*part].file, todo)} }
                             }
                         }
                     }
@@ -823,33 +835,41 @@ pub(super) fn problem_line(model: &Model, state: State, position: usize, with_it
     }
 }
 
-pub(super) fn fields_view(model: &Model, state: State, fields: &[uspecs_model::Field]) -> Element {
-    fields_with(model, state, fields, None)
+/// The fields of the file `from`, by its index in `Model::files`.
+pub(super) fn fields_view(model: &Model, state: State, from: usize, fields: &[uspecs_model::Field]) -> Element {
+    fields_with(model, state, from, fields, None)
 }
 
 /// The fields, and rows of what the page adds to them, such as the design of a channel.
-pub(super) fn fields_with(model: &Model, state: State, fields: &[uspecs_model::Field], more: Option<Element>) -> Element {
+pub(super) fn fields_with(model: &Model, state: State, from: usize, fields: &[uspecs_model::Field], more: Option<Element>) -> Element {
     if fields.is_empty() && more.is_none() {
         return rsx! {};
     }
     rsx! {
         dl { class: "sh-fields",
             for field in fields.iter() {
-                {field_row(model, state, field)}
+                {field_row(model, state, from, field)}
             }
             if let Some(more) = more { {more} }
         }
     }
 }
 
-pub(super) fn field_row(model: &Model, state: State, field: &uspecs_model::Field) -> Element {
+/// A field, its key in sentence case and its value; the `url` of an origin, a URL whole, a link to its page, which opens in the browser
+/// of the system.
+pub(super) fn field_row(model: &Model, state: State, from: usize, field: &uspecs_model::Field) -> Element {
     let key = field.key.clone();
     let term = spell_key(&key);
+    let url = bare_url(&field.value).filter(|_| key == "url").map(str::to_string);
     rsx! {
         dt { key: "{key}-term", "{term}" }
         dd {
-            span { {rich(model, state, &field.value)} }
-            {bullets_view(model, state, &field.children)}
+            if let Some(url) = url {
+                span { {web_link(0, rsx! { "{url}" }, url.clone())} }
+            } else {
+                span { {rich(model, state, from, &field.value)} }
+            }
+            {bullets_view(model, state, from, &field.children)}
         }
     }
 }
@@ -864,25 +884,25 @@ pub(super) fn spell_key(key: &str) -> String {
     }
 }
 
-pub(super) fn bullets_view(model: &Model, state: State, bullets: &[Bullet]) -> Element {
+pub(super) fn bullets_view(model: &Model, state: State, from: usize, bullets: &[Bullet]) -> Element {
     if bullets.is_empty() {
         return rsx! {};
     }
     rsx! {
         ul { class: "bullets",
             for bullet in bullets.iter() {
-                {bullet_view(model, state, bullet)}
+                {bullet_view(model, state, from, bullet)}
             }
         }
     }
 }
 
-pub(super) fn bullet_view(model: &Model, state: State, bullet: &Bullet) -> Element {
+pub(super) fn bullet_view(model: &Model, state: State, from: usize, bullet: &Bullet) -> Element {
     let line = bullet.line;
     rsx! {
         li { key: "{line}",
-            {rich(model, state, &bullet.text)}
-            {bullets_view(model, state, &bullet.children)}
+            {rich(model, state, from, &bullet.text)}
+            {bullets_view(model, state, from, &bullet.children)}
         }
     }
 }
@@ -901,10 +921,11 @@ pub(super) fn fields_table(model: &Model, state: State, index: usize) -> Element
     let unstated = item.is_entity() && identity.is_none();
     let count = fields.children.len();
     let mut rows: Vec<Element> = Vec::new();
+    let from = item.file;
     for (at, bullet) in fields.children.iter().enumerate() {
-        rows.push(attribute_row(model, state, &bullet.text, false, format!("{at}")));
+        rows.push(attribute_row(model, state, from, &bullet.text, false, format!("{at}")));
         for (inner, child) in bullet.children.iter().enumerate() {
-            rows.push(attribute_row(model, state, &child.text, true, format!("{at}.{inner}")));
+            rows.push(attribute_row(model, state, from, &child.text, true, format!("{at}.{inner}")));
         }
     }
     rsx! {
@@ -921,7 +942,7 @@ pub(super) fn fields_table(model: &Model, state: State, index: usize) -> Element
                             span { class: "key", title: "The key of the table", {icon("key")} }
                             "identity"
                         }
-                        td { colspan: "2", {rich(model, state, &identity)} }
+                        td { colspan: "2", {rich(model, state, from, &identity)} }
                     }
                 }
                 if unstated {
@@ -941,7 +962,7 @@ pub(super) fn fields_table(model: &Model, state: State, index: usize) -> Element
 
 /// A row of the table of fields: the name, what it holds with how many, and its note; a text that is no attribute shows whole, as its
 /// note.
-pub(super) fn attribute_row(model: &Model, state: State, text: &str, inner: bool, key: String) -> Element {
+pub(super) fn attribute_row(model: &Model, state: State, from: usize, text: &str, inner: bool, key: String) -> Element {
     let (name, holds, mark, note) = match text::attribute(text) {
         Some(found) => {
             let mark = match found.mark {
@@ -958,10 +979,10 @@ pub(super) fn attribute_row(model: &Model, state: State, text: &str, inner: bool
         tr { key: "{key}", class: if inner { "inner" } else { "" },
             td { class: "sh-mono", "{name}" }
             td {
-                if !holds.is_empty() { {rich(model, state, &holds)} }
+                if !holds.is_empty() { {rich(model, state, from, &holds)} }
                 if !mark.is_empty() { " " span { class: "mark", "{mark}" } }
             }
-            td { class: "nm", {rich(model, state, &note)} }
+            td { class: "nm", {rich(model, state, from, &note)} }
         }
     }
 }
@@ -1025,12 +1046,13 @@ pub(super) fn path_view(model: &Model, state: State, path: usize) -> Element {
     let ending = item.field("ending").map(|field| field.value.clone()).unwrap_or_default();
     let ending_tone = tone(&ending);
     let more: Vec<String> = ["back_to", "applies_in"].iter().filter_map(|key| item.field(key).map(|field| format!("{}: {}", spell_key(&field.key), field.value))).collect();
+    let from = item.file;
     rsx! {
         div { key: "{key}", class: "sh-path",
             h3 {
                 a { class: "label", onclick: move |event| state.click(&event, Page::Item(open.clone())), "{label}" }
-                if !condition.is_empty() { span { class: "condition", {rich(model, state, &condition)} } }
-                if !upstreams.is_empty() { span { class: "upstreams", "(" {rich(model, state, &upstreams)} ")" } }
+                if !condition.is_empty() { span { class: "condition", {rich(model, state, from, &condition)} } }
+                if !upstreams.is_empty() { span { class: "upstreams", "(" {rich(model, state, from, &upstreams)} ")" } }
             }
             ol { class: "sh-steps",
                 for step in steps { {step_view(model, state, step)} }
@@ -1039,7 +1061,7 @@ pub(super) fn path_view(model: &Model, state: State, path: usize) -> Element {
                 div { class: "sh-ending", span { class: "sh-badge {ending_tone}", "{ending}" } "ending" }
             }
             for (position, line) in more.iter().enumerate() {
-                div { key: "{position}", class: "sh-ending", {rich(model, state, line)} }
+                div { key: "{position}", class: "sh-ending", {rich(model, state, from, line)} }
             }
         }
     }
@@ -1074,13 +1096,14 @@ pub(super) fn step_view(model: &Model, state: State, step: usize) -> Element {
         model.links_in[step].iter().map(|&link| model.links[link].from).filter(|&from| model.items[from].kind == Kind::InteractionContext).collect();
     supported.sort_unstable();
     supported.dedup();
+    let from = item.file;
     rsx! {
         li { key: "{label}",
             span { class: "n", "{label}" }
             span {
-                {rich(model, state, &text)}
-                if !upstreams.is_empty() { span { class: "upstreams", " (" {rich(model, state, &upstreams)} ")" } }
-                if !outcomes.is_empty() { span { class: "out", "outcomes: " {rich(model, state, &outcomes)} } }
+                {rich(model, state, from, &text)}
+                if !upstreams.is_empty() { span { class: "upstreams", " (" {rich(model, state, from, &upstreams)} ")" } }
+                if !outcomes.is_empty() { span { class: "out", "outcomes: " {rich(model, state, from, &outcomes)} } }
                 if !supported.is_empty() {
                     span { class: "out supported",
                         "supported by: "
@@ -1108,8 +1131,8 @@ pub(super) fn statement(model: &Model, state: State, part: usize) -> Element {
             {chip(model, state, part)}
             if !name.is_empty() { span { class: "title", "{name}" } }
             if !status.is_empty() { span { class: "sh-badge {tone}", "{status}" } }
-            if !description.is_empty() { p { {rich(model, state, &description)} } }
-            if !fields.is_empty() { {fields_view(model, state, &fields)} }
+            if !description.is_empty() { p { {rich(model, state, item.file, &description)} } }
+            if !fields.is_empty() { {fields_view(model, state, item.file, &fields)} }
         }
     }
 }
@@ -1300,17 +1323,18 @@ pub(super) fn part_chip(model: &Model, state: State, index: usize) -> Element {
     }
 }
 
-/// A text of the specification, with its links to items clickable, its code in code, and its broken links marked.
-pub(super) fn rich(model: &Model, state: State, text: &str) -> Element {
+/// A text of the specification, of the file `from`, by its index in `Model::files`, with its links to items clickable, its inline links
+/// opening what they name, resolved from the file, its code in code, and its broken links marked.
+pub(super) fn rich(model: &Model, state: State, from: usize, text: &str) -> Element {
     let parts = segments(model, text);
     rsx! {
         for (position, segment) in parts.into_iter().enumerate() {
-            {segment_view(model, state, position, segment)}
+            {segment_view(model, state, from, position, segment)}
         }
     }
 }
 
-pub(super) fn segment_view(model: &Model, state: State, position: usize, segment: Segment) -> Element {
+pub(super) fn segment_view(model: &Model, state: State, from: usize, position: usize, segment: Segment) -> Element {
     match segment {
         Segment::Text(text) => rsx! { span { key: "{position}", "{text}" } },
         Segment::Code(code) => rsx! { code { key: "{position}", "{code}" } },
@@ -1324,7 +1348,7 @@ pub(super) fn segment_view(model: &Model, state: State, position: usize, segment
             }
         }
         Segment::Link { text, target: None, .. } => rsx! { span { key: "{position}", class: "broken", title: "names no item", "{text}" } },
-        Segment::External { text, url } => rsx! { span { key: "{position}", class: "external", title: "{url}", "{text}" } },
+        Segment::Inline { text, target } => inline_link(model, state, from, position, &text, &target),
     }
 }
 
@@ -1334,7 +1358,7 @@ pub(super) fn plain(model: &Model, text: &str) -> String {
         .into_iter()
         .map(|segment| match segment {
             Segment::Text(text) | Segment::Code(text) => text,
-            Segment::Link { text, .. } | Segment::External { text, .. } => text,
+            Segment::Link { text, .. } | Segment::Inline { text, .. } => text,
         })
         .collect()
 }

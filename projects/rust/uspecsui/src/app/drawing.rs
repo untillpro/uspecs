@@ -425,6 +425,7 @@ pub(super) fn fragment(name: &str) -> String {
 /// it shows.
 pub(super) fn parts_view(model: &Model, state: State, index: usize) -> Element {
     let parts = model.items[index].parts.clone();
+    let from = model.items[index].file;
     if parts.is_empty() {
         return rsx! {};
     }
@@ -446,8 +447,8 @@ pub(super) fn parts_view(model: &Model, state: State, index: usize) -> Element {
                             }
                         }
                         td { class: "nm", "{part.does}" }
-                        td { class: "steps", {rich(model, state, &part.steps.iter().map(|step| format!("[{step}]")).collect::<Vec<_>>().join(", "))} }
-                        td { {rich(model, state, part.shows.as_deref().unwrap_or_default())} }
+                        td { class: "steps", {rich(model, state, from, &part.steps.iter().map(|step| format!("[{step}]")).collect::<Vec<_>>().join(", "))} }
+                        td { {rich(model, state, from, part.shows.as_deref().unwrap_or_default())} }
                     }
                 }
             }

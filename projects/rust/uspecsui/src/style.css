@@ -842,7 +842,8 @@ table.counts {
   text-decoration: underline wavy;
 }
 
-.external {
+/* An inline link to what the model does not know, such as a stylesheet: as written, its path as its tooltip */
+.unlinked {
   text-decoration: underline dotted;
 }
 
@@ -1123,6 +1124,11 @@ td.mono {
 
 .gl-entry:last-child {
   margin-bottom: 0;
+}
+
+/* The term that an inline link opened the glossary at, as the tree marks the row selected */
+.gl-table tr.linked td {
+  background: var(--accent-weak);
 }
 
 /* The open question picked in the panel, or on the Product page, as the page of an item marks it */

@@ -545,6 +545,31 @@ win-item-body .ref {
   font-family: var(--font-mono);
   font-size: var(--font-size-small);
 }
+/* An inline link: a term of the glossary in the colour of the text, dotted under it, and a link to a page, of the specification or outside it,
+   in the accent, in the face of the text, the one outside with its icon */
+win-item-body .term {
+  text-decoration: underline dotted var(--text-faint);
+  text-underline-offset: var(--space-1);
+  cursor: pointer;
+}
+win-item-body .link {
+  color: var(--accent);
+  cursor: pointer;
+}
+win-item-body .term:hover {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+}
+win-item-body .link:hover {
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}
+win-item-body .link.web .i {
+  width: calc(var(--size-icon) * 0.75);
+  height: calc(var(--size-icon) * 0.75);
+  margin-left: var(--space-0-5);
+  vertical-align: -1px;
+}
 win-item-body .todo {
   color: var(--warning);
   font: 400 var(--font-size-small)/var(--leading-small) var(--font-mono);

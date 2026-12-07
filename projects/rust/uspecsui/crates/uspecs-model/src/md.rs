@@ -83,6 +83,26 @@ pub fn slug(title: &str) -> String {
     SLUG_DROP.replace_all(&text, "").replace(' ', "-")
 }
 
+/// The folder of a file, relative to the root, e.g. `normative` for `normative/BR-1.md`; empty for a file of the root.
+pub(crate) fn folder_of(rel: &str) -> &str {
+    rel.rsplit_once('/').map_or("", |(folder, _)| folder)
+}
+
+/// A path relative to the root, from the folder of a file and a relative link in it, with its `.` and `..` resolved.
+pub(crate) fn joined(folder: &str, target: &str) -> String {
+    let mut parts: Vec<&str> = folder.split('/').filter(|part| !part.is_empty()).collect();
+    for part in target.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                parts.pop();
+            }
+            _ => parts.push(part),
+        }
+    }
+    parts.join("/")
+}
+
 /// A key that sorts IDs by their numbers, so that G-2 comes before G-10.
 pub fn natural(text: &str) -> Vec<(i128, String)> {
     let mut key = Vec::new();

@@ -1,19 +1,19 @@
 //! The body of an item on its page, after its fields, under no heading of its own: its paragraphs, lists, tables, fenced code, and quotes,
-//! as the parser keeps them, each text drawn by `segments`, as the rest of the page, its links opening their items, and each `// TODO`
-//! mark in it marked as an open question.
+//! as the parser keeps them, each text drawn by `segments`, as the rest of the page, its links opening their items, its inline links what
+//! they name, from the file of the item, and each `// TODO` mark in it marked as an open question.
 
 use super::*;
 use uspecs_model::{Block, ListItem};
 
-/// The body of an item; nothing when it has none.
-pub(super) fn body_view(model: &Model, state: State, blocks: &[Block]) -> Element {
+/// The body of an item, of the file `from`, by its index in `Model::files`; nothing when it has none.
+pub(super) fn body_view(model: &Model, state: State, from: usize, blocks: &[Block]) -> Element {
     if blocks.is_empty() {
         return rsx! {};
     }
     rsx! {
         div { class: "sh-body",
             for (position, block) in blocks.iter().enumerate() {
-                {block_view(model, state, position, block)}
+                {block_view(model, state, from, position, block)}
             }
         }
     }
@@ -27,22 +27,22 @@ pub(super) fn body_rows(blocks: &[Block]) -> usize {
 /// A block: a paragraph, as the description of the item; a list, of bullets or numbered, its entries each with what is indented under
 /// it; a table, as the tables of the page, its header row as its header; a fenced block of code, as written; or a quote, its blocks
 /// within it.
-fn block_view(model: &Model, state: State, position: usize, block: &Block) -> Element {
+fn block_view(model: &Model, state: State, from: usize, position: usize, block: &Block) -> Element {
     match block {
         Block::Paragraph(text) => rsx! {
-            p { key: "{position}", class: "sh-desc", {inline(model, state, text)} }
+            p { key: "{position}", class: "sh-desc", {inline(model, state, from, text)} }
         },
         Block::List { ordered: true, items } => rsx! {
             ol { key: "{position}", class: "bullets",
                 for (at, item) in items.iter().enumerate() {
-                    {item_view(model, state, at, item)}
+                    {item_view(model, state, from, at, item)}
                 }
             }
         },
         Block::List { ordered: false, items } => rsx! {
             ul { key: "{position}", class: "bullets",
                 for (at, item) in items.iter().enumerate() {
-                    {item_view(model, state, at, item)}
+                    {item_view(model, state, from, at, item)}
                 }
             }
         },
@@ -53,7 +53,7 @@ fn block_view(model: &Model, state: State, position: usize, block: &Block) -> El
                         thead {
                             tr {
                                 for (at, cell) in head.iter().enumerate() {
-                                    th { key: "{at}", {inline(model, state, cell)} }
+                                    th { key: "{at}", {inline(model, state, from, cell)} }
                                 }
                             }
                         }
@@ -62,7 +62,7 @@ fn block_view(model: &Model, state: State, position: usize, block: &Block) -> El
                         for (line, row) in rows.iter().enumerate() {
                             tr { key: "{line}",
                                 for (at, cell) in row.iter().enumerate() {
-                                    td { key: "{at}", {inline(model, state, cell)} }
+                                    td { key: "{at}", {inline(model, state, from, cell)} }
                                 }
                             }
                         }
@@ -79,7 +79,7 @@ fn block_view(model: &Model, state: State, position: usize, block: &Block) -> El
         Block::Quote(inner) => rsx! {
             blockquote { key: "{position}",
                 for (at, block) in inner.iter().enumerate() {
-                    {block_view(model, state, at, block)}
+                    {block_view(model, state, from, at, block)}
                 }
             }
         },
@@ -87,12 +87,12 @@ fn block_view(model: &Model, state: State, position: usize, block: &Block) -> El
 }
 
 /// An entry of a list, and the blocks indented under it, such as a list within it.
-fn item_view(model: &Model, state: State, at: usize, item: &ListItem) -> Element {
+fn item_view(model: &Model, state: State, from: usize, at: usize, item: &ListItem) -> Element {
     rsx! {
         li { key: "{at}",
-            {inline(model, state, &item.text)}
+            {inline(model, state, from, &item.text)}
             for (position, block) in item.children.iter().enumerate() {
-                {block_view(model, state, position, block)}
+                {block_view(model, state, from, position, block)}
             }
         }
     }
@@ -100,20 +100,20 @@ fn item_view(model: &Model, state: State, at: usize, item: &ListItem) -> Element
 
 /// A text of the body, its links opening their items; each `// TODO` mark in it, and what follows it, marked as an open question, with
 /// who answers it and its proposed answer, as the item counts the marks of its lines.
-fn inline(model: &Model, state: State, text: &str) -> Element {
+fn inline(model: &Model, state: State, from: usize, text: &str) -> Element {
     let mut parts = text.split(TODO);
     let before = parts.next().unwrap_or_default().trim_end().to_string();
     let marks: Vec<Todo> = parts.map(|part| parse_todo(part.trim_matches(|char| char == ' ' || char == ':'))).collect();
     rsx! {
-        {rich(model, state, &before)}
+        {rich(model, state, from, &before)}
         for (at, todo) in marks.into_iter().enumerate() {
-            {mark_view(model, state, at, todo, !before.is_empty())}
+            {mark_view(model, state, from, at, todo, !before.is_empty())}
         }
     }
 }
 
 /// A `// TODO` mark: who answers it, its question, and its proposed answer, if any.
-fn mark_view(model: &Model, state: State, at: usize, todo: Todo, spaced: bool) -> Element {
+fn mark_view(model: &Model, state: State, from: usize, at: usize, todo: Todo, spaced: bool) -> Element {
     let who = todo.who.map(|who| format!("({who})")).unwrap_or_default();
     let question = todo.question;
     let proposed = todo.proposed.unwrap_or_default();
@@ -123,11 +123,11 @@ fn mark_view(model: &Model, state: State, at: usize, todo: Todo, spaced: bool) -
             span { class: "todo", "{TODO}{who}:" }
             if !question.is_empty() {
                 " "
-                {rich(model, state, &question)}
+                {rich(model, state, from, &question)}
             }
             if !proposed.is_empty() {
                 span { class: "proposed", " Proposed: " }
-                {rich(model, state, &proposed)}
+                {rich(model, state, from, &proposed)}
             }
         }
     }
