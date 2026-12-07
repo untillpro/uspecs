@@ -740,6 +740,82 @@ table.counts {
   margin: 0;
 }
 
+/* The body of an item, after its fields, under no heading of its own: its paragraphs as its description, its lists in the same type,
+   its tables as the tables of the page, as wide as their cells, their cells wrapped, its code as written, its quotes muted after a rule,
+   and the marks of its open questions as the glossary has them */
+.sh-body {
+  margin-top: var(--space-4);
+}
+
+/* the rows of a Lookup, under their heading */
+.sh-sec > .sh-body {
+  margin-top: 0;
+}
+
+.sh-body .sh-desc,
+.sh-body .bullets,
+.sh-body .sh-body-table,
+.sh-body .sh-code,
+.sh-body blockquote {
+  margin: var(--space-3) 0 0;
+}
+
+.sh-body > :first-child,
+.sh-body blockquote > :first-child,
+.sh-body li > .bullets,
+.sh-body li > .sh-desc {
+  margin-top: 0;
+}
+
+.sh-body .bullets {
+  max-width: 720px;
+  padding-left: 22px;
+  font-size: var(--font-size-prose);
+  line-height: 22px;
+}
+
+:root[data-look="warm"] .sh-body li {
+  font-family: var(--font-serif);
+  font-size: 15.5px;
+  line-height: 24px;
+}
+
+.sh-body-table {
+  overflow-x: auto;
+}
+
+.sh-body-table .sh-links {
+  width: auto;
+  min-width: 40%;
+}
+
+.sh-body-table th,
+.sh-body-table td {
+  white-space: normal;
+  vertical-align: top;
+}
+
+.sh-body pre.sh-code {
+  padding: var(--space-2) var(--space-3);
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.sh-body blockquote {
+  max-width: 720px;
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--line-strong);
+  color: var(--text-muted);
+}
+
+.sh-body .sh-mark .todo,
+.sh-body .sh-mark .proposed {
+  color: var(--warning);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
 .problem {
   display: flex;
   align-items: center;

@@ -272,10 +272,12 @@ impl File<'_> {
         self.items.len() - 1
     }
 
-    /// The description and the fields of an item.
+    /// The description and the fields of an item, and its body, the lines after them up to the end of its section, as `item_head` of
+    /// `check.py` ends them.
     fn read_fields(&mut self, section: &Section, item: &mut Item) {
-        let (description, bullets) = md::item_head(self.lines(), section);
+        let (description, bullets, after) = md::item_head(self.lines(), section);
         item.description = description;
+        item.body = md::blocks(&self.lines()[after.min(section.end)..section.end]);
         for bullet in bullets {
             let Some(caps) = FIELD_TEXT.captures(&bullet.text) else {
                 self.problem(bullet.line, "SpecificationItem-BR-7", "a field is written `- field: value`");

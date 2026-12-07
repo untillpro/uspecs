@@ -10,6 +10,7 @@ An item of a product, of any kind of the format, such as a goal, an actor, an en
   - status: one of `Proposed`, `Approved`, `Deferred`, `Rejected`, as its file writes it; for a path or a step, that of its use case
   - links*: [`Item`], the items that it links, each upstream marked
   - open_questions*: [`OpenQuestion`], the questions in its text that are not answered yet
+  - body?: text(65535), what its file writes after its fields, up to its next item or `##`, but its link definitions: its paragraphs, lists, tables, fenced code, and quotes; the rows of a lookup
 
 ## Rules
 

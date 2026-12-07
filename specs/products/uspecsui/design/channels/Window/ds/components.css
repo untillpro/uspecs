@@ -487,6 +487,78 @@ win-item-header .ref {
   font-family: var(--font-serif);
 }
 
+win-item-body {
+  display: block;
+  font-size: var(--font-size-prose);
+  line-height: var(--leading-prose);
+}
+win-item-body p,
+win-item-body ul,
+win-item-body ol,
+win-item-body table,
+win-item-body pre,
+win-item-body blockquote {
+  margin: 0 0 var(--space-3);
+}
+win-item-body ul,
+win-item-body ol {
+  padding-left: var(--space-5);
+}
+win-item-body table {
+  border-collapse: collapse;
+  font: 400 var(--font-size-body)/var(--leading-body) var(--font-sans);
+}
+win-item-body th,
+win-item-body td {
+  padding: var(--space-1) var(--space-3) var(--space-1) 0;
+  border-bottom: var(--size-line) solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+win-item-body th {
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+  font-weight: 400;
+}
+win-item-body pre {
+  padding: var(--space-2) var(--space-3);
+  border: var(--size-line) solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--canvas);
+  font: 400 var(--font-size-small)/var(--leading-body) var(--font-mono);
+  white-space: pre;
+  overflow-x: auto;
+}
+win-item-body blockquote {
+  padding-left: var(--space-3);
+  border-left: calc(var(--size-line) * 3) solid var(--line-strong);
+  color: var(--text-muted);
+}
+win-item-body code {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-xs);
+  background: var(--neutral-weak);
+  font: 400 var(--font-size-small)/var(--leading-small) var(--font-mono);
+}
+win-item-body .ref {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-small);
+}
+win-item-body .todo {
+  color: var(--warning);
+  font: 400 var(--font-size-small)/var(--leading-small) var(--font-mono);
+  white-space: nowrap;
+}
+[data-theme="warm-light"] win-item-body p,
+[data-theme="warm-dark"] win-item-body p,
+[data-theme="warm-light"] win-item-body li,
+[data-theme="warm-dark"] win-item-body li,
+[data-theme="warm-light"] win-item-body blockquote,
+[data-theme="warm-dark"] win-item-body blockquote {
+  font-family: var(--font-serif);
+}
+
 win-item-table,
 win-fields-table,
 win-trace-links,

@@ -230,6 +230,42 @@
       }).join('') + '</dl>';
   }));
 
+  // The body of an item, after its fields, under no heading: its blocks, each `kind | …`, a paragraph `p | text`, a list `ul | entry | entry` or
+  // `ol | entry | entry`, a table `table | head / head | cell / cell`, its first row its header, a fenced block of code `code | info | line | line`,
+  // and a quote `quote | text`; in a text, `{UC-4}` is a link, a word in backticks code, and `// TODO(Maxim):` the mark of an open question, and
+  // `Proposed:` after it the mark of its proposed answer
+  customElements.define('win-item-body', component(function (element) {
+    function text(value) {
+      var at = value.indexOf('// TODO');
+      var html = escape(at < 0 ? value : value.slice(0, at)).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\{([^}]+)\}/g, '<span class="ref">$1</span>');
+      if (at < 0) {
+        return html;
+      }
+      var mark = /^(\/\/ TODO(?:\([^)]*\))?:?)\s*([\s\S]*?)(?:\s*(Proposed:)\s*([\s\S]*))?$/.exec(value.slice(at));
+      return html + '<span class="todo">' + escape(mark[1]) + '</span> ' + text(mark[2]) + (mark[3] ? ' <span class="todo">' + mark[3] + '</span> ' + text(mark[4]) : '');
+    }
+    element.innerHTML = rows(attribute(element, 'blocks')).map(function (cells) {
+      var kind = cells[0], rest = cells.slice(1);
+      if (kind === 'ul' || kind === 'ol') {
+        return '<' + kind + '>' + rest.map(function (entry) { return '<li>' + text(entry) + '</li>'; }).join('') + '</' + kind + '>';
+      }
+      if (kind === 'table') {
+        var lines = rest.map(function (row) { return row.split('/').map(function (cell) { return cell.trim(); }); });
+        return '<table>' + lines.map(function (row, index) {
+          var tag = index === 0 ? 'th' : 'td';
+          return '<tr>' + row.map(function (cell) { return '<' + tag + '>' + text(cell) + '</' + tag + '>'; }).join('') + '</tr>';
+        }).join('') + '</table>';
+      }
+      if (kind === 'code') {
+        return '<pre>' + escape(rest.slice(1).join('\n')) + '</pre>';
+      }
+      if (kind === 'quote') {
+        return '<blockquote>' + text(rest.join(' | ')) + '</blockquote>';
+      }
+      return '<p>' + text(rest.join(' | ')) + '</p>';
+    }).join('');
+  }));
+
   // A section of a page that lists items or groups: its title, its count, its head, and its rows; None when it has none
   customElements.define('win-item-table', component(function (element) {
     var cells = rows(attribute(element, 'rows'));

@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-use crate::md::Bullet;
+use crate::md::{Block, Bullet};
 
 /// The kinds of item, as `check.py` names them; a use case is `UseCase` here, `UC` there.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -204,6 +204,9 @@ pub struct Item {
     /// its page opens at.
     pub drawings: Vec<Drawing>,
     pub parts: Vec<Part>,
+    /// What its file says after its fields, up to the next item or `##` of the file, without its link definitions, as blocks: free text,
+    /// lists, tables, code, and quotes; the rows of a Lookup are its table.
+    pub body: Vec<Block>,
 }
 
 impl Item {
@@ -236,6 +239,7 @@ impl Item {
             nfr: false,
             drawings: Vec::new(),
             parts: Vec::new(),
+            body: Vec::new(),
         }
     }
 

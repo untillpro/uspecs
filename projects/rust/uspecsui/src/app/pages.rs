@@ -653,6 +653,9 @@ pub(super) fn item_page(model: &Model, state: State, index: usize) -> Element {
     let root = model.root.to_string_lossy().into_owned();
     // A Scenario is of the Feature of its `.feature` file
     let feature = if item.kind == Kind::Scenario { model.feature_of(index) } else { None };
+    // The body after the fields, under no heading of its own; that of a Lookup is its rows, a section after its fields
+    let lookup = item.kind == Kind::ModelElement && item.element_type() == Some("Lookup") && !item.body.is_empty();
+    let rows = body_rows(&item.body);
     rsx! {
         article {
             div { class: "sh-head",
@@ -681,7 +684,14 @@ pub(super) fn item_page(model: &Model, state: State, index: usize) -> Element {
             }
             if !description.is_empty() { p { class: "sh-desc", {rich(model, state, &description)} } }
             {fields_with(model, state, &fields, channel_design(model, state, index))}
+            if !lookup { {body_view(model, state, &item.body)} }
             {fields_table(model, state, index)}
+            if lookup {
+                section { class: "sh-sec",
+                    h2 { "Rows" span { class: "sh-count", "{rows}" } }
+                    {body_view(model, state, &item.body)}
+                }
+            }
             if matches!(item.kind, Kind::InteractionContext | Kind::Component) { {drawing_view(model, index)} }
             if item.kind == Kind::InteractionContext { {parts_view(model, state, index)} }
             {states_view(model, state, index)}

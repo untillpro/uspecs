@@ -1,6 +1,6 @@
 # Item
 
-The page of an item in a tab of the editor, where the analyst reads it: its kind, its context, and its product, its ID and its name, its status, and its star; its description and its fields; then what its kind holds, the paths and the steps of a use case, the fields of an entity, the grants of an access rule, the drawing and the parts of an interaction context, or the drawing of a component, alone, in each place that a drawing gives it; and its links. A tab is closed by its ×, and Back and Forward go through the pages seen.
+The page of an item in a tab of the editor, where the analyst reads it: its kind, its context, and its product, its ID and its name, its status, and its star; its description and its fields, and its body, the text, the lists, the tables, and the code after them; then what its kind holds, the paths and the steps of a use case, the fields of an entity, the rows of a lookup, the grants of an access rule, the drawing and the parts of an interaction context, or the drawing of a component, alone, in each place that a drawing gives it; and its links. A tab is closed by its ×, and Back and Forward go through the pages seen.
 
 - upstreams:
   - [USPECSUI]
@@ -53,6 +53,20 @@ The page of an item in a tab of the editor, where the analyst reads it: its kind
 </win-frame>
 ```
 
+### A requirement with a body
+
+```html
+<win-frame product="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
+  <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
+  <win-spec-search></win-spec-search>
+  <win-spec-tree product="shop" count="42" selected="R-1" rows="0 | > | Goals and non-goals | | 2; 0 | v | Rules and requirements | | 5; 1 | AR | AR-1 | Staff and orders | approved; 1 | BR | BR-1 | An order goes to one kitchen | approved; 1 | R | R-1 | Pay by card | proposed; 0 | > | Contexts | | 24; 0 | GL | Glossary | | 8"></win-spec-tree>
+  <win-editor-tabs tabs="PRD | shop; R | R-1" active="R-1" crumbs="shop; Rules and requirements; R-1"></win-editor-tabs>
+  <win-item-header kind="R" kind-name="Requirement" product="shop" file="normative/R-1.md:1" item="R-1" name="Pay by card" status="proposed" description="A guest pays an order by card, online or at the counter." fields="upstreams | {G-1}"></win-item-header>
+  <win-item-body blocks="p | The cards that the shop takes, by where the order is paid:; table | Where it is paid / {Payment}.method | on the web shop / `Card` or `Wallet` | at the counter / `Card`; ul | A card that is declined leaves the order open, see {UC-2} | The {PaymentProvider} keeps the cards, and the shop none; quote | Every card that the provider takes, from the first day (the brief of the shop); code | json | { &quot;method&quot;: &quot;Card&quot;, &quot;amount&quot;: 54.50 }; p | Visa and Mastercard first. // TODO(Maxim): which other cards? Proposed: American Express"></win-item-body>
+  <win-trace-links links="| G | G-1 | Sell online | yes; payment | E | Payment | Payment | ; payment | UC | UC-2 | Pay the order | "></win-trace-links>
+</win-frame>
+```
+
 ### An interaction context
 
 ```html
@@ -88,6 +102,7 @@ The page of an item in a tab of the editor, where the analyst reads it: its kind
 - [`Window/SpecTree`]: the tree, open down to the item, its row selected
 - [`Window/EditorTabs`]: the tabs of the pages open, the active one with its ×, the preview one in italics, and the breadcrumbs of the item, [UC-4-2], [UC-8-1], [UC-8-2]
 - [`Window/ItemHeader`]: names the item, its kind, its context, and its status, with its description and its fields, and stars it, [UC-4-2], [UC-9-1], [UC-9-2]; shows [`Item`].status
+- [`Window/ItemBody`]: the body of the item, right after its fields, under no heading of its own, its links opening their items and its open questions marked, [UC-4-2]; shows [`Item`].(body, open_questions)
 - [`Window/UseCasePath`]: a path of a use case and its steps, each with the interaction contexts that support it, [UC-4-2]
 - [`Window/FieldsTable`]: the fields of an entity, its identity first, [UC-4-2]
 - [`Window/ItemTable`]: the grants of an access rule, [UC-4-2]

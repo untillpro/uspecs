@@ -26,6 +26,7 @@ use crate::settings::{self, Appearance, FolderIcons, Look, Settings};
 use crate::state::{self, Place};
 
 mod bars;
+mod body;
 mod drawing;
 mod glossary;
 mod menus;
@@ -37,6 +38,7 @@ mod tree;
 mod worksets;
 
 use bars::*;
+use body::*;
 use drawing::*;
 use glossary::*;
 use menus::*;

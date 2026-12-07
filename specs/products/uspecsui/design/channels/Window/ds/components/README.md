@@ -11,6 +11,7 @@ A component is a reusable part of the screens of the channels, drawn by a custom
 | [`Window/FieldsTable`]   | Fields table          | `win-fields-table`  | approved |
 | [`Window/Frame`]         | Window frame          | `win-frame`         | approved |
 | [`Window/GlossaryTerms`] | Terms of the glossary | `win-glossary`      | proposed |
+| [`Window/ItemBody`]      | Item body             | `win-item-body`     | approved |
 | [`Window/ItemHeader`]    | Item header           | `win-item-header`   | approved |
 | [`Window/ItemTable`]     | Item table            | `win-item-table`    | approved |
 | [`Window/KindTile`]      | Kind tile             | `win-kind-tile`     | approved |
@@ -31,6 +32,7 @@ A component is a reusable part of the screens of the channels, drawn by a custom
 [`Window/FieldsTable`]: FieldsTable.md
 [`Window/Frame`]: Frame.md
 [`Window/GlossaryTerms`]: GlossaryTerms.md
+[`Window/ItemBody`]: ItemBody.md
 [`Window/ItemHeader`]: ItemHeader.md
 [`Window/ItemTable`]: ItemTable.md
 [`Window/KindTile`]: KindTile.md

@@ -39,12 +39,14 @@ The analyst opens the page of an item, of a group, or of a product, in a tab of 
 
 ### UC-4-R1: The page of an item
 
-The page of an item shows its kind, its ID, its name, its status, and its fields, with every link clickable; then its parts, such as the paths and the steps of a use case, or the rules of an element; then its open questions and its problems.
+The page of an item shows its kind, its ID, its name, its status, its fields, and its body, with every link clickable; then its parts, such as the paths and the steps of a use case, or the rules of an element; then its open questions and its problems.
 
 - upstreams:
   - [USPECSUI]
     - part: README.md, The page of an item
 - status: approved
+
+The body of an item, what its file writes after its fields, up to its next item or `##`, shows right after its fields, under no heading of its own: its paragraphs, its lists, of bullets or numbered, its tables, its fenced code, as written, and its quotes, which the parser reads as it reads the rest of the file, with no Markdown renderer; its link definitions are not shown, as its links open their items, as everywhere on the page; its words in backticks are code; and each [`OpenQuestion`] in it is marked, an open question of the item, as `check.py` counts those in the lines of the item. The body of a lookup is its rows, a table under Rows, after the table of its fields.
 
 The fields of a model element are a table of Field, Type, and Note: the identity of an Entity first, after a key, or `a generated ID; none stated` when its file states none; then each field, with how many values it holds after its type, and the inner fields of an inline ValueObject under it. The states of an Entity show each with the use cases that set it and those that need it. The grants of an access rule show with their actors, their scope, what they leave out, and their operations.
 

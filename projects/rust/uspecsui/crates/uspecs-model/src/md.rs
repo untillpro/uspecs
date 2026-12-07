@@ -212,17 +212,201 @@ pub fn first_paragraph(lines: &[String], start: usize, end: usize) -> (String, u
     (paragraph.join(" "), index)
 }
 
-/// The description right after a heading, the field bullets after it, and the index after them.
-pub fn item_head(lines: &[String], section: &Section) -> (String, Vec<Bullet>) {
+/// The description right after a heading, the field bullets after it, and the index after them, where its body starts.
+pub fn item_head(lines: &[String], section: &Section) -> (String, Vec<Bullet>, usize) {
     let (description, mut index) = first_paragraph(lines, section.start, section.end);
+    let after = index;
     while index < section.end && lines[index].trim().is_empty() {
         index += 1;
     }
     if index < section.end && FIELD_LINE.is_match(&lines[index]) {
-        let (bullets, _) = parse_bullets(lines, index, section.end);
-        return (description, bullets);
+        let (bullets, after) = parse_bullets(lines, index, section.end);
+        return (description, bullets, after);
     }
-    (description, Vec::new())
+    (description, Vec::new(), after)
+}
+
+/// A block of the body of an item, its text as written, which the page draws by `segments`: a paragraph, on one line; a list, of bullets
+/// or numbered; a table, its header row, if it has one, and its rows, a text per cell; a fenced block of code, with the words after its
+/// opening fence, and its lines; or a quote, with the blocks within it.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Block {
+    Paragraph(String),
+    List { ordered: bool, items: Vec<ListItem> },
+    Table { head: Vec<String>, rows: Vec<Vec<String>> },
+    Code { info: String, lines: Vec<String> },
+    Quote(Vec<Block>),
+}
+
+/// An entry of a list: its text, on one line, and what is indented under it, such as a list within it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ListItem {
+    pub text: String,
+    pub children: Vec<Block>,
+}
+
+/// The marker of an entry of a list, `-`, `*`, `+`, or a number, with its indent and its text.
+static LIST_ITEM: LazyLock<Regex> = LazyLock::new(|| re(r"^([ \t]*)([-*+]|\d+[.)]) +(.*)$"));
+
+/// The indent of a line, in spaces, a tab as four.
+fn indent(line: &str) -> usize {
+    line.chars().take_while(|char| *char == ' ' || *char == '\t').map(|char| if char == '\t' { 4 } else { 1 }).sum()
+}
+
+/// Whether a line opens a block of its own, and so does not continue a paragraph: a list, a heading, a fence, a table, a `// TODO` mark,
+/// as `first_paragraph` has it, a quote, or a list of any marker, `+` and `1)` too.
+fn opens_block(line: &str) -> bool {
+    NOT_PROSE.is_match(line) || line.trim_start().starts_with('>') || LIST_ITEM.is_match(line)
+}
+
+/// The blocks of the lines of a body, as GitHub draws them, but its link definitions, which it does not draw, and its fences: only
+/// those of three backticks, as `prose` knows them.
+pub fn blocks(lines: &[String]) -> Vec<Block> {
+    let mut found = Vec::new();
+    let mut index = 0;
+    while index < lines.len() {
+        let line = lines[index].as_str();
+        let trimmed = line.trim();
+        if trimmed.is_empty() || DEFINITION.is_match(trimmed) {
+            index += 1;
+        } else if let Some(info) = trimmed.strip_prefix("```") {
+            let close = lines[index + 1..].iter().position(|line| line.trim_start().starts_with("```")).map_or(lines.len(), |at| index + 1 + at);
+            found.push(Block::Code { info: info.trim().to_string(), lines: lines[index + 1..close].to_vec() });
+            index = close + 1;
+        } else if trimmed.starts_with('|') {
+            let end = lines[index..].iter().position(|line| !line.trim_start().starts_with('|')).map_or(lines.len(), |at| index + at);
+            found.push(table(&lines[index..end]));
+            index = end;
+        } else if trimmed.starts_with('>') {
+            let end = lines[index..].iter().position(|line| !line.trim_start().starts_with('>')).map_or(lines.len(), |at| index + at);
+            let inner: Vec<String> = lines[index..end].iter().map(|line| unquote(line).to_string()).collect();
+            found.push(Block::Quote(blocks(&inner)));
+            index = end;
+        } else if LIST_ITEM.is_match(line) {
+            let (list, end) = list(lines, index);
+            found.push(list);
+            index = end;
+        } else {
+            let mut text = trimmed.to_string();
+            index += 1;
+            while index < lines.len() && !lines[index].trim().is_empty() && !opens_block(lines[index].trim_start()) && !DEFINITION.is_match(lines[index].trim()) {
+                text.push(' ');
+                text.push_str(lines[index].trim());
+                index += 1;
+            }
+            found.push(Block::Paragraph(text));
+        }
+    }
+    found
+}
+
+/// A line of a quote without its `>` and the space after it.
+fn unquote(line: &str) -> &str {
+    let rest = line.trim_start().strip_prefix('>').unwrap_or(line);
+    rest.strip_prefix(' ').unwrap_or(rest)
+}
+
+/// A table: its header row, when the line under it is the row of dashes, and its rows; with no row of dashes, every line a row.
+fn table(lines: &[String]) -> Block {
+    let dashes = |line: &str| line.contains('-') && line.trim().chars().all(|char| matches!(char, '|' | '-' | ':' | ' '));
+    match lines {
+        [head, under, rows @ ..] if dashes(under) => Block::Table { head: cells(head), rows: rows.iter().map(|row| cells(row)).collect() },
+        rows => Block::Table { head: Vec::new(), rows: rows.iter().map(|row| cells(row)).collect() },
+    }
+}
+
+/// The cells of a row of a table, split at each `|` that is not escaped, with the escaped `|` in them unescaped, as `table_cells` of
+/// `check.py` has them.
+fn cells(line: &str) -> Vec<String> {
+    let row = line.trim();
+    let row = row.strip_prefix('|').unwrap_or(row);
+    let row = row.strip_suffix('|').filter(|rest| !rest.ends_with('\\')).unwrap_or(row);
+    let mut found = Vec::new();
+    let mut cell = String::new();
+    let mut previous = None;
+    for char in row.chars() {
+        if char == '|' && previous != Some('\\') {
+            found.push(cell.trim().replace("\\|", "|"));
+            cell.clear();
+        } else {
+            cell.push(char);
+        }
+        previous = Some(char);
+    }
+    found.push(cell.trim().replace("\\|", "|"));
+    found
+}
+
+/// The list that starts at `lines[start]`, and the index after it: its entries at the indent of its first, each with the lines that
+/// continue its text, and the blocks indented under it, the lines after a blank line too while they are indented; a list of the other
+/// kind, bullets after numbers or numbers after bullets, is a list of its own.
+fn list(lines: &[String], start: usize) -> (Block, usize) {
+    let first = LIST_ITEM.captures(&lines[start]).expect("a list starts with an entry");
+    let level = indent(&lines[start]);
+    let ordered = first[2].starts_with(|char: char| char.is_ascii_digit());
+    let mut items: Vec<ListItem> = Vec::new();
+    let mut index = start;
+    while index < lines.len() {
+        let Some(entry) = LIST_ITEM.captures(&lines[index]).filter(|_| indent(&lines[index]) == level) else { break };
+        if entry[2].starts_with(|char: char| char.is_ascii_digit()) != ordered {
+            break;
+        }
+        let mut text = entry[3].trim().to_string();
+        index += 1;
+        // The lines that continue its text: not blank, no entry, and no block of their own
+        while index < lines.len() && !lines[index].trim().is_empty() && !opens_block(lines[index].trim_start()) && !DEFINITION.is_match(lines[index].trim()) {
+            text.push(' ');
+            text.push_str(lines[index].trim());
+            index += 1;
+        }
+        // What is indented under it, past blank lines while an indented line follows them
+        let mut under: Vec<String> = Vec::new();
+        while index < lines.len() {
+            let line = &lines[index];
+            if line.trim().is_empty() {
+                let next = lines[index..].iter().position(|line| !line.trim().is_empty()).map(|at| index + at);
+                match next {
+                    Some(next) if indent(&lines[next]) > level => {
+                        under.extend(lines[index..next].iter().cloned());
+                        index = next;
+                    }
+                    _ => break,
+                }
+            } else if indent(line) > level {
+                under.push(line.clone());
+                index += 1;
+            } else {
+                break;
+            }
+        }
+        let cut = under.iter().filter(|line| !line.trim().is_empty()).map(|line| indent(line)).min().unwrap_or(0);
+        let dedented: Vec<String> = under.iter().map(|line| dedent(line, cut)).collect();
+        items.push(ListItem { text, children: blocks(&dedented) });
+        // A blank line between two entries of the list keeps it open
+        if index < lines.len() && lines[index].trim().is_empty() {
+            let next = lines[index..].iter().position(|line| !line.trim().is_empty()).map(|at| index + at);
+            match next {
+                Some(next) if indent(&lines[next]) == level && LIST_ITEM.is_match(&lines[next]) => index = next,
+                _ => break,
+            }
+        }
+    }
+    (Block::List { ordered, items }, index)
+}
+
+/// A line without the first `cut` columns of its indent.
+fn dedent(line: &str, cut: usize) -> String {
+    let mut width = 0;
+    let mut at = 0;
+    for (position, char) in line.char_indices() {
+        if width >= cut || !(char == ' ' || char == '\t') {
+            at = position;
+            break;
+        }
+        width += if char == '\t' { 4 } else { 1 };
+        at = position + char.len_utf8();
+    }
+    line[at..].to_string()
 }
 
 /// The text after each `// TODO` mark in the lines.
@@ -266,6 +450,75 @@ mod tests {
         let mut ids = vec!["BR-10", "BR-2", "BR-1"];
         ids.sort_by_key(|id| natural(id));
         assert_eq!(ids, vec!["BR-1", "BR-2", "BR-10"]);
+    }
+
+    fn lines(text: &str) -> Vec<String> {
+        text.lines().map(str::to_string).collect()
+    }
+
+    fn item(text: &str, children: Vec<Block>) -> ListItem {
+        ListItem { text: text.to_string(), children }
+    }
+
+    #[test]
+    fn blocks_of_a_body() {
+        let body = lines(concat!(
+            "A paragraph\non two lines, see [BR-1].\n// TODO([Maxim]): which? Proposed: this\n\n",
+            "| Where | [`Order`] |\n| ----- | :-: |\n| at a table | `EatIn` |\n| a \\| b | |\n\n",
+            "- On screen: the receipt\n  continued\n  - within it\n- Email: sent\n\n  its own paragraph\n\n- After a blank line\n",
+            "1. First\n2. Second\n\n",
+            "> A quote of [PRD]\n> - with a list\n\n",
+            "```json\n{ \"a\": 1 }\n\n// TODO in code\n```\n\n",
+            "[BR-1]: BR-1.md\n[`Order`]: ../model/Order.md\n",
+        ));
+        let expected = vec![
+            Block::Paragraph("A paragraph on two lines, see [BR-1].".to_string()),
+            Block::Paragraph("// TODO([Maxim]): which? Proposed: this".to_string()),
+            Block::Table {
+                head: vec!["Where".to_string(), "[`Order`]".to_string()],
+                rows: vec![vec!["at a table".to_string(), "`EatIn`".to_string()], vec!["a | b".to_string(), String::new()]],
+            },
+            Block::List {
+                ordered: false,
+                items: vec![
+                    item("On screen: the receipt continued", vec![Block::List { ordered: false, items: vec![item("within it", Vec::new())] }]),
+                    item("Email: sent", vec![Block::Paragraph("its own paragraph".to_string())]),
+                    item("After a blank line", Vec::new()),
+                ],
+            },
+            Block::List { ordered: true, items: vec![item("First", Vec::new()), item("Second", Vec::new())] },
+            Block::Quote(vec![
+                Block::Paragraph("A quote of [PRD]".to_string()),
+                Block::List { ordered: false, items: vec![item("with a list", Vec::new())] },
+            ]),
+            Block::Code { info: "json".to_string(), lines: lines("{ \"a\": 1 }\n\n// TODO in code") },
+        ];
+        assert_eq!(blocks(&body), expected);
+    }
+
+    #[test]
+    fn blocks_of_other_lists_and_tables() {
+        // A list of the other kind is a list of its own; a table with no row of dashes has no header; a fence never closed runs to the end
+        let body = lines("- a\n1. b\n+ c\n\n| x | y |\n| z | w |\n```\nopen");
+        let expected = vec![
+            Block::List { ordered: false, items: vec![item("a", Vec::new())] },
+            Block::List { ordered: true, items: vec![item("b", Vec::new())] },
+            Block::List { ordered: false, items: vec![item("c", Vec::new())] },
+            Block::Table { head: Vec::new(), rows: vec![vec!["x".to_string(), "y".to_string()], vec!["z".to_string(), "w".to_string()]] },
+            Block::Code { info: String::new(), lines: lines("open") },
+        ];
+        assert_eq!(blocks(&body), expected);
+    }
+
+    #[test]
+    fn the_body_starts_after_the_fields() {
+        let text = lines("# BR-1: A rule\n\nIt holds.\n\n- status: approved\n\n- note: a bullet of the body, no field\n");
+        let section = Section { level: 1, title: "BR-1: A rule".to_string(), line: 1, anchor: String::new(), start: 1, end: text.len() };
+        let (description, fields, after) = item_head(&text, &section);
+        assert_eq!((description.as_str(), fields.len(), after), ("It holds.", 1, 5));
+        let no_fields = lines("# BR-1\n\nIt holds.\nStill the description.\n\nThe body.");
+        let section = Section { end: no_fields.len(), ..section };
+        assert_eq!(item_head(&no_fields, &section).2, 4);
     }
 
     #[test]
