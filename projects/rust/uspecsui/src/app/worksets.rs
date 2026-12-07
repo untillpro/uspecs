@@ -71,7 +71,7 @@ pub(super) fn open_entry(hub: &Hub, page: &Page) -> Option<(bool, String, String
     }
 }
 
-/// The worksets on the bar of the tree, after Collapse all and Starred only, the one shown marked; then the menu Worksets, with the number
+/// The worksets on the bar of the tree, after Starred only, the one shown marked; then the menu Worksets, with the number
 /// of its worksets, and `+`.
 #[component]
 pub(super) fn WorksetBar() -> Element {

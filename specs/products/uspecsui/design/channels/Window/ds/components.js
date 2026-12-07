@@ -190,13 +190,10 @@
     });
   }));
 
-  // The bar of the tree: Collapse all, an icon, which closes the tree to the collections of the product, Starred only, the worksets, their
-  // menu, and a new one
+  // The bar of the tree, what filters what the tree shows: Starred only, the worksets, their menu, and a new one
   customElements.define('win-worksets', component(function (element) {
     var active = attribute(element, 'active');
-    var collapse = 'Collapse all: the collections of the product, closed';
-    element.innerHTML = '<span class="btn" role="button" title="' + collapse + '" aria-label="' + collapse + '">' + icon('collapse-all') + '</span>' +
-      '<span class="btn' + (element.hasAttribute('starred') ? ' on' : '') + '">' +
+    element.innerHTML = '<span class="btn' + (element.hasAttribute('starred') ? ' on' : '') + '">' +
       icon(element.hasAttribute('starred') ? 'star-on' : 'star') + '</span><span class="sep"></span>' +
       list(attribute(element, 'sets')).map(function (name) {
         return '<span class="set' + (name === active ? ' on' : '') + '">' + escape(name) + '</span>';
@@ -212,18 +209,21 @@
       (text ? '<span>' + escape(text) + '</span>' : '<span class="hint">' + (mode === 'Names' ? 'Find items by ID or name' : 'Find items by their text') + '</span>') + '</span>';
   }));
 
-  // The tree: the hub, the product shown, and its rows, `depth | kind | id | name | end`; a group is `v` open or `>` closed, a line that a
-  // search of the contents found is `line`, and the end is a count or the status of an item
+  // The tree: the hub, the product shown, its line Products with Collapse all after its count, as VS Code has Collapse Folders on the line
+  // of the root of its tree, and its rows, `depth | kind | id | name | end`; a group is `v` open or `>` closed, a line that a search of the
+  // contents found is `line`, and the end is a count or the status of an item
   customElements.define('win-spec-tree', component(function (element) {
     var selected = attribute(element, 'selected');
     var match = attribute(element, 'match');
+    var collapse = 'Collapse all: the collections of the product, closed';
     function marked(text) {
       var safe = escape(text);
       return match ? safe.split(escape(match)).join('<mark>' + escape(match) + '</mark>') : safe;
     }
     var html = '<div class="row hub">' + icon('spec-hub') + '<span>Specification Hub</span></div>' +
       '<div class="row products"><span>Products</span><span class="chip"><win-kind-tile kind="PRD"></win-kind-tile><span>' + escape(attribute(element, 'product')) +
-      '</span>' + icon('twisty-open') + '</span><span class="end"><span class="count">' + escape(attribute(element, 'count')) + '</span></span></div>';
+      '</span>' + icon('twisty-open') + '</span><span class="end"><span class="count">' + escape(attribute(element, 'count')) + '</span>' +
+      '<span class="collapse" role="button" title="' + collapse + '" aria-label="' + collapse + '">' + icon('collapse-all') + '</span></span></div>';
     rows(attribute(element, 'rows')).forEach(function (cells) {
       var depth = Number(cells[0]) || 0, kind = cells[1] || '', id = cells[2] || '', name = cells[3] || '', end = cells[4] || '';
       var pad = '<span class="indent" style="--depth: ' + depth + '"></span>';

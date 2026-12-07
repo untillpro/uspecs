@@ -226,6 +226,18 @@ ul.rows {
   flex-basis: 6px;
 }
 
+/* Collapse all, after the count on the line Products, as VS Code has Collapse Folders on the line of the root of its tree: always
+   shown, in the colour of the count, and in the accent under the pointer */
+.sh-row.root .collapse {
+  width: 20px;
+  height: 20px;
+  color: var(--text-muted);
+}
+
+.sh-row.root .collapse:hover {
+  color: var(--accent);
+}
+
 /* A status that waits, deferred: muted, a grey dot and a grey badge, as it is no warning */
 .sh-dot.muted {
   background: var(--text-muted);
@@ -245,7 +257,7 @@ ul.rows {
   color: var(--product);
 }
 
-/* The bar of the tree: Collapse all, Starred only, and the views */
+/* The bar of the tree: Starred only and the worksets, which filter what the tree shows */
 
 .tree-bar {
   position: sticky;

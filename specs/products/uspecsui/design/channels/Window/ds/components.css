@@ -291,6 +291,24 @@ win-spec-tree .count {
   color: var(--text-faint);
   font-size: var(--font-size-small);
 }
+/* Collapse all, after the count on the line Products: always shown, faint, as the count, and in the accent under the pointer */
+win-spec-tree .products .end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+win-spec-tree .collapse {
+  display: grid;
+  place-items: center;
+  width: var(--row-h);
+  height: var(--row-h);
+  border-radius: var(--radius-sm);
+  color: var(--text-faint);
+  cursor: pointer;
+}
+win-spec-tree .collapse:hover {
+  color: var(--accent);
+}
 win-spec-tree .dot {
   display: block;
   width: var(--size-dot);

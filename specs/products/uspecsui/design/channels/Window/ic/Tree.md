@@ -49,9 +49,9 @@ The tree of the side bar, where the analyst finds and picks what to read: the hu
 
 ## Parts
 
-- [`Window/Worksets`]: Collapse all, which closes the tree to the collections of the product, Starred only, and the worksets of the product, the one shown in the accent, with their menu and a new one, [UC-9-1a1], [UC-10-1], [UC-10-1a1], [UC-10-1b1], [UC-10-1c1], [UC-10-1d1]; shows [`Workset`].name
+- [`Window/Worksets`]: Starred only and the worksets of the product, the one shown in the accent, with their menu and a new one, [UC-9-1a1], [UC-10-1], [UC-10-1a1], [UC-10-1b1], [UC-10-1c1], [UC-10-1d1]; shows [`Workset`].name
 - [`Window/SpecSearch`]: the search of the tree, by names or by contents, [UC-5-1], [UC-5-1a1]; shows [`Tree`].search
-- [`Window/SpecTree`]: the items that the search, Starred only, or the workset shows, in place, with the groups that lead to them open, the text found marked, and the lines found under their item; a pick opens its page, with Ctrl in a new tab, and a star of a row stars it, [UC-4-1], [UC-4-1a1], [UC-5-2], [UC-7-1], [UC-9-1], [UC-9-2], [UC-10-2]; shows [`Item`].status
+- [`Window/SpecTree`]: the items that the search, Starred only, or the workset shows, in place, with the groups that lead to them open, the text found marked, and the lines found under their item, and Collapse all at the right end of the line Products, which closes the tree to the collections of the product; a pick opens its page, with Ctrl in a new tab, and a star of a row stars it, [UC-4-1], [UC-4-1a1], [UC-5-2], [UC-7-1], [UC-9-1], [UC-9-2], [UC-10-2]; shows [`Item`].status
 - [`Window/EditorTabs`]: the preview tab of what was picked
 - [`Window/ItemHeader`]: the head of the page of what was picked
 

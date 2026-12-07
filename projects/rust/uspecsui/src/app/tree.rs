@@ -434,7 +434,9 @@ pub(super) fn Browser() -> Element {
     let within = filter.inner(&group, Within::default());
     let placeholder = if by == SearchBy::Names { "Find items by ID or name" } else { "Search the text of the items" };
     let mut search_by = state.search_by;
-    // Collapse all: the collections of the product shown, closed; the groups open in the other products, and every filter, as they are
+    // Collapse all, at the end of the line Products, as VS Code has Collapse Folders on the line of the root of its tree: the collections
+    // of the product shown, closed; the groups open in the other products, and every filter, as they are; a click on it does that alone,
+    // as the switch of the product beside it is a button of its own
     let collapse_all = {
         let name = name.clone();
         move |_| {
@@ -464,13 +466,6 @@ pub(super) fn Browser() -> Element {
     let tree_class = if state.settings.read().folder_icons == FolderIcons::Realm { "sh-tree tint" } else { "sh-tree" };
     rsx! {
         div { class: "tree-bar",
-            button {
-                class: "toggle level",
-                title: "Collapse all: the collections of the product, closed",
-                aria_label: "Collapse all: the collections of the product, closed",
-                onclick: collapse_all,
-                {icon("collapse-all")}
-            }
             button {
                 class: "{only_class}",
                 title: "Starred only: the items starred, and the groups starred, whole, with the groups that hold them",
@@ -533,7 +528,16 @@ pub(super) fn Browser() -> Element {
                     span { class: "name", "{title}" }
                     if several { span { class: "chev", {icon("twisty-open")} } }
                 }
-                span { class: "end", span { class: "sh-count", "{heading_count}" } }
+                span { class: "end",
+                    span { class: "sh-count", "{heading_count}" }
+                    button {
+                        class: "sh-iconbtn collapse",
+                        title: "Collapse all: the collections of the product, closed",
+                        aria_label: "Collapse all: the collections of the product, closed",
+                        onclick: collapse_all,
+                        {icon("collapse-all")}
+                    }
+                }
             }
             if let Some((x, y)) = menu_at {
                 div { class: "sh-menu sh-products", role: "menu", style: "left: {x}px; top: {y}px", onclick: move |event| event.stop_propagation(),
