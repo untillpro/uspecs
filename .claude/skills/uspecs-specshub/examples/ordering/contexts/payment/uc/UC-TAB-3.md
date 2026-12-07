@@ -86,6 +86,12 @@ The receipt is on screen, as a QR code to a hosted receipt, and optionally by em
     - part: R-QR-13
 - status: approved
 
+The options, after an online payment, see [the terms of payment](../../../glossary.md#payment):
+
+- On screen: the receipt, right after the payment
+- QR code: a code that opens the hosted receipt, on the phone of the guest or on another
+- Email: the receipt, sent to the address that the guest gives, if any, see [UC-TAB-3-R2]
+
 ### UC-TAB-3-R2: Email for the receipt only
 
 The guest's email address is used only to send the receipt.
@@ -95,6 +101,8 @@ The guest's email address is used only to send the receipt.
     - part: Art. 5(1)(b)
     - description: Personal data is collected for a specified purpose and not processed further
 - status: approved
+
+So no newsletter and no offer goes to it, as [Article 5 of the GDPR](https://eur-lex.europa.eu/eli/reg/2016/679/oj#art_5) limits personal data to the purpose it is collected for.
 
 [G-5]: ../../../goals/G-5.md
 [PRD]: ../../../origins/PRD.md

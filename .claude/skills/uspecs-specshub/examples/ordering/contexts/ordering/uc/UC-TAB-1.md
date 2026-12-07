@@ -41,6 +41,8 @@ The QR code of a table opens the app for its tenant, location, and table.
     - part: R-QR-2
 - status: approved
 
+The tenant, the location, and the table are in the code itself, so that the guest needs no login; [UC-TAB-1.feature](../verification/UC-TAB-1.feature) tests it with the order that goes on the open tab of the table scanned.
+
 [G-5]: ../../../goals/G-5.md
 [PRD]: ../../../origins/PRD.md
 [`TableGuest`]: ../../../actors/TableGuest.md
