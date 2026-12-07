@@ -31,7 +31,7 @@ pub(super) const COLLECTIONS: [&str; 12] =
 /// The collections of a Context, in the order of the format.
 pub(super) const CONTEXT_COLLECTIONS: [&str; 3] = ["model", "uc", "verification"];
 /// The path of the glossary of a product, the page of `glossary.md`, which is no folder: it opens as a Collection whose key is the product
-/// and `glossary`, e.g. `shop:glossary`, its row first in the tree, as a reader reads it first.
+/// and `glossary`, e.g. `shop:glossary`, its row last in the tree, as a book has it at its end.
 pub(super) const GLOSSARY: &str = "glossary";
 
 /// What the browser shows: the items whose ID or name holds the text, by names, or whose text holds it, by contents; and, with
@@ -450,7 +450,7 @@ pub(super) fn Browser() -> Element {
     };
     let level = set_level.clone();
     let three = set_level.clone();
-    // The glossary, first under the product, while no filter is on, as it holds no items
+    // The glossary, last under the product, while no filter is on, as it holds no items
     let glossary = (!filtering).then(|| glossary_row(&model, state, &page)).flatten();
     let mut only = state.starred_only;
     let only_class = if starred_only { "toggle level star-only on" } else { "toggle level star-only" };
@@ -562,10 +562,10 @@ pub(super) fn Browser() -> Element {
                     }
                 }
             }
-            if let Some(glossary) = glossary { {glossary} }
             for child in group.children.iter() {
                 {group_view(&view, child, 1, within)}
             }
+            if let Some(glossary) = glossary { {glossary} }
         }
     }
 }

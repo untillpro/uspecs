@@ -17,7 +17,7 @@ The Product page, where the analyst starts on a product: its name, the version o
 <win-frame product="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
   <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
-  <win-spec-tree product="shop" count="42" rows="0 | GL | Glossary | | 8; 0 | > | Origins | | 2; 0 | v | Goals and non-goals | | 2; 1 | G | G-1 | Sell online | approved; 1 | NG | NG-1 | No marketplace | approved; 0 | > | Actors | | 3; 0 | > | Channels | | 1; 0 | > | Knowledge | | 2; 0 | > | Rules and requirements | | 5; 0 | > | Contexts | | 24; 0 | > | Design | | 6"></win-spec-tree>
+  <win-spec-tree product="shop" count="42" rows="0 | > | Origins | | 2; 0 | v | Goals and non-goals | | 2; 1 | G | G-1 | Sell online | approved; 1 | NG | NG-1 | No marketplace | approved; 0 | > | Actors | | 3; 0 | > | Channels | | 1; 0 | > | Knowledge | | 2; 0 | > | Rules and requirements | | 5; 0 | > | Contexts | | 24; 0 | > | Design | | 6; 0 | GL | Glossary | | 8"></win-spec-tree>
   <win-editor-tabs tabs="PRD | shop" active="shop" crumbs="shop"></win-editor-tabs>
   <win-item-header kind="PRD" large kind-name="Product" version="0.14" file="C:\work\shop\products\shop" name="shop" description="An online shop of a restaurant: guests order from the menu of a location, and pay by card." fields="purpose | Sell the menu of each location online; background | The locations take orders by phone today"></win-item-header>
   <win-item-table heading="Items" count="" rows="Goal | 1; Non-goal | 1; Role | 2; Channel | 1; Use case | 4; Entity | 6; Interaction context | 2"></win-item-table>
@@ -32,7 +32,7 @@ The Product page, where the analyst starts on a product: its name, the version o
 <win-frame product="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
   <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
-  <win-spec-tree product="shop" count="42" rows="0 | GL | Glossary | | 8; 0 | > | Origins | | 2; 0 | > | Goals and non-goals | | 2; 0 | > | Actors | | 3; 0 | > | Channels | | 1; 0 | > | Contexts | | 24; 0 | > | Design | | 6"></win-spec-tree>
+  <win-spec-tree product="shop" count="42" rows="0 | > | Origins | | 2; 0 | > | Goals and non-goals | | 2; 0 | > | Actors | | 3; 0 | > | Channels | | 1; 0 | > | Contexts | | 24; 0 | > | Design | | 6; 0 | GL | Glossary | | 8"></win-spec-tree>
   <win-editor-tabs tabs="PRD | shop" active="shop" crumbs="shop"></win-editor-tabs>
   <win-item-header kind="PRD" large kind-name="Product" version="0.15" file="C:\work\shop\products\shop" name="shop" description="An online shop of a restaurant: guests order from the menu of a location, and pay by card."></win-item-header>
   <win-item-table heading="Items" count="" rows="Goal | 1; Non-goal | 1; Role | 2; Channel | 1; Use case | 4; Entity | 6; Interaction context | 2"></win-item-table>

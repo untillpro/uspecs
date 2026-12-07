@@ -43,7 +43,7 @@ The panel under the editor, where the analyst goes through the open questions an
 <win-frame product="shop" questions="1" problems="0" panel="Output" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
   <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
-  <win-spec-tree product="shop" count="42" rows="0 | GL | Glossary | | 8; 0 | > | Origins | | 2; 0 | > | Goals and non-goals | | 2; 0 | > | Actors | | 3; 0 | > | Contexts | | 24; 0 | > | Design | | 6"></win-spec-tree>
+  <win-spec-tree product="shop" count="42" rows="0 | > | Origins | | 2; 0 | > | Goals and non-goals | | 2; 0 | > | Actors | | 3; 0 | > | Contexts | | 24; 0 | > | Design | | 6; 0 | GL | Glossary | | 8"></win-spec-tree>
   <win-editor-tabs tabs="PRD | shop" active="shop" crumbs="shop"></win-editor-tabs>
   <win-item-header kind="PRD" large kind-name="Product" version="0.14" file="C:\work\shop\products\shop" name="shop" description="An online shop of a restaurant: guests order from the menu of a location, and pay by card."></win-item-header>
   <win-panel tab="Output" lines="2026-12-01 16:06:17.803 | INFO | uspecsui 0.7.0, C:\work\shop\products, github.com/acme/shop, products; 2026-12-01 16:06:18.217 | INFO | read shop: 31 files in 12 ms, 42 items, 0 problems, specshub 0.14; 2026-12-01 16:09:41.020 | WARN | npm could not be reached: the connection timed out"></win-panel>

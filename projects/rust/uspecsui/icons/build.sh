@@ -1,10 +1,20 @@
 #!/bin/sh
 # Writes icon.icns, icon.ico, and icon.png from icon.svg and from icon-small.svg, which is drawn for 48 px and less, where the editor sheet
-# of icon.svg is too small to read. Needs rsvg-convert and python3
+# of icon.svg is too small to read, and assets.css of the design system of the specification of uspecsui. Needs rsvg-convert and python3
 set -eu
 cd "$(dirname "$0")"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+
+# The two drawings in the design system of the specification of uspecsui, as data URIs, which its pages draw; first, as it needs base64 only
+ds=../../../../specs/products/uspecsui/design/ds
+{
+  echo '/* The app icon, written by projects/rust/uspecsui/icons/build.sh from icon.svg and icon-small.svg */'
+  echo ':root {'
+  echo "  --image-app-icon: url(\"data:image/svg+xml;base64,$(base64 <icon.svg | tr -d '\n')\");"
+  echo "  --image-app-icon-small: url(\"data:image/svg+xml;base64,$(base64 <icon-small.svg | tr -d '\n')\");"
+  echo '}'
+} >"$ds/assets.css"
 
 # macOS keeps the margin of its icon grid at every size; Windows fills the square
 sed 's/viewBox="0 0 1024 1024"/viewBox="68 68 888 888"/' icon.svg >"$tmp/win.svg"
