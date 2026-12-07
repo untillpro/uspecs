@@ -73,18 +73,3 @@ The panel under the editor, where the analyst goes through the open questions an
 [`OpenQuestion`]: ../../../../contexts/hub/model/OpenQuestion.md
 [`Problem`]: ../../../../contexts/hub/model/Problem.md
 [`LogLine`]: ../../../../contexts/panel/model/LogLine.md
-
-[USPECSUI]: ../../../../origins/USPECSUI.md
-[UC-11-1]: ../../../../contexts/panel/uc/UC-11.md
-[UC-11-2]: ../../../../contexts/panel/uc/UC-11.md
-[UC-11-3]: ../../../../contexts/panel/uc/UC-11.md
-[UC-11-4]: ../../../../contexts/panel/uc/UC-11.md
-[UC-11-1a1]: ../../../../contexts/panel/uc/UC-11.md
-[UC-12-1]: ../../../../contexts/panel/uc/UC-12.md
-[UC-12-2]: ../../../../contexts/panel/uc/UC-12.md
-[UC-12-2a1]: ../../../../contexts/panel/uc/UC-12.md
-[`Window/Item`]: Item.md
-[`Window/Glossary`]: Glossary.md
-[`OpenQuestion`]: ../../../../contexts/hub/model/OpenQuestion.md
-[`Problem`]: ../../../../contexts/hub/model/Problem.md
-[`LogLine`]: ../../../../contexts/panel/model/LogLine.md

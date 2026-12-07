@@ -32,5 +32,3 @@ A page that `check.py --fix` writes, the anatomy of an interaction context or th
 - [`Window/PageWindow`]: the anatomy of the interaction context, at the drawing that the button named, its parts named under the mouse, one pinned with its tip
 
 [USPECSUI]: ../../../../origins/USPECSUI.md
-
-[USPECSUI]: ../../../../origins/USPECSUI.md

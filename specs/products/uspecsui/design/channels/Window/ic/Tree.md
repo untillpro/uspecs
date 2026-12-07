@@ -77,26 +77,3 @@ The tree of the side bar, where the analyst finds and picks what to read: the hu
 [`Workset`]: ../../../../contexts/worksets/model/Workset.md
 [`Tree`]: ../../../../contexts/browse/model/Tree.md
 [`Item`]: ../../../../contexts/hub/model/Item.md
-
-[USPECSUI]: ../../../../origins/USPECSUI.md
-[UC-4-1]: ../../../../contexts/browse/uc/UC-4.md
-[UC-4-1a1]: ../../../../contexts/browse/uc/UC-4.md
-[UC-5-1]: ../../../../contexts/browse/uc/UC-5.md
-[UC-5-2]: ../../../../contexts/browse/uc/UC-5.md
-[UC-5-1a1]: ../../../../contexts/browse/uc/UC-5.md
-[UC-7-1]: ../../../../contexts/browse/uc/UC-7.md
-[UC-9-1]: ../../../../contexts/worksets/uc/UC-9.md
-[UC-9-2]: ../../../../contexts/worksets/uc/UC-9.md
-[UC-9-1a1]: ../../../../contexts/worksets/uc/UC-9.md
-[UC-10-1]: ../../../../contexts/worksets/uc/UC-10.md
-[UC-10-2]: ../../../../contexts/worksets/uc/UC-10.md
-[UC-10-1a1]: ../../../../contexts/worksets/uc/UC-10.md
-[UC-10-1b1]: ../../../../contexts/worksets/uc/UC-10.md
-[UC-10-1c1]: ../../../../contexts/worksets/uc/UC-10.md
-[UC-10-1d1]: ../../../../contexts/worksets/uc/UC-10.md
-[`Window/Item`]: Item.md
-[`Window/Collection`]: Collection.md
-[`Window/Product`]: Product.md
-[`Workset`]: ../../../../contexts/worksets/model/Workset.md
-[`Tree`]: ../../../../contexts/browse/model/Tree.md
-[`Item`]: ../../../../contexts/hub/model/Item.md

@@ -57,14 +57,3 @@ The Manage menu of the gear, at the foot of the activity bar, where the analyst 
 [UC-14-2a1]: ../../../../contexts/manage/uc/UC-14.md
 [`Window/Panel`]: Panel.md
 [`Settings`]: ../../../../contexts/manage/model/Settings.md
-
-[USPECSUI]: ../../../../origins/USPECSUI.md
-[UC-12-1a1]: ../../../../contexts/panel/uc/UC-12.md
-[UC-13-1]: ../../../../contexts/manage/uc/UC-13.md
-[UC-13-2]: ../../../../contexts/manage/uc/UC-13.md
-[UC-14-1]: ../../../../contexts/manage/uc/UC-14.md
-[UC-14-2]: ../../../../contexts/manage/uc/UC-14.md
-[UC-14-3]: ../../../../contexts/manage/uc/UC-14.md
-[UC-14-2a1]: ../../../../contexts/manage/uc/UC-14.md
-[`Window/Panel`]: Panel.md
-[`Settings`]: ../../../../contexts/manage/model/Settings.md

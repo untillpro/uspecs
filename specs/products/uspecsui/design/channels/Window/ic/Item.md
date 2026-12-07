@@ -147,21 +147,6 @@ The page of an item in a tab of the editor, where the analyst reads it: its kind
 [UC-8-2]: ../../../../contexts/browse/uc/UC-8.md
 [UC-9-1]: ../../../../contexts/worksets/uc/UC-9.md
 [UC-9-2]: ../../../../contexts/worksets/uc/UC-9.md
-[`Window/Item`]: Item.md
-[`Window/Collection`]: Collection.md
-[`Window/Product`]: Product.md
-[`Window/Anatomy`]: Anatomy.md
-[`Window/Glossary`]: Glossary.md
-[`Item`]: ../../../../contexts/hub/model/Item.md
-
-[USPECSUI]: ../../../../origins/USPECSUI.md
-[UC-4-2]: ../../../../contexts/browse/uc/UC-4.md
-[UC-6-1]: ../../../../contexts/browse/uc/UC-6.md
-[UC-6-2]: ../../../../contexts/browse/uc/UC-6.md
-[UC-8-1]: ../../../../contexts/browse/uc/UC-8.md
-[UC-8-2]: ../../../../contexts/browse/uc/UC-8.md
-[UC-9-1]: ../../../../contexts/worksets/uc/UC-9.md
-[UC-9-2]: ../../../../contexts/worksets/uc/UC-9.md
 [`Window/Collection`]: Collection.md
 [`Window/Product`]: Product.md
 [`Window/Anatomy`]: Anatomy.md

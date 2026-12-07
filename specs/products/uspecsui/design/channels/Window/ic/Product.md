@@ -56,16 +56,6 @@ The Product page, where the analyst starts on a product: its name, the version o
 [UC-4-2]: ../../../../contexts/browse/uc/UC-4.md
 [UC-7-2]: ../../../../contexts/browse/uc/UC-7.md
 [`Window/Item`]: Item.md
-[`Window/Glossary`]: Glossary.md
-[`Window/Collection`]: Collection.md
-[`Product`]: ../../../../contexts/hub/model/Product.md
-
-[USPECSUI]: ../../../../origins/USPECSUI.md
-[UC-1-4]: ../../../../contexts/hub/uc/UC-1.md
-[UC-1-2a1]: ../../../../contexts/hub/uc/UC-1.md
-[UC-4-2]: ../../../../contexts/browse/uc/UC-4.md
-[UC-7-2]: ../../../../contexts/browse/uc/UC-7.md
-[`Window/Item`]: Item.md
 [`Window/Collection`]: Collection.md
 [`Window/Glossary`]: Glossary.md
 [`Product`]: ../../../../contexts/hub/model/Product.md

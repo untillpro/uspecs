@@ -34,10 +34,4 @@ The page of a collection, a topic, or a Context, where the analyst reads what it
 [USPECSUI]: ../../../../origins/USPECSUI.md
 [UC-4-2]: ../../../../contexts/browse/uc/UC-4.md
 [`Window/Item`]: Item.md
-[`Window/Collection`]: Collection.md
-[`Item`]: ../../../../contexts/hub/model/Item.md
-
-[USPECSUI]: ../../../../origins/USPECSUI.md
-[UC-4-2]: ../../../../contexts/browse/uc/UC-4.md
-[`Window/Item`]: Item.md
 [`Item`]: ../../../../contexts/hub/model/Item.md
