@@ -298,6 +298,12 @@ win-spec-tree .dot {
 win-spec-tree .dot.approved {
   background: var(--success);
 }
+win-spec-tree .dot.deferred {
+  background: var(--text-muted);
+}
+win-spec-tree .dot.rejected {
+  background: var(--danger);
+}
 win-spec-tree .selected {
   background: var(--selected);
 }
@@ -347,15 +353,22 @@ win-status-badge {
   color: var(--info);
   font: 500 var(--font-size-caps)/var(--leading-small) var(--font-sans);
 }
-win-status-badge[status="approved"] {
+/* By the word: proposed an information, approved and verified a success, deferred muted, as it waits and is no warning, rejected a
+   danger; the verdict of a review and the ending of a path likewise, pass and success a success, fail a danger */
+win-status-badge[status="approved"],
+win-status-badge[status="verified"],
+win-status-badge[status="pass"],
+win-status-badge[status="success"] {
   background: var(--success-weak);
   color: var(--success);
 }
-win-status-badge[status="deferred"] {
+win-status-badge[status="deferred"],
+win-status-badge[status="back"] {
   background: var(--neutral-weak);
   color: var(--text-muted);
 }
-win-status-badge[status="rejected"] {
+win-status-badge[status="rejected"],
+win-status-badge[status="fail"] {
   background: var(--danger-weak);
   color: var(--danger);
 }

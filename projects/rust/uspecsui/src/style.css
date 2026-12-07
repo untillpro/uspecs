@@ -226,6 +226,16 @@ ul.rows {
   flex-basis: 6px;
 }
 
+/* A status that waits, deferred: muted, a grey dot and a grey badge, as it is no warning */
+.sh-dot.muted {
+  background: var(--text-muted);
+}
+
+.sh-badge.muted {
+  background: var(--neutral-weak);
+  color: var(--text-muted);
+}
+
 .sh-tree .fi.product {
   display: inline-flex;
   color: var(--text-muted);

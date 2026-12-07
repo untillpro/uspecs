@@ -856,16 +856,20 @@ pub(super) fn fields_with(model: &Model, state: State, from: usize, fields: &[us
 }
 
 /// A field, its key in sentence case and its value; the `url` of an origin, a URL whole, a link to its page, which opens in the browser
-/// of the system.
+/// of the system; the verdict of a review, `pass` or `fail`, a badge in its colour, as a status.
 pub(super) fn field_row(model: &Model, state: State, from: usize, field: &uspecs_model::Field) -> Element {
     let key = field.key.clone();
     let term = spell_key(&key);
     let url = bare_url(&field.value).filter(|_| key == "url").map(str::to_string);
+    let verdict = (key == "verdict").then(|| field.value.clone());
+    let verdict_tone = tone(&field.value);
     rsx! {
         dt { key: "{key}-term", "{term}" }
         dd {
             if let Some(url) = url {
                 span { {web_link(0, rsx! { "{url}" }, url.clone())} }
+            } else if let Some(verdict) = verdict {
+                span { class: "sh-badge {verdict_tone}", "{verdict}" }
             } else {
                 span { {rich(model, state, from, &field.value)} }
             }

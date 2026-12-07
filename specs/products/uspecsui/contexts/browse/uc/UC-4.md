@@ -39,7 +39,7 @@ The analyst opens the page of an item, of a group, or of a product, in a tab of 
 
 ### UC-4-R1: The page of an item
 
-The page of an item shows its kind, its ID, its name, its status, its fields, and its body, with every link clickable; then its parts, such as the paths and the steps of a use case, or the rules of an element; then its open questions and its problems.
+The page of an item shows its kind, its ID, its name, its status, its fields, and its body, with every link clickable; then its parts, such as the paths and the steps of a use case, or the rules of an element; then its open questions and its problems. Its status, the verdict of a review, and how a path ends are each a word in a colour: approved, pass, and success green, proposed blue, deferred grey, as the item waits and is no warning, and rejected and fail red.
 
 - upstreams:
   - [USPECSUI]

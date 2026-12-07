@@ -329,7 +329,7 @@
               ],
               "hex": "#6fb8f2"
             },
-            "$description": "Proposed, in progress"
+            "$description": "Proposed"
           },
           "info-weak": {
             "$type": "color",
@@ -355,7 +355,7 @@
               ],
               "hex": "#e8bd55"
             },
-            "$description": "Open questions, a modified file, in review"
+            "$description": "Open questions, a modified file"
           },
           "warning-weak": {
             "$type": "color",
