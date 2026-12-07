@@ -5,6 +5,6 @@ The code of uspecsui, its README, and the README and the launcher of its package
 - status: approved
 - type: ExternalSpec
 - kind: other
-- version: 1be0c5a
+- version: a5b2c3c
 - issuer: Maxim Geraskin
 - url: https://github.com/untillpro/uspecs/tree/a5b2c3c071dc8f475481d51e948e464ee95886bd

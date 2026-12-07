@@ -4,7 +4,7 @@ specshub: 0.17
 
 # uspecsui
 
-uspecsui, a desktop viewer of specshub specifications, restated in specshub from its code and its READMEs at `1be0c5a`, which is `0.7.0`, its design too, and from the decisions of its author; what is only planned is proposed. Start with the [overview](.overview.md).
+uspecsui, a desktop viewer of specshub specifications, restated in specshub from its code and its READMEs at `a5b2c3c`, which is `0.7.0`, its design too, and from the decisions of its author; what is only planned is proposed. Start with the [overview](.overview.md).
 
 - purpose: A viewer of specshub specifications for the [`Analyst`]s who design what a system does: it reads the model of a specification, not its files, and shows its items by context and by type, each with what it links and what links it, live as people and agents write it; later an ADE, with coding agents beside the specification
 - background: A specification is hundreds of linked Markdown files, which GitHub shows file by file, with no view of its model; uspecsui is the prototype of the viewer of uspecs, the system of specifications in the specshub format
