@@ -36,6 +36,7 @@ mod panel;
 mod saved;
 mod tabs;
 mod tree;
+mod usecase;
 mod worksets;
 
 use bars::*;
@@ -49,6 +50,7 @@ use panel::*;
 use saved::*;
 use tabs::*;
 use tree::*;
+use usecase::*;
 use worksets::*;
 
 /// The tokens, the type, and the components of the design system, then the layout of the app on them, in the head of the page.
@@ -203,6 +205,9 @@ struct State {
     /// The place of the glossary that an inline link opened last: the glossary of its product, then the anchor of a term or of a section,
     /// e.g. `shop:glossary#course`.
     glossary_at: Signal<Option<String>>,
+    /// The sections and the paths folded on the pages of use cases, each by the key of its page and its id on the page, e.g.
+    /// `shop:UC-3#sec-links` or `shop:UC-3#path-2a`, kept while the window is open, so that a page shows again as it was left.
+    sections: Signal<BTreeSet<String>>,
     /// The worksets, on the bar of the tree and in its menu, with the one shown, whose items and groups the tree shows.
     worksets: Signal<state::Worksets>,
     /// Starred, the one set of stars: the items, by their qualified IDs, and the groups, by their paths, which show whole; and
@@ -699,6 +704,7 @@ pub fn App() -> Element {
     let problem_text = use_signal(|| saved.panel.problem_text.clone());
     let todo_focus = use_signal(|| None::<(String, usize)>);
     let glossary_at = use_signal(|| None::<String>);
+    let sections = use_signal(BTreeSet::<String>::new);
     // The stars of 0.3.0 stay, Starred; the worksets of the build whose worksets had stars of their own keep them as their items, and
     // the stars of its default set go back to Starred
     let (sets, before) = saved.worksets.clone().current();
@@ -731,6 +737,7 @@ pub fn App() -> Element {
         problem_text,
         todo_focus,
         glossary_at,
+        sections,
         worksets,
         stars,
         star_groups,

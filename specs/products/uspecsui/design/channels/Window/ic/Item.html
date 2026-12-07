@@ -16,7 +16,7 @@
 <p class="anatomy-crumbs"><a href="../index.html">Window</a> · interaction context</p>
 <div class="anatomy-switches" id="anatomy-switches"></div>
 <h1>Item</h1>
-<p>The page of an item in a tab of the editor, where the analyst reads it: its kind, its context, and its product, its ID and its name, its status, and its star; its description and its fields, and its body, the text, the lists, the tables, and the code after them; then what its kind holds, the paths and the steps of a use case, the fields of an entity, the rows of a lookup, the drawing and the parts of an interaction context, or the drawing of a component, alone, in each place that a drawing gives it; the requirements of a use case, the rules of an element, and the grants of an access rule, each a card under its heading, with its status, where it applies, its fields, and its body; and its links. A tab is closed by its ×, and Back and Forward go through the pages seen.</p>
+<p>The page of an item in a tab of the editor, where the analyst reads it: its kind, its context, and its product, its ID and its name, its status, and its star; its description and its fields, and its body, the text, the lists, the tables, and the code after them; then what its kind holds, the fields of an entity, the rows of a lookup, the drawing and the parts of an interaction context, or the drawing of a component, alone, in each place that a drawing gives it; the rules of an element and the grants of an access rule, each a card under its heading, with its status, its fields, and its body; and its links. The page of a use case has its sections apart, under a bar of them, each with its count, which stays over the page as it scrolls, the section in view marked, and a click going to it, each section under a rule, folded by a click on its head: Conditions, its precondition and its guarantees; Paths, the section it is about, under a thick rule, its main path, a card, the extensions that start at a step as chips under it, a click going to one, then the extensions, a card each, its rail by how it ends, folded by a click on its head, and Collapse extensions folding them all; its requirements, a card each, with where it applies; its links, what links it, and its open questions. A tab is closed by its ×, and Back and Forward go through the pages seen.</p>
 <p class="anatomy-meta">Supports: <b>UC-4-2</b> System shows its page in the Tab that has it, or in the preview tab, which the next pick reuses, at its top, or at the mark or the match picked, makes a preview tab whose page is picked again a regular tab, and opens the Tree down to it; <b>UC-6-1</b> Analyst goes back or forward: by the keys of the system, `⌘[` and `⌘]` on macOS and `Alt+Left` and `Alt+Right` elsewhere, by a click on the buttons of the header, by those of a mouse, or by the menu of a right click on the page; <b>UC-6-2</b> System shows the page before, or after, or the page picked from the list of the history, in one history for the window: in its Tab, or in the preview tab when its tab was closed, at the scroll position it was left at; <b>UC-8-1</b> Analyst closes a Tab, by its ×, a middle click, or Close in the menu of its right click; <b>UC-8-2</b> System closes the Tab, and, when it was the active one, shows the tab used before it; <b>UC-9-1</b> Analyst stars an Item, a Group, or a Product, by the star of its row, of the head of its group, or of its page; <b>UC-9-2</b> System adds it to Starred, or takes it out when it is starred</p>
 <p class="anatomy-meta">Leads to: <a href="Collection.html">Collection</a>, <a href="Product.html">Product</a>, <a href="Anatomy.html">Anatomy</a>, <a href="Glossary.html">Glossary</a></p>
 </header>
@@ -27,10 +27,31 @@
   <win-spec-search></win-spec-search>
   <win-spec-tree product="shop" count="42" selected="UC-1" rows="0 | > | Goals and non-goals | | 2; 0 | v | Contexts | | 24; 1 | v | sales | | 14; 2 | > | Model | | 6; 2 | v | Use cases | | 2; 3 | UC | UC-1 | Place an order | approved; 3 | UC | UC-2 | Pay the order | proposed; 1 | > | payment | | 10; 0 | > | Design | | 6; 0 | GL | Glossary | | 8"></win-spec-tree>
   <win-editor-tabs tabs="PRD | shop; UC | UC-1; E | Order | preview" active="UC-1" crumbs="shop; Contexts; sales; Use cases; UC-1"></win-editor-tabs>
-  <win-item-header kind="UC" kind-name="Use case" place="CTX | sales" product="shop" file="contexts/sales/uc/UC-1.md:1" item="UC-1" name="Place an order" status="approved" starred description="A guest orders from the menu of a location, and the order goes to its kitchen." fields="actor | {Guest}; channels | {Web}; upstreams | {G-1}"></win-item-header>
-  <win-use-case-path path="main" steps="1 | Guest adds articles of the menu to the order | Web/Menu; 2 | Guest confirms the order | Web/Checkout; 3 | System sends the order to the kitchen of the location |"></win-use-case-path>
-  <win-requirement-card heading="Requirements" count="1" item="UC-1-R1" name="One kitchen per order" status="approved" at="step {3}" text="An order goes to the kitchen of its location, and to no other." fields="upstreams | {G-1}, part: Kitchens; applies in | {Market} North" blocks="p | The kitchen gets:; ul | the lines of the order, each with its quantity | the notes of the guest, if any"></win-requirement-card>
-  <win-trace-links links="| G | G-1 | Sell online | yes; sales | E | Order | Order | ; sales | SC | SC-1 | A guest places an order | "></win-trace-links>
+  <win-item-header kind="UC" kind-name="Use case" place="CTX | sales" product="shop" file="contexts/sales/uc/UC-1.md:1" item="UC-1" name="Place an order" status="approved" starred description="A guest orders from the menu of a location, and the order goes to its kitchen." fields="Upstreams | {G-1}; Primary actor | {Guest}; Channels | {Web}"></win-item-header>
+  <win-page-sections sections="Conditions | 3; Paths | 5; Requirements | 1; Links | 5; Linked by | 3; Open questions | 1" emphasis="Paths"></win-page-sections>
+  <win-page-section heading="Conditions" count="3">
+    <win-uc-conditions rows="Precondition | The {Guest} has the menu of a location open; Success guarantee | The kitchen of the location has the {Order}; Minimal guarantee | No {Order} goes to a kitchen before the guest confirms it"></win-uc-conditions>
+  </win-page-section>
+  <win-page-section heading="Paths" count="5" emphasis action="Collapse extensions">
+    <win-uc-path main path="main" ending="success" branches="1 | 1a | back | 1 | An article is sold out; 2 | 2a | back | 1 | The guest changes the order; 3 | 3a | fail | | The kitchen does not take the order; * | *a | fail | | The guest leaves the page" steps="1 | {Guest} adds articles of the menu to the {Order} | Web/Menu | new {Order} `Open`; 2 | {Guest} confirms the {Order} | Web/Checkout | ; 3 | System sends the {Order} to the kitchen of the location ({UC-1-R1}) | | {Order} `Sent`"></win-uc-path>
+    <win-uc-subhead heading="Extensions" count="4" hint="each at the step where it starts, by how it ends"></win-uc-subhead>
+    <win-uc-path path="1a" at="1" condition="An article is sold out" ending="back" back-to="1" steps="1 | System shows the article as sold out, and leaves it out of the {Order} | Web/Menu | "></win-uc-path>
+    <win-uc-path path="2a" at="2" condition="The guest changes the order" ending="back" back-to="1" steps="1 | System keeps the {Order} as it is, open | Web/Checkout | "></win-uc-path>
+    <win-uc-path path="3a" at="3" condition="The kitchen does not take the order" upstreams="{G-1}" ending="fail" steps="1 | System tells the {Guest} that the order is not sent // TODO(Maxim): try again, or call the staff? | Web/Checkout | {Order} `Open`"></win-uc-path>
+    <win-uc-path path="*a" at="*" condition="The guest leaves the page" ending="fail" collapsed steps="1 | System keeps the {Order} `Open` for the next visit | | "></win-uc-path>
+  </win-page-section>
+  <win-page-section heading="Requirements" count="1">
+    <win-requirement-card item="UC-1-R1" name="One kitchen per order" status="approved" at="step {3}" text="An order goes to the kitchen of its location, and to no other." fields="upstreams | {G-1}, part: Kitchens; applies in | {Market} North" blocks="p | The kitchen gets:; ul | the lines of the order, each with its quantity | the notes of the guest, if any"></win-requirement-card>
+  </win-page-section>
+  <win-page-section heading="Links" count="5">
+    <win-trace-links links="| G | G-1 | Sell online | yes; | CH | Web | Web | ; | RL | Guest | Guest | ; | VAR | Market | Market | ; sales | E | Order | Order | "></win-trace-links>
+  </win-page-section>
+  <win-page-section heading="Linked by" count="3">
+    <win-item-table heading="Linked by" head="Context | ID | Name | Steps" rows="| [IC] Web/Menu | | 1; | [IC] Web/Checkout | | 2; sales | [SC] SC-1 | A guest places an order | "></win-item-table>
+  </win-page-section>
+  <win-page-section heading="Open questions" count="1">
+    <win-item-table heading="Open questions" head="Step | Question" rows="[STP] UC-1-3a1 | {Maxim}: try again, or call the staff?"></win-item-table>
+  </win-page-section>
 </win-frame>
 </div>
 <div class="anatomy-drawing" data-drawing="An entity" hidden>
@@ -133,10 +154,35 @@ const ANATOMY = {
    "is": "The body of an item on its page, right after its fields, under no heading of its own: its paragraphs, in the face of its description; its lists, of bullets or numbered, in the same face; its tables, as the tables of the page, in sans, as wide as their cells, their header row muted, their cells wrapped; its fenced code in mono, on a ground of its own, as written; and its quotes, muted, after a rule; its links in the accent; its inline links in the face of the text, a term of the glossary in the colour of the text, dotted under it, and in the accent under the pointer, a link to a page of the specification in the accent, and a link to a page outside in the accent with an icon after it, each with its target as its tooltip; its words in backticks in mono, and the mark of each open question in it in mono, in the colour of a warning.",
    "does": "the body of the item, right after its fields, under no heading of its own, its links opening their items, its inline links what they name, a term or a section the glossary at it, a Feature or a folder its page, and a page outside the browser, and its open questions marked, UC-4-2; shows Item.(body, open_questions)"
   },
-  "win-use-case-path": {
+  "win-page-sections": {
+   "name": "Window/PageSections",
+   "is": "The bar of the sections of a page, under its head, as wide as the page, with a line under it, which stays over the page as it scrolls: a pill each, its name, muted, and its count, faint, the one of the section that the page is about in the colour of the text and bold; the section in view, the last whose top is under the bar, or the first at the top of the page, on the weak ground of the accent, in the accent; a click on a pill goes to its section, unfolded, under the bar, and keeps it marked while the page scrolls there.",
+   "does": "the sections of the page of a use case, each with its count, over the page as it scrolls, the one in view marked, a click going to it, unfolded, UC-4-2"
+  },
+  "win-page-section": {
+   "name": "Window/PageSection",
+   "is": "A section of a page, around what is in it, under a strong line: its head, muted, a twisty, its heading in capitals, small and spaced, its count, faint, and its action, if any, at the end, a button in the face of the text; a click on the head, or Enter or Space on its twisty, folds the section to its head, or unfolds it; what is in it draws no heading of its own. The section that the page is about, Paths on the page of a use case, is under a thick line, the line and its head in the colour of the text, as colour on the page means a status or an ending only, its heading larger; its action, Collapse extensions, folds every extension in it to its head, and reads Expand extensions while they are all folded, which unfolds them.",
+   "does": "a section of the page of a use case, Conditions, Paths, Requirements, Links, Linked by, or Open questions, folded by a click on its head, and Paths with Collapse extensions, which folds the extensions, or unfolds them, UC-4-2"
+  },
+  "win-uc-conditions": {
+   "name": "Window/UseCaseConditions",
+   "is": "The precondition, the success guarantee, and the minimal guarantee of a use case, a row each: its name, muted, after a dot, green for the success guarantee and faint for the others, and its text, in the face of a description, its links in the accent.",
+   "does": "the precondition and the guarantees of the use case, UC-4-2"
+  },
+  "win-uc-path": {
    "name": "Window/UseCasePath",
-   "is": "A path of a use case under its label, main or an extension, and its steps, each its label, its text, and the interaction contexts that support it.",
-   "does": "a path of a use case and its steps, each with the interaction contexts that support it, UC-4-2"
+   "is": "A path of a use case as a card on the page of the use case, main or an extension: its rail on the left in the colour of how it ends, grey back to a step, green success, and red fail; its head on the ground of the side bar, its twisty, its label in mono on a grey pill, a dark one for the main path, its condition, its upstreams, muted, where it starts, at a step, at any step, or, for the main path, its number of steps, and its ending, a status badge, back with the step it goes back to; a click on the head folds the path to its head, or unfolds it; then where it applies, muted, and its steps, each its number in a circle, its text, in the face of a description, its open questions marked, and under it, small and muted, the interaction contexts that support it and its outcomes. On the main path, under each step, a chip of each extension that starts at it, its label and how it ends, ↩ and the step it goes back to, ✕ fail, or ✓ success, on the weak ground of that colour, grey for back, its condition as its tooltip, a click going to its card, unfolded and marked for a moment; and the chips of the extensions of any step in its head, after at any step. The main path is neutral, as an extension is, its border stronger, so that colour on it means an ending only.",
+   "does": "a path of the use case, the main one, with the chips of the extensions under the steps where they start, a click going to one, or an extension, folded by a click on its head, each with its steps, the interaction contexts that support them, and their outcomes, UC-4-2"
+  },
+  "win-uc-subhead": {
+   "name": "Window/UseCaseSubhead",
+   "is": "The heading of the extensions of a use case, between its main path and their cards: Extensions, semibold, in the face of a heading, their count, faint, and a hint, muted, that each is at the step where it starts, by how it ends.",
+   "does": "the heading of the extensions of the use case, with their count, UC-4-2"
+  },
+  "win-item-table": {
+   "name": "Window/ItemTable",
+   "is": "A section of a page that lists items or groups: its heading with its count, then a row each, the chip of an item or a group, its name or the first sentence of what it holds, its kind, and its status; None when it has none.",
+   "does": "what links the use case, with the steps that link it, and its open questions, each with its step, UC-4-2; shows Item.(links, open_questions)"
   },
   "win-fields-table": {
    "name": "Window/FieldsTable",
@@ -145,8 +191,8 @@ const ANATOMY = {
   },
   "win-requirement-card": {
    "name": "Window/RequirementCard",
-   "is": "A requirement of a use case, a rule of an element, or a grant of an access rule, as a card under what holds it, in a thin border with round corners: its head, the chip of its ID, its name in bold, its status, and, for a requirement of a use case, where it applies, the steps and the paths that cite it, muted, at the end of the head, their labels in the accent; its statement, in the face of a description; its fields, small, each a label, muted, and its value, its upstreams with their parts, where it holds, and the actors, the scope, and the operations of a grant; and its body, as the body of an item. The first card of a section carries its heading, Requirements, Rules, or Grants, and their count.",
-   "does": "a requirement of a use case, a rule of an element, or a grant of an access rule, under its heading, with its status, the steps that cite a requirement, its fields, its upstreams with their parts and where it holds, and its body, UC-4-2; shows Item.(status, links, body)"
+   "is": "A requirement of a use case, a rule of an element, or a grant of an access rule, as a card under what holds it, in a thin border with round corners: its head, the chip of its ID, its name in bold, its status, and, for a requirement of a use case, where it applies, the steps and the paths that cite it, muted, at the end of the head, their labels in the accent; its statement, in the face of a description; its fields, small, each a label, muted, and its value, its upstreams with their parts, where it holds, and the actors, the scope, and the operations of a grant; and its body, as the body of an item. The first card of a section carries its heading, Requirements, Rules, or Grants, and their count, on a page with no bar of sections; on the page of a use case, the section around the cards draws it.",
+   "does": "a requirement of a use case, in its section, a rule of an element, or a grant of an access rule, under its heading, with its status, the steps that cite a requirement, its fields, its upstreams with their parts and where it holds, and its body, UC-4-2; shows Item.(status, links, body)"
   },
   "win-trace-links": {
    "name": "Window/TraceLinks",

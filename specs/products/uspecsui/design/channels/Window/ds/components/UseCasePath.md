@@ -1,13 +1,16 @@
 # UseCasePath: Use case path
 
-A path of a use case under its label, main or an extension, and its steps, each its label, its text, and the interaction contexts that support it.
+A path of a use case as a card on the page of the use case, main or an extension: its rail on the left in the colour of how it ends, grey back to a step, green success, and red fail; its head on the ground of the side bar, its twisty, its label in mono on a grey pill, a dark one for the main path, its condition, its upstreams, muted, where it starts, at a step, at any step, or, for the main path, its number of steps, and its ending, a status badge, back with the step it goes back to; a click on the head folds the path to its head, or unfolds it; then where it applies, muted, and its steps, each its number in a circle, its text, in the face of a description, its open questions marked, and under it, small and muted, the interaction contexts that support it and its outcomes. On the main path, under each step, a chip of each extension that starts at it, its label and how it ends, ↩ and the step it goes back to, ✕ fail, or ✓ success, on the weak ground of that colour, grey for back, its condition as its tooltip, a click going to its card, unfolded and marked for a moment; and the chips of the extensions of any step in its head, after at any step. The main path is neutral, as an extension is, its border stronger, so that colour on it means an ending only.
 
 - upstreams:
+  - [Maxim]
   - [USPECSUI]
     - part: src/app.rs
 - status: approved
-- tag: `win-use-case-path`
-- uses: [`Window/KindTile`]
+- tag: `win-uc-path`
+- uses: [`Window/KindTile`], [`Window/StatusBadge`]
 
+[Maxim]: ../../../../../origins/Maxim.md
 [USPECSUI]: ../../../../../origins/USPECSUI.md
 [`Window/KindTile`]: KindTile.md
+[`Window/StatusBadge`]: StatusBadge.md

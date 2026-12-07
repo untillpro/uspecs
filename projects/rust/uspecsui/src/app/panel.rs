@@ -402,6 +402,7 @@ pub(super) fn todo_row(model: &Model, state: State, row: &TodoRow) -> Element {
             class: "{class}",
             onclick: move |_| {
                 focus.set(Some((holder.clone(), n)));
+                state.unfold_page(&page);
                 state.open(page.clone());
                 scroll_to("todo-focus");
             },
@@ -475,7 +476,9 @@ pub(super) fn problem_row(model: &Model, state: State, position: usize) -> Eleme
             key: "{position}",
             onclick: move |_| {
                 if let Some(open) = &open {
-                    state.open(Page::Item(open.clone()));
+                    let page = Page::Item(open.clone());
+                    state.unfold_page(&page);
+                    state.open(page);
                     scroll_to("problems");
                 }
             },

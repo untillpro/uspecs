@@ -31,7 +31,9 @@ win-panel .i,
 win-glossary .i,
 win-manage-menu .i,
 win-notification .i,
-win-page-window .i {
+win-page-window .i,
+win-page-section .i,
+win-uc-path .i {
   flex: none;
   width: var(--size-icon);
   height: var(--size-icon);
@@ -654,15 +656,13 @@ win-requirement-card win-item-body > :last-child {
 win-item-table,
 win-fields-table,
 win-trace-links,
-win-parts-table,
-win-use-case-path {
+win-parts-table {
   display: block;
 }
 win-item-table h2,
 win-fields-table h2,
 win-trace-links h2,
 win-parts-table h2,
-win-use-case-path h2,
 win-requirement-card h2 {
   display: flex;
   align-items: center;
@@ -680,8 +680,6 @@ win-requirement-card h2 {
 [data-theme="warm-dark"] win-trace-links h2,
 [data-theme="warm-light"] win-parts-table h2,
 [data-theme="warm-dark"] win-parts-table h2,
-[data-theme="warm-light"] win-use-case-path h2,
-[data-theme="warm-dark"] win-use-case-path h2,
 [data-theme="warm-light"] win-requirement-card h2,
 [data-theme="warm-dark"] win-requirement-card h2 {
   border-bottom: 0;
@@ -725,7 +723,7 @@ win-item-table .chip,
 win-fields-table .chip,
 win-trace-links .chip,
 win-parts-table .chip,
-win-use-case-path .chip,
+win-uc-path .chip,
 win-requirement-card .chip,
 win-panel .chip {
   display: inline-flex;
@@ -739,7 +737,8 @@ win-panel .chip {
 win-item-table .ref,
 win-fields-table .ref,
 win-parts-table .ref,
-win-use-case-path .ref,
+win-uc-conditions .ref,
+win-uc-path .ref,
 win-requirement-card .ref {
   color: var(--accent);
   font-family: var(--font-mono);
@@ -767,39 +766,349 @@ win-trace-links .upstream {
 win-parts-table .steps {
   white-space: nowrap;
 }
-win-use-case-path ol {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+/* The page of a use case scrolls, so that the bar of its sections stays over it as it does in the app */
+win-frame .page:has(> win-page-sections) {
+  overflow: auto;
 }
-win-use-case-path li {
+
+/* The bar of the sections: under the head of the page, as wide as the page, and over it as it scrolls, in the padding of the page; the
+   section in view marked on the weak ground of the accent, and the one that the page is about in bold */
+win-frame .page > win-page-sections {
+  position: sticky;
+  top: calc(-1 * var(--space-5));
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1) var(--space-2);
-  padding: var(--space-1) 0;
+  gap: var(--space-1);
+  max-width: none;
+  margin: 0 calc(-1 * var(--space-8)) var(--space-5);
+  padding: var(--space-2) var(--space-8);
+  border-bottom: var(--size-line) solid var(--line);
+  background: var(--canvas);
+}
+win-page-sections a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--size-control);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  font: 500 var(--font-size-small)/var(--leading-small) var(--font-sans);
+  cursor: pointer;
+}
+win-page-sections a:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+win-page-sections a.emphasis {
+  color: var(--text);
+  font-weight: 600;
+}
+win-page-sections a[aria-current] {
+  background: var(--accent-weak);
+  color: var(--accent);
+}
+win-page-sections .count {
+  color: var(--text-faint);
+  font-weight: 400;
+}
+
+/* A section of the page: a rule over it, its head muted, its heading in capitals, its count, and its action at the end; folded, its head
+   alone, its twisty turned; the section that the page is about under a thick rule, its heading larger, both in the colour of the text, as
+   colour on the page means a status or an ending */
+win-frame .page > win-page-section {
+  margin-bottom: var(--space-8);
+}
+win-page-section {
+  display: block;
+  padding-top: var(--space-3);
+  border-top: var(--size-line) solid var(--line-strong);
+}
+win-page-section > .head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+win-page-section > .head .tw {
+  display: grid;
+  place-items: center;
+}
+win-page-section[collapsed] > .head .tw {
+  transform: rotate(-90deg);
+}
+win-page-section > .head h2 {
+  margin: 0;
+  font: 600 var(--font-size-caps)/var(--leading-small) var(--font-sans);
+  letter-spacing: var(--size-caps-tracking);
+  text-transform: uppercase;
+}
+win-page-section > .head .count {
+  color: var(--text-faint);
+  font: 500 var(--font-size-small)/var(--leading-small) var(--font-sans);
+}
+win-page-section > .head .act {
+  margin-left: auto;
+  padding: var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font: 400 var(--font-size-small)/var(--leading-small) var(--font-sans);
+}
+win-page-section > .head .act:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+win-page-section[collapsed] > :not(.head) {
+  display: none;
+}
+win-page-section > :not(.head) > h2 {
+  display: none;
+}
+win-page-section[emphasis] {
+  padding-top: var(--space-4);
+  border-top: calc(var(--size-line) * 3) solid var(--text);
+}
+win-page-section[emphasis] > .head {
+  color: var(--text);
+}
+win-page-section[emphasis] > .head h2 {
+  font-size: var(--font-size-prose);
+}
+/* What a click goes to, marked by a ring of the accent, which fades */
+win-page-section {
+  transition: box-shadow 1.2s ease-out;
+}
+win-page-section.flash {
+  box-shadow: 0 0 0 var(--size-focus) var(--accent);
+  transition: none;
+}
+
+/* The conditions of a use case: the name of each, muted, after a dot, the one of the success guarantee green, and its text */
+win-uc-conditions {
+  display: block;
+}
+win-uc-conditions dl {
+  display: grid;
+  grid-template-columns: var(--size-field-w) minmax(0, 1fr);
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+}
+win-uc-conditions dt {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1-5);
+  color: var(--text-muted);
+}
+win-uc-conditions dt::before {
+  content: "";
+  flex: none;
+  width: var(--size-dot);
+  height: var(--size-dot);
+  border-radius: var(--radius-pill);
+  background: var(--text-faint);
+}
+win-uc-conditions dt.success::before {
+  background: var(--success);
+}
+win-uc-conditions dd {
+  margin: 0;
   font-size: var(--font-size-prose);
   line-height: var(--leading-prose);
 }
-win-use-case-path .label {
-  min-width: var(--space-6);
-  color: var(--text-muted);
-  font-family: var(--font-mono);
+
+/* The heading of the extensions, between the main path and them */
+win-uc-subhead {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: var(--space-5) 0 var(--space-2);
+}
+win-uc-subhead h3 {
+  margin: 0;
+  font: 600 var(--font-size-prose)/var(--leading-body) var(--font-sans);
+}
+win-uc-subhead .count {
+  color: var(--text-faint);
   font-size: var(--font-size-small);
 }
-win-use-case-path .text {
-  flex: 1;
+win-uc-subhead .hint {
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
 }
-win-use-case-path .supported {
+
+/* A path: a card, its rail by how it ends, grey back to a step, green success, and red fail; its head on the ground of the side, which a
+   click folds, its label, its condition, the step where it starts, and its ending; then its steps, each its number in a circle, its text,
+   the interaction contexts and the outcomes, and the chips of the extensions that start at it. The main path neutral as an extension is,
+   its border stronger and its label a dark pill */
+win-uc-path {
+  display: block;
+  margin-bottom: var(--space-2);
+  border: var(--size-line) solid var(--line);
+  border-left: var(--space-1) solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+}
+win-uc-path[ending="success"] {
+  border-left-color: var(--success);
+}
+win-uc-path[ending="fail"] {
+  border-left-color: var(--danger);
+}
+win-uc-path[main] {
+  border-color: var(--line-strong);
+  border-left-color: var(--success);
+}
+win-uc-path > .head {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: var(--surface);
+  font-size: var(--font-size-small);
+  cursor: pointer;
+  user-select: none;
+}
+win-uc-path[collapsed] > .head {
+  border-radius: var(--radius-md);
+}
+win-uc-path > .head .tw {
+  display: grid;
+  place-items: center;
+  color: var(--text-faint);
+}
+win-uc-path[collapsed] > .head .tw {
+  transform: rotate(-90deg);
+}
+win-uc-path[collapsed] > :not(.head) {
+  display: none;
+}
+win-uc-path .label {
+  flex: none;
+  padding: var(--space-0-5) var(--space-1-5);
+  border-radius: var(--radius-sm);
+  background: var(--neutral-weak);
+  font: 600 var(--font-size-small)/var(--leading-small) var(--font-mono);
+}
+win-uc-path[main] .label {
+  background: var(--text);
+  color: var(--canvas);
+}
+win-uc-path .cond {
+  min-width: 0;
+  font-weight: 500;
+}
+win-uc-path .ups,
+win-uc-path .anystep,
+win-uc-path .at {
+  color: var(--text-muted);
+}
+win-uc-path .anystep {
+  display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  flex-basis: 100%;
-  padding-left: var(--space-8);
+}
+win-uc-path .at {
+  margin-left: auto;
+}
+win-uc-path .applies {
+  padding: var(--space-2) var(--space-3) 0 calc(var(--space-3) + var(--row-h) + var(--space-1-5));
   color: var(--text-muted);
   font-size: var(--font-size-small);
 }
-[data-theme="warm-light"] win-use-case-path .text,
-[data-theme="warm-dark"] win-use-case-path .text {
+win-uc-path ol {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  list-style: none;
+}
+win-uc-path li {
+  display: grid;
+  grid-template-columns: calc(var(--row-h) + var(--space-1-5)) minmax(0, 1fr);
+  gap: 0 var(--space-2);
+  padding: var(--space-1) 0;
+  border-radius: var(--radius-sm);
+}
+win-uc-path li .n {
+  display: grid;
+  place-items: center;
+  width: var(--row-h);
+  height: var(--row-h);
+  border: var(--size-line) solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  font: 500 var(--font-size-small)/var(--leading-small) var(--font-mono);
+}
+win-uc-path li .text {
+  font-size: var(--font-size-prose);
+  line-height: var(--leading-prose);
+}
+win-uc-path li .meta,
+win-uc-path li .branches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  grid-column: 2;
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+}
+win-uc-path li .branches {
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+win-uc-path code {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-xs);
+  background: var(--neutral-weak);
+  font: 400 var(--font-size-small)/var(--leading-small) var(--font-mono);
+}
+win-uc-path .todo {
+  color: var(--warning);
+  font: 400 var(--font-size-small)/var(--leading-small) var(--font-mono);
+}
+win-uc-path .branch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-0-5);
+  padding: var(--space-0-5) var(--space-1-5);
+  border-radius: var(--radius-pill);
+  background: var(--neutral-weak);
+  color: var(--text-muted);
+  font: 400 var(--font-size-small)/var(--leading-small) var(--font-mono);
+  white-space: nowrap;
+  cursor: pointer;
+}
+win-uc-path .branch b {
+  font-weight: 600;
+}
+win-uc-path .branch.success {
+  background: var(--success-weak);
+  color: var(--success);
+}
+win-uc-path .branch.fail {
+  background: var(--danger-weak);
+  color: var(--danger);
+}
+win-uc-path {
+  transition: box-shadow 1.2s ease-out;
+}
+win-uc-path.flash {
+  box-shadow: 0 0 0 var(--size-focus) var(--accent);
+  transition: none;
+}
+[data-theme="warm-light"] win-uc-conditions dd,
+[data-theme="warm-dark"] win-uc-conditions dd,
+[data-theme="warm-light"] win-uc-path .cond,
+[data-theme="warm-dark"] win-uc-path .cond,
+[data-theme="warm-light"] win-uc-path li .text,
+[data-theme="warm-dark"] win-uc-path li .text,
+[data-theme="warm-light"] win-uc-subhead h3,
+[data-theme="warm-dark"] win-uc-subhead h3 {
   font-family: var(--font-serif);
 }
 

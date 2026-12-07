@@ -797,6 +797,7 @@ pub(super) fn hit_row(state: State, key: &str, line: &str, text: &str, nth: usiz
             style: "padding-left: {indent}px",
             title: "{line}",
             onclick: move |_| {
+                state.unfold_page(&open);
                 state.open(open.clone());
                 select_on_page(&search, nth);
             },

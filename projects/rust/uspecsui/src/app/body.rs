@@ -98,9 +98,9 @@ fn item_view(model: &Model, state: State, from: usize, at: usize, item: &ListIte
     }
 }
 
-/// A text of the body, its links opening their items; each `// TODO` mark in it, and what follows it, marked as an open question, with
-/// who answers it and its proposed answer, as the item counts the marks of its lines.
-fn inline(model: &Model, state: State, from: usize, text: &str) -> Element {
+/// A text of the body, or of a step of a path, its links opening their items; each `// TODO` mark in it, and what follows it, marked as
+/// an open question, with who answers it and its proposed answer, as the item counts the marks of its lines.
+pub(super) fn inline(model: &Model, state: State, from: usize, text: &str) -> Element {
     let mut parts = text.split(TODO);
     let before = parts.next().unwrap_or_default().trim_end().to_string();
     let marks: Vec<Todo> = parts.map(|part| parse_todo(part.trim_matches(|char| char == ' ' || char == ':'))).collect();

@@ -16,7 +16,7 @@ The analyst opens the page of an item, of a group, or of a product, in a tab of 
 ## main
 
 1. [`Analyst`] picks an [`Item`], a [`Group`], or a [`Product`]: a row of the tree, a link of a page, a crumb of the breadcrumbs, a line that the search found, or an [`OpenQuestion`] or a [`Problem`] in the panel
-2. System shows its page in the [`Tab`] that has it, or in the preview tab, which the next pick reuses, at its top, or at the mark or the match picked, makes a preview tab whose page is picked again a regular tab, and opens the [`Tree`] down to it ([Tab-BR-1], [UC-4-R1], [UC-4-R2], [UC-4-R3], [UC-4-R4], [UC-4-R7])
+2. System shows its page in the [`Tab`] that has it, or in the preview tab, which the next pick reuses, at its top, or at the mark or the match picked, makes a preview tab whose page is picked again a regular tab, and opens the [`Tree`] down to it ([Tab-BR-1], [UC-4-R1], [UC-4-R2], [UC-4-R3], [UC-4-R4], [UC-4-R7], [UC-4-R8])
    - outcomes: [`Tab`], [`Tree`].open
 
 - ending: success
@@ -107,6 +107,15 @@ An inline link, its text in brackets and its target in parentheses after them, a
 
 A link to a term of the glossary, to `glossary.md#qr-code` from the root, is drawn as a term, dotted under it, and opens the glossary at the term, its row marked, its section open, and the search cleared, as an open question of a term does; a link to a section of it, to `glossary.md#payment`, opens it at the heading of the section, open; and a link to the glossary itself, at its top. A link to a page outside, `https://` or `http://`, and the url of an origin, open in the browser of the system, drawn in the accent with an icon after them, their URL as their tooltip; a URL of another scheme, such as `mailto:`, is not opened. A link to a `.feature` file opens the page of its Feature; to a folder, or to its `README.md`, the page of its group; to the file of an item, the page of the item, or of the one at the heading that its anchor names, such as a requirement of a use case; and to the `README.md` of the product, the Product page; each in the accent, with what it opens as its tooltip, and, with Ctrl, in a new regular [`Tab`], as a link of a page opens one. A link to a file that the model does not read, such as a stylesheet of the design or a page that `check.py --fix` writes, or to no file at all, is drawn as written, dotted under it, its path as its tooltip, and opens nothing. An inline link is no link of the item, as `check.py` counts none: what it names is not among what the item links, and the item is not among what links it.
 
+### UC-4-R8: The page of a use case
+
+The page of a use case has its sections apart, its paths first among them: after its head, its fields, and its body, a bar of its sections, each with its count, which stays over the page as it scrolls, the section in view marked, and a click going to it; each section under a rule, its heading in capitals, and folded by a click on its head. Conditions, its precondition and its guarantees, are a section of their own, not fields of its head. Paths, the section that a use case is about, is under a thick rule, its heading larger, both in the colour of the text, as colour on the page means a status or an ending only: its main path, a card with its label on a dark pill, and under each of its steps a chip of each extension that starts at it, its label and how it ends, coloured by it, a click going to its card, and the chips of the extensions of any step in its head; then the extensions, a card each, its rail coloured by how it ends, its head its label, its condition, the step where it starts, and its ending, and folded by a click on its head, Collapse extensions folding them all, and Expand extensions, when all are folded, unfolding them. Then its requirements, a card each, its links, what links it, its open questions, and its problems.
+
+- upstreams: [Maxim]
+- status: approved
+
+How a path ends is a word and a colour, as a status is: success green, fail red, and back grey, with the step it goes back to. A step of a path shows its number, its text, the interaction contexts that support it, and its outcomes, and its open questions are marked, as in the body of an item. A link to a step, as the card of a requirement shows the steps that cite it, goes to the step on the page of the use case, its path and Paths unfolded, under the bar, and marks it for a moment; with Ctrl, it opens the page of the step in a new regular [`Tab`]. What is folded on a page stays folded while the window is open, and a pick of an open question or a problem in the panel, or of a line that the search found, unfolds the page it opens, so that what it opens at shows. The page of a path draws the path as its use case does, a chip of an extension opening its page.
+
 [G-1]: ../../../goals/G-1.md
 [USPECSUI]: ../../../origins/USPECSUI.md
 [`Analyst`]: ../../../actors/Analyst.md
@@ -124,4 +133,5 @@ A link to a term of the glossary, to `glossary.md#qr-code` from the root, is dra
 [UC-4-R3]: #uc-4-r3-the-product-page
 [UC-4-R4]: #uc-4-r4-the-page-of-a-group
 [UC-4-R7]: #uc-4-r7-inline-links-that-open-what-they-name
+[UC-4-R8]: #uc-4-r8-the-page-of-a-use-case
 [Maxim]: ../../../origins/Maxim.md

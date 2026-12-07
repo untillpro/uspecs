@@ -1,6 +1,6 @@
 # Item
 
-The page of an item in a tab of the editor, where the analyst reads it: its kind, its context, and its product, its ID and its name, its status, and its star; its description and its fields, and its body, the text, the lists, the tables, and the code after them; then what its kind holds, the paths and the steps of a use case, the fields of an entity, the rows of a lookup, the drawing and the parts of an interaction context, or the drawing of a component, alone, in each place that a drawing gives it; the requirements of a use case, the rules of an element, and the grants of an access rule, each a card under its heading, with its status, where it applies, its fields, and its body; and its links. A tab is closed by its ×, and Back and Forward go through the pages seen.
+The page of an item in a tab of the editor, where the analyst reads it: its kind, its context, and its product, its ID and its name, its status, and its star; its description and its fields, and its body, the text, the lists, the tables, and the code after them; then what its kind holds, the fields of an entity, the rows of a lookup, the drawing and the parts of an interaction context, or the drawing of a component, alone, in each place that a drawing gives it; the rules of an element and the grants of an access rule, each a card under its heading, with its status, its fields, and its body; and its links. The page of a use case has its sections apart, under a bar of them, each with its count, which stays over the page as it scrolls, the section in view marked, and a click going to it, each section under a rule, folded by a click on its head: Conditions, its precondition and its guarantees; Paths, the section it is about, under a thick rule, its main path, a card, the extensions that start at a step as chips under it, a click going to one, then the extensions, a card each, its rail by how it ends, folded by a click on its head, and Collapse extensions folding them all; its requirements, a card each, with where it applies; its links, what links it, and its open questions. A tab is closed by its ×, and Back and Forward go through the pages seen.
 
 - upstreams:
   - [USPECSUI]
@@ -19,10 +19,31 @@ The page of an item in a tab of the editor, where the analyst reads it: its kind
   <win-spec-search></win-spec-search>
   <win-spec-tree product="shop" count="42" selected="UC-1" rows="0 | > | Goals and non-goals | | 2; 0 | v | Contexts | | 24; 1 | v | sales | | 14; 2 | > | Model | | 6; 2 | v | Use cases | | 2; 3 | UC | UC-1 | Place an order | approved; 3 | UC | UC-2 | Pay the order | proposed; 1 | > | payment | | 10; 0 | > | Design | | 6; 0 | GL | Glossary | | 8"></win-spec-tree>
   <win-editor-tabs tabs="PRD | shop; UC | UC-1; E | Order | preview" active="UC-1" crumbs="shop; Contexts; sales; Use cases; UC-1"></win-editor-tabs>
-  <win-item-header kind="UC" kind-name="Use case" place="CTX | sales" product="shop" file="contexts/sales/uc/UC-1.md:1" item="UC-1" name="Place an order" status="approved" starred description="A guest orders from the menu of a location, and the order goes to its kitchen." fields="actor | {Guest}; channels | {Web}; upstreams | {G-1}"></win-item-header>
-  <win-use-case-path path="main" steps="1 | Guest adds articles of the menu to the order | Web/Menu; 2 | Guest confirms the order | Web/Checkout; 3 | System sends the order to the kitchen of the location |"></win-use-case-path>
-  <win-requirement-card heading="Requirements" count="1" item="UC-1-R1" name="One kitchen per order" status="approved" at="step {3}" text="An order goes to the kitchen of its location, and to no other." fields="upstreams | {G-1}, part: Kitchens; applies in | {Market} North" blocks="p | The kitchen gets:; ul | the lines of the order, each with its quantity | the notes of the guest, if any"></win-requirement-card>
-  <win-trace-links links="| G | G-1 | Sell online | yes; sales | E | Order | Order | ; sales | SC | SC-1 | A guest places an order | "></win-trace-links>
+  <win-item-header kind="UC" kind-name="Use case" place="CTX | sales" product="shop" file="contexts/sales/uc/UC-1.md:1" item="UC-1" name="Place an order" status="approved" starred description="A guest orders from the menu of a location, and the order goes to its kitchen." fields="Upstreams | {G-1}; Primary actor | {Guest}; Channels | {Web}"></win-item-header>
+  <win-page-sections sections="Conditions | 3; Paths | 5; Requirements | 1; Links | 5; Linked by | 3; Open questions | 1" emphasis="Paths"></win-page-sections>
+  <win-page-section heading="Conditions" count="3">
+    <win-uc-conditions rows="Precondition | The {Guest} has the menu of a location open; Success guarantee | The kitchen of the location has the {Order}; Minimal guarantee | No {Order} goes to a kitchen before the guest confirms it"></win-uc-conditions>
+  </win-page-section>
+  <win-page-section heading="Paths" count="5" emphasis action="Collapse extensions">
+    <win-uc-path main path="main" ending="success" branches="1 | 1a | back | 1 | An article is sold out; 2 | 2a | back | 1 | The guest changes the order; 3 | 3a | fail | | The kitchen does not take the order; * | *a | fail | | The guest leaves the page" steps="1 | {Guest} adds articles of the menu to the {Order} | Web/Menu | new {Order} `Open`; 2 | {Guest} confirms the {Order} | Web/Checkout | ; 3 | System sends the {Order} to the kitchen of the location ({UC-1-R1}) | | {Order} `Sent`"></win-uc-path>
+    <win-uc-subhead heading="Extensions" count="4" hint="each at the step where it starts, by how it ends"></win-uc-subhead>
+    <win-uc-path path="1a" at="1" condition="An article is sold out" ending="back" back-to="1" steps="1 | System shows the article as sold out, and leaves it out of the {Order} | Web/Menu | "></win-uc-path>
+    <win-uc-path path="2a" at="2" condition="The guest changes the order" ending="back" back-to="1" steps="1 | System keeps the {Order} as it is, open | Web/Checkout | "></win-uc-path>
+    <win-uc-path path="3a" at="3" condition="The kitchen does not take the order" upstreams="{G-1}" ending="fail" steps="1 | System tells the {Guest} that the order is not sent // TODO(Maxim): try again, or call the staff? | Web/Checkout | {Order} `Open`"></win-uc-path>
+    <win-uc-path path="*a" at="*" condition="The guest leaves the page" ending="fail" collapsed steps="1 | System keeps the {Order} `Open` for the next visit | | "></win-uc-path>
+  </win-page-section>
+  <win-page-section heading="Requirements" count="1">
+    <win-requirement-card item="UC-1-R1" name="One kitchen per order" status="approved" at="step {3}" text="An order goes to the kitchen of its location, and to no other." fields="upstreams | {G-1}, part: Kitchens; applies in | {Market} North" blocks="p | The kitchen gets:; ul | the lines of the order, each with its quantity | the notes of the guest, if any"></win-requirement-card>
+  </win-page-section>
+  <win-page-section heading="Links" count="5">
+    <win-trace-links links="| G | G-1 | Sell online | yes; | CH | Web | Web | ; | RL | Guest | Guest | ; | VAR | Market | Market | ; sales | E | Order | Order | "></win-trace-links>
+  </win-page-section>
+  <win-page-section heading="Linked by" count="3">
+    <win-item-table heading="Linked by" head="Context | ID | Name | Steps" rows="| [IC] Web/Menu | | 1; | [IC] Web/Checkout | | 2; sales | [SC] SC-1 | A guest places an order | "></win-item-table>
+  </win-page-section>
+  <win-page-section heading="Open questions" count="1">
+    <win-item-table heading="Open questions" head="Step | Question" rows="[STP] UC-1-3a1 | {Maxim}: try again, or call the staff?"></win-item-table>
+  </win-page-section>
 </win-frame>
 ```
 
@@ -106,9 +127,14 @@ The page of an item in a tab of the editor, where the analyst reads it: its kind
 - [`Window/EditorTabs`]: the tabs of the pages open, the active one with its ×, the preview one in italics, and the breadcrumbs of the item, [UC-4-2], [UC-8-1], [UC-8-2]
 - [`Window/ItemHeader`]: names the item, its kind, its context, and its status, with its description and its fields, and stars it, [UC-4-2], [UC-9-1], [UC-9-2]; shows [`Item`].status
 - [`Window/ItemBody`]: the body of the item, right after its fields, under no heading of its own, its links opening their items, its inline links what they name, a term or a section the glossary at it, a Feature or a folder its page, and a page outside the browser, and its open questions marked, [UC-4-2]; shows [`Item`].(body, open_questions)
-- [`Window/UseCasePath`]: a path of a use case and its steps, each with the interaction contexts that support it, [UC-4-2]
+- [`Window/PageSections`]: the sections of the page of a use case, each with its count, over the page as it scrolls, the one in view marked, a click going to it, unfolded, [UC-4-2]
+- [`Window/PageSection`]: a section of the page of a use case, Conditions, Paths, Requirements, Links, Linked by, or Open questions, folded by a click on its head, and Paths with Collapse extensions, which folds the extensions, or unfolds them, [UC-4-2]
+- [`Window/UseCaseConditions`]: the precondition and the guarantees of the use case, [UC-4-2]
+- [`Window/UseCasePath`]: a path of the use case, the main one, with the chips of the extensions under the steps where they start, a click going to one, or an extension, folded by a click on its head, each with its steps, the interaction contexts that support them, and their outcomes, [UC-4-2]
+- [`Window/UseCaseSubhead`]: the heading of the extensions of the use case, with their count, [UC-4-2]
+- [`Window/ItemTable`]: what links the use case, with the steps that link it, and its open questions, each with its step, [UC-4-2]; shows [`Item`].(links, open_questions)
 - [`Window/FieldsTable`]: the fields of an entity, its identity first, [UC-4-2]
-- [`Window/RequirementCard`]: a requirement of a use case, a rule of an element, or a grant of an access rule, under its heading, with its status, the steps that cite a requirement, its fields, its upstreams with their parts and where it holds, and its body, [UC-4-2]; shows [`Item`].(status, links, body)
+- [`Window/RequirementCard`]: a requirement of a use case, in its section, a rule of an element, or a grant of an access rule, under its heading, with its status, the steps that cite a requirement, its fields, its upstreams with their parts and where it holds, and its body, [UC-4-2]; shows [`Item`].(status, links, body)
 - [`Window/TraceLinks`]: what the item links, and what links it, [UC-4-2]; shows [`Item`].links
 - [`Window/Drawing`]: the drawing of an interaction context, in each of its named drawings, themes, and layouts, or of a component, alone, in each of its places, with the buttons of the anatomy and of the navigation map, [UC-4-2]
 - [`Window/PartsTable`]: the parts of an interaction context, [UC-4-2]

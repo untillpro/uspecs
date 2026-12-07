@@ -49,3 +49,13 @@ Feature: Open an item
     And the page outside is in the accent with an icon after it, and its URL as its tooltip, and a click opens it in the browser of the system
     And design/ds/tokens.css is drawn as written, its path as its tooltip, and a click on it opens nothing
     And the links of BR-4 list none of them
+
+  @SC-42 @approved @UC-4-main @UC-4-R8
+  Scenario: The page of a use case has its sections apart, its paths first among them
+    Given the use case shop:UC-1, its main path of three steps, the extension 3a, which fails, and the extension 2a, which goes back to step 1
+    When the analyst opens shop:UC-1
+    Then its page shows, after its head, the bar of its sections, Conditions, Paths, Requirements, Links, and Linked by, each with its count, and Conditions, its precondition and its guarantees, under it
+    And Paths shows the main path, a card with its label on a dark pill, the chip 2a under step 2, grey, and the chip 3a under step 3, red, then the card of each extension, its rail in the colour of how it ends
+    And a click on the chip 3a scrolls the page to the card of 3a, under the bar, which marks Paths as it stays over the page
+    And a click on the head of 3a folds it, and Collapse extensions folds 2a too and reads Expand extensions
+    And a click on Requirements in the bar goes to the requirements of UC-1, a card each

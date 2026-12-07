@@ -6,6 +6,10 @@ use super::*;
 #[component]
 pub(super) fn PageView() -> Element {
     let state = use_context::<State>();
+    // The bar of the sections of the page of a use case marks the section in view, and goes to one, by a script of its own
+    use_hook(|| {
+        let _ = document::eval(SECTIONS_SCRIPT);
+    });
     let Some(hub) = (*state.hub.read()).clone() else {
         return rsx! { p { class: "status", "Reading the specification..." } };
     };
@@ -620,12 +624,15 @@ pub(super) fn item_page(model: &Model, state: State, index: usize) -> Element {
     let status = item.status().unwrap_or_default().to_string();
     let file = format!("{}:{}", model.files[item.file], item.line);
     let description = item.description.clone();
-    // The identity and the fields of a model element go in its table of fields, not in the list
+    // The identity and the fields of a model element go in its table of fields, not in the list; the precondition and the guarantees of
+    // a use case in its section Conditions
     let table = item.kind == Kind::ModelElement && item.field("fields").is_some();
+    let use_case = item.kind == Kind::UseCase;
     let fields: Vec<_> = item
         .fields
         .iter()
         .filter(|field| field.key != "status" && field.key != "type" && !(table && (field.key == "identity" || field.key == "fields")))
+        .filter(|field| !(use_case && CONDITIONS.contains(&field.key.as_str())))
         .cloned()
         .collect();
     let parts: Vec<usize> = model.parts(index).collect();
@@ -697,57 +704,83 @@ pub(super) fn item_page(model: &Model, state: State, index: usize) -> Element {
             if !description.is_empty() { p { class: "sh-desc", {rich(model, state, item.file, &description)} } }
             {fields_with(model, state, item.file, &fields, channel_design(model, state, index))}
             if !lookup { {body_view(model, state, item.file, &item.body)} }
-            {fields_table(model, state, index)}
-            if lookup {
-                section { class: "sh-sec",
-                    h2 { "Rows" span { class: "sh-count", "{rows}" } }
-                    {body_view(model, state, item.file, &item.body)}
-                }
-            }
-            if matches!(item.kind, Kind::InteractionContext | Kind::Component) { {drawing_view(model, index)} }
-            if item.kind == Kind::InteractionContext { {parts_view(model, state, index)} }
-            {states_view(model, state, index)}
-            if item.kind == Kind::UseCase { {paths_view(model, state, index)} }
-            if item.kind == Kind::Path { {path_view(model, state, index)} }
-            if item.kind == Kind::Scenario && !item.steps.is_empty() {
-                section { class: "sh-sec",
-                    h2 { "Steps" }
-                    {gherkin_steps(&item.steps)}
-                }
-            }
-            if !requirements.is_empty() {
-                section { class: "sh-sec",
-                    h2 { "{requirements_title}" }
-                    for part in requirements { {statement(model, state, part)} }
-                }
-            }
-            {links_view(model, state, &own)}
-            {linked_by_view(model, state, index, &own)}
-            if todo_count > 0 {
-                section { class: "sh-sec",
-                    h2 { "Open questions" span { class: "sh-count", "{todo_count}" } }
-                    ul { class: "plain",
-                        for (position, (part, todo, focused)) in todos.iter().enumerate() {
-                            li { key: "{position}", class: if *focused { "focus" } else { "" }, id: if *focused { "todo-focus" } else { "" },
-                                if *part != index { {chip(model, state, *part)} }
-                                span { {rich(model, state, model.items[*part].file, todo)} }
-                            }
-                        }
+            // A use case has its sections apart, with a bar of them, and its paths first among them
+            if use_case {
+                {use_case_sections(model, state, index, &own, &requirements, &todos, &problems)}
+            } else {
+                {fields_table(model, state, index)}
+                if lookup {
+                    section { class: "sh-sec",
+                        h2 { "Rows" span { class: "sh-count", "{rows}" } }
+                        {body_view(model, state, item.file, &item.body)}
                     }
                 }
-            }
-            if problem_count > 0 {
-                section { class: "sh-sec", id: "problems",
-                    h2 { "Problems" span { class: "sh-count", "{problem_count}" } }
-                    ul { class: "plain",
-                        for position in problems {
-                            {problem_line(model, state, position, false)}
-                        }
+                if matches!(item.kind, Kind::InteractionContext | Kind::Component) { {drawing_view(model, index)} }
+                if item.kind == Kind::InteractionContext { {parts_view(model, state, index)} }
+                {states_view(model, state, index)}
+                if item.kind == Kind::Path { {path_page_card(model, state, index)} }
+                if item.kind == Kind::Scenario && !item.steps.is_empty() {
+                    section { class: "sh-sec",
+                        h2 { "Steps" }
+                        {gherkin_steps(&item.steps)}
+                    }
+                }
+                if !requirements.is_empty() {
+                    section { class: "sh-sec",
+                        h2 { "{requirements_title}" }
+                        for &part in requirements.iter() { {statement(model, state, part, None)} }
+                    }
+                }
+                {links_view(model, state, &own)}
+                {linked_by_view(model, state, index, &own)}
+                if todo_count > 0 {
+                    section { class: "sh-sec",
+                        h2 { "Open questions" span { class: "sh-count", "{todo_count}" } }
+                        {todos_list(model, state, index, &todos)}
+                    }
+                }
+                if problem_count > 0 {
+                    section { class: "sh-sec", id: "problems",
+                        h2 { "Problems" span { class: "sh-count", "{problem_count}" } }
+                        {problems_list(model, state, &problems)}
                     }
                 }
             }
         }
     }
+}
+
+/// The open questions of an item and of its parts, each with the chip of the part that holds it, the one last picked in the panel
+/// marked, `todo-focus`, which the panel scrolls to.
+pub(super) fn todos_list(model: &Model, state: State, index: usize, todos: &[(usize, String, bool)]) -> Element {
+    rsx! {
+        ul { class: "plain",
+            for (position, (part, todo, focused)) in todos.iter().enumerate() {
+                li { key: "{position}", class: if *focused { "focus" } else { "" }, id: if *focused { "todo-focus" } else { "" },
+                    if *part != index { {chip(model, state, *part)} }
+                    span { {rich(model, state, model.items[*part].file, todo)} }
+                }
+            }
+        }
+    }
+}
+
+/// The problems in the lines of an item, by their positions in `Model::problems`.
+pub(super) fn problems_list(model: &Model, state: State, problems: &[usize]) -> Element {
+    rsx! {
+        ul { class: "plain",
+            for &position in problems.iter() {
+                {problem_line(model, state, position, false)}
+            }
+        }
+    }
+}
+
+/// The page of a path, as a card, as the page of its use case draws it, a chip of an extension opening the page of the extension.
+fn path_page_card(model: &Model, state: State, path: usize) -> Element {
+    let use_case = model.top(path);
+    let extensions: Vec<usize> = model.parts(use_case).filter(|&part| model.items[part].kind == Kind::Path && model.items[part].label != "main").collect();
+    path_card(model, state, path, &extensions, None)
 }
 
 /// The script of the frame of a drawing, its id and its zoom put in, `'fit'` or a scale: the drawing is laid out at the size its content
@@ -1023,107 +1056,11 @@ pub(super) fn state_row(model: &Model, state: State, row: &uspecs_model::StateRo
     }
 }
 
-pub(super) fn paths_view(model: &Model, state: State, use_case: usize) -> Element {
-    let paths: Vec<usize> = model.parts(use_case).filter(|&part| model.items[part].kind == Kind::Path).collect();
-    if paths.is_empty() {
-        return rsx! {};
-    }
-    rsx! {
-        section { class: "sh-sec",
-            h2 { "Paths" }
-            for path in paths {
-                {path_view(model, state, path)}
-            }
-        }
-    }
-}
-
-pub(super) fn path_view(model: &Model, state: State, path: usize) -> Element {
-    let item = &model.items[path];
-    let key = item.qid.clone();
-    let open = key_of(model, path);
-    let label = item.label.clone();
-    let condition = item.name.clone().unwrap_or_default();
-    let upstreams = labels_text(&item.upstreams);
-    let steps: Vec<usize> = (0..model.items.len()).filter(|&step| model.items[step].path == Some(path)).collect();
-    // How the path ends, as a badge, `success`, `fail`, or `back`; then where it goes back to, and where it applies
-    let ending = item.field("ending").map(|field| field.value.clone()).unwrap_or_default();
-    let ending_tone = tone(&ending);
-    let more: Vec<String> = ["back_to", "applies_in"].iter().filter_map(|key| item.field(key).map(|field| format!("{}: {}", spell_key(&field.key), field.value))).collect();
-    let from = item.file;
-    rsx! {
-        div { key: "{key}", class: "sh-path",
-            h3 {
-                a { class: "label", onclick: move |event| state.click(&event, Page::Item(open.clone())), "{label}" }
-                if !condition.is_empty() { span { class: "condition", {rich(model, state, from, &condition)} } }
-                if !upstreams.is_empty() { span { class: "upstreams", "(" {rich(model, state, from, &upstreams)} ")" } }
-            }
-            ol { class: "sh-steps",
-                for step in steps { {step_view(model, state, step)} }
-            }
-            if !ending.is_empty() {
-                div { class: "sh-ending", span { class: "sh-badge {ending_tone}", "{ending}" } "ending" }
-            }
-            for (position, line) in more.iter().enumerate() {
-                div { key: "{position}", class: "sh-ending", {rich(model, state, from, line)} }
-            }
-        }
-    }
-}
-
-pub(super) fn step_view(model: &Model, state: State, step: usize) -> Element {
-    let item = &model.items[step];
-    let label = item.label.clone();
-    let text = match (&item.kind, &item.target) {
-        (Kind::ReferenceStep, Some(target)) => format!("[{target}] {}", item.name.clone().unwrap_or_default()),
-        _ => item.name.clone().unwrap_or_default(),
-    };
-    let upstreams = labels_text(&item.upstreams);
-    // Each outcome as the step writes it: `new` or `deleted`, the Entity, the fields it writes, and its state
-    let outcomes: Vec<String> = item
-        .outcomes
-        .iter()
-        .map(|outcome| {
-            let change = outcome.change.as_deref().map(|change| format!("{change} ")).unwrap_or_default();
-            let fields = match outcome.fields.as_slice() {
-                [] => String::new(),
-                [field] => format!(".{field}"),
-                fields => format!(".({})", fields.join(", ")),
-            };
-            let state = outcome.state.as_deref().map(|state| format!(" `{state}`")).unwrap_or_default();
-            format!("{change}[{}]{fields}{state}", outcome.entity)
-        })
-        .collect();
-    let outcomes = outcomes.join(", ");
-    // The interaction contexts of the design in which the step is done, by their `supports` and their parts
-    let mut supported: Vec<usize> =
-        model.links_in[step].iter().map(|&link| model.links[link].from).filter(|&from| model.items[from].kind == Kind::InteractionContext).collect();
-    supported.sort_unstable();
-    supported.dedup();
-    let from = item.file;
-    rsx! {
-        li { key: "{label}",
-            span { class: "n", "{label}" }
-            span {
-                {rich(model, state, from, &text)}
-                if !upstreams.is_empty() { span { class: "upstreams", " (" {rich(model, state, from, &upstreams)} ")" } }
-                if !outcomes.is_empty() { span { class: "out", "outcomes: " {rich(model, state, from, &outcomes)} } }
-                if !supported.is_empty() {
-                    span { class: "out supported",
-                        "supported by: "
-                        for context in supported { {chip(model, state, context)} }
-                    }
-                }
-            }
-        }
-    }
-}
-
 /// A UCRequirement, a rule of an element, or a grant of an AccessRule, as a card under its owner: its ID, its name, its status, and, for
 /// a requirement of a use case, the steps and the paths of the use case that cite it; its statement; its fields, its upstreams with their
 /// parts, `applies_in`, and the actors, the scope, and the operations of a grant; and its body, each from the file of its owner, which
-/// holds it.
-pub(super) fn statement(model: &Model, state: State, part: usize) -> Element {
+/// holds it. On the page of its use case, `page`, a step or a path that cites it goes to it on the page; elsewhere it opens its page.
+pub(super) fn statement(model: &Model, state: State, part: usize, page: Option<&str>) -> Element {
     let item = &model.items[part];
     let key = item.qid.clone();
     let name = item.name.clone().unwrap_or_default();
@@ -1147,12 +1084,12 @@ pub(super) fn statement(model: &Model, state: State, part: usize) -> Element {
                         "at"
                         if !steps.is_empty() {
                             " {step_word} "
-                            for &step in steps.iter() { {part_chip(model, state, step)} }
+                            for &step in steps.iter() { {at_chip(model, state, step, page)} }
                         }
                         if both { "," }
                         if !paths.is_empty() {
                             " {path_word} "
-                            for &path in paths.iter() { {part_chip(model, state, path)} }
+                            for &path in paths.iter() { {at_chip(model, state, path, page)} }
                         }
                     }
                 }
@@ -1161,6 +1098,14 @@ pub(super) fn statement(model: &Model, state: State, part: usize) -> Element {
             {fields_view(model, state, item.file, &fields)}
             {body_view(model, state, item.file, &item.body)}
         }
+    }
+}
+
+/// A step or a path that cites a requirement: on the page of its use case, `page`, a link to it on the page; elsewhere to its page.
+fn at_chip(model: &Model, state: State, part: usize, page: Option<&str>) -> Element {
+    match page {
+        Some(page) => cited_chip(model, state, part, page),
+        None => part_chip(model, state, part),
     }
 }
 
@@ -1188,6 +1133,21 @@ pub(super) fn link_order(model: &Model, index: usize) -> (String, bool, Vec<(i12
 
 /// What the item and its parts link, one item per row, with whether it is an upstream.
 pub(super) fn links_view(model: &Model, state: State, own: &[usize]) -> Element {
+    let rows = link_targets(model, own);
+    if rows.is_empty() {
+        return rsx! {};
+    }
+    let count = rows.len();
+    rsx! {
+        section { class: "sh-sec",
+            h2 { "Links" span { class: "sh-count", "{count}" } }
+            {links_table(model, state, rows)}
+        }
+    }
+}
+
+/// What the item and its parts link, each with whether it is an upstream, in the order of the tables of links.
+pub(super) fn link_targets(model: &Model, own: &[usize]) -> Vec<(usize, bool)> {
     let mut targets: BTreeMap<usize, bool> = BTreeMap::new();
     for &part in own {
         for &link in &model.links_out[part] {
@@ -1197,20 +1157,18 @@ pub(super) fn links_view(model: &Model, state: State, own: &[usize]) -> Element 
             }
         }
     }
-    if targets.is_empty() {
-        return rsx! {};
-    }
     let mut rows: Vec<(usize, bool)> = targets.into_iter().collect();
     rows.sort_by_cached_key(|&(target, _)| link_order(model, target));
-    let count = rows.len();
+    rows
+}
+
+/// The table of what an item links: the context, the ID, the name, and whether it is an upstream.
+pub(super) fn links_table(model: &Model, state: State, rows: Vec<(usize, bool)>) -> Element {
     rsx! {
-        section { class: "sh-sec",
-            h2 { "Links" span { class: "sh-count", "{count}" } }
-            table { class: "sh-links",
-                tr { th { "Context" } th { "ID" } th { "Name" } th { "Upstream" } }
-                for (target, upstream) in rows {
-                    {link_row(model, state, target, Some(upstream), &[])}
-                }
+        table { class: "sh-links",
+            tr { th { "Context" } th { "ID" } th { "Name" } th { "Upstream" } }
+            for (target, upstream) in rows {
+                {link_row(model, state, target, Some(upstream), &[])}
             }
         }
     }
@@ -1218,6 +1176,22 @@ pub(super) fn links_view(model: &Model, state: State, own: &[usize]) -> Element 
 
 /// What links the item or its parts, one item per row, with the steps of it that do, e.g. those of a use case.
 pub(super) fn linked_by_view(model: &Model, state: State, index: usize, own: &[usize]) -> Element {
+    let rows = link_sources(model, index, own);
+    if rows.is_empty() {
+        return rsx! {};
+    }
+    let count = rows.len();
+    rsx! {
+        section { class: "sh-sec",
+            h2 { "Linked by" span { class: "sh-count", "{count}" } }
+            {linked_by_table(model, state, rows)}
+        }
+    }
+}
+
+/// What links the item or its parts, by the items that hold the links, each with the parts of it that link, in the order of the
+/// tables of links.
+pub(super) fn link_sources(model: &Model, index: usize, own: &[usize]) -> Vec<(usize, Vec<usize>)> {
     let mut sources: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
     for &part in own {
         for &link in &model.links_in[part] {
@@ -1232,23 +1206,21 @@ pub(super) fn linked_by_view(model: &Model, state: State, index: usize, own: &[u
             }
         }
     }
-    if sources.is_empty() {
-        return rsx! {};
-    }
     let mut rows: Vec<(usize, Vec<usize>)> = sources.into_iter().collect();
     rows.sort_by_cached_key(|(top, _)| link_order(model, *top));
     for (_, via) in rows.iter_mut() {
         via.sort_unstable();
     }
-    let count = rows.len();
+    rows
+}
+
+/// The table of what links an item: the context, the ID, the name, and the steps that link.
+pub(super) fn linked_by_table(model: &Model, state: State, rows: Vec<(usize, Vec<usize>)>) -> Element {
     rsx! {
-        section { class: "sh-sec",
-            h2 { "Linked by" span { class: "sh-count", "{count}" } }
-            table { class: "sh-links",
-                tr { th { "Context" } th { "ID" } th { "Name" } th { "Steps" } }
-                for (top, via) in rows {
-                    {link_row(model, state, top, None, &via)}
-                }
+        table { class: "sh-links",
+            tr { th { "Context" } th { "ID" } th { "Name" } th { "Steps" } }
+            for (top, via) in rows {
+                {link_row(model, state, top, None, &via)}
             }
         }
     }
