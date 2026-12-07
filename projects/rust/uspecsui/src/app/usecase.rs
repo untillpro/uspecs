@@ -1,6 +1,6 @@
 //! The page of a use case, its sections apart and its paths first among them: under its head, a bar of its sections, each with its
-//! count, which stays over the page as it scrolls, the section in view marked, and a click going to it; each section under a rule, its
-//! heading in capitals, which a click folds; Conditions, the precondition and the guarantees; Paths, under a thick rule, the main path a
+//! count, which stays over the page as it scrolls, the section in view marked, and a click going to it, and at its end Collapse all, or
+//! Expand all; each section under a rule, its heading in capitals, which a click folds; Conditions, the precondition and the guarantees; Paths, under a thick rule, the main path a
 //! card, under each of its steps the extensions that start at it, a chip each by how it ends, and those of any step in its head, then
 //! each extension a card, its rail by how it ends, which a click on its head folds; then the requirements, a card each, what it links,
 //! what links it, its open questions, and its problems. What is folded is kept while the window is open, by the page, in
@@ -190,11 +190,13 @@ pub(super) fn use_case_sections(model: &Model, state: State, index: usize, own: 
         sections.push(Section { id: "problems", heading: "Problems", count: problems.len(), emphasis: false, action: None, body });
     }
     let bar: Vec<(&'static str, &'static str, usize, bool)> = sections.iter().map(|section| (section.id, section.heading, section.count, section.emphasis)).collect();
+    let keys: Vec<String> = sections.iter().map(|section| fold_key(&page, section.id)).collect();
     rsx! {
         nav { class: "sh-secbar", "aria-label": "Sections",
             for (id, heading, count, emphasis) in bar {
                 {bar_link(state, &page, id, heading, count, emphasis)}
             }
+            {sections_toggle(state, keys)}
         }
         for section in sections {
             {section_view(state, &page, section)}
@@ -217,6 +219,28 @@ fn bar_link(state: State, page: &str, id: &'static str, heading: &'static str, c
             },
             "{heading}"
             span { class: "n", "{count}" }
+        }
+    }
+}
+
+/// Collapse all, at the end of the bar, which folds every section of the page to its head, by `keys`, theirs in `State::sections`, or
+/// Expand all, while every one is folded, which opens them; the paths in Paths keep how they are, as their keys are not among these.
+fn sections_toggle(state: State, keys: Vec<String>) -> Element {
+    let folded = {
+        let sections = state.sections.read();
+        !keys.is_empty() && keys.iter().all(|key| sections.contains(key))
+    };
+    let (text, title) = if folded { ("Expand all", "Open every section") } else { ("Collapse all", "Fold every section to its head") };
+    rsx! {
+        button {
+            class: "all",
+            title: "{title}",
+            onclick: move |_| {
+                for key in keys.iter() {
+                    state.set_folded(key, !folded);
+                }
+            },
+            "{text}"
         }
     }
 }

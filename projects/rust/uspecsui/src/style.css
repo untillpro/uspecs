@@ -834,6 +834,25 @@ table.counts {
   font-weight: 400;
 }
 
+/* Collapse all, or Expand all, at the right end of the bar: a button in the face of the text, as the action of a section */
+.sh-secbar .all {
+  align-self: center;
+  margin-left: auto;
+  padding: var(--space-0-5) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--font-size-small);
+  cursor: pointer;
+}
+
+.sh-secbar .all:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
 /* A section: a rule over it, its head, a twisty, its heading in capitals, its count, and its action, which a click folds */
 .sh-psec {
   margin-bottom: var(--space-8);

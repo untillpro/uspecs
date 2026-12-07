@@ -59,3 +59,6 @@ Feature: Open an item
     And a click on the chip 3a scrolls the page to the card of 3a, under the bar, which marks Paths as it stays over the page
     And a click on the head of 3a folds it, and Collapse extensions folds 2a too and reads Expand extensions
     And a click on Requirements in the bar goes to the requirements of UC-1, a card each
+    And Collapse all at the end of the bar folds every section to its head and reads Expand all
+    And a click on Paths in the bar then opens Paths alone, 3a and 2a still folded
+    And Collapse all again, then Expand all, unfolds every section, 3a and 2a still folded

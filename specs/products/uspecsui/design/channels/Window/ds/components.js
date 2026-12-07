@@ -360,14 +360,41 @@
   }));
 
   // The bar of the sections of a page, `name | count`, the one that `emphasis` names in bold; it stays over the page as the page scrolls, a
-  // click on a section goes to it, unfolded, and marks it, and the section in view is marked, the last whose top is under the bar
+  // click on a section goes to it, unfolded, and marks it, and the section in view is marked, the last whose top is under the bar; at its
+  // end, Collapse all folds every section of the page to its head, and Expand all, while every one is folded, unfolds them all, what is
+  // inside them, such as the extensions of Paths, as it was
   customElements.define('win-page-sections', component(function (element) {
     var emphasis = attribute(element, 'emphasis');
     var picked = null;
     element.innerHTML = rows(attribute(element, 'sections')).map(function (cells, index) {
       return '<a data-section="' + escape(cells[0]) + '"' + (cells[0] === emphasis ? ' class="emphasis"' : '') + (index === 0 ? ' aria-current="location"' : '') +
         ' title="Go to ' + escape(cells[0]) + '">' + escape(cells[0]) + (cells[1] ? ' <span class="count">' + escape(cells[1]) + '</span>' : '') + '</a>';
-    }).join('');
+    }).join('') + '<span class="all" role="button" tabindex="0" title="Fold every section to its head">Collapse all</span>';
+    var toggle = element.querySelector('.all');
+    function sections() {
+      return Array.prototype.slice.call(scroller(element).querySelectorAll('win-page-section'));
+    }
+    function folded() {
+      var all = sections();
+      return all.length > 0 && all.every(function (section) { return section.hasAttribute('collapsed'); });
+    }
+    // The toggle says what it does next, after any click on the page, as a click on the head of a section or on a pill changes it
+    function label() {
+      var expand = folded();
+      toggle.textContent = expand ? 'Expand all' : 'Collapse all';
+      toggle.setAttribute('title', expand ? 'Open every section' : 'Fold every section to its head');
+    }
+    toggle.addEventListener('click', function () {
+      var shut = !folded();
+      sections().forEach(function (section) { fold(section, shut); });
+    });
+    toggle.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        toggle.click();
+      }
+    });
+    document.addEventListener('click', label);
     function mark() {
       var page = scroller(element);
       var shown = picked;

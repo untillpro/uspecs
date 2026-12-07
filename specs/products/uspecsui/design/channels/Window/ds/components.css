@@ -813,12 +813,33 @@ win-page-sections .count {
   color: var(--text-faint);
   font-weight: 400;
 }
+/* Collapse all, or Expand all, at the right end of the bar: a button in the face of the text, as the action of a section */
+win-page-sections .all {
+  align-self: center;
+  margin-left: auto;
+  padding: var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font: 400 var(--font-size-small)/var(--leading-small) var(--font-sans);
+  cursor: pointer;
+  user-select: none;
+}
+win-page-sections .all:hover {
+  background: var(--hover);
+  color: var(--text);
+}
 
 /* A section of the page: a rule over it, its head muted, its heading in capitals, its count, and its action at the end; folded, its head
    alone, its twisty turned; the section that the page is about under a thick rule, its heading larger, both in the colour of the text, as
    colour on the page means a status or an ending */
 win-frame .page > win-page-section {
   margin-bottom: var(--space-8);
+}
+win-frame .page > win-page-section[collapsed] {
+  margin-bottom: var(--space-4);
+}
+win-page-section[collapsed] > .head {
+  margin-bottom: 0;
 }
 win-page-section {
   display: block;
