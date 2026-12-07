@@ -32,6 +32,7 @@ win-glossary .i,
 win-manage-menu .i,
 win-notification .i,
 win-page-window .i,
+win-page-sections .i,
 win-page-section .i,
 win-uc-path .i {
   flex: none;
@@ -809,14 +810,16 @@ win-page-sections .count {
   color: var(--text-faint);
   font-weight: 400;
 }
-/* Collapse all, or Expand all, at the right end of the bar: a button in the face of the text, as the action of a section */
+/* Collapse all, or Expand all, at the right end of the bar: an icon button, as VS Code has it in the title of a view */
 win-page-sections .all {
+  display: grid;
+  place-items: center;
   align-self: center;
+  width: var(--size-control);
+  height: var(--size-control);
   margin-left: auto;
-  padding: var(--space-0-5) var(--space-2);
   border-radius: var(--radius-sm);
   color: var(--text-muted);
-  font: 400 var(--font-size-small)/var(--leading-small) var(--font-sans);
   cursor: pointer;
   user-select: none;
 }
@@ -868,12 +871,15 @@ win-page-section > .head .count {
   color: var(--text-faint);
   font: 500 var(--font-size-small)/var(--leading-small) var(--font-sans);
 }
+/* the action of a section, Collapse extensions of Paths, an icon button at the right end of its head */
 win-page-section > .head .act {
+  display: grid;
+  place-items: center;
+  width: var(--size-control);
+  height: var(--size-control);
   margin-left: auto;
-  padding: var(--space-0-5) var(--space-2);
   border-radius: var(--radius-sm);
   color: var(--text-muted);
-  font: 400 var(--font-size-small)/var(--leading-small) var(--font-sans);
 }
 win-page-section > .head .act:hover {
   background: var(--hover);
@@ -1556,17 +1562,20 @@ win-glossary .count {
   font: 500 var(--font-size-small)/var(--leading-small) var(--font-sans);
   white-space: nowrap;
 }
-win-glossary .btn {
-  display: inline-flex;
-  align-items: center;
+/* Collapse all, or Expand all, after the count: an icon button, as VS Code has it in the title of a view */
+win-glossary .all {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--size-control);
   height: var(--size-control);
-  padding: 0 var(--space-2);
-  border: var(--size-line) solid var(--line-strong);
   border-radius: var(--radius-sm);
   color: var(--text-muted);
-  font-size: var(--font-size-small);
-  white-space: nowrap;
   cursor: pointer;
+}
+win-glossary .all:hover {
+  background: var(--hover);
+  color: var(--text);
 }
 win-glossary .sec {
   margin-bottom: var(--space-5);

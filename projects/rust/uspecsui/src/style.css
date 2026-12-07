@@ -245,7 +245,7 @@ ul.rows {
   color: var(--product);
 }
 
-/* The bar of the tree: L1, L2, Starred only, and the views */
+/* The bar of the tree: Collapse all, Starred only, and the views */
 
 .tree-bar {
   position: sticky;
@@ -834,23 +834,10 @@ table.counts {
   font-weight: 400;
 }
 
-/* Collapse all, or Expand all, at the right end of the bar: a button in the face of the text, as the action of a section */
+/* Collapse all, or Expand all, at the right end of the bar: an icon button, as VS Code has it in the title of a view */
 .sh-secbar .all {
   align-self: center;
   margin-left: auto;
-  padding: var(--space-0-5) var(--space-2);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--text-muted);
-  font: inherit;
-  font-size: var(--font-size-small);
-  cursor: pointer;
-}
-
-.sh-secbar .all:hover {
-  background: var(--hover);
-  color: var(--text);
 }
 
 /* A section: a rule over it, its head, a twisty, its heading in capitals, its count, and its action, which a click folds */
@@ -946,21 +933,11 @@ table.counts {
   text-transform: uppercase;
 }
 
+/* the action of a section, Collapse extensions of Paths, an icon button at the right end of its head */
 .sh-psec > .head .act {
+  width: 22px;
+  height: 22px;
   margin-left: auto;
-  padding: var(--space-0-5) var(--space-2);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--text-muted);
-  font: inherit;
-  font-size: var(--font-size-small);
-  cursor: pointer;
-}
-
-.sh-psec > .head .act:hover {
-  background: var(--hover);
-  color: var(--text);
 }
 
 /* Paths, what a use case is about: a thick rule, and its heading larger, both in the colour of the text, with no colour */

@@ -741,7 +741,6 @@ svg.sh-i.lg{width:24px;height:24px;flex-basis:24px;stroke-width:1.5}
 .sh-switch>.chev svg{width:12px;height:12px}
 .sh-row.root>.nm{flex:0 0 auto}
 .sh-row.root>.nm{color:var(--text);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
-.sh-iconbtn.lv{width:24px;font:600 10.5px/1 var(--font-mono);letter-spacing:0}
 .sh-iconbtn.star-only.on{background:var(--accent-weak);color:var(--star)}
 .sh-tsep{width:1px;height:14px;background:var(--line-strong);margin:0 3px;align-self:center}
 .sh-viewhead .tools{align-items:center}

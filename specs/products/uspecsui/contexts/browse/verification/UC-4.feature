@@ -57,11 +57,11 @@ Feature: Open an item
     Then its page shows, after its head, the bar of its sections, Conditions, Paths, Requirements, Links, and Linked by, each with its count, and Conditions, its precondition and its guarantees, under it
     And Paths shows the main path, a card with its label on a dark pill, the chip 2a under step 2, grey, and the chip 3a under step 3, red, then the card of each extension, its rail in the colour of how it ends
     And a click on the chip 3a scrolls the page to the card of 3a, under the bar, which marks Paths as it stays over the page
-    And a click on the head of 3a folds it, and Collapse extensions folds 2a too and reads Expand extensions
+    And a click on the head of 3a folds it, and the icon Collapse extensions, at the right end of the head of Paths, folds 2a too and becomes Expand extensions
     And a click on Requirements in the bar goes to the requirements of UC-1, a card each
-    And Collapse all at the end of the bar folds every section to its head and reads Expand all
+    And the icon Collapse all sections at the end of the bar folds every section to its head and becomes Expand all sections
     And a click on Paths in the bar then opens Paths alone, 3a and 2a still folded
-    And Collapse all again, then Expand all, unfolds every section, 3a and 2a still folded
+    And Collapse all sections again, then Expand all sections, unfolds every section, 3a and 2a still folded
 
   @SC-43 @approved @UC-4-main @UC-4-R1
   Scenario: The page of an item has its sections, with a bar of them when it has two or more
@@ -70,5 +70,5 @@ Feature: Open an item
     Then its page shows, after its head and its fields, the bar of its sections, Fields, Rules, Links, and Linked by, each with its count, none in bold, and under it each section under a rule, its heading in capitals and its count
     And Rules shows Tip-BR-1, a card, with no heading of its own over it
     And a click on the head of Fields folds it, and a click on Links in the bar goes to Links, under the bar, which stays over the page
-    And Collapse all folds every section to its head and reads Expand all, which unfolds them all
+    And the icon Collapse all sections folds every section to its head and becomes Expand all sections, which unfolds them all
     And the page of R-1 shows its body, then Links, a section under a rule, and no bar

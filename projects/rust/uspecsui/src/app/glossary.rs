@@ -70,8 +70,10 @@ pub(super) fn GlossaryPage(product: String) -> Element {
     let closing = if text.is_empty() { collapsed } else { searching };
     let closed = closing.read().clone();
     let names: BTreeSet<String> = shown.iter().map(|(name, _)| name.clone()).collect();
+    // Collapse all while a section shown is open, or Expand all while every one is folded: one icon, which swaps
+    let folded = !names.is_empty() && names.is_subset(&closed);
+    let (toggle, label) = if folded { ("expand-all", "Expand all sections") } else { ("collapse-all", "Collapse all sections") };
     let mut all = closing;
-    let mut none = closing;
     rsx! {
         article { class: "glossary",
             div { class: "sh-head",
@@ -114,8 +116,13 @@ pub(super) fn GlossaryPage(product: String) -> Element {
                         }
                     }
                 }
-                button { class: "sh-btn", title: "Collapse every section", onclick: move |_| all.set(names.clone()), "Collapse all" }
-                button { class: "sh-btn", title: "Expand every section", onclick: move |_| none.set(BTreeSet::new()), "Expand all" }
+                button {
+                    class: "sh-iconbtn",
+                    title: "{label}",
+                    aria_label: "{label}",
+                    onclick: move |_| all.set(if folded { BTreeSet::new() } else { names.clone() }),
+                    {icon(toggle)}
+                }
             }
             if shown.is_empty() {
                 p { class: "status", "None." }

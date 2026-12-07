@@ -15,6 +15,9 @@
     close: '<path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>',
     filter: '<path d="M2.5 3.5h11l-4.3 5v4.3l-2.4 1.2V8.5Z"/>',
     plus: '<path d="M8 3v10M3 8h10"/>',
+    // Collapse all and Expand all, as VS Code has them in the title of a view: two boxes stacked, a minus on the front one, or a plus
+    'collapse-all': '<path d="M4.5 4.5V3a1 1 0 0 1 1-1H13a1 1 0 0 1 1 1v7.5a1 1 0 0 1-1 1h-1.5"/><rect x="2" y="4.5" width="9.5" height="9.5" rx="1"/><path d="M4.5 9.25h4.5"/>',
+    'expand-all': '<path d="M4.5 4.5V3a1 1 0 0 1 1-1H13a1 1 0 0 1 1 1v7.5a1 1 0 0 1-1 1h-1.5"/><rect x="2" y="4.5" width="9.5" height="9.5" rx="1"/><path d="M4.5 9.25h4.5M6.75 7v4.5"/>',
     folder: '<path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1Z"/>',
     popout: '<path d="M7 3.5H3.5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V9"/><path d="M9.5 2.5h4v4M13.5 2.5 8 8"/>',
     key: '<circle cx="5" cy="8" r="2.6"/><path d="M7.6 8h6.4"/><path d="M12 8v2.2"/><path d="M14 8v1.6"/>',
@@ -187,10 +190,13 @@
     });
   }));
 
-  // The bar of the tree: the levels, Starred only, the worksets, their menu, and a new one
+  // The bar of the tree: Collapse all, an icon, which closes the tree to the collections of the product, Starred only, the worksets, their
+  // menu, and a new one
   customElements.define('win-worksets', component(function (element) {
     var active = attribute(element, 'active');
-    element.innerHTML = '<span class="btn">L1</span><span class="btn">L2</span><span class="btn">L3</span><span class="btn' + (element.hasAttribute('starred') ? ' on' : '') + '">' +
+    var collapse = 'Collapse all: the collections of the product, closed';
+    element.innerHTML = '<span class="btn" role="button" title="' + collapse + '" aria-label="' + collapse + '">' + icon('collapse-all') + '</span>' +
+      '<span class="btn' + (element.hasAttribute('starred') ? ' on' : '') + '">' +
       icon(element.hasAttribute('starred') ? 'star-on' : 'star') + '</span><span class="sep"></span>' +
       list(attribute(element, 'sets')).map(function (name) {
         return '<span class="set' + (name === active ? ' on' : '') + '">' + escape(name) + '</span>';
@@ -359,15 +365,15 @@
 
   // The bar of the sections of a page, `name | count`, the one that `emphasis` names in bold; it stays over the page as the page scrolls, a
   // click on a section goes to it, unfolded, and marks it, and the section in view is marked, the last whose top is under the bar; at its
-  // end, Collapse all folds every section of the page to its head, and Expand all, while every one is folded, unfolds them all, what is
-  // inside them, such as the extensions of Paths, as it was
+  // end, the icon Collapse all folds every section of the page to its head, and Expand all, while every one is folded, unfolds them all,
+  // what is inside them, such as the extensions of Paths, as it was
   customElements.define('win-page-sections', component(function (element) {
     var emphasis = attribute(element, 'emphasis');
     var picked = null;
     element.innerHTML = rows(attribute(element, 'sections')).map(function (cells, index) {
       return '<a data-section="' + escape(cells[0]) + '"' + (cells[0] === emphasis ? ' class="emphasis"' : '') + (index === 0 ? ' aria-current="location"' : '') +
         ' title="Go to ' + escape(cells[0]) + '">' + escape(cells[0]) + (cells[1] ? ' <span class="count">' + escape(cells[1]) + '</span>' : '') + '</a>';
-    }).join('') + '<span class="all" role="button" tabindex="0" title="Fold every section to its head">Collapse all</span>';
+    }).join('') + '<span class="all" role="button" tabindex="0" title="Collapse all sections" aria-label="Collapse all sections">' + icon('collapse-all') + '</span>';
     var toggle = element.querySelector('.all');
     function sections() {
       return Array.prototype.slice.call(scroller(element).querySelectorAll('win-page-section'));
@@ -376,11 +382,13 @@
       var all = sections();
       return all.length > 0 && all.every(function (section) { return section.hasAttribute('collapsed'); });
     }
-    // The toggle says what it does next, after any click on the page, as a click on the head of a section or on a pill changes it
+    // The toggle shows what it does next, after any click on the page, as a click on the head of a section or on a pill changes it
     function label() {
       var expand = folded();
-      toggle.textContent = expand ? 'Expand all' : 'Collapse all';
-      toggle.setAttribute('title', expand ? 'Open every section' : 'Fold every section to its head');
+      var text = expand ? 'Expand all sections' : 'Collapse all sections';
+      toggle.innerHTML = icon(expand ? 'expand-all' : 'collapse-all');
+      toggle.setAttribute('title', text);
+      toggle.setAttribute('aria-label', text);
     }
     toggle.addEventListener('click', function () {
       var shut = !folded();
@@ -443,8 +451,8 @@
 
   // A section of a page, around what is in it: its head, a twisty, its heading in capitals, its count, and its action; the heading that
   // what is in it draws is hidden. A click on the head, or Enter or Space on its twisty, folds it or unfolds it; `emphasis` marks the
-  // section that the page is about, under a thick rule, its heading larger; and the action of Paths, Collapse extensions, folds every
-  // extension in it, and reads Expand extensions while they are all folded, which unfolds them
+  // section that the page is about, under a thick rule, its heading larger; and the action of Paths, the icon Collapse extensions, its
+  // name in `action`, folds every extension in it, and is Expand extensions while they are all folded, which unfolds them
   customElements.define('win-page-section', component(function (element) {
     var heading = attribute(element, 'heading');
     var action = attribute(element, 'action');
@@ -453,7 +461,7 @@
     head.innerHTML = '<span class="tw" role="button" tabindex="0" aria-expanded="' + !element.hasAttribute('collapsed') + '" aria-label="Fold ' + escape(heading) + '">' +
       icon('twisty-open') + '</span><h2>' + escape(heading) + '</h2>' +
       (attribute(element, 'count') ? '<span class="count">' + escape(attribute(element, 'count')) + '</span>' : '') +
-      (action ? '<span class="act" role="button" tabindex="0">' + escape(action) + '</span>' : '');
+      (action ? '<span class="act" role="button" tabindex="0" title="' + escape(action) + '" aria-label="' + escape(action) + '">' + icon('collapse-all') + '</span>' : '');
     element.insertBefore(head, element.firstChild);
     function extensions() {
       return Array.prototype.slice.call(element.querySelectorAll('win-uc-path:not([main])'));
@@ -474,7 +482,11 @@
       }
       var button = head.querySelector('.act');
       if (button) {
-        button.textContent = folded() ? action.replace(/^Collapse/, 'Expand') : action;
+        var expand = folded();
+        var text = expand ? action.replace(/^Collapse/, 'Expand') : action;
+        button.innerHTML = icon(expand ? 'expand-all' : 'collapse-all');
+        button.setAttribute('title', text);
+        button.setAttribute('aria-label', text);
       }
     });
     head.addEventListener('keydown', function (event) {
@@ -651,9 +663,10 @@
   // `section | name | entry`, by section, Product or a context, each section under its heading, collapsed when `collapsed` names it, and its
   // table, Term and Definition, a term a row; in an entry, `{Refund}` is a link, and `// TODO(Maxim):` at its start a mark of its own. The
   // name on a heading is a link to the page of its context, or to the Product page, which a drawing opens not; a click elsewhere on the
-  // heading, or Enter or Space on its twisty, collapses or expands its section, and Collapse all and Expand all do it to every section. As
-  // one types, the search narrows the rows to those whose name or entry holds the text, in any case, marks it in them, and counts them, the
-  // sections that hold one open and the others hidden; Esc or its × clears it, and the sections collapsed before it are collapsed again
+  // heading, or Enter or Space on its twisty, collapses or expands its section, and one icon does it to every section, Collapse all while a
+  // section shown is open, and Expand all while every one is collapsed. As one types, the search narrows the rows to those whose name or
+  // entry holds the text, in any case, marks it in them, and counts them, the sections that hold one open and the others hidden; Esc or its
+  // × clears it, and the sections collapsed before it are collapsed again
   customElements.define('win-glossary', component(function (element) {
     var terms = rows(attribute(element, 'terms')).map(function (cells) {
       return { section: cells[0] || '', name: cells[1] || '', entry: cells[2] || '' };
@@ -661,11 +674,12 @@
     element.innerHTML = '<div class="search"><span class="box">' + icon('filter') +
       '<input type="text" spellcheck="false" placeholder="Find a term by its name or a word of its definition" aria-label="Find a term">' +
       '<span class="clear" role="button" aria-label="Clear the search">' + icon('close') + '</span></span><span class="count"></span>' +
-      '<span class="btn" role="button" tabindex="0" data-act="collapse">Collapse all</span><span class="btn" role="button" tabindex="0" data-act="expand">Expand all</span>' +
+      '<span class="all" role="button" tabindex="0"></span>' +
       '</div><div class="terms"></div>';
     var input = element.querySelector('input');
     var box = element.querySelector('.box');
     var count = element.querySelector('.search > .count');
+    var toggler = element.querySelector('.search > .all');
     var body = element.querySelector('.terms');
     // The sections collapsed: those of the analyst, and, while a search holds a text, those collapsed since it last changed
     var collapsed = {};
@@ -715,6 +729,13 @@
       var closed = state();
       box.classList.toggle('on', input.value !== '');
       count.textContent = query ? shown.length + ' of ' + terms.length : String(terms.length);
+      // Collapse all while a section shown is open, Expand all while every one is collapsed
+      var expand = sections.length > 0 && sections.every(function (name) { return closed[name]; });
+      var text = expand ? 'Expand all sections' : 'Collapse all sections';
+      toggler.innerHTML = icon(expand ? 'expand-all' : 'collapse-all');
+      toggler.setAttribute('data-act', expand ? 'expand' : 'collapse');
+      toggler.setAttribute('title', text);
+      toggler.setAttribute('aria-label', text);
       body.innerHTML = shown.length ? sections.map(function (name) {
         var under = shown.filter(function (term) { return term.section === name; });
         var open = !closed[name];
@@ -779,16 +800,14 @@
       clear();
       input.focus();
     });
-    Array.prototype.forEach.call(element.querySelectorAll('.search > .btn'), function (button) {
-      button.addEventListener('click', function () {
-        all(button.getAttribute('data-act'));
-      });
-      button.addEventListener('keydown', function (event) {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          all(button.getAttribute('data-act'));
-        }
-      });
+    toggler.addEventListener('click', function () {
+      all(toggler.getAttribute('data-act'));
+    });
+    toggler.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        all(toggler.getAttribute('data-act'));
+      }
     });
     // A click on a heading collapses or expands its section, but on its name, a link
     body.addEventListener('click', function (event) {

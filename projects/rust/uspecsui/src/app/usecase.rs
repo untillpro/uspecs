@@ -56,8 +56,8 @@ pub(super) fn use_case_sections(model: &Model, state: State, index: usize, page:
     sections
 }
 
-/// Collapse extensions, which folds every extension, or Expand extensions, when every one is folded, which opens them; none for a use
-/// case with no extension.
+/// Collapse extensions, an icon at the right end of the head of Paths, which folds every extension, or Expand extensions, when every one
+/// is folded, which opens them; none for a use case with no extension.
 fn extensions_action(model: &Model, state: State, page: &str, extensions: &[usize]) -> Option<Element> {
     if extensions.is_empty() {
         return None;
@@ -67,18 +67,19 @@ fn extensions_action(model: &Model, state: State, page: &str, extensions: &[usiz
         let sections = state.sections.read();
         keys.iter().all(|key| sections.contains(key))
     };
-    let (text, title) = if folded { ("Expand extensions", "Open every extension") } else { ("Collapse extensions", "Fold every extension to its head") };
+    let (name, label) = if folded { ("expand-all", "Expand extensions") } else { ("collapse-all", "Collapse extensions") };
     Some(rsx! {
         button {
-            class: "act",
-            title: "{title}",
+            class: "sh-iconbtn act",
+            title: "{label}",
+            aria_label: "{label}",
             onclick: move |event| {
                 event.stop_propagation();
                 for key in keys.iter() {
                     state.set_folded(key, !folded);
                 }
             },
-            "{text}"
+            {icon(name)}
         }
     })
 }

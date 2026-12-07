@@ -434,22 +434,14 @@ pub(super) fn Browser() -> Element {
     let within = filter.inner(&group, Within::default());
     let placeholder = if by == SearchBy::Names { "Find items by ID or name" } else { "Search the text of the items" };
     let mut search_by = state.search_by;
-    // The levels of the product shown: 1 its collections, closed, 2 them open, to their groups, subfolders, and items, and 3 those
-    // open too, a level deeper; each sets its level exactly, leaves the groups open in the other products as they are, and every filter
-    let level_two: Vec<String> = group.children.iter().map(|child| child.key.clone()).collect();
-    let level_three: Vec<String> =
-        group.children.iter().flat_map(|child| std::iter::once(child.key.clone()).chain(child.children.iter().map(|inner| inner.key.clone()))).collect();
-    let set_level = {
+    // Collapse all: the collections of the product shown, closed; the groups open in the other products, and every filter, as they are
+    let collapse_all = {
         let name = name.clone();
-        move |keys: Vec<String>| {
+        move |_| {
             let mut open = state.expanded;
-            let mut open = open.write();
-            open.retain(|key| hub::split(key).0 != name);
-            open.extend(keys);
+            open.write().retain(|key| hub::split(key).0 != name);
         }
     };
-    let level = set_level.clone();
-    let three = set_level.clone();
     // The glossary, last under the product, while no filter is on, as it holds no items
     let glossary = (!filtering).then(|| glossary_row(&model, state, &page)).flatten();
     let mut only = state.starred_only;
@@ -472,13 +464,12 @@ pub(super) fn Browser() -> Element {
     let tree_class = if state.settings.read().folder_icons == FolderIcons::Realm { "sh-tree tint" } else { "sh-tree" };
     rsx! {
         div { class: "tree-bar",
-            button { class: "toggle level", title: "The collections of the product shown, closed", onclick: move |_| level(Vec::new()), "L1" }
-            button { class: "toggle level", title: "The collections of the product shown, open", onclick: move |_| set_level(level_two.clone()), "L2" }
             button {
                 class: "toggle level",
-                title: "The collections of the product shown, open, and their groups, subfolders, and contexts open too",
-                onclick: move |_| three(level_three.clone()),
-                "L3"
+                title: "Collapse all: the collections of the product, closed",
+                aria_label: "Collapse all: the collections of the product, closed",
+                onclick: collapse_all,
+                {icon("collapse-all")}
             }
             button {
                 class: "{only_class}",

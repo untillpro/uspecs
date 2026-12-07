@@ -4,7 +4,7 @@
 //! states of an Entity, the steps of a Scenario, and the requirements of a use case, the rules of an element, or the grants of an access
 //! rule; then what it links, what links it, its open questions, and its problems. Over them, on a page of two sections or more, a bar of
 //! them, each with its count, which stays over the page as it scrolls, the section in view marked, and a click going to it, and at its end
-//! Collapse all, or Expand all; a page of one section has none, as a bar of one goes nowhere. What is folded is kept while the window is
+//! the icon Collapse all, or Expand all; a page of one section has none, as a bar of one goes nowhere. What is folded is kept while the window is
 //! open, by the page, in `State::sections`.
 
 use super::*;
@@ -245,25 +245,26 @@ fn bar_link(state: State, page: &str, id: &'static str, heading: &'static str, c
     }
 }
 
-/// Collapse all, at the end of the bar, which folds every section of the page to its head, by `keys`, theirs in `State::sections`, or
-/// Expand all, while every one is folded, which opens them; what is folded inside a section, such as the paths in Paths, keeps how it is,
-/// as its keys are not among these.
+/// Collapse all, an icon at the end of the bar, which folds every section of the page to its head, by `keys`, theirs in
+/// `State::sections`, or Expand all, while every one is folded, which opens them; what is folded inside a section, such as the paths in
+/// Paths, keeps how it is, as its keys are not among these.
 fn sections_toggle(state: State, keys: Vec<String>) -> Element {
     let folded = {
         let sections = state.sections.read();
         !keys.is_empty() && keys.iter().all(|key| sections.contains(key))
     };
-    let (text, title) = if folded { ("Expand all", "Open every section") } else { ("Collapse all", "Fold every section to its head") };
+    let (name, label) = if folded { ("expand-all", "Expand all sections") } else { ("collapse-all", "Collapse all sections") };
     rsx! {
         button {
-            class: "all",
-            title: "{title}",
+            class: "sh-iconbtn all",
+            title: "{label}",
+            aria_label: "{label}",
             onclick: move |_| {
                 for key in keys.iter() {
                     state.set_folded(key, !folded);
                 }
             },
-            "{text}"
+            {icon(name)}
         }
     }
 }
