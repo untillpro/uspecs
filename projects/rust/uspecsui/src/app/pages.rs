@@ -1115,7 +1115,10 @@ pub(super) fn step_view(model: &Model, state: State, step: usize) -> Element {
     }
 }
 
-/// A UCRequirement or a rule of an element, as a statement with its status.
+/// A UCRequirement, a rule of an element, or a grant of an AccessRule, as a card under its owner: its ID, its name, its status, and, for
+/// a requirement of a use case, the steps and the paths of the use case that cite it; its statement; its fields, its upstreams with their
+/// parts, `applies_in`, and the actors, the scope, and the operations of a grant; and its body, each from the file of its owner, which
+/// holds it.
 pub(super) fn statement(model: &Model, state: State, part: usize) -> Element {
     let item = &model.items[part];
     let key = item.qid.clone();
@@ -1123,18 +1126,49 @@ pub(super) fn statement(model: &Model, state: State, part: usize) -> Element {
     let description = item.description.clone();
     let status = item.status().unwrap_or_default().to_string();
     let tone = tone(&status);
-    // A grant of an AccessRule says what it allows in its fields: its actors, its entities, what it leaves out of them, and its
-    // operations
-    let fields: Vec<_> = if item.kind == Kind::Grant { item.fields.iter().filter(|field| field.key != "status").cloned().collect() } else { Vec::new() };
+    let fields: Vec<_> = item.fields.iter().filter(|field| field.key != "status").cloned().collect();
+    let (steps, paths) = if item.kind == Kind::UCRequirement { cited_at(model, part) } else { (Vec::new(), Vec::new()) };
+    let step_word = if steps.len() == 1 { "step" } else { "steps" };
+    let path_word = if paths.len() == 1 { "path" } else { "paths" };
+    let both = !steps.is_empty() && !paths.is_empty();
+    let at_title = model.items[model.top(part)].qid.clone();
     rsx! {
         div { key: "{key}", class: "statement",
-            {chip(model, state, part)}
-            if !name.is_empty() { span { class: "title", "{name}" } }
-            if !status.is_empty() { span { class: "sh-badge {tone}", "{status}" } }
-            if !description.is_empty() { p { {rich(model, state, item.file, &description)} } }
-            if !fields.is_empty() { {fields_view(model, state, item.file, &fields)} }
+            div { class: "head",
+                {chip(model, state, part)}
+                if !name.is_empty() { span { class: "title", "{name}" } }
+                if !status.is_empty() { span { class: "sh-badge {tone}", "{status}" } }
+                if !steps.is_empty() || !paths.is_empty() {
+                    span { class: "at", title: "Where it applies: the steps and the paths of {at_title} that cite it",
+                        "at"
+                        if !steps.is_empty() {
+                            " {step_word} "
+                            for &step in steps.iter() { {part_chip(model, state, step)} }
+                        }
+                        if both { "," }
+                        if !paths.is_empty() {
+                            " {path_word} "
+                            for &path in paths.iter() { {part_chip(model, state, path)} }
+                        }
+                    }
+                }
+            }
+            if !description.is_empty() { p { class: "sh-desc", {rich(model, state, item.file, &description)} } }
+            {fields_view(model, state, item.file, &fields)}
+            {body_view(model, state, item.file, &item.body)}
         }
     }
+}
+
+/// Where a requirement of a use case applies: the steps, and the paths, of its use case that cite it, in the order of its file.
+pub(super) fn cited_at(model: &Model, part: usize) -> (Vec<usize>, Vec<usize>) {
+    let owner = model.top(part);
+    let mut citing: Vec<usize> = model.links_in[part].iter().map(|&link| model.links[link].from).filter(|&from| from != part && model.top(from) == owner).collect();
+    citing.sort_unstable();
+    citing.dedup();
+    let (paths, steps): (Vec<usize>, Vec<usize>) =
+        citing.into_iter().filter(|&from| matches!(model.items[from].kind, Kind::ActionStep | Kind::ReferenceStep | Kind::Path)).partition(|&from| model.items[from].kind == Kind::Path);
+    (steps, paths)
 }
 
 /// The context of an item in the tables of links: a Context is its own, and an item of the product has none.

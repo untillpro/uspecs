@@ -4,28 +4,29 @@ A component is a reusable part of the screens of the channels, drawn by a custom
 
 ## Items
 
-| ID                       | Name                  | Tag                 | Status   |
-| ------------------------ | --------------------- | ------------------- | -------- |
-| [`Window/Drawing`]       | Drawing               | `win-drawing`       | approved |
-| [`Window/EditorTabs`]    | Tabs                  | `win-editor-tabs`   | approved |
-| [`Window/FieldsTable`]   | Fields table          | `win-fields-table`  | approved |
-| [`Window/Frame`]         | Window frame          | `win-frame`         | approved |
-| [`Window/GlossaryTerms`] | Terms of the glossary | `win-glossary`      | proposed |
-| [`Window/ItemBody`]      | Item body             | `win-item-body`     | approved |
-| [`Window/ItemHeader`]    | Item header           | `win-item-header`   | approved |
-| [`Window/ItemTable`]     | Item table            | `win-item-table`    | approved |
-| [`Window/KindTile`]      | Kind tile             | `win-kind-tile`     | approved |
-| [`Window/ManageMenu`]    | Manage menu           | `win-manage-menu`   | approved |
-| [`Window/Notification`]  | Notification          | `win-notification`  | approved |
-| [`Window/PageWindow`]    | Page window           | `win-page-window`   | approved |
-| [`Window/PanelTabs`]     | Panel                 | `win-panel`         | approved |
-| [`Window/PartsTable`]    | Parts table           | `win-parts-table`   | approved |
-| [`Window/SpecSearch`]    | Search of the tree    | `win-spec-search`   | approved |
-| [`Window/SpecTree`]      | Tree                  | `win-spec-tree`     | approved |
-| [`Window/StatusBadge`]   | Status badge          | `win-status-badge`  | approved |
-| [`Window/TraceLinks`]    | Links                 | `win-trace-links`   | approved |
-| [`Window/UseCasePath`]   | Use case path         | `win-use-case-path` | approved |
-| [`Window/Worksets`]      | Bar of the tree       | `win-worksets`      | approved |
+| ID                         | Name                  | Tag                    | Status   |
+| -------------------------- | --------------------- | ---------------------- | -------- |
+| [`Window/Drawing`]         | Drawing               | `win-drawing`          | approved |
+| [`Window/EditorTabs`]      | Tabs                  | `win-editor-tabs`      | approved |
+| [`Window/FieldsTable`]     | Fields table          | `win-fields-table`     | approved |
+| [`Window/Frame`]           | Window frame          | `win-frame`            | approved |
+| [`Window/GlossaryTerms`]   | Terms of the glossary | `win-glossary`         | proposed |
+| [`Window/ItemBody`]        | Item body             | `win-item-body`        | approved |
+| [`Window/ItemHeader`]      | Item header           | `win-item-header`      | approved |
+| [`Window/ItemTable`]       | Item table            | `win-item-table`       | approved |
+| [`Window/KindTile`]        | Kind tile             | `win-kind-tile`        | approved |
+| [`Window/ManageMenu`]      | Manage menu           | `win-manage-menu`      | approved |
+| [`Window/Notification`]    | Notification          | `win-notification`     | approved |
+| [`Window/PageWindow`]      | Page window           | `win-page-window`      | approved |
+| [`Window/PanelTabs`]       | Panel                 | `win-panel`            | approved |
+| [`Window/PartsTable`]      | Parts table           | `win-parts-table`      | approved |
+| [`Window/RequirementCard`] | Requirement card      | `win-requirement-card` | approved |
+| [`Window/SpecSearch`]      | Search of the tree    | `win-spec-search`      | approved |
+| [`Window/SpecTree`]        | Tree                  | `win-spec-tree`        | approved |
+| [`Window/StatusBadge`]     | Status badge          | `win-status-badge`     | approved |
+| [`Window/TraceLinks`]      | Links                 | `win-trace-links`      | approved |
+| [`Window/UseCasePath`]     | Use case path         | `win-use-case-path`    | approved |
+| [`Window/Worksets`]        | Bar of the tree       | `win-worksets`         | approved |
 
 [`Window/Drawing`]: Drawing.md
 [`Window/EditorTabs`]: EditorTabs.md
@@ -41,6 +42,7 @@ A component is a reusable part of the screens of the channels, drawn by a custom
 [`Window/PageWindow`]: PageWindow.md
 [`Window/PanelTabs`]: PanelTabs.md
 [`Window/PartsTable`]: PartsTable.md
+[`Window/RequirementCard`]: RequirementCard.md
 [`Window/SpecSearch`]: SpecSearch.md
 [`Window/SpecTree`]: SpecTree.md
 [`Window/StatusBadge`]: StatusBadge.md

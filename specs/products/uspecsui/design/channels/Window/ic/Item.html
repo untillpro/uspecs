@@ -16,7 +16,7 @@
 <p class="anatomy-crumbs"><a href="../index.html">Window</a> · interaction context</p>
 <div class="anatomy-switches" id="anatomy-switches"></div>
 <h1>Item</h1>
-<p>The page of an item in a tab of the editor, where the analyst reads it: its kind, its context, and its product, its ID and its name, its status, and its star; its description and its fields, and its body, the text, the lists, the tables, and the code after them; then what its kind holds, the paths and the steps of a use case, the fields of an entity, the rows of a lookup, the grants of an access rule, the drawing and the parts of an interaction context, or the drawing of a component, alone, in each place that a drawing gives it; and its links. A tab is closed by its ×, and Back and Forward go through the pages seen.</p>
+<p>The page of an item in a tab of the editor, where the analyst reads it: its kind, its context, and its product, its ID and its name, its status, and its star; its description and its fields, and its body, the text, the lists, the tables, and the code after them; then what its kind holds, the paths and the steps of a use case, the fields of an entity, the rows of a lookup, the drawing and the parts of an interaction context, or the drawing of a component, alone, in each place that a drawing gives it; the requirements of a use case, the rules of an element, and the grants of an access rule, each a card under its heading, with its status, where it applies, its fields, and its body; and its links. A tab is closed by its ×, and Back and Forward go through the pages seen.</p>
 <p class="anatomy-meta">Supports: <b>UC-4-2</b> System shows its page in the Tab that has it, or in the preview tab, which the next pick reuses, at its top, or at the mark or the match picked, makes a preview tab whose page is picked again a regular tab, and opens the Tree down to it; <b>UC-6-1</b> Analyst goes back or forward: by the keys of the system, `⌘[` and `⌘]` on macOS and `Alt+Left` and `Alt+Right` elsewhere, by a click on the buttons of the header, by those of a mouse, or by the menu of a right click on the page; <b>UC-6-2</b> System shows the page before, or after, or the page picked from the list of the history, in one history for the window: in its Tab, or in the preview tab when its tab was closed, at the scroll position it was left at; <b>UC-8-1</b> Analyst closes a Tab, by its ×, a middle click, or Close in the menu of its right click; <b>UC-8-2</b> System closes the Tab, and, when it was the active one, shows the tab used before it; <b>UC-9-1</b> Analyst stars an Item, a Group, or a Product, by the star of its row, of the head of its group, or of its page; <b>UC-9-2</b> System adds it to Starred, or takes it out when it is starred</p>
 <p class="anatomy-meta">Leads to: <a href="Collection.html">Collection</a>, <a href="Product.html">Product</a>, <a href="Anatomy.html">Anatomy</a>, <a href="Glossary.html">Glossary</a></p>
 </header>
@@ -29,6 +29,7 @@
   <win-editor-tabs tabs="PRD | shop; UC | UC-1; E | Order | preview" active="UC-1" crumbs="shop; Contexts; sales; Use cases; UC-1"></win-editor-tabs>
   <win-item-header kind="UC" kind-name="Use case" place="CTX | sales" product="shop" file="contexts/sales/uc/UC-1.md:1" item="UC-1" name="Place an order" status="approved" starred description="A guest orders from the menu of a location, and the order goes to its kitchen." fields="actor | {Guest}; channels | {Web}; upstreams | {G-1}"></win-item-header>
   <win-use-case-path path="main" steps="1 | Guest adds articles of the menu to the order | Web/Menu; 2 | Guest confirms the order | Web/Checkout; 3 | System sends the order to the kitchen of the location |"></win-use-case-path>
+  <win-requirement-card heading="Requirements" count="1" item="UC-1-R1" name="One kitchen per order" status="approved" at="step {3}" text="An order goes to the kitchen of its location, and to no other." fields="upstreams | {G-1}, part: Kitchens; applies in | {Market} North" blocks="p | The kitchen gets:; ul | the lines of the order, each with its quantity | the notes of the guest, if any"></win-requirement-card>
   <win-trace-links links="| G | G-1 | Sell online | yes; sales | E | Order | Order | ; sales | SC | SC-1 | A guest places an order | "></win-trace-links>
 </win-frame>
 </div>
@@ -40,6 +41,7 @@
   <win-editor-tabs tabs="PRD | shop; UC | UC-1; E | Order" active="Order" crumbs="shop; Contexts; sales; Model; Order"></win-editor-tabs>
   <win-item-header kind="E" kind-name="Entity" place="CTX | sales" product="shop" file="contexts/sales/model/Order.md:1" item="Order" status="approved" description="An order of a guest, from the menu of one location." fields="owner | {Location}"></win-item-header>
   <win-fields-table identity fields="number | int | its number, within its location; lines | [E] OrderLine | one or more; total | [VO] Money | the sum of its lines; state | one of Open, Sent, Paid | "></win-fields-table>
+  <win-requirement-card heading="Rules" count="1" item="Order-BR-1" kind="BR" name="Never empty" status="proposed" text="An order holds one line at least." fields="upstreams | {G-1}"></win-requirement-card>
   <win-trace-links links="sales | UC | UC-1 | Place an order | ; payment | UC | UC-2 | Pay the order | "></win-trace-links>
 </win-frame>
 </div>
@@ -50,7 +52,8 @@
   <win-spec-tree product="shop" count="42" selected="AR-1" rows="0 | > | Goals and non-goals | | 2; 0 | v | Rules and requirements | | 5; 1 | AR | AR-1 | Staff and orders | approved; 1 | BR | BR-1 | An order goes to one kitchen | approved; 1 | R | R-1 | Pay by card | proposed; 0 | > | Contexts | | 24; 0 | GL | Glossary | | 8"></win-spec-tree>
   <win-editor-tabs tabs="PRD | shop; AR | AR-1" active="AR-1" crumbs="shop; Rules and requirements; AR-1"></win-editor-tabs>
   <win-item-header kind="AR" kind-name="Access rule" product="shop" file="normative/AR-1.md:1" item="AR-1" name="Staff and orders" status="approved" description="What the staff of a location may do with its orders."></win-item-header>
-  <win-item-table heading="Grants" head="Grant | Actors | Entities | Operations" rows="[GR] AR-1-1 | Waiter | Order | see, change; [GR] AR-1-2 | Manager | Order | see, change, delete"></win-item-table>
+  <win-requirement-card heading="Grants" count="2" item="AR-1-1" kind="GR" name="Waiters see and change orders" status="approved" fields="actors | {Waiter}; entities | {Order}; operations | see, change"></win-requirement-card>
+  <win-requirement-card item="AR-1-2" kind="GR" name="Managers delete orders" status="approved" text="Only an order that is not paid yet." fields="actors | {Manager}; entities | {Order}; operations | see, change, delete"></win-requirement-card>
   <win-trace-links links="| G | G-1 | Sell online | yes"></win-trace-links>
 </win-frame>
 </div>
@@ -140,10 +143,10 @@ const ANATOMY = {
    "is": "The fields of a model element as a table of Field, Type, and Note: the identity first, after a key; the type a term of the language of the product, or a built-in one; the note muted.",
    "does": "the fields of an entity, its identity first, UC-4-2"
   },
-  "win-item-table": {
-   "name": "Window/ItemTable",
-   "is": "A section of a page that lists items or groups: its heading with its count, then a row each, the chip of an item or a group, its name or the first sentence of what it holds, its kind, and its status; None when it has none.",
-   "does": "the grants of an access rule, UC-4-2"
+  "win-requirement-card": {
+   "name": "Window/RequirementCard",
+   "is": "A requirement of a use case, a rule of an element, or a grant of an access rule, as a card under what holds it, in a thin border with round corners: its head, the chip of its ID, its name in bold, its status, and, for a requirement of a use case, where it applies, the steps and the paths that cite it, muted, at the end of the head, their labels in the accent; its statement, in the face of a description; its fields, small, each a label, muted, and its value, its upstreams with their parts, where it holds, and the actors, the scope, and the operations of a grant; and its body, as the body of an item. The first card of a section carries its heading, Requirements, Rules, or Grants, and their count.",
+   "does": "a requirement of a use case, a rule of an element, or a grant of an access rule, under its heading, with its status, the steps that cite a requirement, its fields, its upstreams with their parts and where it holds, and its body, UC-4-2; shows Item.(status, links, body)"
   },
   "win-trace-links": {
    "name": "Window/TraceLinks",

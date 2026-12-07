@@ -584,6 +584,60 @@ win-item-body .todo {
   font-family: var(--font-serif);
 }
 
+/* A requirement of a use case, a rule of an element, or a grant of an access rule: a card, its head, its statement, its fields, and its
+   body; the heading of its section, when it is the first, over it */
+win-requirement-card {
+  display: block;
+}
+win-requirement-card .card {
+  margin-bottom: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: var(--size-line) solid var(--line);
+  border-radius: var(--radius-md);
+}
+win-requirement-card .head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+win-requirement-card .name {
+  font-weight: 600;
+}
+win-requirement-card .at {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+}
+win-requirement-card .text {
+  margin: var(--space-1-5) 0 0;
+  font-size: var(--font-size-prose);
+  line-height: var(--leading-prose);
+}
+win-requirement-card dl {
+  display: grid;
+  grid-template-columns: var(--size-field-w) minmax(0, 1fr);
+  gap: var(--space-0-5) var(--space-3);
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-small);
+}
+win-requirement-card dt {
+  color: var(--text-muted);
+}
+win-requirement-card dd {
+  margin: 0;
+}
+win-requirement-card win-item-body {
+  margin-top: var(--space-2);
+}
+win-requirement-card win-item-body > :last-child {
+  margin-bottom: 0;
+}
+[data-theme="warm-light"] win-requirement-card .text,
+[data-theme="warm-dark"] win-requirement-card .text {
+  font-family: var(--font-serif);
+}
+
 win-item-table,
 win-fields-table,
 win-trace-links,
@@ -595,7 +649,8 @@ win-item-table h2,
 win-fields-table h2,
 win-trace-links h2,
 win-parts-table h2,
-win-use-case-path h2 {
+win-use-case-path h2,
+win-requirement-card h2 {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -613,14 +668,17 @@ win-use-case-path h2 {
 [data-theme="warm-light"] win-parts-table h2,
 [data-theme="warm-dark"] win-parts-table h2,
 [data-theme="warm-light"] win-use-case-path h2,
-[data-theme="warm-dark"] win-use-case-path h2 {
+[data-theme="warm-dark"] win-use-case-path h2,
+[data-theme="warm-light"] win-requirement-card h2,
+[data-theme="warm-dark"] win-requirement-card h2 {
   border-bottom: 0;
   font-family: var(--font-serif);
 }
 win-item-table .count,
 win-fields-table .count,
 win-trace-links .count,
-win-parts-table .count {
+win-parts-table .count,
+win-requirement-card .count {
   color: var(--text-faint);
   font: 500 var(--font-size-small)/var(--leading-small) var(--font-sans);
 }
@@ -655,6 +713,7 @@ win-fields-table .chip,
 win-trace-links .chip,
 win-parts-table .chip,
 win-use-case-path .chip,
+win-requirement-card .chip,
 win-panel .chip {
   display: inline-flex;
   align-items: center;
@@ -667,7 +726,8 @@ win-panel .chip {
 win-item-table .ref,
 win-fields-table .ref,
 win-parts-table .ref,
-win-use-case-path .ref {
+win-use-case-path .ref,
+win-requirement-card .ref {
   color: var(--accent);
   font-family: var(--font-mono);
   font-size: var(--font-size-small);
