@@ -551,9 +551,10 @@ svg.sh-i.lg{width:24px;height:24px;flex-basis:24px;stroke-width:1.5}
 .sh-links tr:hover td{background:var(--hover)}
 .sh-links .rel{color:var(--text-muted);font-size:12px}
 .sh-links .cell{display:flex;align-items:center;gap:var(--space-1-5)}
-/* the fields of a model element: its identity first, the key of the table; how many values a field holds after its type; the inner fields of an inline value object indented */
+/* the fields of a model element: its identity first, the key of the table, its text wrapped across Type and Note, as it is a sentence, not a type; how many values a field holds after its type; the inner fields of an inline value object indented */
 .sh-links .mark{color:var(--text-faint)}
 .sh-links.fields tr.identity td:first-child{color:var(--text-muted)}
+.sh-links.fields tr.identity td+td{white-space:normal}
 .sh-links.fields tr.inner td:first-child{padding-left:var(--space-4)}
 .sh-links.fields tr.identity .key{display:inline-flex;vertical-align:-2px;margin-right:var(--space-1)}
 .sh-links.fields tr.identity.none td+td{color:var(--text-faint)}
