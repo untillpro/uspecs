@@ -4,3 +4,5 @@ name = "uspecsui"
 [bundle]
 identifier = "io.github.untillpro.uspecsui"
 publisher = "unTill Software Development Group B.V."
+# The first .ico is the icon of the .exe, which dx build embeds, and of its window; icons/build.sh writes them all
+icon = ["icons/icon.ico", "icons/icon.icns", "icons/icon.png"]

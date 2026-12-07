@@ -91,6 +91,12 @@ jobs:
       - run: dx build --release --platform desktop
       # dx exits 0 with an empty .app when it cannot strip the binary; codesign fails when the binary is missing or unsigned
       - run: codesign -dv target/dx/uspecsui/release/macos/Uspecsui.app/Contents/MacOS/uspecsui
+      # dx build names icon.icns in Info.plist but leaves it out of the app, as only dx bundle copies it; the app is signed again, ad hoc, as
+      # the copy breaks the seal
+      - run: |
+          mkdir -p target/dx/uspecsui/release/macos/Uspecsui.app/Contents/Resources
+          cp icons/icon.icns target/dx/uspecsui/release/macos/Uspecsui.app/Contents/Resources/icon.icns
+          codesign --force --sign - target/dx/uspecsui/release/macos/Uspecsui.app
       - uses: actions/download-artifact@v8
         with:
           name: win32-x64
