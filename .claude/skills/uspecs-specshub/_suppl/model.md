@@ -287,7 +287,7 @@ Grouped:
   - [Role](../model/Role.md): A user class: people who use the product in one way, e.g. `KioskGuest`; a persona, an invented representative of one, has no element.
   - [RoleGroup](../model/RoleGroup.md): A named set of Roles that perform the same use cases, e.g. `FrontOfHouse`, with `Waiter` and `Host`: the one primary actor of a use case that several Roles perform, and the actor of its steps.
   - [System](../model/System.md): The product, as the actor of a step, e.g. "System closes the [`Bill`]".
-- [Channel](../model/Channel.md): A medium that the product provides, through which an Actor, a Role or an ExternalSystem, reaches it, or sees what it does, such as an app, a web page, or an API.
+- [Channel](../model/Channel.md): A medium that the product provides, through which an Actor, a Role or an ExternalSystem, reaches it, or sees what it does, such as a web page, an API, or the use of an app by one kind of user; a channel is a use, not an app, and one app may hold several channels, each with its actors, its shell, and its design, the app named in their descriptions.
 - [Context](../model/Context.md): A boundary within which one model and its language are consistent: every term inside it has exactly one meaning.
 - [ModelElement](../model/ModelElement.md): A term of the language of a context, or of the Model of the product: what use cases act on.
   - [Entity](../model/Entity.md): A ModelElement with identity: people tell one from another, whether or not it changes, e.g. a feedback that is never edited, a receipt, or a log entry.

@@ -2,6 +2,7 @@
 
 A gap of the model is something the person asks to describe that the model cannot express as it is: no element or field types it, or a rule forbids describing it faithfully. It is about the skill, and the owner of the skill answers it; an open question is about the product, and a Stakeholder answers it in a `// TODO` ([BR-1](../rules/BR-1.md)). Never turn a gap into a `// TODO`, and never work around one in silence.
 
+- Before you note a gap, test it: write the closest items the model has, run the checker on them, and look at what stays in words; only what no item, field, or rule can say, or what a rule refuses, is a gap
 - Note each gap when you meet it, in Create, Transform, or Check, and go on with the closest form the model allows, such as the body of an item, a requirement in prose, or an extension; or leave the content out, and say so
 - Watch for gaps such as these:
   - Content that no element types, such as the layout of a document, an algorithm, or a grant of access that is neither an operation on data, an entity grant, nor the use of a channel, a channel grant

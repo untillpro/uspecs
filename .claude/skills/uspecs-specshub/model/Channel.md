@@ -1,6 +1,6 @@
 # Channel
 
-A medium that the product provides, through which an Actor, a Role or an ExternalSystem, reaches it, or sees what it does, such as an app, a web page, or an API. Channels are defined at product level, and use cases name them. Who uses a channel are the actors of its channel grants, under `## Channel grants` of its file, see [ChannelGrant](ChannelGrant.md).
+A medium that the product provides, through which an Actor, a Role or an ExternalSystem, reaches it, or sees what it does, such as a web page, an API, or the use of an app by one kind of user; a channel is a use, not an app, and one app may hold several channels, each with its actors, its shell, and its design, the app named in their descriptions. Channels are defined at product level, and use cases name them. Who uses a channel are the actors of its channel grants, under `## Channel grants` of its file, see [ChannelGrant](ChannelGrant.md).
 
 - extends: [LanguageItem](LanguageItem.md)
 
