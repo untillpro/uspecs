@@ -5,9 +5,12 @@
   - [PRD]
     - part: R-QR-9, R-QR-10, R-QR-11
 - status: proposed
+- applies_when:
+  - [`ordering/QRCode`].features has `CheckBill`
+  - [`ordering/QRCode`].features has `Payment`
 - primary_actor: [`TableGuest`]
 - channels: [`TableQR`], [`PaymentWebhook`]
-- precondition: Payments and checking the bill are enabled for the QR code of the table
+- precondition: The [`TableGuest`] has scanned the [`ordering/QRCode`] of the table
 - success_guarantee: The [`Payment`] and the [`Tip`] are recorded against the [`Bill`], and the [`POS`] shows the right outstanding amount
 - minimal_guarantee: No guest is charged twice, and the [`Bill`] is never overpaid
 
@@ -31,6 +34,14 @@
 
 - ending: back
 - back_to: 3
+
+## 3a. The venue lets no guest tip
+
+1. System leaves the tip out, and the guest pays the amount alone
+
+- applies_when: [`ordering/QRCode`].tips is `false`
+- ending: back
+- back_to: 4
 
 ## 4a. The bank declines the payment
 
@@ -106,6 +117,7 @@ So no newsletter and no offer goes to it, as [Article 5 of the GDPR](https://eur
 
 [G-5]: ../../../goals/G-5.md
 [PRD]: ../../../origins/PRD.md
+[`ordering/QRCode`]: ../../ordering/model/QRCode.md
 [`TableGuest`]: ../../../actors/TableGuest.md
 [`TableQR`]: ../../../channels/TableQR.md
 [`PaymentWebhook`]: ../../../channels/PaymentWebhook.md

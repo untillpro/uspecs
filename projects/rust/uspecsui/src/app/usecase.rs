@@ -102,7 +102,7 @@ fn conditions_view(model: &Model, state: State, from: usize, conditions: &[&uspe
 
 /// A path of a use case as a card, its rail in the colour of how it ends: its head, its label, the main one a dark pill, its condition,
 /// its upstreams, the extensions of any step for the main path, where it starts, or the number of steps of the main path, and how it
-/// ends, back to a step, fail, or success; where it applies; and its steps, each its number, its text, the interaction contexts that
+/// ends, back to a step, fail, or success; where it applies, its variants and its settings; and its steps, each its number, its text, the interaction contexts that
 /// support it, its outcomes, and the extensions that start at it, a chip each. On the page of its use case, `page`, a click on its head
 /// folds it, and a chip goes to its extension; elsewhere, on the page of the path, a chip opens the page of its extension.
 pub(super) fn path_card(model: &Model, state: State, path: usize, extensions: &[usize], page: Option<&str>) -> Element {
@@ -120,6 +120,11 @@ pub(super) fn path_card(model: &Model, state: State, path: usize, extensions: &[
     let tone = tone(&ending);
     let ending_text = if ending == "back" && !back_to.is_empty() { format!("back to {back_to}") } else { ending.clone() };
     let applies = item.field("applies_in").map(|field| field.value.clone()).unwrap_or_default();
+    // The settings where the extension runs, its one condition or a sub-bullet each, which all hold
+    let when = item
+        .field("applies_when")
+        .map(|field| if field.value.is_empty() { field.children.iter().map(|child| child.text.clone()).collect::<Vec<_>>().join(", and ") } else { field.value.clone() })
+        .unwrap_or_default();
     let anchor = anchor_of(&label);
     let at = match (main, anchor) {
         (true, _) => format!("{} {}", steps.len(), if steps.len() == 1 { "step" } else { "steps" }),
@@ -156,6 +161,7 @@ pub(super) fn path_card(model: &Model, state: State, path: usize, extensions: &[
             }
             if !folded {
                 if !applies.is_empty() { div { class: "applies", "applies in " {rich(model, state, from, &applies)} } }
+                if !when.is_empty() { div { class: "applies", "applies when " {rich(model, state, from, &when)} } }
                 ol { class: "steps",
                     for step in steps { {step_card(model, state, step, &label, extensions, page)} }
                 }

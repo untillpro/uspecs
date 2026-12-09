@@ -5,15 +5,16 @@
   - [PRD]
     - part: R-POS-9
 - status: approved
+- applies_when: [`QRCode`].features has `Ordering`
 - primary_actor: [`TableGuest`]
 - channels: [`TableQR`]
-- precondition: The table has a QR code with ordering enabled, and the kitchen is open
+- precondition: The kitchen is open
 - success_guarantee: The [`Order`] is on the [`OpenTab`] of the table in the [`POS`]
 - minimal_guarantee: An [`Order`] is either on the [`OpenTab`], or not placed at all
 
 ## main
 
-1. [`TableGuest`] scans the QR code on the table ([UC-TAB-1-R1])
+1. [`TableGuest`] scans the [`QRCode`] on the table ([UC-TAB-1-R1])
 2. System shows the menu for that table
 3. [`TableGuest`] fills a [`Cart`] from the menu
    - outcomes: [`Cart`]
@@ -45,6 +46,7 @@ The tenant, the location, and the table are in the code itself, so that the gues
 
 [G-5]: ../../../goals/G-5.md
 [PRD]: ../../../origins/PRD.md
+[`QRCode`]: ../model/QRCode.md
 [`TableGuest`]: ../../../actors/TableGuest.md
 [`TableQR`]: ../../../channels/TableQR.md
 [`Order`]: ../model/Order.md

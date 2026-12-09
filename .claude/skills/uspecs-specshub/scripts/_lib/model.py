@@ -17,6 +17,7 @@ KIND_OF_ELEMENT: dict[str, str] = {"UseCase": "UC"}
 # The structures that a field holds, written as sub-bullets or links, and how check.py checks them
 STRUCTURES: dict[str, str] = {
     "Upstream": "upstreams", "Attribute": "attributes", "Value": "names", "Transition": "transitions", "Variant": "variants", "Group": "groups", "Scope": "scope",
+    "Condition": "conditions",
     "EntityRef": "entities", "Start": "starts",
 }
 # The links of Tracing that are not written as upstreams: the use case of a ReferenceStep, and the steps that an InteractionContext supports

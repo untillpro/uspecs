@@ -283,9 +283,16 @@ ALL: str = "all"
 OUTCOME_LIST: re.Pattern[str] = re.compile(rf"{OUTCOME.pattern}(?:, {OUTCOME.pattern})*")
 # A word in backticks that is not a link, such as a state in "The [`Bill`] is `Paid`"
 STATE_WORD: re.Pattern[str] = re.compile(r"(?<!\[)`([A-Za-z][A-Za-z0-9]*)`(?!\])")
-# A condition on one field of an element: its link, the field after a dot, and the value in backticks after `is`, such as
-# "[`Article`].available is `false`" (UseCase-BR-15)
-FIELD_CONDITION: re.Pattern[str] = re.compile(r"\[(`[^`\]]+`)\]\.([a-z][a-z0-9_]*) is `([A-Za-z][A-Za-z0-9]*)`")
+# A condition on one field of an element (UseCase-BR-15): `all of`, `any of`, or `none of` before a path through a collection; the link of
+# the element; the path of the field after a dot; `is`, `is not`, or, for a field of several values, `has` or `has no`; and its values in
+# backticks joined by `or`, such as "[`Article`].available is `false`", "[`Staff`].permissions has no `Refund`", or
+# "all of [`Bill`].lines.payment is `Paid`"
+CONDITION: re.Pattern[str] = re.compile(
+    r"(?:(all|any|none) of )?\[(`[^`\]]+`)\]\.([a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*) (is not|is|has no|has) "
+    r"(`[A-Za-z][A-Za-z0-9]*`(?: or `[A-Za-z][A-Za-z0-9]*`)*)"
+)
+# The field that scopes an item to a setting, a list of conditions that all hold (SpecificationItem-BR-14)
+APPLIES_WHEN: str = "applies_when"
 # The System, named in a step
 SYSTEM: re.Pattern[str] = re.compile(r"\bSystem\b")
 # The fields of a use case that name states
@@ -318,9 +325,9 @@ MODEL_MAP: dict[str, tuple[list[str], list[str]]] = {
     "Variation": (["Variation"], ["Variations"]),
     "Context": (["Context", "Model"], ["Files", "Model elements"]),
     "ModelElement": (["ModelElement", "Lookup", "EntityGroup", "Entity", "ValueObject", "Enum", "SimpleType", "Attribute", "Transition", "BuiltInTypes"], ["Model elements"]),
-    "UseCase": (["UseCase", "Path", "Step", "ActionStep", "ReferenceStep", "Outcome", "UCRequirement", "Grant", "Upstream"], ["Use cases", "Upstreams"]),
-    "BusinessRule": (["BusinessRule", "Upstream"], ["Items"]),
-    "ProductRequirement": (["ProductRequirement", "Upstream"], ["Items"]),
+    "UseCase": (["UseCase", "Path", "Step", "ActionStep", "ReferenceStep", "Outcome", "UCRequirement", "Grant", "Upstream"], ["Use cases", "Upstreams", "Settings"]),
+    "BusinessRule": (["BusinessRule", "Upstream"], ["Items", "Settings"]),
+    "ProductRequirement": (["ProductRequirement", "Upstream"], ["Items", "Settings"]),
     "AccessRule": (["AccessRule", "Grant", "EntityGroup", "RoleGroup", "Upstream"], ["Items"]),
     "Knowledge": (["Knowledge", "Upstream"], ["Items"]),
     "Scenario": (["Scenario", "Feature", "Upstream"], ["Scenarios"]),

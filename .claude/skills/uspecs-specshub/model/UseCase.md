@@ -8,18 +8,19 @@ A write that breaks a field of a ModelElement or a business rule is refused, and
 
 ## Fields
 
-| Field                                        | Written | Meaning                                                                                                                                   |
-| -------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `applies_in: Scope+` (optional)              | bullet  | The variants where it holds, see [Variation](Variation.md); none means everywhere. An extension may have its own, see [Path](Path.md)     |
-| `primary_actor: Role \| RoleGroup`          | bullet  | Who wants the goal; only this Role, a member of this RoleGroup, or a Role that specializes one of these, may perform the use case; what a restricted Role may do within it, the grants of an [AccessRule](AccessRule.md) say |
-| `home_context: Context` (derived)            | -       | The context it is listed under; `none` for a Journey, which is listed under `journeys`. Its ActionSteps act in it                         |
-| `channels: Channel*`                         | bullet  | The channels of the product where its Roles act, where it shows something itself, or that its steps name, e.g. `Kiosk`, `TableQR`; none when it does none of these |
-| `precondition`                               | bullet  | What must already be true                                                                                                                 |
-| `success_guarantee`                          | bullet  | What holds after the main success scenario                                                                                                |
-| `minimal_guarantee`                          | bullet  | What holds after any path, including failures                                                                                             |
-| `paths: Path+`                               | section | The main success scenario plus extensions, see [Path](Path.md)                                                                            |
-| `requirements: UCRequirement*`               | section | "Shall" statements applying at the use case, a path or an action step, only within this use case                                          |
-| `verification: VerificationStatus` (derived) | -       | `verified` when all its paths and UCRequirements are verified; for a Journey, when all the use cases its ReferenceSteps name are verified |
+| Field                                        | Written | Meaning                                                                                                                                                                                                                                                |
+| -------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `applies_in: Scope+` (optional)              | bullet  | The variants where it holds, see [Variation](Variation.md); none means everywhere. An extension may have its own, see [Path](Path.md)                                                                                                                  |
+| `applies_when: Condition+` (optional)        | bullet  | The settings where it holds, conditions on fields that all hold, see [SpecificationItem-BR-14](SpecificationItem.md#specificationitem-br-14-scoped-by-a-setting); none means whatever the settings. An extension may have its own, see [Path](Path.md) |
+| `primary_actor: Role \| RoleGroup`           | bullet  | Who wants the goal; only this Role, a member of this RoleGroup, or a Role that specializes one of these, may perform the use case; what a restricted Role may do within it, the grants of an [AccessRule](AccessRule.md) say                           |
+| `home_context: Context` (derived)            | -       | The context it is listed under; `none` for a Journey, which is listed under `journeys`. Its ActionSteps act in it                                                                                                                                      |
+| `channels: Channel*`                         | bullet  | The channels of the product where its Roles act, where it shows something itself, or that its steps name, e.g. `Kiosk`, `TableQR`; none when it does none of these                                                                                     |
+| `precondition`                               | bullet  | What must already be true                                                                                                                                                                                                                              |
+| `success_guarantee`                          | bullet  | What holds after the main success scenario                                                                                                                                                                                                             |
+| `minimal_guarantee`                          | bullet  | What holds after any path, including failures                                                                                                                                                                                                          |
+| `paths: Path+`                               | section | The main success scenario plus extensions, see [Path](Path.md)                                                                                                                                                                                         |
+| `requirements: UCRequirement*`               | section | "Shall" statements applying at the use case, a path or an action step, only within this use case                                                                                                                                                       |
+| `verification: VerificationStatus` (derived) | -       | `verified` when all its paths and UCRequirements are verified; for a Journey, when all the use cases its ReferenceSteps name are verified                                                                                                              |
 
 ## Rules
 
@@ -137,11 +138,15 @@ Every state that its success guarantee names is set by an ActionStep of its main
 
 ### UseCase-BR-15: A state or a value with its element
 
-A word in backticks in its precondition, its success guarantee, or its minimal guarantee is a state, or a value of a field, of at least one Entity or ValueObject linked in that field: a value of the Enum or the Variation that the field links, one that it lists after `one of`, or `true` or `false` of a field of type `bool`, e.g. "A new [`ordering/Order`] of the type `TakeAway`". A condition on one field writes the field after its element, and the value after `is`, e.g. "[`Article`].available is `false`": the field is a field of that element, and the value one that the field holds; a step writes a condition the same way, and it holds there too.
+A word in backticks in its precondition, its success guarantee, or its minimal guarantee is a state, or a value of a field, of at least one Entity or ValueObject linked in that field: a value of the Enum or the Variation that the field links, one that it lists after `one of`, or `true` or `false` of a field of type `bool`, e.g. "A new [`ordering/Order`] of the type `TakeAway`". A condition on one field writes the field after its element, and its values after `is`, e.g. "[`Article`].available is `false`": the field is a field of that element, and each value one that the field holds. The same form writes every condition, in a step, where it holds too, in `applies_when`, see [SpecificationItem-BR-14](SpecificationItem.md#specificationitem-br-14-scoped-by-a-setting), and, by its column, in a cell of a decision table, see [BusinessRule-BR-4](BusinessRule.md#businessrule-br-4-a-decision-table-that-computes-a-field):
+
+- `is`, one value, or several joined by `or`, e.g. "[`Cart`].status is `Open` or `Placed`", and `is not`, every value but those
+- `has` and `has no`, for a field of several values, the field itself, e.g. "[`QRCode`].features has `Payment`"
+- `all of`, `any of`, or `none of` before a path through a collection, its fields after dots, e.g. "all of [`Bill`].lines.payment is `Paid`"
 
 - checked_by: tool, partly
-- violation: "The guest has the right order, and it is `Collected`"; "[`Article`].available is `no`"
-- fix: "The guest has the right order, and the [`fulfilment/Order`] is `Collected`"; "[`Article`].available is `false`"
+- violation: "The guest has the right order, and it is `Collected`"; "[`Article`].available is `no`"; "[`QRCode`].tips has `true`"; "[`Bill`].lines.payment is `Paid`"
+- fix: "The guest has the right order, and the [`fulfilment/Order`] is `Collected`"; "[`Article`].available is `false`"; "[`QRCode`].tips is `true`"; "all of [`Bill`].lines.payment is `Paid`"
 
 ### UseCase-BR-16: Its Actors and its channels
 

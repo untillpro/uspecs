@@ -5,9 +5,10 @@
   - [PRD]
     - part: R-QR-8
 - status: approved
+- applies_when: [`ordering/QRCode`].features has `CheckBill`
 - primary_actor: [`TableGuest`]
 - channels: [`TableQR`]
-- precondition: Checking the bill is enabled for the QR code of the table
+- precondition: The [`TableGuest`] has scanned the [`ordering/QRCode`] of the table
 - success_guarantee: The guest has seen the [`Bill`] as the [`POS`] holds it
 - minimal_guarantee: The guest never sees a [`Bill`] that differs from the one in the [`POS`]
 
@@ -26,6 +27,7 @@
 
 [G-5]: ../../../goals/G-5.md
 [PRD]: ../../../origins/PRD.md
+[`ordering/QRCode`]: ../../ordering/model/QRCode.md
 [`TableGuest`]: ../../../actors/TableGuest.md
 [`TableQR`]: ../../../channels/TableQR.md
 [`Bill`]: ../model/Bill.md

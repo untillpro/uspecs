@@ -278,7 +278,7 @@ pub struct Product {
 }
 
 /// The version of the specification format that this parser reads, `specshub`, as the uspecs-specshub skill writes it.
-pub const SPECSHUB: &str = "0.18";
+pub const SPECSHUB: &str = "0.19";
 
 /// A version of the specification format, `major.minor`, as numbers to compare; none when it is not one.
 pub fn version_key(version: &str) -> Option<(u32, u32)> {

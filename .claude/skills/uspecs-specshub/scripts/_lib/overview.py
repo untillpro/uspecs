@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 from .design import Designer
-from .format import ACTORS, FOUNDATION, GLOSSARY, GLOSSARY_TITLE, GROUP_HEADING, KNOWLEDGE_WORDS, MUTUAL_STYLE, ORIGINS, OVERVIEW, PROPOSED, STATUS, SYSTEM, TYPE, UC_PARTS, WHO
+from .format import ACTORS, CONDITION, FOUNDATION, GLOSSARY, GLOSSARY_TITLE, GROUP_HEADING, KNOWLEDGE_WORDS, MUTUAL_STYLE, ORIGINS, OVERVIEW, PROPOSED, STATUS, SYSTEM, TYPE, UC_PARTS, WHO
 from .load import Group, Index, Item, field_value, groups_of, variants_of
 from .md import LABEL, Doc, natural, prose, readme_title, table
 
@@ -56,6 +56,7 @@ class Overview(Designer):
         channels: list[list[str]] = [[self.link(item), item.description, field_value(item, "actors") or ""] for item in self.of_kind("Channel")]
         section("Channels", table(["Channel", "Description", "Actors"], channels) if channels else [], ("channels", "channels/README.md"))
         section("Variations", self.variations(), ("variations", "variations/README.md"))
+        section("Settings", self.settings())
         section("Contexts", self.contexts(), ("contexts", "contexts/README.md"))
         section("Journeys", self.journeys(), ("journeys", "journeys/README.md"))
         section("State flow", self.state_flow())
@@ -378,6 +379,29 @@ class Overview(Designer):
             "",
             *lines[:-1],
         ]
+
+    def settings(self) -> list[str]:
+        """Per field that an `applies_when` names, what holds while it has a value: a row per value as written, `not`, `has`, or `has no` before
+        it, with the items and the extensions whose `applies_when` names it; an item with two conditions under both."""
+        rows: dict[str, dict[str, dict[str, list[Item]]]] = {}
+        for item in self.items:
+            for text in self.conditions_of(item):
+                if (condition := CONDITION.fullmatch(text)) is None:
+                    continue
+                quantifier, label, path, operator, values = condition.groups()
+                # One table per field, however a file links its element
+                element: Item | None = self.resolve(label)
+                field: str = f"{'' if quantifier is None else quantifier + ' of '}{self.link(element) if element is not None else f'[{label}]'}.{path}"
+                value: str = {"is": "", "is not": "not "}.get(operator, operator + " ") + values
+                column: str = "Extensions" if item.kind == "Path" else "Items"
+                rows.setdefault(field, {}).setdefault(value, {"Items": [], "Extensions": []})[column].append(item)
+        lines: list[str] = []
+        for field, values in sorted(rows.items(), key=lambda entry: natural(entry[0])):
+            cells: list[list[str]] = [[value, *(", ".join(self.link(item) for item in found[column]) for column in ("Items", "Extensions"))] for value, found in values.items()]
+            lines += [f"### {field}", "", *table(["Value", "Items", "Extensions"], cells), ""]
+        if not lines:
+            return []
+        return ["What holds only while a setting has a value: the items and the extensions whose `applies_when` names it.", "", *lines[:-1]]
 
     def journeys(self) -> list[str]:
         """The Journeys, with the contexts their steps reach, in the order the steps reach them."""

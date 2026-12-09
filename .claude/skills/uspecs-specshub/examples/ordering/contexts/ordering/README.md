@@ -3,7 +3,7 @@
 What a guest orders, and the order once it is placed in the POS.
 
 - status: approved
-- exposes: [`OpenTab`]
+- exposes: [`OpenTab`], [`QRCode`]
 
 ## Contents
 
@@ -12,3 +12,4 @@ What a guest orders, and the order once it is placed in the POS.
 - [Verification](verification/README.md): the Scenarios of the use cases of this context
 
 [`OpenTab`]: model/OpenTab.md
+[`QRCode`]: model/QRCode.md

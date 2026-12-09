@@ -37,6 +37,7 @@ class Prd(Overview):
             if item.kind == "Variation":
                 self.check_variation(item)
         self.check_variations()
+        self.check_settings()
         self.check_context_scopes()
         self.check_actor_scopes()
         self.check_coverage()

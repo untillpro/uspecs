@@ -11,8 +11,8 @@ from typing import TypeGuard
 
 from .fix import Fixer
 from .format import (
-    ACTORS, ALL, APPLIES_IN, ATTRIBUTE, BUILT_IN, CELL_ANY, CELL_QUANTIFIED, CELL_VALUES, COMPUTED_BY, CONTENTS, DECIDED, DESIGN, ELEMENT_TYPES, ENTITY_REF, ENTITY_REFS, EXPOSES,
-    FIELD_CONDITION, FIRST_LABEL, FIRST_ROW, GENERATED, GROUP, ITEMS, GLOSSARY_PRODUCT, GLOSSARY_TITLE, LANGUAGE, LEADING_LABELS, LEGACY, LIFECYCLE, LOWER_KEBAB, MAX_CASES,
+    ACTORS, ALL, APPLIES_IN, APPLIES_WHEN, ATTRIBUTE, BUILT_IN, CELL_ANY, CELL_QUANTIFIED, CELL_VALUES, COMPUTED_BY, CONDITION, CONTENTS, DECIDED, DESIGN, ELEMENT_TYPES,
+    ENTITY_REF, ENTITY_REFS, EXPOSES, FIRST_LABEL, FIRST_ROW, GENERATED, GROUP, ITEMS, GLOSSARY_PRODUCT, GLOSSARY_TITLE, LANGUAGE, LEADING_LABELS, LEGACY, LIFECYCLE, LOWER_KEBAB, MAX_CASES,
     NAME_REQUIRED, OPERATIONS, ORIGINS, PASCAL, PLAIN_WORD, PREFIXES, RENAMED_FIELDS, ROLES, SCOPE, SCOPE_VALUE, STATED, STATE_FIELDS, STATE_WORD, STATUS, SYSTEM, TABLE_HEAD,
     TRACEABLE, TRANSITION, TRANSITIONS_OF, TYPE, UC_PARTS, UPPER_KEBAB, UPSTREAMS, VARIANT, VERIFIED, WHO,
 )
@@ -185,6 +185,9 @@ class Checker(Fixer):
             return
         if field_type == "scope":
             self.check_scope(item, value)
+            return
+        if field_type == "conditions":
+            self.check_applies_when(item, value)
             return
         if field_type == "starts":
             # The starts of a Shell, checked with the rest of the design (Shell-BR-1)
@@ -1103,7 +1106,7 @@ class Checker(Fixer):
         elements: list[Item] = [item for label in LABEL.findall(text) if self.is_valued(item := self.resolve(label))]
         found: list[tuple[Item, str]] = []
         unknown: list[str] = []
-        for word in STATE_WORD.findall(FIELD_CONDITION.sub("", text)):
+        for word in STATE_WORD.findall(CONDITION.sub("", text)):
             owners: list[Item] = [element for element in elements if self.is_entity(element) and word in self.states_of(element)]
             found += [(owner, word) for owner in owners]
             if not owners and not any(word in self.values_of(element) for element in elements):
@@ -1111,22 +1114,65 @@ class Checker(Fixer):
         return found, unknown
 
     def condition_errors(self, text: str) -> list[str]:
-        """What is wrong with each condition on one field that a text writes, `[`Element`].field is `value``: an element that is no Entity or
-        ValueObject, a field it does not have, or a value that the field does not hold (UseCase-BR-15)."""
-        problems: list[str] = []
-        for condition in FIELD_CONDITION.finditer(text):
-            element: Item | None = self.resolve(condition.group(1))
-            if element is None:
+        """What is wrong with each condition on one field that a text writes, e.g. `[`Element`].field is `value`` (UseCase-BR-15)."""
+        return [problem for condition in CONDITION.finditer(text) if (problem := self.condition_problem(condition)) is not None]
+
+    def condition_problem(self, condition: re.Match[str]) -> str | None:
+        """What is wrong with one condition: an element that is no Entity or ValueObject, a field of its path that it does not have, a value that
+        the field does not hold, `has` or `has no` on a field of one value, or a path through a collection without `all of`, `any of`, or `none of`
+        before it, or with one before a path through none (UseCase-BR-15)."""
+        quantifier, label, path, operator, written = condition.groups()
+        current: Item | None = self.resolve(label)
+        if current is None:
+            # BR-9 reports a link that names no item
+            return None
+        names: list[str] = path.split(".")
+        through: bool = False
+        for index, name in enumerate(names):
+            if current is None:
+                return f"the path `{path}` goes through a field that links no Entity or ValueObject, before `{name}`"
+            if not self.is_valued(current):
+                return f"a condition names a field of an Entity or a ValueObject, after the fields of its path, and {current.qid} is of type {field_value(current, TYPE) or current.kind}"
+            entry: re.Match[str] | None = self.attribute(current, name)
+            if entry is None:
+                return f"{current.qid} has no field `{name}`, which the condition on `{path}` names"
+            many: bool = (entry.group(2) or "") in ("+", "*")
+            if index < len(names) - 1:
+                through = through or many
+                leading: re.Match[str] | None = LEADING_LABELS.match(entry.group(3) or "")
+                current = self.resolve(LABEL.findall(leading.group(0))[0]) if leading is not None else None
                 continue
-            if not self.is_valued(element):
-                problems.append(f"a condition names a field of an Entity or a ValueObject, and {element.qid} is of type {field_value(element, TYPE) or element.kind}")
-                continue
-            values: list[str] | None = self.field_values(element, condition.group(2))
-            if values is None:
-                problems.append(f"{element.qid} has no field `{condition.group(2)}`")
-            elif condition.group(3) not in values:
-                problems.append(f"`{condition.group(3)}` is no value of {element.qid}.{condition.group(2)}")
-        return problems
+            if operator.startswith("has") and (not many or through or quantifier):
+                return f"`{operator}` is for a field of several values, `{path}` itself, with no `all of`, `any of`, or `none of`; for a field of one value, `is` or `is not`"
+            if not operator.startswith("has") and (through or many) != bool(quantifier):
+                return f"a condition on `{path}`, through a collection, starts with `all of`, `any of`, or `none of`" if not quantifier else f"`{quantifier} of` is for a path through a collection, and `{path}` holds one value"
+            values: list[str] = self.type_values(entry.group(3) or "")
+            unknown: list[str] = [word for word in SCOPE_VALUE.findall(written) if values and word not in values]
+            return f"`{unknown[0]}` is no value of {current.qid}.{name}" if unknown else None
+        return None
+
+    def conditions_of(self, item: Item) -> list[str]:
+        """The conditions of the `applies_when` of an item, as written: its value, or a sub-bullet each."""
+        value: Field | None = item.fields.get(APPLIES_WHEN)
+        if value is None:
+            return []
+        return [value.value] if value.value else [child.text for child in value.bullet.children]
+
+    def check_applies_when(self, item: Item, value: Field) -> None:
+        """An `applies_when`: one condition, or a sub-bullet each for several, each a condition on a field in the form of UseCase-BR-15, with a
+        field and values that its element has (SpecificationItem-BR-14)."""
+        if value.value and value.bullet.children:
+            self.error(item.file, value.line, "SpecificationItem-BR-14", f"`{APPLIES_WHEN}` has one condition after it, or a sub-bullet each, not both")
+            return
+        entries: list[tuple[str, int]] = [(value.value, value.line)] if value.value else [(child.text, child.line) for child in value.bullet.children]
+        if not entries:
+            self.error(item.file, value.line, "SpecificationItem-BR-7", f"`{APPLIES_WHEN}` has no value")
+        for text, line in entries:
+            condition: re.Match[str] | None = CONDITION.fullmatch(text)
+            if condition is None:
+                self.error(item.file, line, "SpecificationItem-BR-14", f"a condition of `{APPLIES_WHEN}` is a field of a linked element and its values, e.g. [`QRCode`].tips is `true`, with `is not`, `has`, `has no`, or `all of`, `any of`, or `none of` before a path through a collection")
+            elif (problem := self.condition_problem(condition)) is not None:
+                self.error(item.file, line, "SpecificationItem-BR-14", problem)
 
     def check_actors(self, step: Item) -> None:
         """The combination of the Actors and Contexts that an ActionStep links, which gives who provides its service and who consumes it."""
@@ -1529,6 +1575,19 @@ class Checker(Fixer):
                     if (runs_where := self.runs_outside(runs, variation, values)) is not None:
                         scope: str = ", ".join(f"`{value}`" for value in values)
                         self.error(site.file, upstream.line, "BR-27", f"{site.qid} cites {upstream.id}, which holds only in {scope} of {qid}, and runs {runs_where}; cite it where the path runs in them")
+
+    def check_settings(self) -> None:
+        """A use case, an extension, or a step that cites an item scoped to a setting, with no `applies_when` of its own or of its use case: a
+        note for the author to confirm, not an error, as the tool checks the form of a condition only (SpecificationItem-BR-14)."""
+        for site in self.of_kind("UC", "Path", "ActionStep"):
+            use_case: Item | None = self.owner(site)
+            path: Item | None = site if site.kind == "Path" else site.path
+            if any(self.conditions_of(part) for part in (use_case, path) if part is not None):
+                continue
+            for upstream in site.upstreams:
+                source: Item | None = self.by_qid.get(upstream.id)
+                if source is not None and (conditions := self.conditions_of(source)):
+                    self.notes.append(f"{self.rel(site.file)}:{upstream.line}: {site.qid} cites {upstream.id}, which holds only when {'; '.join(conditions)}, and has no `{APPLIES_WHEN}`; confirm that it runs only then")
 
     def check_context_scopes(self) -> None:
         """A use case of a scoped context, its extensions, and its requirements name only variants within the scope of the context."""

@@ -6,16 +6,17 @@ A sequence of steps that ends in one outcome: the main success scenario, or an e
 
 ## Fields
 
-| Field                           | Written | Meaning                                                                                                                                                         |
-| ------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `upstreams`                     | heading | The Normative items and the Knowledge that apply at it, in parentheses at the end of its heading                                                                |
-| `status` (derived)              | -       | The status of its use case                                                                                                                                      |
-| `anchor` (optional)             | heading | Where an extension starts: a step, a range of steps, or any step; none for the main success scenario                                                            |
-| `condition` (optional)          | heading | What happened at the anchor, e.g. "Payment is declined"; none for the main success scenario. In a Journey: a failure ending of the use case named at the anchor |
-| `steps: Step+`                  | list    | ActionSteps or ReferenceSteps, see [Step](Step.md)                                                                                                              |
-| `applies_in: Scope+` (optional) | bullet  | For an extension, the variants where it runs, see [Variation](Variation.md); none means wherever its use case runs                                              |
-| `ending: Ending`                | bullet  | How the path ends: in success, in failure (Cockburn's "Fail!"), or back at a step of the main success scenario                                                  |
-| `back_to` (optional)            | bullet  | The label of the step of the main success scenario where it continues, when its ending is `back`                                                                |
+| Field                                 | Written | Meaning                                                                                                                                                                                                                  |
+| ------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `upstreams`                           | heading | The Normative items and the Knowledge that apply at it, in parentheses at the end of its heading                                                                                                                         |
+| `status` (derived)                    | -       | The status of its use case                                                                                                                                                                                               |
+| `anchor` (optional)                   | heading | Where an extension starts: a step, a range of steps, or any step; none for the main success scenario                                                                                                                     |
+| `condition` (optional)                | heading | What happened at the anchor, e.g. "Payment is declined"; none for the main success scenario. In a Journey: a failure ending of the use case named at the anchor                                                          |
+| `steps: Step+`                        | list    | ActionSteps or ReferenceSteps, see [Step](Step.md)                                                                                                                                                                       |
+| `applies_in: Scope+` (optional)       | bullet  | For an extension, the variants where it runs, see [Variation](Variation.md); none means wherever its use case runs                                                                                                       |
+| `applies_when: Condition+` (optional) | bullet  | For an extension, the settings where it runs, conditions on fields that all hold, see [SpecificationItem-BR-14](SpecificationItem.md#specificationitem-br-14-scoped-by-a-setting); none means whenever its use case runs |
+| `ending: Ending`                      | bullet  | How the path ends: in success, in failure (Cockburn's "Fail!"), or back at a step of the main success scenario                                                                                                           |
+| `back_to` (optional)                  | bullet  | The label of the step of the main success scenario where it continues, when its ending is `back`                                                                                                                         |
 
 ## Rules
 

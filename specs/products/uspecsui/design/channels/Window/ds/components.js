@@ -511,7 +511,7 @@
   }));
 
   // A path of a use case, as a card: `path`, its label, `main` for the main one, `condition`, `upstreams`, `at`, the step where it starts,
-  // `*` for any step, `ending`, success, fail, or back, `back-to`, `applies-in`, and its `steps`, `label | text | interaction contexts |
+  // `*` for any step, `ending`, success, fail, or back, `back-to`, `applies-in`, `applies-when`, and its `steps`, `label | text | interaction contexts |
   // outcomes`, in whose text `// TODO(Maxim):` marks an open question; on the main path, `branches`, its extensions, `step | label | ending |
   // back to | condition`, a chip each under the step where it starts, those of `*` in its head, coloured by how it ends. A click on a chip
   // goes to the card of its extension, unfolded, and one on the head of a path folds it, or unfolds it
@@ -539,6 +539,7 @@
       '<span class="at">' + (main ? counted : at === '*' ? 'at any step' : 'at step ' + escape(at)) + '</span>' +
       '<win-status-badge status="' + escape(ending) + '"' + (ending === 'back' ? ' label="back to ' + escape(attribute(element, 'back-to')) + '"' : '') + '></win-status-badge></div>' +
       (attribute(element, 'applies-in') ? '<div class="applies">applies in ' + prose(attribute(element, 'applies-in')) + '</div>' : '') +
+      (attribute(element, 'applies-when') ? '<div class="applies">applies when ' + prose(attribute(element, 'applies-when')) + '</div>' : '') +
       '<ol>' + steps.map(function (cells) {
         var contexts = list((cells[2] || '').split(',').join(';'));
         var meta = (contexts.length ? '<span>in ' + contexts.map(function (context) { return rich('[IC] ' + context); }).join(' ') + '</span>' : '') +

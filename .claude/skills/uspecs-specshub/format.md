@@ -242,6 +242,7 @@ An item is a heading, an optional description, its fields, and an optional body;
   - A reference is a link, and a collection of references is a list of links separated by commas, e.g. `- channels: [`Kiosk`], [`TableQR`]`
   - An enum value is written bare, e.g. `- status: approved`
   - `applies_in` follows `status`, and on an actor or a context, their other fields: the variation, linked, then its variants or groups in backticks, e.g. ``- applies_in: [`Market`] `Germany`, `Austria` ``, see [Variations](#variations)
+  - `applies_when` follows `status` and `applies_in`, on a requirement, a business rule, a use case, or an extension: a condition on a field, or a sub-bullet each, which all hold, e.g. ``- applies_when: [`QRCode`].tips is `true` ``, see [Settings](#settings)
 - **Body**: free text after the fields, such as the reasons, the details, an example, or `// TODO` marks
 
 The file of an item, `normative/BR-3.md`, and the index of its folder, `normative/README.md`:
@@ -506,7 +507,7 @@ The bill shows each line with its tip.
   - The scope of a Role, such as a venue, is in its description and in the Entities, e.g. "a waiter of a venue"; where the product keeps the data of a venue is technical design
 - The steps are at the level of intent, alternating the request of the actor and the answer of the System, e.g. "[`Waiter`] selects a [`Table`]", not "requests the list" and "picks one", details of the user interface; a list has a step of its own only when it is restricted differently from opening a record
 - `channels` is left out when the use case runs on no channel: its Roles act only on ExternalSystems, no ExternalSystem calls the product in it, and it shows nothing itself ([UseCase-BR-11](model/UseCase.md#usecase-br-11-its-channels))
-- A state in the precondition or the guarantees is in backticks, with its Entity linked in the same field, e.g. "The [`Bill`] is `Paid`", and so is a value of one of the fields of an Entity or a ValueObject, e.g. "A new [`ordering/Order`] of the type `TakeAway`"; a condition on one field writes the field after its element, and the value after `is`, e.g. "[`Article`].available is `false`", in the precondition, the guarantees, or a step, where the heading of an extension says it in words ([UseCase-BR-15](model/UseCase.md#usecase-br-15-a-state-or-a-value-with-its-element))
+- A state in the precondition or the guarantees is in backticks, with its Entity linked in the same field, e.g. "The [`Bill`] is `Paid`", and so is a value of one of the fields of an Entity or a ValueObject, e.g. "A new [`ordering/Order`] of the type `TakeAway`"; a condition on one field writes the field after its element, and its values after `is`, e.g. "[`Article`].available is `false`", in the precondition, the guarantees, or a step, where the heading of an extension says it in words; `is not` for every value but those, `has` and `has no` for a field of several values, e.g. "[`QRCode`].features has no `Payment`", and `all of`, `any of`, or `none of` before a path through a collection, e.g. "all of [`Bill`].lines.payment is `Paid`" ([UseCase-BR-15](model/UseCase.md#usecase-br-15-a-state-or-a-value-with-its-element))
 - Each path is a `##` heading ([UseCase-BR-8](model/UseCase.md#usecase-br-8-its-paths), [Path-BR-1](model/Path.md#path-br-1-its-heading)):
   - `## main` for the main success scenario
   - `## <label>. <condition>` for an extension, with Cockburn's label: the step it is anchored at, then a letter, e.g. `## 3a. Payment is declined`
@@ -549,6 +550,25 @@ The market of a venue: a country, or a region of one.
 - An item without `applies_in` holds everywhere; an item with it is cited only where its path runs in its variants ([BR-27](rules/BR-27.md))
 - An actor or a context says where it holds with `applies_in` too: an actor is one that the product deals with in its variants only, and takes part only where its path runs in them ([Actor-BR-3](model/Actor.md#actor-br-3-only-where-the-product-deals-with-it)); a context is a part of the product that exists in its variants only, and its use cases hold within them ([Context-BR-11](model/Context.md#context-br-11-its-use-cases-within-its-scope)); the scope is in the field, and the description does not repeat it ([Variation-BR-8](model/Variation.md#variation-br-8-the-scope-in-its-field))
 - An entity holds the variant of its instance in a field typed by the variation, e.g. ``market?: [`Market`]``; a value in a text is written after its variation, e.g. ``in [`Market`] `Austria` only``
+
+## Settings
+
+A setting is what an owner, a tenant, or a user chooses, such as a flag or the features of a plan, a field of an Entity or a ValueObject; where the product runs, such as a market, is a variant. A requirement, a business rule, a use case, or an extension that holds only under a setting says so in `applies_when`:
+
+```markdown
+## 3a. The venue lets no guest tip
+
+1. System leaves the tip out
+
+- applies_when: [`QRCode`].tips is `false`
+- ending: back
+- back_to: 4
+```
+
+- `applies_when` follows `status` and `applies_in`, and in an extension comes before its `ending`: one condition on a field, in the form of a condition in a use case, or a sub-bullet each for several, which all hold; two alternatives are two items ([SpecificationItem-BR-14](model/SpecificationItem.md#specificationitem-br-14-scoped-by-a-setting))
+- An item may have `applies_in` and `applies_when` both, and holds where both hold, e.g. in `Austria`, and while the QR code lets the guests tip
+- The element of a condition is the one the behaviour runs in, e.g. the QR code that the guest scanned; a ModelElement has no `applies_when`, and a part of it that exists only under a setting says so in words
+- The tool checks the form of each condition, its field, and its values, and notes a use case with no `applies_when` that cites an item with one; the overview lists, per field, what holds while it has each value
 
 ## Links
 

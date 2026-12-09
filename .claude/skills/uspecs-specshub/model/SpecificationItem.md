@@ -124,3 +124,13 @@ So nothing but a rejected item follows from a rejected one, and what rests on a 
 - checked_by: tool
 - violation: an approved use case whose step names a proposed Role; a proposed requirement with a deferred BusinessRule as its upstream; a proposed Scenario of a deferred requirement
 - fix: approve the Role first; defer the requirement, or remove the upstream; defer the Scenario with its requirement
+
+### SpecificationItem-BR-14: Scoped by a setting
+
+A requirement, a business rule, a use case, or an extension that holds only while a setting has a value says so in its `applies_when`, after `status` and `applies_in`: a condition on a field of a linked Entity or ValueObject, in the form of [UseCase-BR-15](UseCase.md#usecase-br-15-a-state-or-a-value-with-its-element), e.g. ``- applies_when: [`QRCode`].tips is `true` ``, or a sub-bullet each for several, which all hold; two alternatives are two items. A setting is what an owner, a tenant, or a user chooses, such as a flag or the features of a plan; where the product runs, such as a market, is a variant, see [Variation](Variation.md), and an item may have both, both holding. The element of a condition is the one the behaviour runs in, e.g. the QR code that the guest scanned. Its description does not repeat the condition. A ModelElement has no `applies_when`: a part of it that exists only under a setting says so in words, as it is data, not behaviour.
+
+The tool checks the form of each condition, its field, and its values; where the item is cited, it notes a use case, an extension, or a step with no `applies_when` of its own or of its use case, for the author to confirm that it runs only then.
+
+- checked_by: tool, partly
+- violation: a use case with the precondition "Payments are enabled for the QR code of the table"; ``- applies_when: [`QRCode`].tips is `yes` ``; ``- applies_when: [`QRCode`].features has `Payment` and [`QRCode`].tips is `true` ``
+- fix: ``- applies_when: [`QRCode`].features has `Payment` ``, and a precondition of what must already be true; `` `true` ``; a sub-bullet each, ``- [`QRCode`].features has `Payment` `` and ``- [`QRCode`].tips is `true` ``

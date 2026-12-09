@@ -41,6 +41,7 @@ classDiagram
   }
   class Requirement {
     applies_in?
+    applies_when?
   }
   SpecificationItem <|-- LanguageItem
   SpecificationItem <|-- TraceableItem

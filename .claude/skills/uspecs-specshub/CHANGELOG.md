@@ -2,6 +2,11 @@
 
 The versions of the specification format, `specshub`, that the skill writes, the newest first, each with what a specification has to do. The minor is raised for a new form that no specification breaks, the major for a change that makes specifications fail, once the format is at 1.0; before it, `0.x` raises the minor for both, and makes no promise.
 
+## 0.19
+
+- A condition has one form everywhere, UseCase-BR-15: `is`, with values joined by `or`, `is not`, `has` and `has no` for a field of several values, and `all of`, `any of`, or `none of` before a path through a collection; nothing written in the form of 0.18 changes; read the conditions written in words, e.g. "does not have the permission", and write those on a field in the form
+- An item that holds only under a setting says so in `applies_when`, SpecificationItem-BR-14: a requirement, a business rule, a use case, or an extension, with a condition on a field, or a sub-bullet each, which all hold, after `status` and `applies_in`; in place of words that say when it holds, e.g. "when the venue lets the guests tip", in its description, its precondition, or the heading of an extension; a ModelElement keeps such words; the overview lists the settings, which `check.py --fix` writes
+
 ## 0.18
 
 - The lifecycle of an Entity is a field, Entity-BR-3: for each Entity with `- states:`, an Enum of its states, named in the words of the business, e.g. `OrderStatus`, a file of its `model/`, unless it has one already, a field of it, e.g. `- status: [`OrderStatus`]`, and `- transitions of status:` in place of `- states:`, with the same transitions; each state of a transition is a value of the Enum, and an Enum with a value that no transition names and no step reaches fails Entity-BR-4; an outcome keeps its state, and names the field only when the Entity has two lifecycles, Outcome-BR-3

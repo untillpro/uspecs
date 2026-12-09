@@ -6,10 +6,11 @@ A rule of the business that the product enforces, e.g. "A bill is paid only once
 
 ## Fields
 
-| Field                             | Written | Meaning                                                                                |
-| --------------------------------- | ------- | -------------------------------------------------------------------------------------- |
-| `applies_in: Scope+` (optional)   | bullet  | The variants where it holds, see [Variation](Variation.md); none means everywhere      |
-| `element: ModelElement` (derived) | -       | For a rule of an element, the ModelElement whose file holds it; `none` in `normative/` |
+| Field                                 | Written | Meaning                                                                                                                                                                                            |
+| ------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `applies_in: Scope+` (optional)       | bullet  | The variants where it holds, see [Variation](Variation.md); none means everywhere                                                                                                                  |
+| `applies_when: Condition+` (optional) | bullet  | The settings where it holds, conditions on fields that all hold, see [SpecificationItem-BR-14](SpecificationItem.md#specificationitem-br-14-scoped-by-a-setting); none means whatever the settings |
+| `element: ModelElement` (derived)     | -       | For a rule of an element, the ModelElement whose file holds it; `none` in `normative/`                                                                                                             |
 
 ## Rules
 
