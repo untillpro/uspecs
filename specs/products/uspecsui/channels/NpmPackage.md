@@ -4,6 +4,12 @@ The package `uspecsui` on npm, the app and its launcher, which `npx uspecsui` ru
 
 - status: approved
 - kind: cli
+
+## Channel grants
+
+### NpmPackage-CG-1: Who uses it
+
+- status: approved
 - actors: [`Analyst`]
 
 [`Analyst`]: ../actors/Analyst.md

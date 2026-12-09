@@ -85,7 +85,7 @@ uv run {skill}/scripts/check.py <folder-of-the-specification> --reserve G UC 4
 
 - It prints the IDs, one per line, in the order asked, here one G and four UCs, and reserves them all in one push, or none
 - A requirement on the architecture takes the series `R-ARCH`, and one on the UI and UX `R-UX`, unless the person asks for others, though its source has an ID of its own, which stays in its `part`, see [Series](model/README.md#series), e.g. `--reserve R-ARCH 2 R-UX 1`
-- The numbers within an item need no reservation: a UCRequirement, e.g. `UC-12-R1`, a grant, e.g. `AR-1-1`, a rule of an element, e.g. `Order-BR-2`, and the labels of steps and extensions
+- The numbers within an item need no reservation: a UCRequirement, e.g. `UC-12-R1`, an entity grant, e.g. `AR-1-1`, a channel grant, e.g. `Kiosk-CG-1`, a rule of an element, e.g. `Order-BR-2`, and the labels of steps and extensions
 - The counters are files on the branch `_uspecs-ids` of the remote `origin`, or of `--remote`, one per product specification and series, named by the path of the specification and the series, e.g. `products/ordering/UC`, each holding the last number reserved; the first number is the highest of the counter and of the numbers of the series in the checkout, plus one, so the IDs written already, by hand too, move it on
 - A reserved number that no item takes leaves a gap, which is no error
 - The exit code is 0 when it reserved them, 1 when it reserved none, e.g. when the remote cannot be reached or refuses the push, with what git said, and 2 when the folder holds no specification; then show the person the error, and write no new ID until a reservation succeeds

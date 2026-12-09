@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 from .design import Designer
-from .format import ACTORS, CONDITION, FOUNDATION, GLOSSARY, GLOSSARY_TITLE, GROUP_HEADING, KNOWLEDGE_WORDS, MUTUAL_STYLE, ORIGINS, OVERVIEW, PROPOSED, STATUS, SYSTEM, TYPE, UC_PARTS, WHO
+from .format import ACTORS, CONDITION, FOUNDATION, GLOSSARY, GLOSSARY_TITLE, GROUP_HEADING, KNOWLEDGE_WORDS, MUTUAL_STYLE, ORIGINS, OVERVIEW, PROPOSED, STATUS, SYSTEM, TYPE, UC_PARTS, WHEN, WHO
 from .load import Group, Index, Item, field_value, groups_of, variants_of
 from .md import LABEL, Doc, natural, prose, readme_title, table
 
@@ -53,8 +53,8 @@ class Overview(Designer):
         section("Goals", [self.line(item, item.name) for item in self.of_kind("ProductGoal")], ("goals", "goals/README.md"))
         section("Non-goals", [self.line(item, item.name) for item in self.of_kind("ProductNonGoal")], ("non-goals", "goals/README.md"))
         section("Actors", self.actors_section(), ("actors", "actors/README.md"))
-        channels: list[list[str]] = [[self.link(item), item.description, field_value(item, "actors") or ""] for item in self.of_kind("Channel")]
-        section("Channels", table(["Channel", "Description", "Actors"], channels) if channels else [], ("channels", "channels/README.md"))
+        channels: list[list[str]] = [[self.link(item), item.description, self.channel_users(item)] for item in self.of_kind("Channel")]
+        section("Channels", table(["Channel", "Description", "Used by"], channels) if channels else [], ("channels", "channels/README.md"))
         section("Variations", self.variations(), ("variations", "variations/README.md"))
         section("Settings", self.settings())
         section("Contexts", self.contexts(), ("contexts", "contexts/README.md"))
@@ -97,7 +97,10 @@ class Overview(Designer):
             return self.resolve(f"`{step.actor}`") if step.kind == "ActionStep" and step.actor not in (None, "System") else None
 
         def channels_of(actor: Item) -> list[Item]:
-            return [channel for channel in self.of_kind("Channel") if any(self.resolve(label) is actor for label in LABEL.findall(field_value(channel, "actors") or ""))]
+            return [
+                channel for channel in self.of_kind("Channel")
+                if any(grant.rule is channel and any(self.resolve(label) is actor for label in LABEL.findall(field_value(grant, "actors") or "")) for grant in self.of_kind("ChannelGrant"))
+            ]
 
         usage: dict[str, dict[str, list[Item]]] = self.system_usage(use_cases)
 
@@ -520,21 +523,30 @@ class Overview(Designer):
             rows.append([self.titled(rule), ", ".join(sources), ", ".join(f"[{qid}]" for qid in applies), field_value(rule, STATUS) or ""])
         return table(["Rule", "Source", "Applies to", "Status"], rows) if rows else []
 
+    def channel_users(self, channel: Item) -> str:
+        """Who uses a channel: the actors of each of its channel grants, with its `when`, if any, and its ID."""
+        parts: list[str] = []
+        for grant in self.of_kind("ChannelGrant"):
+            if grant.rule is channel:
+                when: str = field_value(grant, WHEN) or "; ".join(child.text for child in grant.fields[WHEN].bullet.children) if WHEN in grant.fields else ""
+                parts.append(f"{field_value(grant, 'actors') or ''}{f' when {when}' if when else ''}, [{grant.qid}]")
+        return "; ".join(parts)
+
     def access_rules(self) -> list[str]:
-        """The grants of the AccessRules: who they are for, their scope, what it leaves out, their operations, and the requests that cite them, or
-        that a default grant is cited nowhere."""
+        """The entity grants of the AccessRules: who they are for, their scope, what it leaves out, their operations, their condition, and the
+        requests that cite them, or that a default grant is cited nowhere."""
         cited: dict[str, list[str]] = {}
         for item in self.items:
             for upstream in item.upstreams:
                 cited.setdefault(upstream.id, []).append(item.qid)
         rows: list[list[str]] = []
-        for grant in self.of_kind("Grant"):
+        for grant in self.of_kind("EntityGrant"):
             broad: bool = self.scope_of(field_value(grant, "entities") or "")[0]
             at: str = "a default, nowhere" if broad else ", ".join(f"[{qid}]" for qid in dict.fromkeys(cited.get(grant.qid, [])))
             rows.append(
-                [self.titled(grant), field_value(grant, "actors") or "", field_value(grant, "entities") or "", field_value(grant, "except") or "", field_value(grant, "operations") or "", at, field_value(grant, STATUS) or ""]
+                [self.titled(grant), field_value(grant, "actors") or "", field_value(grant, "entities") or "", field_value(grant, "except") or "", field_value(grant, "operations") or "", field_value(grant, WHEN) or "", at, field_value(grant, STATUS) or ""]
             )
-        return table(["Grant", "Actors", "Scope", "Except", "Operations", "Cited at", "Status"], rows) if rows else []
+        return table(["Grant", "Actors", "Scope", "Except", "Operations", "When", "Cited at", "Status"], rows) if rows else []
 
     def groups_of_folder(self, folder: Path) -> list[Group]:
         """The groups of the README.md of a Grouped folder, none for another folder."""

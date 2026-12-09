@@ -18,8 +18,12 @@ UNGROUPED: str = "Ungrouped"
 # a ModelElement, a `###` item each
 REQUIREMENTS: str = "Requirements"
 RULES: str = "Rules"
-# The section of the grants of an AccessRule, a `###` item each
-GRANTS: str = "Grants"
+# The section of the entity grants of an AccessRule, and that of the channel grants of a Channel, a `###` item each; `## Grants`, before 0.19
+ENTITY_GRANTS: str = "Entity grants"
+CHANNEL_GRANTS: str = "Channel grants"
+OLD_GRANTS: str = "Grants"
+# The fields that a Channel had before its channel grants, which say who uses it since 0.19
+CHANNEL_ACTORS: frozenset[str] = frozenset({"actors", "roles"})
 # The order in which a `## contents` section lists what sits next to its README.md; anything else follows, by name
 CONTENTS_ORDER: list[str] = [
     "origins", "goals", "actors", "channels", "variations", "model", "knowledge", "normative", "journeys", "contexts", "uc", "verification", "design", "ds", "ic",
@@ -35,16 +39,16 @@ STATUS: str = "status"
 DECIDED: dict[str, int] = {"approved": 0, "proposed": 1, "deferred": 2, "rejected": 3}
 STATUS_KINDS: frozenset[str] = frozenset(
     {
-        "ProductGoal", "ProductNonGoal", "BusinessRule", "ProductRequirement", "UCRequirement", "AccessRule", "Grant", "Knowledge", "UC",
+        "ProductGoal", "ProductNonGoal", "BusinessRule", "ProductRequirement", "UCRequirement", "AccessRule", "EntityGrant", "ChannelGrant", "Knowledge", "UC",
     }
 )
 UC_PARTS: frozenset[str] = frozenset({"Path", "ActionStep", "ReferenceStep"})
 # How the overview words the status of a Knowledge item
 KNOWLEDGE_WORDS: dict[str, str] = {"proposed": "assumed", "approved": "confirmed", "rejected": "refuted"}
 # The kinds whose items are a statement: a short name in the title, and the statement as the description
-STATED: frozenset[str] = STATUS_KINDS - {"UC", "Grant"}
+STATED: frozenset[str] = STATUS_KINDS - {"UC", "EntityGrant", "ChannelGrant"}
 # An Actor whose ID is one plain word, such as `Mailer`, needs no name
-NAME_REQUIRED: frozenset[str] = frozenset({"Role", "RoleGroup", "ExternalSystem", "UC", "Grant"}) | STATED
+NAME_REQUIRED: frozenset[str] = frozenset({"Role", "RoleGroup", "ExternalSystem", "UC", "EntityGrant", "ChannelGrant"}) | STATED
 
 PREFIXES: dict[str, str] = {
     "UC": "UC",
@@ -59,7 +63,7 @@ PREFIXES: dict[str, str] = {
 }
 ORIGINS: frozenset[str] = frozenset({"Stakeholder", "ExternalSpec"})
 # An actor or an origin whose `type` is missing or wrong keeps the abstract kind, so that the links to it still resolve
-TRACEABLE: frozenset[str] = frozenset(PREFIXES) | ORIGINS | {"Origin", "UCRequirement", "Grant", "Path", "ActionStep", "ReferenceStep"}
+TRACEABLE: frozenset[str] = frozenset(PREFIXES) | ORIGINS | {"Origin", "UCRequirement", "EntityGrant", "ChannelGrant", "Path", "ActionStep", "ReferenceStep"}
 ACTORS: frozenset[str] = frozenset({"Role", "RoleGroup", "ExternalSystem"})
 # The kinds of actor that act as a Role: a Role, and a RoleGroup, which stands for each of its members
 ROLES: frozenset[str] = frozenset({"Role", "RoleGroup"})
@@ -68,7 +72,8 @@ LANGUAGE: frozenset[str] = ACTORS | {"Actor", "ModelElement", "Context", "Channe
 DESIGN: frozenset[str] = frozenset({"Shell", "InteractionContext", "Component"})
 # The kinds whose items are linked in backticks
 NAMED: frozenset[str] = LANGUAGE | DESIGN
-VERIFIED: frozenset[str] = frozenset({"ProductRequirement", "UCRequirement", "Grant"})
+# The kinds that an approved item of needs a VerificationCase, BR-5; a ChannelGrant too, when it has a `when`
+VERIFIED: frozenset[str] = frozenset({"ProductRequirement", "UCRequirement", "EntityGrant"})
 # The operations of a request, which the lines of an AccessRule govern, read from the outcomes of the step of the System that answers it
 OPERATIONS: dict[str | None, str] = {None: "change", "new": "create", "deleted": "delete"}
 
@@ -186,8 +191,8 @@ GENERATED: frozenset[str] = frozenset({CONTENTS, ITEMS, UNGROUPED, *SECTIONS.val
 LEGACY: frozenset[str] = frozenset(
     {"contents", "items", "goals", "nongoals", "stakeholders", "specs", "roles", "systems", "rules", "requirements", "knowledge", "architecture", "ui_ux", "reviews"}
 )
-# The fields of an element under the names they had before, which --fix renames, e.g. the `roles` of a Channel, now its `actors`
-RENAMED_FIELDS: dict[str, dict[str, str]] = {"Channel": {"roles": "actors"}}
+# The fields of an element under the names they had before, which --fix renames; the `roles` and `actors` of a Channel are its channel grants
+RENAMED_FIELDS: dict[str, dict[str, str]] = {}
 # The sentence that --fix writes right after the title of the README.md of a folder of a fixed kind that says nothing of what it holds, from the
 # description of the element (BR-28): a folder of the root by its name, a folder of a context after `context `; a subfolder has none, its author writes it
 DESCRIPTIONS: dict[str, str] = {
@@ -293,6 +298,8 @@ CONDITION: re.Pattern[str] = re.compile(
 )
 # The field that scopes an item to a setting, a list of conditions that all hold (SpecificationItem-BR-14)
 APPLIES_WHEN: str = "applies_when"
+# The condition of a grant, in the form of a condition of `applies_when`
+WHEN: str = "when"
 # The System, named in a step
 SYSTEM: re.Pattern[str] = re.compile(r"\bSystem\b")
 # The fields of a use case that name states
@@ -321,14 +328,14 @@ MODEL_MAP: dict[str, tuple[list[str], list[str]]] = {
     "Role": (["Role", "RoleGroup", "Channel"], ["Items"]),
     "RoleGroup": (["RoleGroup", "Role"], ["Items"]),
     "ExternalSystem": (["ExternalSystem", "Channel"], ["Items"]),
-    "Channel": (["Channel", "Role", "ExternalSystem"], ["Items"]),
+    "Channel": (["Channel", "ChannelGrant", "Role", "ExternalSystem"], ["Items"]),
     "Variation": (["Variation"], ["Variations"]),
     "Context": (["Context", "Model"], ["Files", "Model elements"]),
     "ModelElement": (["ModelElement", "Lookup", "EntityGroup", "Entity", "ValueObject", "Enum", "SimpleType", "Attribute", "Transition", "BuiltInTypes"], ["Model elements"]),
-    "UseCase": (["UseCase", "Path", "Step", "ActionStep", "ReferenceStep", "Outcome", "UCRequirement", "Grant", "Upstream"], ["Use cases", "Upstreams", "Settings"]),
+    "UseCase": (["UseCase", "Path", "Step", "ActionStep", "ReferenceStep", "Outcome", "UCRequirement", "EntityGrant", "Upstream"], ["Use cases", "Upstreams", "Settings"]),
     "BusinessRule": (["BusinessRule", "Upstream"], ["Items", "Settings"]),
     "ProductRequirement": (["ProductRequirement", "Upstream"], ["Items", "Settings"]),
-    "AccessRule": (["AccessRule", "Grant", "EntityGroup", "RoleGroup", "Upstream"], ["Items"]),
+    "AccessRule": (["AccessRule", "EntityGrant", "EntityGroup", "RoleGroup", "Upstream"], ["Items"]),
     "Knowledge": (["Knowledge", "Upstream"], ["Items"]),
     "Scenario": (["Scenario", "Feature", "Upstream"], ["Scenarios"]),
     "Feature": (["Feature", "Scenario"], ["Scenarios"]),

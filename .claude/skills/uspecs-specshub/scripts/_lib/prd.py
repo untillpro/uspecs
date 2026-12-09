@@ -46,6 +46,7 @@ class Prd(Overview):
         self.check_computed()
         self.check_reached()
         self.check_grants()
+        self.check_channel_grants()
         self.check_product_model()
         self.check_exposes()
         self.check_references()

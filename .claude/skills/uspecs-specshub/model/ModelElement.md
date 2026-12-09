@@ -3,7 +3,7 @@
 A term of the language of a context, or of the [Model](Model.md) of the product: what use cases act on. Its definition, in a sentence or two, is its description. It is abstract: it is one of six types, written in its `type`, which decides its fields; take the first that fits:
 
 1. [Lookup](Lookup.md): it is a table of values that the product fixes, and changes only with a new version, each row selected by the values of its key fields, e.g. a price list
-2. [EntityGroup](EntityGroup.md): it names Entities of its context that use cases manage together, or grants cover together, e.g. the articles and the courses of a menu
+2. [EntityGroup](EntityGroup.md): it names Entities of its context that use cases manage together, or entity grants cover together, e.g. the articles and the courses of a menu
 3. [Entity](Entity.md): it has identity: people tell one from another, whether or not it changes, e.g. a feedback that is never edited, a receipt, or a log entry
 4. [Enum](Enum.md): it is exactly one of a fixed list of named values
 5. [SimpleType](SimpleType.md): it is a single value with a format or a range, and has no parts

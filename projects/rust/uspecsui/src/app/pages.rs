@@ -198,7 +198,8 @@ pub(super) fn has_status(kind: Kind) -> bool {
             | Kind::ProductRequirement
             | Kind::UCRequirement
             | Kind::AccessRule
-            | Kind::Grant
+            | Kind::EntityGrant
+            | Kind::ChannelGrant
             | Kind::Knowledge
             | Kind::UseCase
     )

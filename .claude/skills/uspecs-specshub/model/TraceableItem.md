@@ -63,7 +63,8 @@ graph TD
       UCRequirement
     end
     AccessRule
-    Grant
+    EntityGrant
+    ChannelGrant
   end
 
   subgraph Behavior
@@ -92,6 +93,7 @@ graph TD
   Origin -->|sources| BusinessRule
   Origin -->|sources| Requirement
   Origin -->|sources| AccessRule
+  Origin -->|sources| ChannelGrant
   Origin -->|requests| UC
   Origin -->|sources| DesignItem
 
@@ -114,7 +116,8 @@ graph TD
   Knowledge -->|applies at| Requirement
 
   Requirement -->|verified by| VerificationCase
-  Grant -->|verified by| VerificationCase
+  EntityGrant -->|verified by| VerificationCase
+  ChannelGrant -->|verified by| VerificationCase
   Path -->|verified by| VerificationCase
   ActionStep -->|verified by| Scenario
 ```

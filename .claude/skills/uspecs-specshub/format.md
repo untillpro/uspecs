@@ -39,7 +39,7 @@ A specification is a folder, the Product. Every collection written `folder` in [
     R-1.md               a ProductRequirement
     R-ARCH-1.md          a ProductRequirement on the architecture, in the group Architecture
     R-UX-1.md            a ProductRequirement on the UI and UX, in the group UI and UX
-    AR-1.md              an AccessRule, with its grants
+    AR-1.md              an AccessRule, with its entity grants
   journeys/
     README.md            index
     UC-1.md              a Journey
@@ -93,7 +93,7 @@ It holds the sections below. Each item is linked, the heading of each section li
 - The fields of the Product
 - The goals and non-goals
 - The actors, as `actors/` groups them: those in no group, then a subsection per group of its README, with what it holds, then per subfolder, in the order of its `## Contents`, with the sentence of its README; each with a table of its Roles, with who they are, their needs, their channels, and the use cases they are the primary actor of and act in, and a table of its external systems, with what they are, the channels they call, and the use cases where they serve the product, where Roles use them, and where they call the product; then a diagram of the Roles that specialize another Role, with that Role
-- The channels, as a table of their IDs, descriptions, and Actors
+- The channels, as a table of their IDs, descriptions, and the actors of their channel grants
 - The variations, a table each: per variant, the variant it is within, its groups, the actors and the contexts scoped to it, when some are, the items scoped to it, and the extensions that name it, with those it gets from a group or from the variant it is within; then a table of its groups, with their variants, actors, contexts, items, and extensions
 - The contexts, as a table of their responsibility and use cases; the context map, from what each context exposes, in two graphs, with no arrow for the elements of the product: the exposed entities, and the Conformist value types, the candidates for the model of the product ([Model-BR-5](model/Model.md#model-br-5-what-no-context-defines)), each arrow labeled with the two elements that the downstream links in the most files, then `+N` for the rest, and the arrows of mutually dependent contexts in red where the arrow back is in the same graph, and everywhere when no graph has both; for each foundation context, one that more than 4 other contexts link, two diagrams of its own, one per graph, which take its arrows out of the two graphs; to review, the mutually dependent contexts, each direction with the elements it uses and the items that link them ([Context-BR-10](model/Context.md#context-br-10-mutually-dependent-contexts)); and the channels that the use cases of each context name
 - The Journeys, as a table of their IDs, names, and the contexts their steps reach, in the order they reach them; then, to review, the use cases that no Journey names, and the channels of none of the use cases that Journeys name
@@ -317,7 +317,7 @@ Allergen information is shown for every article.
 
 - A formula is a code span, in the statement of a rule or in a cell of its table, e.g. `price * quantity - discount`; each name in it is defined in a bullet under it, as a field of a linked element or a value of a lookup, e.g. "`discount`: the discount of the [`Order`]", and an example with numbers from the source follows it, which a Scenario can take later
 - A value of a lookup is the lookup, its key values in the order of its `key`, and a field, in a code span, e.g. `DeliveryFees(zone, size).fee`, each key value named under it as the names of a formula are ([Lookup](model/Lookup.md))
-- An access rule, `normative/AR-1.md`, has `## Grants` after its fields, with a grant each, a `###` item: a description only for a condition or a nuance, then its status, its `actors`, its scope in `entities`, `all`, contexts, entity groups, Entities, or fields, as outcomes name them, what a broad scope leaves out in `except`, and its `operations`, of `see`, `change`, `create`, and `delete` ([AccessRule](model/AccessRule.md), [Grant](model/Grant.md)), e.g.:
+- An access rule, `normative/AR-1.md`, has `## Entity grants` after its fields, with an entity grant each, a `###` item: a description only for a nuance, then its status, its `actors`, its scope in `entities`, `all`, contexts, entity groups, Entities, or fields, as outcomes name them, what a broad scope leaves out in `except`, its `operations`, of `see`, `change`, `create`, and `delete`, and the condition under which it holds in `when`, in the form of a condition ([AccessRule](model/AccessRule.md), [EntityGrant](model/EntityGrant.md)), e.g.:
 
   ```markdown
   # AR-1: Kiosk guests
@@ -327,7 +327,7 @@ Allergen information is shown for every article.
   - upstreams: [ProductManagement]
   - status: approved
 
-  ## Grants
+  ## Entity grants
 
   ### AR-1-1: The ordering of the table
 
@@ -345,6 +345,25 @@ Allergen information is shown for every article.
   - actors: [`KioskGuest`]
   - entities: [`Cart`].discount
   - operations: change
+  ```
+
+- A channel, `channels/Kiosk.md`, has `## Channel grants` after its fields, with a channel grant each, a `###` item `Kiosk-CG-1`: its status, its `actors`, who may use the channel, and, when only under a condition, its `when`; every channel has one at least, as a channel is used only by the actors of its channel grants, and a channel grant restricts no data ([ChannelGrant](model/ChannelGrant.md)), e.g.:
+
+  ```markdown
+  # KitchenScreen
+
+  The screen of the kitchen, where the cooks prepare the orders.
+
+  - status: approved
+  - kind: ui
+
+  ## Channel grants
+
+  ### KitchenScreen-CG-1: Waiters with the permission
+
+  - status: approved
+  - actors: [`Waiter`]
+  - when: [`staff/Waiter`].permissions has `UseKitchenScreen`
   ```
 
 ## Model elements
@@ -502,8 +521,8 @@ The bill shows each line with its tip.
 - Creating, viewing, changing, and deleting the records of one Entity is one use case, `Manage` and its records, e.g. "Manage the menu items", with a path for each, unless one of them has a flow of its own ([UseCase-BR-19](model/UseCase.md#usecase-br-19-create-view-change-and-delete-in-one-use-case)); over an entity group, its steps and outcomes link the group, e.g. `new [`MenuItems`]`
 - Who may do what:
   - The primary actor is the Role that may perform the use case, with the Roles that specialize it; a use case that several Roles perform has a RoleGroup as its primary actor and as the actor of its steps, e.g. `FrontOfHouse` ([UseCase](model/UseCase.md), [RoleGroup](model/RoleGroup.md))
-  - What a Role may do within it, the grants of an access rule say, once a grant names the Role: deny by default, each request of the Role covered by a grant; a default grant, over `all` or contexts, is cited nowhere, and a narrow grant, over entity groups, Entities, or fields, is cited at the requests it enables, a step of the actor whose operation is read from the answer of the System ([Grant-BR-2](model/Grant.md#grant-br-2-covered-and-cited-when-narrow))
-  - A permission granted to one person, such as to give refunds, is a value of a field of the Entity that their Role is kept as, e.g. `permissions*: [`Permission`]` of `staff/Waiter`; a narrow grant enables what it guards, with the condition in its description, e.g. "A waiter gives a refund only if their [`staff/Waiter`] has the permission `Refund`", and the default grant of the Role leaves it out, by `except` ([Grant-BR-3](model/Grant.md#grant-br-3-no-grant-that-another-covers)); a refusal is an extension of the request
+  - What a Role may do within it, the entity grants of an access rule say, once an entity grant names the Role: deny by default, each request of the Role covered by a grant; a default grant, over `all` or contexts, is cited nowhere, and a narrow grant, over entity groups, Entities, or fields, is cited at the requests it enables, a step of the actor whose operation is read from the answer of the System ([EntityGrant-BR-2](model/EntityGrant.md#entitygrant-br-2-covered-and-cited-when-narrow))
+  - A permission granted to one person, such as to give refunds, is a value of a field of the Entity that their Role is kept as, e.g. `permissions*: [`Permission`]` of `staff/Waiter`; a narrow entity grant enables what it guards, with the condition in its `when`, e.g. ``- when: [`staff/Waiter`].permissions has `Refund` ``, and the default grant of the Role leaves it out, by `except` ([EntityGrant-BR-3](model/EntityGrant.md#entitygrant-br-3-no-grant-that-another-covers)); a refusal is an extension of the request
   - The scope of a Role, such as a venue, is in its description and in the Entities, e.g. "a waiter of a venue"; where the product keeps the data of a venue is technical design
 - The steps are at the level of intent, alternating the request of the actor and the answer of the System, e.g. "[`Waiter`] selects a [`Table`]", not "requests the list" and "picks one", details of the user interface; a list has a step of its own only when it is restricted differently from opening a record
 - `channels` is left out when the use case runs on no channel: its Roles act only on ExternalSystems, no ExternalSystem calls the product in it, and it shows nothing itself ([UseCase-BR-11](model/UseCase.md#usecase-br-11-its-channels))

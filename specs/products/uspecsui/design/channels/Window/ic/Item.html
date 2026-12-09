@@ -83,8 +83,8 @@
   <win-spec-tree product="shop" count="42" selected="AR-1" rows="0 | > | Goals and non-goals | | 2; 0 | v | Rules and requirements | | 5; 1 | AR | AR-1 | Staff and orders | approved; 1 | BR | BR-1 | An order goes to one kitchen | approved; 1 | R | R-1 | Pay by card | proposed; 0 | > | Contexts | | 24; 0 | GL | Glossary | | 8"></win-spec-tree>
   <win-editor-tabs tabs="PRD | shop; AR | AR-1" active="AR-1" crumbs="shop; Rules and requirements; AR-1"></win-editor-tabs>
   <win-item-header kind="AR" kind-name="Access rule" product="shop" file="normative/AR-1.md:1" item="AR-1" name="Staff and orders" status="approved" description="What the staff of a location may do with its orders."></win-item-header>
-  <win-page-sections sections="Grants | 2; Links | 4"></win-page-sections>
-  <win-page-section heading="Grants" count="2">
+  <win-page-sections sections="Entity grants | 2; Links | 4"></win-page-sections>
+  <win-page-section heading="Entity grants" count="2">
     <win-requirement-card item="AR-1-1" kind="GR" name="Waiters see and change orders" status="approved" fields="actors | {Waiter}; entities | {Order}; operations | see, change"></win-requirement-card>
     <win-requirement-card item="AR-1-2" kind="GR" name="Managers delete orders" status="approved" text="Only an order that is not paid yet." fields="actors | {Manager}; entities | {Order}; operations | see, change, delete"></win-requirement-card>
   </win-page-section>
@@ -199,7 +199,7 @@ const ANATOMY = {
   "win-page-section": {
    "name": "Window/PageSection",
    "is": "A section of the page of an item, after its head, its fields, and its body, around what is in it, such as its fields, its rules, its links, or what links it, under a strong line: its head, muted, a twisty, its heading in capitals, small and spaced, its count, faint, and its action, if any, at the right end, an icon, its name its tooltip; a click on the head, or Enter or Space on its twisty, folds the section to its head, or unfolds it; what is in it draws no heading of its own, and the switches of a drawing go over it. The section that the page is about, Paths on the page of a use case and none on another page, is under a thick line, the line and its head in the colour of the text, as colour on the page means a status or an ending only, its heading larger; its action, Collapse extensions, the icon Collapse all, folds every extension in it to its head, and is Expand extensions, the icon Expand all, while they are all folded, which unfolds them.",
-   "does": "a section of the page of an item, Fields, Rules, Grants, Drawing, Parts, Links, Linked by, or Open questions, and on the page of a use case Conditions, Paths, and Requirements, folded by a click on its head, and Paths with the icon Collapse extensions, which folds the extensions, or Expand extensions, which unfolds them, UC-4-2"
+   "does": "a section of the page of an item, Fields, Rules, Entity grants, Channel grants, Drawing, Parts, Links, Linked by, or Open questions, and on the page of a use case Conditions, Paths, and Requirements, folded by a click on its head, and Paths with the icon Collapse extensions, which folds the extensions, or Expand extensions, which unfolds them, UC-4-2"
   },
   "win-uc-conditions": {
    "name": "Window/UseCaseConditions",
@@ -228,8 +228,8 @@ const ANATOMY = {
   },
   "win-requirement-card": {
    "name": "Window/RequirementCard",
-   "is": "A requirement of a use case, a rule of an element, or a grant of an access rule, as a card in the section of what holds it, Requirements, Rules, or Grants, which draws their heading and their count, in a thin border with round corners: its head, the chip of its ID, its name in bold, its status, and, for a requirement of a use case, where it applies, the steps and the paths that cite it, muted, at the end of the head, their labels in the accent; its statement, in the face of a description; its fields, small, each a label, muted, and its value, its upstreams with their parts, where it holds, and the actors, the scope, and the operations of a grant; and its body, as the body of an item.",
-   "does": "a requirement of a use case, a rule of an element, or a grant of an access rule, a card in its section, with its status, the steps that cite a requirement, its fields, its upstreams with their parts and where it holds, and its body, UC-4-2; shows Item.(status, links, body)"
+   "is": "A requirement of a use case, a rule of an element, an entity grant of an access rule, or a channel grant of a channel, as a card in the section of what holds it, Requirements, Rules, or Grants, which draws their heading and their count, in a thin border with round corners: its head, the chip of its ID, its name in bold, its status, and, for a requirement of a use case, where it applies, the steps and the paths that cite it, muted, at the end of the head, their labels in the accent; its statement, in the face of a description; its fields, small, each a label, muted, and its value, its upstreams with their parts, where it holds, and the actors, the scope, and the operations of a grant; and its body, as the body of an item.",
+   "does": "a requirement of a use case, a rule of an element, an entity grant of an access rule, or a channel grant of a channel, a card in its section, with its status, the steps that cite a requirement, its fields, its upstreams with their parts and where it holds, and its body, UC-4-2; shows Item.(status, links, body)"
   },
   "win-trace-links": {
    "name": "Window/TraceLinks",

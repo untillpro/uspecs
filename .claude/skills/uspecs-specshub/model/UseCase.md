@@ -12,7 +12,7 @@ A write that breaks a field of a ModelElement or a business rule is refused, and
 | -------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `applies_in: Scope+` (optional)              | bullet  | The variants where it holds, see [Variation](Variation.md); none means everywhere. An extension may have its own, see [Path](Path.md)                                                                                                                  |
 | `applies_when: Condition+` (optional)        | bullet  | The settings where it holds, conditions on fields that all hold, see [SpecificationItem-BR-14](SpecificationItem.md#specificationitem-br-14-scoped-by-a-setting); none means whatever the settings. An extension may have its own, see [Path](Path.md) |
-| `primary_actor: Role \| RoleGroup`           | bullet  | Who wants the goal; only this Role, a member of this RoleGroup, or a Role that specializes one of these, may perform the use case; what a restricted Role may do within it, the grants of an [AccessRule](AccessRule.md) say                           |
+| `primary_actor: Role \| RoleGroup`           | bullet  | Who wants the goal; only this Role, a member of this RoleGroup, or a Role that specializes one of these, may perform the use case; what a restricted Role may do within it, the entity grants of an [AccessRule](AccessRule.md) say                           |
 | `home_context: Context` (derived)            | -       | The context it is listed under; `none` for a Journey, which is listed under `journeys`. Its ActionSteps act in it                                                                                                                                      |
 | `channels: Channel*`                         | bullet  | The channels of the product where its Roles act, where it shows something itself, or that its steps name, e.g. `Kiosk`, `TableQR`; none when it does none of these                                                                                     |
 | `precondition`                               | bullet  | What must already be true                                                                                                                                                                                                                              |
@@ -150,11 +150,11 @@ A word in backticks in its precondition, its success guarantee, or its minimal g
 
 ### UseCase-BR-16: Its Actors and its channels
 
-When it lists channels, the Roles that its ActionSteps serve on our side, as their `service_consumer`, are among the `actors` of its channels, and the ExternalSystem of a step that names a channel is among the `actors` of that channel; a Role counts for the Roles that specialize it and for the Role it specializes, e.g. a step that serves the `Guest` fits a channel of the `KioskGuest`.
+When it lists channels, the Roles that its ActionSteps serve on our side, as their `service_consumer`, are among the actors of the channel grants of its channels, and the ExternalSystem of a step that names a channel is among the actors of the channel grants of that channel, see [ChannelGrant](ChannelGrant.md); a Role counts for the Roles that specialize it and for the Role it specializes, e.g. a step that serves the `Guest` fits a channel of the `KioskGuest`.
 
 - checked_by: tool
-- violation: a use case with `- channels: [`PickupScreen`]` whose step "System sets the [`fulfilment/Order`] to `Ready`" serves its primary actor, `VenueStaff`, who does not use the pickup screen; the step "[`POS`] reports the order through the [`PaymentWebhook`]", whose `actors` are [`PaymentProvider`] only
-- fix: no `channels`, see [UseCase-BR-11](#usecase-br-11-its-channels); the channel the POS calls, or [`POS`] among the `actors` of the channel
+- violation: a use case with `- channels: [`PickupScreen`]` whose step "System sets the [`fulfilment/Order`] to `Ready`" serves its primary actor, `VenueStaff`, who does not use the pickup screen; the step "[`POS`] reports the order through the [`PaymentWebhook`]", whose channel grants name [`PaymentProvider`] only
+- fix: no `channels`, see [UseCase-BR-11](#usecase-br-11-its-channels); the channel the POS calls, or a channel grant of [`POS`] on the channel
 
 ### UseCase-BR-17: The channels of its success guarantee
 

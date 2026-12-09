@@ -81,8 +81,8 @@ The page of an item in a tab of the editor, where the analyst reads it: its kind
   <win-spec-tree product="shop" count="42" selected="AR-1" rows="0 | > | Goals and non-goals | | 2; 0 | v | Rules and requirements | | 5; 1 | AR | AR-1 | Staff and orders | approved; 1 | BR | BR-1 | An order goes to one kitchen | approved; 1 | R | R-1 | Pay by card | proposed; 0 | > | Contexts | | 24; 0 | GL | Glossary | | 8"></win-spec-tree>
   <win-editor-tabs tabs="PRD | shop; AR | AR-1" active="AR-1" crumbs="shop; Rules and requirements; AR-1"></win-editor-tabs>
   <win-item-header kind="AR" kind-name="Access rule" product="shop" file="normative/AR-1.md:1" item="AR-1" name="Staff and orders" status="approved" description="What the staff of a location may do with its orders."></win-item-header>
-  <win-page-sections sections="Grants | 2; Links | 4"></win-page-sections>
-  <win-page-section heading="Grants" count="2">
+  <win-page-sections sections="Entity grants | 2; Links | 4"></win-page-sections>
+  <win-page-section heading="Entity grants" count="2">
     <win-requirement-card item="AR-1-1" kind="GR" name="Waiters see and change orders" status="approved" fields="actors | {Waiter}; entities | {Order}; operations | see, change"></win-requirement-card>
     <win-requirement-card item="AR-1-2" kind="GR" name="Managers delete orders" status="approved" text="Only an order that is not paid yet." fields="actors | {Manager}; entities | {Order}; operations | see, change, delete"></win-requirement-card>
   </win-page-section>
@@ -165,13 +165,13 @@ The page of an item in a tab of the editor, where the analyst reads it: its kind
 - [`Window/ItemHeader`]: names the item, its kind, its context, and its status, with its description and its fields, and stars it, [UC-4-2], [UC-9-1], [UC-9-2]; shows [`Item`].status
 - [`Window/ItemBody`]: the body of the item, right after its fields, under no heading of its own, its links opening their items, its inline links what they name, a term or a section the glossary at it, a Feature or a folder its page, and a page outside the browser, and its open questions marked, [UC-4-2]; shows [`Item`].(body, open_questions)
 - [`Window/PageSections`]: the sections of the page of an item of two sections or more, each with its count, over the page as it scrolls, the one in view marked, a click going to it, unfolded, and the icon Collapse all sections, which folds every section to its head, or Expand all sections, which unfolds them, [UC-4-2]
-- [`Window/PageSection`]: a section of the page of an item, Fields, Rules, Grants, Drawing, Parts, Links, Linked by, or Open questions, and on the page of a use case Conditions, Paths, and Requirements, folded by a click on its head, and Paths with the icon Collapse extensions, which folds the extensions, or Expand extensions, which unfolds them, [UC-4-2]
+- [`Window/PageSection`]: a section of the page of an item, Fields, Rules, Entity grants, Channel grants, Drawing, Parts, Links, Linked by, or Open questions, and on the page of a use case Conditions, Paths, and Requirements, folded by a click on its head, and Paths with the icon Collapse extensions, which folds the extensions, or Expand extensions, which unfolds them, [UC-4-2]
 - [`Window/UseCaseConditions`]: the precondition and the guarantees of the use case, [UC-4-2]
 - [`Window/UseCasePath`]: a path of the use case, the main one, with the chips of the extensions under the steps where they start, a click going to one, or an extension, folded by a click on its head, each with its steps, the interaction contexts that support them, and their outcomes, [UC-4-2]
 - [`Window/UseCaseSubhead`]: the heading of the extensions of the use case, with their count, [UC-4-2]
 - [`Window/ItemTable`]: what links the item, with the steps that link it, and its open questions, each with its step on the page of a use case, [UC-4-2]; shows [`Item`].(links, open_questions)
 - [`Window/FieldsTable`]: the fields of an entity, its identity first, [UC-4-2]
-- [`Window/RequirementCard`]: a requirement of a use case, a rule of an element, or a grant of an access rule, a card in its section, with its status, the steps that cite a requirement, its fields, its upstreams with their parts and where it holds, and its body, [UC-4-2]; shows [`Item`].(status, links, body)
+- [`Window/RequirementCard`]: a requirement of a use case, a rule of an element, an entity grant of an access rule, or a channel grant of a channel, a card in its section, with its status, the steps that cite a requirement, its fields, its upstreams with their parts and where it holds, and its body, [UC-4-2]; shows [`Item`].(status, links, body)
 - [`Window/TraceLinks`]: what the item links, [UC-4-2]; shows [`Item`].links
 - [`Window/Drawing`]: the drawing of an interaction context, in each of its named drawings, themes, and layouts, or of a component, alone, in each of its places, with the buttons of the anatomy and of the navigation map, in a bar over it, [UC-4-2]
 - [`Window/PartsTable`]: the parts of an interaction context, [UC-4-2]

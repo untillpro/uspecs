@@ -97,7 +97,8 @@ graph TD
       UCRequirement
     end
     AccessRule
-    Grant
+    EntityGrant
+    ChannelGrant
   end
 
   subgraph Behavior
@@ -126,6 +127,7 @@ graph TD
   Origin -->|sources| BusinessRule
   Origin -->|sources| Requirement
   Origin -->|sources| AccessRule
+  Origin -->|sources| ChannelGrant
   Origin -->|requests| UC
   Origin -->|sources| DesignItem
 
@@ -148,7 +150,8 @@ graph TD
   Knowledge -->|applies at| Requirement
 
   Requirement -->|verified by| VerificationCase
-  Grant -->|verified by| VerificationCase
+  EntityGrant -->|verified by| VerificationCase
+  ChannelGrant -->|verified by| VerificationCase
   Path -->|verified by| VerificationCase
   ActionStep -->|verified by| Scenario
 ```
@@ -160,9 +163,10 @@ classDiagram
   SpecificationItem <|-- TraceableItem
   TraceableItem <|-- AccessRule
   TraceableItem <|-- BusinessRule
+  TraceableItem <|-- ChannelGrant
   TraceableItem <|-- DesignItem
+  TraceableItem <|-- EntityGrant
   TraceableItem <|-- Goal
-  TraceableItem <|-- Grant
   TraceableItem <|-- Knowledge
   TraceableItem <|-- Origin
   TraceableItem <|-- Path
@@ -193,8 +197,9 @@ classDiagram
   Normative <|.. BusinessRule
   Normative <|.. Requirement
   Normative <|.. AccessRule
-  Normative <|.. Grant
-  AccessRule *-- "1..*" Grant : grants
+  Normative <|.. EntityGrant
+  Normative <|.. ChannelGrant
+  AccessRule *-- "1..*" EntityGrant : entity_grants
   ActionStep *-- "*" Outcome : outcomes
   Attribute *-- "*" Attribute : fields
   Design *-- "*" ChannelDesign : channels
@@ -216,13 +221,14 @@ Grouped:
   - [ProductGoal](../model/ProductGoal.md): An outcome that the product commits to, e.g. "Guests order and pay without waiting for staff".
   - [ProductNonGoal](../model/ProductNonGoal.md): What the product does not do, e.g. "No delivery to the guest's home".
 - [Knowledge](../model/Knowledge.md): A fact that the product relies on but does not enforce, confirmed or only assumed, e.g. "The payment provider allows Tap to Pay on an unattended kiosk", or "The kitchen screens of both POS systems report Ready through the API".
-- [Normative](../model/Normative.md): The items that state what the product must do: the BusinessRules, the ProductRequirements and the UCRequirements, and the AccessRules with their grants.
+- [Normative](../model/Normative.md): The items that state what the product must do: the BusinessRules, the ProductRequirements and the UCRequirements, the AccessRules with their entity grants, and the channel grants of the channels.
   - [BusinessRule](../model/BusinessRule.md): A rule of the business that the product enforces, e.g. "A bill is paid only once".
   - [Requirement](../model/Requirement.md): A "shall" statement, narrower than Wiegers' usage, functional or non-functional: what the product does or is, its architecture and its UI and UX included, as Wiegers, the RUP, Larman, and arc42 count a constraint among the requirements.
     - [ProductRequirement](../model/ProductRequirement.md): A requirement at product level: shared by two or more use cases, applying at none, such as an NFR, a need from an ExternalSystem, or on the architecture or the UI and UX of the product as a whole, see Requirement-BR-1.
     - [UCRequirement](../model/UCRequirement.md): A requirement of one use case, written under `## Requirements` of its file, e.g. `UC-12-R1`.
-  - [AccessRule](../model/AccessRule.md): A rule of access, at product level: what actors may do with the data of the product, written as grants, each a mask over who, what, and how, see Grant, e.g. `AR-1` "Kiosk guests", with a grant `AR-1-1` over the context `ordering`.
-  - [Grant](../model/Grant.md): A grant of an AccessRule, a `###` item under `## Grants` of its file, e.g. `AR-1-1`: a mask over who, what, and how, which enables what it covers.
+  - [AccessRule](../model/AccessRule.md): A rule of access, at product level: what actors may do with the data of the product, written as entity grants, each a mask over who, what, and how, see EntityGrant, e.g. `AR-1` "Kiosk guests", with a grant `AR-1-1` over the context `ordering`.
+  - [EntityGrant](../model/EntityGrant.md): A grant of data of an AccessRule, a `###` item under `## Entity grants` of its file, e.g. `AR-1-1`: a mask over who, what, and how, which enables what it covers.
+  - [ChannelGrant](../model/ChannelGrant.md): A grant of a Channel, a `###` item under `## Channel grants` of the file of its channel, e.g. `KitchenScreen-CG-1`: which actors may use the channel at all, and under which condition.
 - Behavior
   - [UseCase](../model/UseCase.md): An actor's goal against the system, described as a set of paths.
   - [Path](../model/Path.md): A sequence of steps that ends in one outcome: the main success scenario, or an extension of it.
@@ -266,6 +272,7 @@ classDiagram
   ModelElement <|-- Lookup
   ModelElement <|-- SimpleType
   ModelElement <|-- ValueObject
+  Channel *-- "1..*" ChannelGrant : channel_grants
   Entity *-- "*" Attribute : fields
   Lookup *-- "1..*" Attribute : fields
   ModelElement *-- "*" BusinessRule : rules
@@ -285,7 +292,7 @@ Grouped:
 - [ModelElement](../model/ModelElement.md): A term of the language of a context, or of the Model of the product: what use cases act on.
   - [Entity](../model/Entity.md): A ModelElement with identity: people tell one from another, whether or not it changes, e.g. a feedback that is never edited, a receipt, or a log entry.
     - [Attribute](../model/Attribute.md): A field of an entity or a value object, written as a sub-bullet of its `fields`; a field whose type is an inline ValueObject has its inner fields as sub-bullets under it, see ValueObject.
-  - [EntityGroup](../model/EntityGroup.md): A named set of Entities of one context that use cases manage together, or that grants cover together, e.g. `MenuItems`, with `Article` and `Course`.
+  - [EntityGroup](../model/EntityGroup.md): A named set of Entities of one context that use cases manage together, or that entity grants cover together, e.g. `MenuItems`, with `Article` and `Course`.
   - [Enum](../model/Enum.md): A ModelElement that is exactly one of a fixed list of named values, e.g. `OrderType`, `EatIn` or `TakeAway`.
   - [Lookup](../model/Lookup.md): A ModelElement that is a table of values that the product fixes, and changes only with a new version of it, such as a price list: its rows, each selected by the values of its key fields.
   - [SimpleType](../model/SimpleType.md): A ModelElement that is a single value with a format or a range, and has no parts, e.g. `PickupNumber`.
@@ -300,7 +307,7 @@ Grouped:
 - [Feature](../model/Feature.md): A Gherkin `.feature` file: its `Feature:` line, and its Scenarios.
 - [Grouped](../model/Grouped.md): Items of a type, in a folder: its items are files of the folder, its groups are headers of its README.md, and its subfolders are Grouped of their own.
 - [Model](../model/Model.md): The ModelElements that two or more contexts use alike, e.g. `Money`.
-- [Normative](../model/Normative.md): The items that state what the product must do: the BusinessRules, the ProductRequirements and the UCRequirements, and the AccessRules with their grants.
+- [Normative](../model/Normative.md): The items that state what the product must do: the BusinessRules, the ProductRequirements and the UCRequirements, the AccessRules with their entity grants, and the channel grants of the channels.
 - [Product](../model/Product.md): The root of the product specification, held by its root `README.md`.
 - [Token](../model/Token.md): A named value of the design, such as a colour, a size, or a font, which the styles of the components take in place of a value of their own: a design token, "the single source of truth to name and store a design decision", as the Design Tokens Community Group of the W3C defines it.
 - [Transition](../model/Transition.md): A move of a lifecycle of an entity from one state to another, written as a sub-bullet of its `transitions of <field>`; its states are values of the Enum of that field, see Entity.

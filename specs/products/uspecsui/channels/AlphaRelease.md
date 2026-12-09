@@ -4,6 +4,12 @@ The prerelease `uspecsui-alpha` of `untillpro/uspecs` on GitHub, the newest buil
 
 - status: proposed
 - kind: cli
+
+## Channel grants
+
+### AlphaRelease-CG-1: Who uses it
+
+- status: proposed
 - actors: [`Analyst`]
 
 [`Analyst`]: ../actors/Analyst.md

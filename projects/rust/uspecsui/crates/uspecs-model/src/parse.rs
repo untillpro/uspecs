@@ -421,7 +421,8 @@ impl File<'_> {
         if kind == Kind::Channel && self.items[index].field("kind").is_none() {
             self.problem(title.line, "SpecificationItem-BR-8", "a Channel needs `kind`");
         }
-        // The own rules of a ModelElement, under `## Rules`, and the grants of an AccessRule, under `## Grants`, a `###` item each; the
+        // The own rules of a ModelElement, under `## Rules`, the entity grants of an AccessRule, under `## Entity grants`, and the channel
+        // grants of a Channel, under `## Channel grants`, a `###` item each; the
         // drawing and the parts of an InteractionContext, and its named drawings, a `###` each under `## Drawing`
         let mut in_rules = false;
         let mut in_grants = false;
@@ -438,20 +439,23 @@ impl File<'_> {
                 let rule = self.make_item(&section, Kind::BusinessRule);
                 self.items[rule].parent = Some(index);
             } else if kind == Kind::AccessRule && !in_grants && section.level == 2 && section.title == "Grants" {
+                self.problem(section.line, "AccessRule-BR-1", "the grants of an AccessRule are under `## Entity grants`, since 0.19");
+                in_grants = true;
+            } else if (kind == Kind::AccessRule && section.title == "Entity grants" || kind == Kind::Channel && section.title == "Channel grants") && !in_grants && section.level == 2 {
                 in_grants = true;
             } else if in_grants && section.level == 3 {
-                let grant = self.make_item(&section, Kind::Grant);
+                let grant = self.make_item(&section, if kind == Kind::AccessRule { Kind::EntityGrant } else { Kind::ChannelGrant });
                 self.items[grant].parent = Some(index);
             } else {
                 self.problem(
                     section.line,
                     "BR-16",
-                    "the file of an item holds its title, its description, its fields, and its body; a ModelElement adds `## Rules`, a `###` rule each, an AccessRule `## Grants`, a `###` grant each, and an InteractionContext `## Drawing`, with a `###` per named drawing when it has them, and `## Parts`",
+                    "the file of an item holds its title, its description, its fields, and its body; a ModelElement adds `## Rules`, a `###` rule each, an AccessRule `## Entity grants`, a `###` entity grant each, a Channel `## Channel grants`, a `###` channel grant each, and an InteractionContext `## Drawing`, with a `###` per named drawing when it has them, and `## Parts`",
                 );
             }
         }
         if kind == Kind::AccessRule && !in_grants {
-            self.problem(title.line, "AccessRule-BR-1", "an AccessRule holds `## Grants`, with a `###` grant each");
+            self.problem(title.line, "AccessRule-BR-1", "an AccessRule holds `## Entity grants`, with a `###` entity grant each");
         }
     }
 

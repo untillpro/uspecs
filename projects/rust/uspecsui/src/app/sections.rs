@@ -169,13 +169,14 @@ pub(super) fn item_sections(model: &Model, state: State, index: usize) -> Elemen
         sections.push(Section::plain("sec-steps", "Steps", count, gherkin_steps(&item.steps)));
     }
     let requirements: Vec<usize> =
-        parts.iter().copied().filter(|&part| matches!(model.items[part].kind, Kind::UCRequirement | Kind::BusinessRule | Kind::Grant)).collect();
+        parts.iter().copied().filter(|&part| matches!(model.items[part].kind, Kind::UCRequirement | Kind::BusinessRule | Kind::EntityGrant | Kind::ChannelGrant)).collect();
     if !requirements.is_empty() {
         // On the page of a use case, a step or a path that a requirement cites goes to it on the page
         let at = (item.kind == Kind::UseCase).then_some(page.as_str());
         let (id, heading) = match item.kind {
             Kind::UseCase => ("sec-requirements", "Requirements"),
-            Kind::AccessRule => ("sec-grants", "Grants"),
+            Kind::AccessRule => ("sec-grants", "Entity grants"),
+            Kind::Channel => ("sec-grants", "Channel grants"),
             _ => ("sec-rules", "Rules"),
         };
         let body = rsx! {

@@ -1,6 +1,6 @@
 # EntityGroup
 
-A named set of Entities of one context that use cases manage together, or that grants cover together, e.g. `MenuItems`, with `Article` and `Course`. A step and an outcome link it as they link an Entity, and an outcome that names it stands for one of its Entities, e.g. `new [`MenuItems`]` for a new article or a new course. A context may have several groups; which Entities make a group is a decision of the product.
+A named set of Entities of one context that use cases manage together, or that entity grants cover together, e.g. `MenuItems`, with `Article` and `Course`. A step and an outcome link it as they link an Entity, and an outcome that names it stands for one of its Entities, e.g. `new [`MenuItems`]` for a new article or a new course. A context may have several groups; which Entities make a group is a decision of the product.
 
 - extends: [ModelElement](ModelElement.md)
 

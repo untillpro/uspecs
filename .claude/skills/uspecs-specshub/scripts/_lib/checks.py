@@ -11,7 +11,7 @@ from typing import TypeGuard
 
 from .fix import Fixer
 from .format import (
-    ACTORS, ALL, APPLIES_IN, APPLIES_WHEN, ATTRIBUTE, BUILT_IN, CELL_ANY, CELL_QUANTIFIED, CELL_VALUES, COMPUTED_BY, CONDITION, CONTENTS, DECIDED, DESIGN, ELEMENT_TYPES,
+    ACTORS, ALL, APPLIES_IN, APPLIES_WHEN, ATTRIBUTE, CHANNEL_ACTORS, CHANNEL_GRANTS, WHEN, BUILT_IN, CELL_ANY, CELL_QUANTIFIED, CELL_VALUES, COMPUTED_BY, CONDITION, CONTENTS, DECIDED, DESIGN, ELEMENT_TYPES,
     ENTITY_REF, ENTITY_REFS, EXPOSES, FIRST_LABEL, FIRST_ROW, GENERATED, GROUP, ITEMS, GLOSSARY_PRODUCT, GLOSSARY_TITLE, LANGUAGE, LEADING_LABELS, LEGACY, LIFECYCLE, LOWER_KEBAB, MAX_CASES,
     NAME_REQUIRED, OPERATIONS, ORIGINS, PASCAL, PLAIN_WORD, PREFIXES, RENAMED_FIELDS, ROLES, SCOPE, SCOPE_VALUE, STATED, STATE_FIELDS, STATE_WORD, STATUS, SYSTEM, TABLE_HEAD,
     TRACEABLE, TRANSITION, TRANSITIONS_OF, TYPE, UC_PARTS, UPPER_KEBAB, UPSTREAMS, VARIANT, VERIFIED, WHO,
@@ -122,9 +122,13 @@ class Checker(Fixer):
             valid = False
         elif item.element is not None:
             valid = re.fullmatch(rf"{re.escape(item.element.id)}-BR-\d+", item.id) is not None
+        elif item.rule is not None and item.kind == "ChannelGrant":
+            if re.fullmatch(rf"{re.escape(item.rule.id)}-CG-\d+", item.id) is None:
+                self.item_error(item, "ChannelGrant-BR-1", f"a channel grant of {item.rule.id} has its ID, `-CG-`, and a number, e.g. `{item.rule.id}-CG-1`")
+            return
         elif item.rule is not None:
             if re.fullmatch(rf"{re.escape(item.rule.id)}-\d+", item.id) is None:
-                self.item_error(item, "AccessRule-BR-1", f"a line of {item.rule.id} has its ID, `-`, and a number, e.g. `{item.rule.id}-1`")
+                self.item_error(item, "AccessRule-BR-1", f"an entity grant of {item.rule.id} has its ID, `-`, and a number, e.g. `{item.rule.id}-1`")
             return
         elif kind in PREFIXES:
             valid = re.fullmatch(rf"{PREFIXES[kind]}(?:-[A-Z0-9]+)+", item.id) is not None
@@ -160,6 +164,8 @@ class Checker(Fixer):
                 self.error(item.file, value.line, "Origin-BR-1", "an Origin has no upstreams")
             elif key == "states" and table == "Entity":
                 self.error(item.file, value.line, "Entity-BR-3", "the lifecycle of an Entity is a field: its states the values of an Enum, the type of the field, e.g. `status: [`OrderStatus`]`, and `- transitions of status:` in place of `- states:`")
+            elif table == "Channel" and key in CHANNEL_ACTORS:
+                self.error(item.file, value.line, "ChannelGrant-BR-1", f"who uses a channel are the actors of its channel grants, since 0.19: `## {CHANNEL_GRANTS}` with `### {item.id}-CG-1` and its `- actors:`, in place of `{key}`")
             elif name not in spec and (new_name := RENAMED_FIELDS.get(table, {}).get(key)) is not None:
                 self.error(item.file, value.line, "SpecificationItem-BR-8", f"a {table} has `{new_name}` in place of `{key}`; run with --fix")
             elif name not in spec:
@@ -341,9 +347,9 @@ class Checker(Fixer):
             self.error(group.file, value.line, "RoleGroup-BR-1", "a RoleGroup has two or more Roles, each named once")
 
     def check_entities(self, item: Item, value: Field) -> None:
-        """The scope of a grant, or what it leaves out: `all`, contexts, EntityGroups, Entities, and fields of an Entity (Grant-BR-1)."""
+        """The scope of a grant, or what it leaves out: `all`, contexts, EntityGroups, Entities, and fields of an Entity (EntityGrant-BR-1)."""
         if not ENTITY_REFS.fullmatch(value.value):
-            self.error(item.file, value.line, "Grant-BR-1", "a scope is `all`, or links to contexts, EntityGroups, or Entities, separated by commas, each Entity with a field after a dot, or two or more in parentheses after a dot, if any")
+            self.error(item.file, value.line, "EntityGrant-BR-1", "a scope is `all`, or links to contexts, EntityGroups, or Entities, separated by commas, each Entity with a field after a dot, or two or more in parentheses after a dot, if any")
             return
         for match in ENTITY_REF.finditer(value.value):
             target: Item | None = self.resolve(f"`{match.group(1)}`")
@@ -351,12 +357,12 @@ class Checker(Fixer):
             if target is None:
                 continue
             if target.kind != "Context" and not self.is_entity(target) and not self.is_group(target):
-                self.error(item.file, value.line, "Grant-BR-1", f"a scope names contexts, EntityGroups, Entities, or fields of an Entity; {target.qid} is a {field_value(target, TYPE) or target.kind}")
+                self.error(item.file, value.line, "EntityGrant-BR-1", f"a scope names contexts, EntityGroups, Entities, or fields of an Entity; {target.qid} is a {field_value(target, TYPE) or target.kind}")
             elif fields and not self.is_entity(target):
-                self.error(item.file, value.line, "Grant-BR-1", f"only an Entity has fields; {target.qid} names some")
+                self.error(item.file, value.line, "EntityGrant-BR-1", f"only an Entity has fields; {target.qid} names some")
             for name in fields if self.is_entity(target) else []:
                 if name not in self.field_names(target):
-                    self.error(item.file, value.line, "Grant-BR-1", f"`{name}` is not a field of {target.qid}")
+                    self.error(item.file, value.line, "EntityGrant-BR-1", f"`{name}` is not a field of {target.qid}")
 
     def scope_of(self, text: str) -> tuple[bool, list[tuple[Item, list[str] | None]]]:
         """A scope, `all` or links: whether it is broad, `all` or contexts only, and the Entities it covers, each with its fields, or none for all of
@@ -594,7 +600,7 @@ class Checker(Fixer):
                 kept[item.qid] = "its status is a tag, which --approve leaves as it is"
             elif item.todos or any(path.todos for path in item.paths):
                 kept[item.qid] = "it has a `// TODO`"
-            elif item.kind in VERIFIED and item.qid not in covered:
+            elif self.verified(item) and item.qid not in covered:
                 kept[item.qid] = "it has no VerificationCase downstream, BR-5"
             elif item.kind == "UC" and not item.journey and (bare := [path.qid for path in item.paths if path.qid not in covered]):
                 kept[item.qid] = f"{len(bare)} of its paths {'has' if len(bare) == 1 else 'have'} no VerificationCase downstream, BR-5"
@@ -1162,21 +1168,44 @@ class Checker(Fixer):
             return []
         return [value.value] if value.value else [child.text for child in value.bullet.children]
 
+    def channel_actors(self, channel: Item) -> list[Item]:
+        """Who uses a channel: the actors of its channel grants, a RoleGroup as each of its members (ChannelGrant)."""
+        found: list[Item] = []
+        for grant in self.of_kind("ChannelGrant"):
+            if grant.rule is not channel:
+                continue
+            for label in LABEL.findall(field_value(grant, "actors") or ""):
+                if (actor := self.resolve(label)) is not None:
+                    found += [member for member in (self.roles_of(actor) if actor.kind in ROLES else [actor]) if member not in found]
+        return found
+
+    def check_channel_grants(self) -> None:
+        """Every channel has a channel grant at least, under `## Channel grants`, as a channel is used only by the actors of its channel grants
+        (ChannelGrant-BR-1)."""
+        held: set[str] = {grant.rule.qid for grant in self.of_kind("ChannelGrant") if grant.rule is not None}
+        for channel in self.of_kind("Channel"):
+            if channel.qid not in held:
+                self.item_error(channel, "ChannelGrant-BR-1", f"a channel is used only by the actors of its channel grants: `## {CHANNEL_GRANTS}` with `### {channel.id}-CG-1` and its `- actors:`")
+
     def check_applies_when(self, item: Item, value: Field) -> None:
-        """An `applies_when`: one condition, or a sub-bullet each for several, each a condition on a field in the form of UseCase-BR-15, with a
-        field and values that its element has (SpecificationItem-BR-14)."""
+        """An `applies_when` of an item, or the `when` of a grant: one condition, or a sub-bullet each for several, each a condition on a field in
+        the form of UseCase-BR-15, with a field and values that its element has (SpecificationItem-BR-14, EntityGrant-BR-7, ChannelGrant-BR-2)."""
+        key: str = WHEN if item.kind in ("EntityGrant", "ChannelGrant") else APPLIES_WHEN
+        rule: str = "EntityGrant-BR-7" if item.kind == "EntityGrant" else "ChannelGrant-BR-2" if item.kind == "ChannelGrant" else "SpecificationItem-BR-14"
         if value.value and value.bullet.children:
-            self.error(item.file, value.line, "SpecificationItem-BR-14", f"`{APPLIES_WHEN}` has one condition after it, or a sub-bullet each, not both")
+            # The rule written out, so that the rules that check.py checks are read from its calls
+            self.error(item.file, value.line, "EntityGrant-BR-7" if rule == "EntityGrant-BR-7" else "ChannelGrant-BR-2" if rule == "ChannelGrant-BR-2" else "SpecificationItem-BR-14",
+                       f"`{key}` has one condition after it, or a sub-bullet each, not both")
             return
         entries: list[tuple[str, int]] = [(value.value, value.line)] if value.value else [(child.text, child.line) for child in value.bullet.children]
         if not entries:
-            self.error(item.file, value.line, "SpecificationItem-BR-7", f"`{APPLIES_WHEN}` has no value")
+            self.error(item.file, value.line, "SpecificationItem-BR-7", f"`{key}` has no value")
         for text, line in entries:
             condition: re.Match[str] | None = CONDITION.fullmatch(text)
             if condition is None:
-                self.error(item.file, line, "SpecificationItem-BR-14", f"a condition of `{APPLIES_WHEN}` is a field of a linked element and its values, e.g. [`QRCode`].tips is `true`, with `is not`, `has`, `has no`, or `all of`, `any of`, or `none of` before a path through a collection")
+                self.error(item.file, line, rule, f"a condition of `{key}` is a field of a linked element and its values, e.g. [`QRCode`].tips is `true`, with `is not`, `has`, `has no`, or `all of`, `any of`, or `none of` before a path through a collection")
             elif (problem := self.condition_problem(condition)) is not None:
-                self.error(item.file, line, "SpecificationItem-BR-14", problem)
+                self.error(item.file, line, rule, problem)
 
     def check_actors(self, step: Item) -> None:
         """The combination of the Actors and Contexts that an ActionStep links, which gives who provides its service and who consumes it."""
@@ -1297,7 +1326,7 @@ class Checker(Fixer):
         """Each grant as a mask: who it is for, a RoleGroup counted as each of its members, whether it is a default, the Entities it covers and those
         it leaves out, each with its fields or none for all, and its operations."""
         masks: list[Mask] = []
-        for grant in self.of_kind("Grant"):
+        for grant in self.of_kind("EntityGrant"):
             actors: list[Item] = []
             for label in LABEL.findall(field_value(grant, "actors") or ""):
                 if (actor := self.resolve(label)) is not None:
@@ -1348,28 +1377,28 @@ class Checker(Fixer):
 
     def check_grants(self) -> None:
         """The scope of each grant, a narrow grant that another covers, the words in backticks of its description, and every request of a restricted
-        actor: covered by a grant, citing the narrow grants that enable it and no default grant (Grant-BR-1 to Grant-BR-4)."""
+        actor: covered by a grant, citing the narrow grants that enable it and no default grant (EntityGrant-BR-1 to EntityGrant-BR-4)."""
         masks: list[Mask] = self.grant_masks()
         for mask in masks:
             grant: Item = mask.grant
             scope: str = field_value(grant, "entities") or ""
             kinds: set[bool] = {target.kind == "Context" for match in ENTITY_REF.finditer(scope) if (target := self.resolve(f"`{match.group(1)}`")) is not None}
             if scope.strip() != ALL and len(kinds) > 1:
-                self.item_error(grant, "Grant-BR-1", "a scope is broad, `all` or contexts, or narrow, entity groups, Entities, or fields, never both; write two grants")
+                self.item_error(grant, "EntityGrant-BR-1", "a scope is broad, `all` or contexts, or narrow, entity groups, Entities, or fields, never both; write two grants")
             left_out: str = field_value(grant, "except") or ""
             if left_out and not mask.broad:
-                self.item_error(grant, "Grant-BR-1", "`except` goes with a scope of `all` or contexts only")
+                self.item_error(grant, "EntityGrant-BR-1", "`except` goes with a scope of `all` or contexts only")
             if left_out.strip() == ALL or any((target := self.resolve(f"`{match.group(1)}`")) is not None and target.kind == "Context" for match in ENTITY_REF.finditer(left_out)):
-                self.item_error(grant, "Grant-BR-1", "`except` leaves out entity groups, Entities, or fields of an Entity, never `all` or a context")
+                self.item_error(grant, "EntityGrant-BR-1", "`except` leaves out entity groups, Entities, or fields of an Entity, never `all` or a context")
             for word in self.field_states(grant.description)[1]:
-                self.item_error(grant, "Grant-BR-4", f"`{word}` in the description is neither a state nor a value of a field of an Entity that it links")
+                self.item_error(grant, "EntityGrant-BR-4", f"`{word}` in the description is neither a state nor a value of a field of an Entity that it links")
             if mask.broad:
                 continue
             for other in masks:
                 if other is not mask and set(other.actors) & set(mask.actors) and mask.covered and all(
                     self.covers_all(other, entity, fields, operation) for entity, fields in mask.covered for operation in mask.operations
                 ):
-                    self.item_error(grant, "Grant-BR-3", f"{other.grant.qid} covers {grant.qid} already; leave its scope out of {other.grant.qid}, by `except`")
+                    self.item_error(grant, "EntityGrant-BR-3", f"{other.grant.qid} covers {grant.qid} already; leave its scope out of {other.grant.qid}, by `except`")
                     break
         if not masks:
             return
@@ -1389,9 +1418,9 @@ class Checker(Fixer):
                     mine: list[Mask] = [mask for mask in masks if any(mask in self.grants_of(masks, member) for member in members)]
                     for mask in mine:
                         if mask.broad and mask.grant.qid in cited:
-                            self.item_error(step, "Grant-BR-2", f"{mask.grant.qid} is a default grant, over `all` or contexts, and is cited nowhere")
+                            self.item_error(step, "EntityGrant-BR-2", f"{mask.grant.qid} is a default grant, over `all` or contexts, and is cited nowhere")
                         elif not mask.broad and mask.grant.qid not in cited and any(self.enables(mask, entity, fields, operation) for entity, fields, operation in asked):
-                            self.item_error(step, "Grant-BR-2", f"this request is enabled by {mask.grant.qid}, a narrow grant; it cites it, `([{mask.grant.qid}])`")
+                            self.item_error(step, "EntityGrant-BR-2", f"this request is enabled by {mask.grant.qid}, a narrow grant; it cites it, `([{mask.grant.qid}])`")
                     reported: set[tuple[str, str]] = set()
                     for entity, fields, operation in asked:
                         if (entity.qid, operation) in reported:
@@ -1399,7 +1428,7 @@ class Checker(Fixer):
                         if all(self.grants_of(masks, member) and not self.granted(self.grants_of(masks, member), entity, fields, operation) for member in members):
                             reported.add((entity.qid, operation))
                             what: str = f"{entity.qid}.({', '.join(fields)})" if fields else entity.qid
-                            self.item_error(step, "Grant-BR-2", f"no grant of {', '.join(member.qid for member in members)} covers {operation} on {what}; grant it, or the use case refuses it")
+                            self.item_error(step, "EntityGrant-BR-2", f"no grant of {', '.join(member.qid for member in members)} covers {operation} on {what}; grant it, or the use case refuses it")
 
     def check_states(self, use_case: Item) -> None:
         for key in STATE_FIELDS:
@@ -1424,11 +1453,11 @@ class Checker(Fixer):
                 if step.via not in listed:
                     self.item_error(step, "UseCase-BR-11", f"the step names {step.via.qid}, which is not one of the channels of the use case")
                 caller: Item | None = self.resolve(f"`{step.actor}`")
-                if caller is not None and "actors" in step.via.fields and not any(self.resolve(label) is caller for label in LABEL.findall(field_value(step.via, "actors") or "")):
-                    self.item_error(step, "UseCase-BR-16", f"the step of {caller.qid} names {step.via.qid}, whose `actors` do not include it")
-        if not listed or any("actors" not in channel.fields for channel in listed):
+                if caller is not None and (granted := self.channel_actors(step.via)) and caller not in granted:
+                    self.item_error(step, "UseCase-BR-16", f"the step of {caller.qid} names {step.via.qid}, whose channel grants do not name it")
+        if not listed or any(not self.channel_actors(channel) for channel in listed):
             return
-        actors: list[Item] = [actor for channel in listed for label in LABEL.findall(field_value(channel, "actors") or "") if (actor := self.resolve(label)) is not None]
+        actors: list[Item] = [actor for channel in listed for actor in self.channel_actors(channel)]
         for path in use_case.paths:
             for step in path.steps:
                 if step.served is not None and not any(self.related(step.served, actor) for actor in actors):
@@ -1748,8 +1777,12 @@ class Checker(Fixer):
             in_journey: bool = use_case is not None and use_case.journey and item.kind in ("UC", "Path", "ActionStep", "ReferenceStep")
             if in_journey and item.qid in covered:
                 self.item_error(item, "BR-6", "a Journey has no VerificationCase downstream")
-            elif (item.kind in VERIFIED or (item.kind == "Path" and not in_journey)) and self.status_of(item) == "approved" and item.qid not in covered:
+            elif (self.verified(item) or (item.kind == "Path" and not in_journey)) and self.status_of(item) == "approved" and item.qid not in covered:
                 self.item_error(item, "BR-5", f"{item.qid} is approved and has no VerificationCase downstream")
+
+    def verified(self, item: Item) -> bool:
+        """Whether an approved item of its kind needs a VerificationCase: a requirement, an entity grant, and a channel grant with a `when` (BR-5)."""
+        return item.kind in VERIFIED or (item.kind == "ChannelGrant" and WHEN in item.fields)
 
     def check_cycles(self) -> None:
         downstream: dict[str, list[str]] = {}

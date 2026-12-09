@@ -23,7 +23,8 @@ pub enum Kind {
     BusinessRule,
     ProductRequirement,
     AccessRule,
-    Grant,
+    EntityGrant,
+    ChannelGrant,
     Knowledge,
     UseCase,
     Path,
@@ -56,7 +57,8 @@ impl Kind {
             Kind::BusinessRule => "BusinessRule",
             Kind::ProductRequirement => "ProductRequirement",
             Kind::AccessRule => "AccessRule",
-            Kind::Grant => "Grant",
+            Kind::EntityGrant => "EntityGrant",
+            Kind::ChannelGrant => "ChannelGrant",
             Kind::Knowledge => "Knowledge",
             Kind::UseCase => "UseCase",
             Kind::Path => "Path",
@@ -91,7 +93,8 @@ impl Kind {
                 | Kind::BusinessRule
                 | Kind::ProductRequirement
                 | Kind::AccessRule
-                | Kind::Grant
+                | Kind::EntityGrant
+                | Kind::ChannelGrant
                 | Kind::ProductGoal
                 | Kind::ProductNonGoal
                 | Kind::Knowledge
@@ -107,9 +110,9 @@ impl Kind {
         )
     }
 
-    /// A part of a use case, or a grant of an AccessRule: shown on the page of what holds it, not in the browser.
+    /// A part of a use case, an entity grant of an AccessRule, or a channel grant of a Channel: shown on the page of what holds it, not in the browser.
     pub fn is_part(self) -> bool {
-        matches!(self, Kind::Path | Kind::ActionStep | Kind::ReferenceStep | Kind::UCRequirement | Kind::Grant)
+        matches!(self, Kind::Path | Kind::ActionStep | Kind::ReferenceStep | Kind::UCRequirement | Kind::EntityGrant | Kind::ChannelGrant)
     }
 }
 

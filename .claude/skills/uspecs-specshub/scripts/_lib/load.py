@@ -12,7 +12,7 @@ from pathlib import Path
 from .format import (
     CHANNEL_DS_FILES, CHANNELS, COMPONENTS, CONTENTS, DECIDED, DESCRIPTIONS, DESIGN, DESIGN_FOLDER, DS, DS_FILES, EXTENSION, GENERATED, GLOSSARY, GROUP, GROUP_HEADING, GROUP_LEVELS, IC,
     LANGUAGE, LEGACY,
-    LOWER_KEBAB, MANY_ITEMS, NAVIGATION, OUTCOME, OUTCOMES, OUTCOME_LIST, PREFIXED, REFERENCE_STEP, REQUIREMENTS, GRANTS, ROOT_ENTRIES, RULES, SHELL, STEP, SUB_BULLET, TODO,
+    LOWER_KEBAB, MANY_ITEMS, NAVIGATION, OUTCOME, OUTCOMES, OUTCOME_LIST, PREFIXED, REFERENCE_STEP, REQUIREMENTS, ENTITY_GRANTS, CHANNEL_GRANTS, OLD_GRANTS, ROOT_ENTRIES, RULES, SHELL, STEP, SUB_BULLET, TODO,
     TYPE, TYPED, UPSTREAMS, VARIANT,
 )
 from .md import (
@@ -135,7 +135,7 @@ class Item:
     mentions: list[tuple[str, int]] = field(default_factory=lambda: [])
     # A Scenario: the status it writes as a tag, e.g. `@proposed`
     tagged_status: str | None = None
-    # A grant of an AccessRule: the rule whose file holds it
+    # An entity grant of an AccessRule, or a channel grant of a Channel: the rule or the channel whose file holds it
     rule: Item | None = None
     # An InteractionContext: the line of its `## Drawing`, its drawings, the one of `## Drawing` and each named one, a `###` under it, in their order,
     # and the bullets of its `## Parts`
@@ -467,15 +467,18 @@ class Loader:
                 rule: Item = self.make_item(doc, section, "BusinessRule")
                 rule.element = item
                 rule.mentions = [(label, line) for label, line in doc.labels if section.line <= line <= section.end]
-            elif kind == "AccessRule" and not in_grants and section.level == 2 and section.title == GRANTS:
+            elif kind == "AccessRule" and not in_grants and section.level == 2 and section.title == OLD_GRANTS:
+                self.error(doc.path, section.line, "AccessRule-BR-1", f"the grants of an AccessRule are under `## {ENTITY_GRANTS}`, since 0.19")
+                in_grants = True
+            elif kind in ("AccessRule", "Channel") and not in_grants and section.level == 2 and section.title == (ENTITY_GRANTS if kind == "AccessRule" else CHANNEL_GRANTS):
                 in_grants = True
             elif in_grants and section.level == 3:
-                grant: Item = self.make_item(doc, section, "Grant")
+                grant: Item = self.make_item(doc, section, "EntityGrant" if kind == "AccessRule" else "ChannelGrant")
                 grant.rule = item
             else:
-                self.error(doc.path, section.line, "BR-16", f"the file of an item holds its title, its description, its fields, and its body; a ModelElement adds `## {RULES}`, a `###` rule each, an AccessRule `## {GRANTS}`, a `###` grant each, and an InteractionContext `## Drawing`, with a `###` per named drawing when it has them, and `## Parts`")
+                self.error(doc.path, section.line, "BR-16", f"the file of an item holds its title, its description, its fields, and its body; a ModelElement adds `## {RULES}`, a `###` rule each, an AccessRule `## {ENTITY_GRANTS}`, a `###` entity grant each, a Channel `## {CHANNEL_GRANTS}`, a `###` channel grant each, and an InteractionContext `## Drawing`, with a `###` per named drawing when it has them, and `## Parts`")
         if kind == "AccessRule" and not in_grants:
-            self.error(doc.path, title.line, "AccessRule-BR-1", f"an AccessRule holds `## {GRANTS}`, with a `###` grant each")
+            self.error(doc.path, title.line, "AccessRule-BR-1", f"an AccessRule holds `## {ENTITY_GRANTS}`, with a `###` entity grant each")
         return item
 
     def default_description(self, folder: Path) -> str | None:

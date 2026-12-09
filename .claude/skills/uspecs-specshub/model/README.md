@@ -6,7 +6,7 @@ Every element of the model is a type, and every item of a specification is an in
 
 ## Elements
 
-- Traceable: [SpecificationItem](SpecificationItem.md), [TraceableItem](TraceableItem.md), [Upstream](Upstream.md), [Origin](Origin.md), [Stakeholder](Stakeholder.md), [ExternalSpec](ExternalSpec.md), [Goal](Goal.md), [ProductGoal](ProductGoal.md), [ProductNonGoal](ProductNonGoal.md), [BusinessRule](BusinessRule.md), [Requirement](Requirement.md), [ProductRequirement](ProductRequirement.md), [UCRequirement](UCRequirement.md), [AccessRule](AccessRule.md), [Grant](Grant.md), [Knowledge](Knowledge.md), [UseCase](UseCase.md), [Path](Path.md), [Step](Step.md), [ActionStep](ActionStep.md), [ReferenceStep](ReferenceStep.md), [Outcome](Outcome.md), [VerificationCase](VerificationCase.md), [Scenario](Scenario.md), [Review](Review.md)
+- Traceable: [SpecificationItem](SpecificationItem.md), [TraceableItem](TraceableItem.md), [Upstream](Upstream.md), [Origin](Origin.md), [Stakeholder](Stakeholder.md), [ExternalSpec](ExternalSpec.md), [Goal](Goal.md), [ProductGoal](ProductGoal.md), [ProductNonGoal](ProductNonGoal.md), [BusinessRule](BusinessRule.md), [Requirement](Requirement.md), [ProductRequirement](ProductRequirement.md), [UCRequirement](UCRequirement.md), [AccessRule](AccessRule.md), [EntityGrant](EntityGrant.md), [ChannelGrant](ChannelGrant.md), [Knowledge](Knowledge.md), [UseCase](UseCase.md), [Path](Path.md), [Step](Step.md), [ActionStep](ActionStep.md), [ReferenceStep](ReferenceStep.md), [Outcome](Outcome.md), [VerificationCase](VerificationCase.md), [Scenario](Scenario.md), [Review](Review.md)
 - Language: [LanguageItem](LanguageItem.md), [Actor](Actor.md), [Role](Role.md), [RoleGroup](RoleGroup.md), [ExternalSystem](ExternalSystem.md), [System](System.md), [Channel](Channel.md), [Variation](Variation.md), [Context](Context.md), [ModelElement](ModelElement.md), [Lookup](Lookup.md), [EntityGroup](EntityGroup.md), [Entity](Entity.md), [ValueObject](ValueObject.md), [Enum](Enum.md), [SimpleType](SimpleType.md), [Attribute](Attribute.md), [Transition](Transition.md)
 - Design: [Design](Design.md), [DesignItem](DesignItem.md), [ChannelDesign](ChannelDesign.md), [UIDesign](UIDesign.md), [Shell](Shell.md), [InteractionContext](InteractionContext.md), [Part](Part.md), [DesignSystem](DesignSystem.md), [Token](Token.md), [Component](Component.md)
 - Other: [Product](Product.md), [Grouped](Grouped.md), [Group](Group.md), [Model](Model.md), [Normative](Normative.md), [Feature](Feature.md), [Glossary](Glossary.md), [Term](Term.md), [Enum types](EnumTypes.md), [Built-in types](BuiltInTypes.md)
@@ -74,7 +74,7 @@ An item is verified when the latest result of every [VerificationCase](Verificat
 
 ### Request
 
-A step of a Role, a RoleGroup, or an ExternalSystem, which asks the System for something. The grants are checked against requests, see [Grant](Grant.md).
+A step of a Role, a RoleGroup, or an ExternalSystem, which asks the System for something. The entity grants are checked against requests, see [EntityGrant](EntityGrant.md).
 
 ### Answer
 
@@ -98,4 +98,4 @@ A grant over entity groups, Entities, or fields. It is cited at the requests it 
 
 ### Restricted Role
 
-A Role that a grant names, directly, through a RoleGroup, or as a Role that it specializes. It may make only the requests that its grants cover; a Role that no grant names is unrestricted within its use cases.
+A Role that an entity grant names, directly, through a RoleGroup, or as a Role that it specializes. It may make only the requests that its entity grants cover; a Role that no entity grant names is unrestricted within its use cases.

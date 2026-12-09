@@ -1,6 +1,6 @@
 # Channel
 
-A medium that the product provides, through which an Actor, a Role or an ExternalSystem, reaches it, or sees what it does, such as an app, a web page, or an API. Channels are defined at product level, and use cases name them.
+A medium that the product provides, through which an Actor, a Role or an ExternalSystem, reaches it, or sees what it does, such as an app, a web page, or an API. Channels are defined at product level, and use cases name them. Who uses a channel are the actors of its channel grants, under `## Channel grants` of its file, see [ChannelGrant](ChannelGrant.md).
 
 - extends: [LanguageItem](LanguageItem.md)
 
@@ -9,7 +9,7 @@ A medium that the product provides, through which an Actor, a Role or an Externa
 | Field                                 | Written | Meaning                                                                                                                                                                                                                                                         |
 | ------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `kind: ChannelKind`                   | bullet  | How it is reached, and so how its design is written in `design/channels/`, see [ChannelDesign](ChannelDesign.md): `ui`, a user interface, such as an app or a web page; `api`, an interface that other systems call, a webhook too; `cli`, a command line |
-| `actors: (Role \| ExternalSystem)+`   | bullet  | The Actors that use it, e.g. the Roles that use an app, or the ExternalSystems that call an API; written, not derived from the use cases, which are checked against it, see [UseCase-BR-16](UseCase.md#usecase-br-16-its-actors-and-its-channels)            |
+| `channel_grants: ChannelGrant+`       | section | Who may use it, under `## Channel grants`, each a `###` item, e.g. the Roles that use an app, or the ExternalSystems that call an API; written, not derived from the use cases, which are checked against them, see [ChannelGrant](ChannelGrant.md) and [UseCase-BR-16](UseCase.md#usecase-br-16-its-actors-and-its-channels) |
 
 ## Rules
 

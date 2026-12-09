@@ -36,7 +36,7 @@ const FILES: [(&str, &str); 25] = [
     ("normative/README.md", "# Normative\n\nThe rules of the shop.\n"),
     (
         "normative/AR-1.md",
-        "# AR-1: Staff and orders\n\nWhat staff may do with orders.\n\n- status: proposed\n\n## Grants\n\n### AR-1-1: Staff sees orders\n\n- status: proposed\n- entities: [`Order`]\n- operations: see\n",
+        "# AR-1: Staff and orders\n\nWhat staff may do with orders.\n\n- status: proposed\n\n## Entity grants\n\n### AR-1-1: Staff sees orders\n\n- status: proposed\n- entities: [`Order`]\n- operations: see\n",
     ),
     ("contexts/README.md", "# Contexts\n\nThe areas of the shop.\n\n- [`shop`] Selling\n\n[`shop`]: shop/README.md\n"),
     ("contexts/shop/README.md", "# shop\n\nSelling.\n\n- status: proposed\n"),
@@ -90,7 +90,7 @@ fn small_specification() {
 
     let item = |qid: &str| model.by_qid[qid];
     // The grant of an AccessRule is a part of it, as a step is of its use case
-    assert_eq!(model.items[item("AR-1-1")].kind, Kind::Grant);
+    assert_eq!(model.items[item("AR-1-1")].kind, Kind::EntityGrant);
     assert_eq!(model.top(item("AR-1-1")), item("AR-1"));
     // An outcome with the field it writes, and one that deletes its Entity
     let paid = &model.items[item("UC-1-2")].outcomes[0];
