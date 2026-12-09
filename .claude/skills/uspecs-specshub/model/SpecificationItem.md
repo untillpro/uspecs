@@ -134,3 +134,11 @@ The tool checks the form of each condition, its field, and its values; where the
 - checked_by: tool, partly
 - violation: a use case with the precondition "Payments are enabled for the QR code of the table"; ``- applies_when: [`QRCode`].tips is `yes` ``; ``- applies_when: [`QRCode`].features has `Payment` and [`QRCode`].tips is `true` ``
 - fix: ``- applies_when: [`QRCode`].features has `Payment` ``, and a precondition of what must already be true; `` `true` ``; a sub-bullet each, ``- [`QRCode`].features has `Payment` `` and ``- [`QRCode`].tips is `true` ``
+
+### SpecificationItem-BR-15: A condition in a description
+
+A condition written in the form of [UseCase-BR-15](UseCase.md#usecase-br-15-a-state-or-a-value-with-its-element) in the description of an item is checked as in a step: its field a field of its element, its operator one for that field, and its values ones that the field holds. A condition said in words is not checked, so a condition that matters is written in the form, or in a field of its own, such as `applies_when`.
+
+- checked_by: tool
+- violation: in the description of a rule, ``[`QRCode`].feature has `Payment` ``, a field that `QRCode` does not have; ``[`QRCode`].features is `Payment` ``, `is` on a field of several values
+- fix: ``[`QRCode`].features has `Payment` ``

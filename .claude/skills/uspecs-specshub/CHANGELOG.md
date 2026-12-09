@@ -6,6 +6,7 @@ The versions of the specification format, `specshub`, that the skill writes, the
 
 - A condition has one form everywhere, UseCase-BR-15: `is`, with values joined by `or`, `is not`, `has` and `has no` for a field of several values, and `all of`, `any of`, or `none of` before a path through a collection; nothing written in the form of 0.18 changes; read the conditions written in words, e.g. "does not have the permission", and write those on a field in the form
 - An item that holds only under a setting says so in `applies_when`, SpecificationItem-BR-14: a requirement, a business rule, a use case, or an extension, with a condition on a field, or a sub-bullet each, which all hold, after `status` and `applies_in`; in place of words that say when it holds, e.g. "when the venue lets the guests tip", in its description, its precondition, or the heading of an extension; a ModelElement keeps such words; the overview lists the settings, which `check.py --fix` writes
+- A condition in the form in the description of an item is checked too, SpecificationItem-BR-15, as in a step: its field, its operator, and its values; run `check.py`, and fix the field, the operator, or the value it reports
 
 ## 0.18
 

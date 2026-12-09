@@ -175,6 +175,8 @@ class Checker(Fixer):
             self.item_error(item, "SpecificationItem-BR-6" if item.kind in STATED else "UseCase-BR-1" if item.kind == "UC" else "Actor-BR-1", f"the name of a {item.kind} is required")
         if item.kind in STATED and not item.description:
             self.item_error(item, "SpecificationItem-BR-6", f"a {item.kind} is stated in its description, the paragraph right after its title")
+        for problem in self.condition_errors(item.description):
+            self.item_error(item, "SpecificationItem-BR-15", f"in the description, {problem}")
 
     def check_value(self, item: Item, key: str, value: Field, field_type: str) -> None:
         if field_type == UPSTREAMS:
@@ -1144,6 +1146,8 @@ class Checker(Fixer):
                 continue
             if operator.startswith("has") and (not many or through or quantifier):
                 return f"`{operator}` is for a field of several values, `{path}` itself, with no `all of`, `any of`, or `none of`; for a field of one value, `is` or `is not`"
+            if not operator.startswith("has") and many and not through and not quantifier:
+                return f"`{operator}` is for a field of one value, and `{path}` holds several; `has` or `has no`"
             if not operator.startswith("has") and (through or many) != bool(quantifier):
                 return f"a condition on `{path}`, through a collection, starts with `all of`, `any of`, or `none of`" if not quantifier else f"`{quantifier} of` is for a path through a collection, and `{path}` holds one value"
             values: list[str] = self.type_values(entry.group(3) or "")
