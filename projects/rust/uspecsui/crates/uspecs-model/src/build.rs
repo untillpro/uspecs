@@ -7,11 +7,19 @@ use std::sync::{Arc, LazyLock};
 
 use regex::Regex;
 
-use crate::md::{self, folder_of, joined};
-use crate::model::{Container, Feature, Glossary, Group, Kind, Link, Model, Problem, StateRow};
+use crate::md::{self, folder_of, joined, Block};
+use crate::model::{Container, Feature, Glossary, Group, Item, Kind, Link, Model, Problem, StateRow};
 use crate::parse::{Parsed, Placed};
 
 static TRANSITION: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([A-Z][A-Za-z0-9]*) -> ([A-Z][A-Za-z0-9]*)(?:: (.+))?$").expect("a valid pattern"));
+// A field of an element, `name: type`, its mark after its name, as `ATTRIBUTE` of `check.py` reads it
+static ATTRIBUTE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([a-z][a-z0-9_]*)([?+*]?):(?: (.*))?$").expect("a valid pattern"));
+// The rule that computes a field, `computed by [Rule]` in the words after its type
+static COMPUTED_BY: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\bcomputed by \[([^\]`]+)\]").expect("a valid pattern"));
+// The links that a type starts with, e.g. ``[`Product`] | [`Item`]``
+static LEADING_LABELS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\[`[^`\]]+`\](?: \| \[`[^`\]]+`\])*").expect("a valid pattern"));
+/// The start of the name of a lifecycle, the field that it moves after it, e.g. `transitions of status`.
+const TRANSITIONS_OF: &str = "transitions of ";
 static STATE_WORD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"`([A-Za-z][A-Za-z0-9]*)`").expect("a valid pattern"));
 static EXTERNAL_LINK: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[a-z]+:").expect("a valid pattern"));
 
@@ -326,16 +334,36 @@ fn link(model: &mut Model, files: &[(String, Arc<Parsed>)], offsets: &[usize]) {
     model.problems.extend(problems);
 }
 
-/// The states of each Entity, from its `states`, with the use cases whose steps set them, and those whose precondition needs them.
+/// The states of each Entity, with the use cases whose steps set them, or the rule that gives them, and those whose precondition needs
+/// them: of each lifecycle, a field that `transitions of` moves, the values of its Enum, in their order, and the states of its
+/// transitions; of an Entity written before 0.18, the states of the transitions of its `states`.
 fn states(model: &mut Model) {
     let mut states: HashMap<usize, Vec<StateRow>> = HashMap::new();
     for (index, item) in model.items.iter().enumerate().filter(|(_, item)| item.is_entity()) {
         let rows = states.entry(index).or_default();
-        for child in item.field("states").map(|field| field.children.as_slice()).unwrap_or_default() {
-            if let Some(transition) = TRANSITION.captures(&child.text) {
-                for state in [&transition[1], &transition[2]] {
-                    if !rows.iter().any(|row| row.state == state) {
-                        rows.push(StateRow { state: state.to_string(), declared: true, set_by: Vec::new(), needed_by: Vec::new() });
+        for field in &item.fields {
+            let lifecycle = field.key.strip_prefix(TRANSITIONS_OF);
+            if lifecycle.is_none() && field.key != "states" {
+                continue;
+            }
+            let type_text = lifecycle.and_then(|name| attribute_type(item, name));
+            let mut names = type_text.map(|text| type_values(model, text)).unwrap_or_default();
+            for transition in field.children.iter().filter_map(|child| TRANSITION.captures(&child.text)) {
+                names.extend([transition[1].to_string(), transition[2].to_string()]);
+            }
+            for name in names {
+                if !rows.iter().any(|row| row.state == name) {
+                    rows.push(StateRow { state: name, declared: true, set_by: Vec::new(), needed_by: Vec::new() });
+                }
+            }
+            // The rule that computes the lifecycle sets the states that the rows of its decision table give
+            let rule = type_text.and_then(|text| COMPUTED_BY.captures(text)).and_then(|found| model.resolve(&found[1]));
+            if let (Some(name), Some(rule)) = (lifecycle, rule) {
+                for state in table_outcomes(&model.items[rule], name) {
+                    if let Some(row) = rows.iter_mut().find(|row| row.state == state)
+                        && !row.set_by.contains(&rule)
+                    {
+                        row.set_by.push(rule);
                     }
                 }
             }
@@ -372,6 +400,45 @@ fn states(model: &mut Model) {
         }
     }
     model.states = states;
+}
+
+/// The type of a field of an element, the words after its name, as `- fields:` lists it, e.g. ``[`OrderStatus`]``.
+fn attribute_type<'a>(element: &'a Item, name: &str) -> Option<&'a str> {
+    let fields = element.field("fields")?;
+    let entry = fields.children.iter().filter_map(|child| ATTRIBUTE.captures(&child.text)).find(|entry| &entry[1] == name)?;
+    Some(entry.get(3).map_or("", |value| value.as_str()))
+}
+
+/// The values of a field, from its type, as `type_values` of `check.py` reads them: `true` and `false` of a `bool`, those it lists after
+/// `one of`, and those of the Enum that it links.
+fn type_values(model: &Model, text: &str) -> Vec<String> {
+    if text.starts_with("bool") {
+        return vec!["true".to_string(), "false".to_string()];
+    }
+    if text.starts_with("one of ") {
+        return state_words(text).into_iter().map(str::to_string).collect();
+    }
+    let Some(leading) = LEADING_LABELS.find(text) else { return Vec::new() };
+    let mut names: Vec<String> = Vec::new();
+    for target in md::labels(leading.as_str()).into_iter().filter_map(|label| model.resolve(label)).map(|target| &model.items[target]) {
+        if target.kind == Kind::ModelElement && target.element_type() == Some("Enum") {
+            let values = target.field("values").map_or("", |field| field.value.as_str());
+            names.extend(values.split(',').map(str::trim).filter(|value| !value.is_empty() && !names.iter().any(|name| name == value)).map(str::to_string).collect::<Vec<_>>());
+        }
+    }
+    names
+}
+
+/// The values that the rows of the decision table of a rule give a field, in the column `→` of the field, e.g.
+/// `` → `status` of the [`Bill`] ``; none for a rule in words or a formula.
+fn table_outcomes(rule: &Item, name: &str) -> Vec<String> {
+    let field = format!("`{name}`");
+    for block in &rule.body {
+        let Block::Table { head, rows } = block else { continue };
+        let Some(column) = head.iter().position(|cell| cell.starts_with('→') && cell.contains(&field)) else { continue };
+        return rows.iter().filter_map(|row| row.get(column)).flat_map(|cell| state_words(cell)).map(str::to_string).collect();
+    }
+    Vec::new()
 }
 
 /// The words in backticks that are not links, such as the state in "The [`Bill`] is `Paid`".

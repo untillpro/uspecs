@@ -13,8 +13,9 @@ LABEL: re.Pattern[str] = re.compile(r"\[(`[^`\]]+`|[^\]\[`]+)\](?![(\[:])")
 INLINE_LINK: re.Pattern[str] = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 LINK_LIST: re.Pattern[str] = re.compile(r"\[[^\]]+\](?:, \[[^\]]+\])*")
 TRAILING_LINKS: re.Pattern[str] = re.compile(r"(.*?) \((\[[^\]]+\](?:, \[[^\]]+\])*)\)")
-FIELD_LINE: re.Pattern[str] = re.compile(r"- [a-z_]+:(?: .*)?")
-FIELD_TEXT: re.Pattern[str] = re.compile(r"([a-z_]+):(?: (.*))?")
+# A field, `- name: value`; the lifecycle of an Entity is the one field whose name has a field of its own, `- transitions of status:`
+FIELD_LINE: re.Pattern[str] = re.compile(r"- (?:transitions of )?[a-z_]+:(?: .*)?")
+FIELD_TEXT: re.Pattern[str] = re.compile(r"((?:transitions of )?[a-z_]+):(?: (.*))?")
 # A line that does not continue a paragraph: a list, a heading, a fence, a table, or a `// TODO` mark
 NOT_PROSE: re.Pattern[str] = re.compile(r"\s*(?:[-*]|\d+\.) |#|```|\||//")
 BULLET: re.Pattern[str] = re.compile(r"( *)- (.*)")

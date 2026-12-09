@@ -135,7 +135,8 @@ def load_model(model: Path) -> Model:
         table_rows: list[str] = [line for line in doc.lines[fields.start : fields.end] if line.startswith("|")]
         for line in table_rows[2:]:
             cells: list[str] = table_cells(line)
-            cell = re.fullmatch(r"`([a-z_]+)(?:: ([^`]+))?`\s*(?:\((optional|derived)\))?", cells[0])
+            # A field, or the lifecycle of an Entity, `transitions of <field>`, whose name has the field it moves
+            cell = re.fullmatch(r"`(transitions of <[a-z_]+>|[a-z_]+)(?:: ([^`]+))?`\s*(?:\((optional|derived)\))?", cells[0])
             if cell is None:
                 raise SystemExit(f"{path}: a field is `name` or `name: Type`, then (optional) or (derived): {cells[0]}")
             rows[element].append(FieldRow(cell.group(1), cell.group(2), cells[1], cell.group(3) == "optional", cell.group(3) == "derived"))

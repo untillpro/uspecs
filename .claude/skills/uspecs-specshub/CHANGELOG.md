@@ -2,6 +2,12 @@
 
 The versions of the specification format, `specshub`, that the skill writes, the newest first, each with what a specification has to do. The minor is raised for a new form that no specification breaks, the major for a change that makes specifications fail, once the format is at 1.0; before it, `0.x` raises the minor for both, and makes no promise.
 
+## 0.18
+
+- The lifecycle of an Entity is a field, Entity-BR-3: for each Entity with `- states:`, an Enum of its states, named in the words of the business, e.g. `OrderStatus`, a file of its `model/`, unless it has one already, a field of it, e.g. `- status: [`OrderStatus`]`, and `- transitions of status:` in place of `- states:`, with the same transitions; each state of a transition is a value of the Enum, and an Enum with a value that no transition names and no step reaches fails Entity-BR-4; an outcome keeps its state, and names the field only when the Entity has two lifecycles, Outcome-BR-3
+- A field that follows from others is `computed by` its rule, Attribute-BR-3: in place of words that say what it is computed from, e.g. `total: decimal, 2 decimal places, the sum of its lines`, a BusinessRule of its element or in `normative/` that says it, and `computed by [Order-BR-1]` after the type; no outcome names it; read each field whose words say how it is computed
+- A decision table may be read by its first row, the bullet "The first row that matches gives the outcome" under it; a cell over a collection starts with `all`, `any`, or `none`; the table of a rule that a field is `computed by` is checked by the tool, BusinessRule-BR-4: its column `→` is the field, each cell a value of a field, and every case of its conditions a row; a state that a row gives is reached, Entity-BR-4, and is in the state flow of the overview, which `check.py --fix` writes
+
 ## 0.17
 
 - The constraints are requirements: each ArchitectureConstraint and UIUXConstraint of `constraints/` becomes a ProductRequirement in `normative/`, in a group `## Architecture: …` or `## UI and UX: …` of `normative/README.md`, in the series `R-ARCH` or `R-UX`, its number from `check.py --reserve R-ARCH <n> R-UX <m>` in the order of the old IDs, the ID of its source kept in its `part`, and its `channels` kept, now a field of ProductRequirement; a step that names one in its text cites it, e.g. `([R-ARCH-4])`; `git mv` each file, rename its title, remove `constraints/`, and run `check.py --fix`, which writes the links to them

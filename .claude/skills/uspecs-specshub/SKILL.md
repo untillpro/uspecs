@@ -2,7 +2,7 @@
 name: uspecs-specshub
 description: Edit and apply specifications written in specshub, a typed language for the specifications of products and of the software projects that implement them -- typed items in a fixed folder format, which a checker verifies. Use it when someone wants to create, change, check, read, or apply the specification of a product or of a software project.
 metadata:
-  specshub: "0.17"
+  specshub: "0.18"
 ---
 
 # specshub

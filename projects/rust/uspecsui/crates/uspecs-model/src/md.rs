@@ -14,8 +14,9 @@ pub static DEFINITION: LazyLock<Regex> = LazyLock::new(|| re(r"^\[([^\]]+)\]:\s+
 static LABEL: LazyLock<Regex> = LazyLock::new(|| re(r"\[(`[^`\]]+`|[^\]\[`]+)\]"));
 pub static INLINE_LINK: LazyLock<Regex> = LazyLock::new(|| re(r"\[([^\]]*)\]\(([^)\s]+)\)"));
 pub static TRAILING_LINKS: LazyLock<Regex> = LazyLock::new(|| re(r"^(.*?) \((\[[^\]]+\](?:, \[[^\]]+\])*)\)$"));
-pub static FIELD_LINE: LazyLock<Regex> = LazyLock::new(|| re(r"^- [a-z_]+:(?: .*)?$"));
-pub static FIELD_TEXT: LazyLock<Regex> = LazyLock::new(|| re(r"^([a-z_]+):(?: (.*))?$"));
+// A field, `- name: value`; the lifecycle of an Entity is the one field whose name has a field of its own, `- transitions of status:`
+pub static FIELD_LINE: LazyLock<Regex> = LazyLock::new(|| re(r"^- (?:transitions of )?[a-z_]+:(?: .*)?$"));
+pub static FIELD_TEXT: LazyLock<Regex> = LazyLock::new(|| re(r"^((?:transitions of )?[a-z_]+):(?: (.*))?$"));
 // A line that does not continue a paragraph: a list, a heading, a fence, a table, or a `// TODO` mark
 static NOT_PROSE: LazyLock<Regex> = LazyLock::new(|| re(r"^(?:\s*(?:[-*]|\d+\.) |#|```|\||//)"));
 static BULLET: LazyLock<Regex> = LazyLock::new(|| re(r"^( *)- (.*)$"));

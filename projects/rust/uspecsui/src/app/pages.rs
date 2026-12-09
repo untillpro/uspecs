@@ -955,8 +955,8 @@ pub(super) fn attribute_row(model: &Model, state: State, from: usize, text: &str
     }
 }
 
-/// The states of an Entity, with their count, the section States of its page: each with the use cases whose steps set it, and those
-/// whose precondition needs it; none for an item with none.
+/// The states of an Entity, with their count, the section States of its page: each with the use cases whose steps set it, or the rule
+/// that computes its lifecycle, by a row of its decision table, and those whose precondition needs it; none for an item with none.
 pub(super) fn states_view(model: &Model, state: State, index: usize) -> Option<(usize, Element)> {
     let rows = model.states.get(&index).filter(|rows| !rows.is_empty())?;
     Some((rows.len(), rsx! {

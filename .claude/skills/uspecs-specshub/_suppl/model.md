@@ -266,7 +266,6 @@ classDiagram
   ModelElement <|-- SimpleType
   ModelElement <|-- ValueObject
   Entity *-- "*" Attribute : fields
-  Entity *-- "*" Transition : states
   Lookup *-- "1..*" Attribute : fields
   ModelElement *-- "*" BusinessRule : rules
   ValueObject *-- "1..*" Attribute : fields
@@ -285,7 +284,6 @@ Grouped:
 - [ModelElement](../model/ModelElement.md): A term of the language of a context, or of the Model of the product: what use cases act on.
   - [Entity](../model/Entity.md): A ModelElement with identity: people tell one from another, whether or not it changes, e.g. a feedback that is never edited, a receipt, or a log entry.
     - [Attribute](../model/Attribute.md): A field of an entity or a value object, written as a sub-bullet of its `fields`; a field whose type is an inline ValueObject has its inner fields as sub-bullets under it, see ValueObject.
-    - [Transition](../model/Transition.md): A move of an entity from one state to another, written as a sub-bullet of its `states`.
   - [EntityGroup](../model/EntityGroup.md): A named set of Entities of one context that use cases manage together, or that grants cover together, e.g. `MenuItems`, with `Article` and `Course`.
   - [Enum](../model/Enum.md): A ModelElement that is exactly one of a fixed list of named values, e.g. `OrderType`, `EatIn` or `TakeAway`.
   - [Lookup](../model/Lookup.md): A ModelElement that is a table of values that the product fixes, and changes only with a new version of it, such as a price list: its rows, each selected by the values of its key fields.
@@ -304,4 +302,5 @@ Grouped:
 - [Normative](../model/Normative.md): The items that state what the product must do: the BusinessRules, the ProductRequirements and the UCRequirements, and the AccessRules with their grants.
 - [Product](../model/Product.md): The root of the product specification, held by its root `README.md`.
 - [Token](../model/Token.md): A named value of the design, such as a colour, a size, or a font, which the styles of the components take in place of a value of their own: a design token, "the single source of truth to name and store a design decision", as the Design Tokens Community Group of the W3C defines it.
+- [Transition](../model/Transition.md): A move of a lifecycle of an entity from one state to another, written as a sub-bullet of its `transitions of <field>`; its states are values of the Enum of that field, see Entity.
 - [UIDesign](../model/UIDesign.md): The design of a channel of kind `ui`: its Shell, `Shell.md`, its design system, `ds/`, with the Components of the channel, and its InteractionContexts, a file each in `ic/`; its `README.md` indexes its Shell, and `ic/README.md` its interaction contexts with their anatomy. `check.py --fix` writes next to each interaction context its anatomy, `ic/<ID>.html`: its drawing, in the shell of the channel and with the values of its profile, each part named under the mouse, with what its component is and what it does there; and next to the `README.md`, `index.html`, the navigation map of the channel, from where it starts.

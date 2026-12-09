@@ -251,6 +251,22 @@ FIRST_LABEL: re.Pattern[str] = re.compile(r"\[(`[^`\]]+`)\]")
 # The links that a type starts with, one or several joined by `|`
 LEADING_LABELS: re.Pattern[str] = re.compile(r"\[`[^`\]]+`\](?: \| \[`[^`\]]+`\])*")
 TRANSITION: re.Pattern[str] = re.compile(r"([A-Z][A-Za-z0-9]*) -> ([A-Z][A-Za-z0-9]*)(?:: (.+))?")
+# The lifecycle of an Entity, `transitions of status`, with the field it moves, and the name of that field of Entity in the model
+TRANSITIONS_OF: re.Pattern[str] = re.compile(r"transitions of ([a-z_]+)")
+LIFECYCLE: str = "transitions of <field>"
+# A field computed by a rule, `computed by [Order-BR-1]` in the words after its type, with the label of the rule
+COMPUTED_BY: re.Pattern[str] = re.compile(r"\bcomputed by \[([^\]`]+)\]")
+# The bullet under a decision table that reads it by its first row; without it, rows that overlap give the same outcome
+FIRST_ROW: str = "The first row that matches gives the outcome"
+# The header of a column of a decision table: a condition, a field of an element, its path after the element, e.g. `` `lines.payment` of the [`Bill`] ``,
+# or an outcome, the same after `→`
+TABLE_HEAD: re.Pattern[str] = re.compile(r"(→ )?`([a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*)` of the \[(`[^`\]]+`)\]")
+# A cell of a decision table: `-` for any value; over a collection, `all`, `any`, or `none`, then values; otherwise values, or `not` before them
+CELL_ANY: str = "-"
+CELL_QUANTIFIED: re.Pattern[str] = re.compile(r"(all|any|none) (`[A-Za-z][A-Za-z0-9]*`(?: or `[A-Za-z][A-Za-z0-9]*`)*)")
+CELL_VALUES: re.Pattern[str] = re.compile(r"(not )?(`[A-Za-z][A-Za-z0-9]*`(?: or `[A-Za-z][A-Za-z0-9]*`)*)")
+# At most this many cases of a decision table are tried, the combinations of the values of its columns
+MAX_CASES: int = 4096
 # The `- outcomes:` sub-bullet of a step, its form, and one outcome in it: `new` or `deleted`, if it creates or deletes, a link to an Entity, then its
 # field after a dot, or two or more in parentheses after a dot, then its state in backticks
 SUB_BULLET: re.Pattern[str] = re.compile(r"\s+- (.*)")

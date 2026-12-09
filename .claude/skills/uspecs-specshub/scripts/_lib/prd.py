@@ -41,6 +41,8 @@ class Prd(Overview):
         self.check_actor_scopes()
         self.check_coverage()
         self.check_cited()
+        self.check_lifecycles()
+        self.check_computed()
         self.check_reached()
         self.check_grants()
         self.check_product_model()

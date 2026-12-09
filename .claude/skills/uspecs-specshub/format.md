@@ -97,7 +97,7 @@ It holds the sections below. Each item is linked, the heading of each section li
 - The variations, a table each: per variant, the variant it is within, its groups, the actors and the contexts scoped to it, when some are, the items scoped to it, and the extensions that name it, with those it gets from a group or from the variant it is within; then a table of its groups, with their variants, actors, contexts, items, and extensions
 - The contexts, as a table of their responsibility and use cases; the context map, from what each context exposes, in two graphs, with no arrow for the elements of the product: the exposed entities, and the Conformist value types, the candidates for the model of the product ([Model-BR-5](model/Model.md#model-br-5-what-no-context-defines)), each arrow labeled with the two elements that the downstream links in the most files, then `+N` for the rest, and the arrows of mutually dependent contexts in red where the arrow back is in the same graph, and everywhere when no graph has both; for each foundation context, one that more than 4 other contexts link, two diagrams of its own, one per graph, which take its arrows out of the two graphs; to review, the mutually dependent contexts, each direction with the elements it uses and the items that link them ([Context-BR-10](model/Context.md#context-br-10-mutually-dependent-contexts)); and the channels that the use cases of each context name
 - The Journeys, as a table of their IDs, names, and the contexts their steps reach, in the order they reach them; then, to review, the use cases that no Journey names, and the channels of none of the use cases that Journeys name
-- The state flow: for each state of an Entity, the use cases whose steps set it, as an outcome, and the use cases whose precondition names it
+- The state flow: for each state of an Entity, the use cases whose steps set it, as an outcome, or the rule that gives it, and the use cases whose precondition names it
 - The use cases of each context, as a table of their context, primary actors, channels, goals, and status
 - The business rules at product level, as a table of their sources, the items they apply at, and their status, without the rules of the elements; and the Knowledge, each fact assumed, confirmed, or refuted
 - The domain model, as a table of the ModelElements, those of the product first, by subfolder and group, then those of each context, then by ID, with their type and definition
@@ -303,6 +303,17 @@ Allergen information is shown for every article.
   | `City`                  | less than 30             | 3.00           |
   | not `City`              | -                        | 5.00           |
 
+- A table may be read by its first row instead, the bullet "The first row that matches gives the outcome" under it: its rows in order, the first that matches decides, and they may overlap
+- A rule that a field is `computed by` is checked by the tool when it is a decision table: its column `→` is that field, `` → `status` of the [`Bill`] ``, each cell a value of it; a condition is headed by a field of an element after the fields of its path, `` `lines.payment` of the [`Bill`] ``, and over a collection a cell starts with `all`, `any`, or `none`, then values joined by `or`; every case of the conditions matches a row, and where none does, a field that only its rule gives is an error, and a lifecycle that steps also move stays as it is, listed for the author to confirm ([Attribute-BR-3](model/Attribute.md#attribute-br-3-computed-by-its-rule), [BusinessRule-BR-4](model/BusinessRule.md#businessrule-br-4-a-decision-table-that-computes-a-field)), e.g.:
+
+  | `lines.payment` of the [`Bill`]  | → `status` of the [`Bill`] |
+  | -------------------------------- | -------------------------- |
+  | all `Paid`                       | `Paid`                     |
+  | none `Paid` or `PartlyPaid`      | `Open`                     |
+  | -                                | `PartlyPaid`               |
+
+  - The first row that matches gives the outcome
+
 - A formula is a code span, in the statement of a rule or in a cell of its table, e.g. `price * quantity - discount`; each name in it is defined in a bullet under it, as a field of a linked element or a value of a lookup, e.g. "`discount`: the discount of the [`Order`]", and an example with numbers from the source follows it, which a Scenario can take later
 - A value of a lookup is the lookup, its key values in the order of its `key`, and a field, in a code span, e.g. `DeliveryFees(zone, size).fee`, each key value named under it as the names of a formula are ([Lookup](model/Lookup.md))
 - An access rule, `normative/AR-1.md`, has `## Grants` after its fields, with a grant each, a `###` item: a description only for a condition or a nuance, then its status, its `actors`, its scope in `entities`, `all`, contexts, entity groups, Entities, or fields, as outcomes name them, what a broad scope leaves out in `except`, and its `operations`, of `see`, `change`, `create`, and `delete` ([AccessRule](model/AccessRule.md), [Grant](model/Grant.md)), e.g.:
@@ -350,7 +361,8 @@ The POS view of the open tab of a table, with its paid and outstanding amounts.
 - fields:
   - lines+: [`BillLine`]
   - outstanding: decimal, 2 decimal places, read live from the POS
-- states:
+  - status: [`BillStatus`]
+- transitions of status:
   - Open -> Paid: the outstanding amount reaches zero
 
 ## Rules
@@ -378,25 +390,27 @@ One ordered article on a [`Bill`], with how many of its pieces are paid.
 ```
 
 ```markdown
-# OrderType
+# BillStatus
 
-Whether the guest eats in the venue or takes the order away.
+Where a bill is in its payment.
 
 - status: approved
 - type: Enum
-- values: EatIn, TakeAway
+- values: Open, Paid
 ```
 
-- `fields` and `states` have their entries as sub-bullets ([Attribute-BR-1](model/Attribute.md#attribute-br-1-its-form), [Transition-BR-1](model/Transition.md#transition-br-1-its-form))
+- `fields` and `transitions of <field>` have their entries as sub-bullets ([Attribute-BR-1](model/Attribute.md#attribute-br-1-its-form), [Transition-BR-1](model/Transition.md#transition-br-1-its-form))
   - A field is `name: type`, with the mark after the name: none for exactly one, `?` one or none, `+` one or more, `*` any number. The type starts with a link to a ModelElement, a link to a [Variation](model/Variation.md), whose variants are then its values, or a [built-in type](model/BuiltInTypes.md), such as `string(40)`, `text(500)`, `image(2 MB)`, `integer`, `decimal`, `bool`, `date`, `time`, `datetime`, `duration`, or ``one of `Clean`, `Classic` ``; words may follow, e.g. `quantity: integer, 1 or more` ([Attribute-BR-2](model/Attribute.md#attribute-br-2-its-type-first))
   - A field whose type is an inline ValueObject has its inner fields as sub-bullets under it, two or more, and only words after `: `, e.g. `opening_hours+: one per day` with `- day: one of `Monday`, …` and `- open: time` under it; an inner field has none of its own. A ValueObject that two or more elements hold, or that another item names, is a file of its own ([ValueObject](model/ValueObject.md), [Attribute-BR-1](model/Attribute.md#attribute-br-1-its-form), [Attribute-BR-2](model/Attribute.md#attribute-br-2-its-type-first))
   - A transition is `From -> To: when`, with the states in PascalCase
+- The lifecycle of an entity is a field of one value whose type is an Enum, named in the words of the business, e.g. `status: [`BillStatus`]`, its values the states, and `transitions of status` under the fields says what moves it; an entity may have two lifecycles, each a field of its own Enum ([Entity-BR-3](model/Entity.md#entity-br-3-its-lifecycle-is-a-field), [Entity-BR-4](model/Entity.md#entity-br-4-every-state-is-reached))
+- A field that follows from others is `computed by` its rule, a BusinessRule of its element or in `normative/`, in the words after its type, e.g. `total: decimal, 2 decimal places, computed by [Order-BR-1]`; no step writes it, and a step moves a lifecycle that a rule computes only by its transitions, so that it keeps its state where its rule gives none ([Attribute-BR-3](model/Attribute.md#attribute-br-3-computed-by-its-rule))
 - `owner` is written in the file of the part, an entity, and names the entity that owns it, the root of an aggregate, which holds it by a field: `- owner: [`Bill`]` in `BillLine`, and `lines+: [`BillLine`]` in `Bill`; the parts are created and removed with their owner ([Entity-BR-1](model/Entity.md#entity-br-1-its-owner), [Entity-BR-2](model/Entity.md#entity-br-2-held-by-its-owner))
 - `values` are PascalCase names separated by commas ([Enum-BR-1](model/Enum.md#enum-br-1-its-values))
 - The `format` of a simple type starts with a built-in type, e.g. `format: integer, from 1 to 999, shown with 3 digits`; a value with parts is a value object ([SimpleType-BR-1](model/SimpleType.md#simpletype-br-1-its-format-starts-with-its-built-in-type))
 - A value or a state is written in backticks, e.g. `EatIn` ([ModelElement-BR-1](model/ModelElement.md#modelelement-br-1-a-value-or-a-state-is-not-linked))
 - `## Rules` holds the rules of the element, each a `###` BusinessRule with the ID `<Element>-BR-n`, numbered from 1 in the element, and the fields of a BusinessRule; each says what a valid value or state of the element is, and links no other element than those its fields hold. A rule that names another element, or says who does what or when, is in `normative/` ([BusinessRule-BR-1](model/BusinessRule.md#businessrule-br-1-at-product-level-or-in-its-element), [BusinessRule-BR-3](model/BusinessRule.md#businessrule-br-3-a-rule-of-an-element-is-about-it-alone))
-- A document that the product prints or sends, such as a receipt, a report, or an email, is the Entity it records, or a ValueObject when it is not kept: its fields are what it shows, in the order it shows them; a part that repeats is an inline ValueObject, or a ValueObject of its own, and a computed field says in words what it is computed from, e.g. `total: decimal, 2 decimal places, the sum of its lines`. Its layout is a UIUXConstraint, and the language it is in a Requirement
+- A document that the product prints or sends, such as a receipt, a report, or an email, is the Entity it records, or a ValueObject when it is not kept: its fields are what it shows, in the order it shows them; a part that repeats is an inline ValueObject, or a ValueObject of its own, and a computed field is `computed by` its rule, e.g. `total: decimal, 2 decimal places, computed by [Receipt-BR-1]`. Its layout is a UIUXConstraint, and the language it is in a Requirement
 - A Role whose people the product keeps as records, such as staff with a name, a code, and permissions, has an Entity in each context that keeps them, which the Role names, one per context, e.g. `- kept_as: [`staff/Waiter`]` in `VenueStaff`; a field links that Entity, never the Role, e.g. `served_by: [`staff/Waiter`]` ([Role-BR-3](model/Role.md#role-br-3-kept-as-an-entity))
 - Entities of one context that use cases manage together, or that grants cover together, are an entity group, `- type: EntityGroup`, with `- members:`, two or more Entities of its context, named by a plural or collective noun, e.g. `# MenuItems: Menu items` with `- members: [`Article`], [`Course`]` ([EntityGroup-BR-1](model/EntityGroup.md#entitygroup-br-1-two-or-more-entities-of-its-context), [EntityGroup-BR-2](model/EntityGroup.md#entitygroup-br-2-named-for-its-members))
 - A table of values that the product fixes, and changes only with a new version, such as a price list, is a lookup, `- type: Lookup`: its key fields in `- key:`, its fields, then its rows in a table, a column per field, in their order; a key field typed by `one of` or an Enum, with `Other` for the values that no row names; never a rule per row, and never an Entity, whose records people change while the product runs ([Lookup-BR-1](model/Lookup.md#lookup-br-1-its-columns-are-its-fields) to [Lookup-BR-4](model/Lookup.md#lookup-br-4-other-for-the-rest)), e.g.:
@@ -503,8 +517,8 @@ The bill shows each line with its tip.
 - An ActionStep is one sentence: its actor, a linked Actor or `System`, then what it does ([ActionStep-BR-1](model/ActionStep.md#actionstep-br-1-one-actor-doing-one-thing), [ActionStep-BR-2](model/ActionStep.md#actionstep-br-2-it-starts-with-its-actor)). Its upstreams follow at the end, in parentheses: Normative items at product level, or UCRequirements of this use case
   - The System is written `System`, with no link; a step of an ExternalSystem names the channel of the product that it calls, and never the System, e.g. "[`PaymentProvider`] confirms the [`Payment`] through the [`PaymentWebhook`]"; what an ExternalSystem returns to the System is part of the step of the System, e.g. "System reads the catalog from the [`POS`]" ([ActionStep-BR-7](model/ActionStep.md#actionstep-br-7-its-combination-of-actors))
   - An ActionStep that writes Entities has `- outcomes:` as a sub-bullet, indented under it: the Entities it writes, separated by commas, each a link and, when it moves into a state, the state in backticks, e.g. `- outcomes: [`Bill`] `Paid`` ([ActionStep-BR-10](model/ActionStep.md#actionstep-br-10-its-outcomes-are-what-it-writes), [Outcome-BR-1](model/Outcome.md#outcome-br-1-how-outcomes-are-written))
-  - An outcome may name the fields it writes, after the link and before the state: one after a dot, two or more in parentheses after a dot, e.g. `- outcomes: [`Bill`].tip`, `- outcomes: [`Bill`].(lines, guests) `Open``; the fields that the step sets, not those computed from them, such as a total; with none, the sentence of the step says which fields change ([Outcome-BR-1](model/Outcome.md#outcome-br-1-how-outcomes-are-written), [Outcome-BR-4](model/Outcome.md#outcome-br-4-fields-of-its-entity))
-  - An outcome that creates its Entity has `new` before the link, and one that deletes it `deleted`, with no fields and no state, e.g. `- outcomes: new [`Bill`] `Open``, `- outcomes: deleted [`Voucher`]`; one that moves into a state that no transition enters creates its Entity ([Outcome-BR-5](model/Outcome.md#outcome-br-5-new-and-deleted))
+  - An outcome may name the fields it writes, after the link and before the state: one after a dot, two or more in parentheses after a dot, e.g. `- outcomes: [`Bill`].tip`, `- outcomes: [`Bill`].(lines, guests) `Open``; the fields that the step sets, never those `computed by` a rule, such as a total; of an Entity with two lifecycles, the field of the one it moves, e.g. `- outcomes: [`Order`].payment `Paid``; with none, the sentence of the step says which fields change ([Outcome-BR-1](model/Outcome.md#outcome-br-1-how-outcomes-are-written), [Outcome-BR-4](model/Outcome.md#outcome-br-4-fields-of-its-entity))
+  - An outcome that creates its Entity has `new` before the link, and one that deletes it `deleted`, with no fields and no state, e.g. `- outcomes: new [`Bill`] `Open``, `- outcomes: deleted [`Voucher`]`; one that moves into a state that no transition enters and no rule gives creates its Entity ([Outcome-BR-5](model/Outcome.md#outcome-br-5-new-and-deleted))
 - A ReferenceStep is the link to the use case it names, then that use case's name, e.g. `2. [UC-7] Place the order` ([ReferenceStep-BR-1](model/ReferenceStep.md#referencestep-br-1-it-names-a-use-case-by-its-name))
 - After the steps of a path, `- ending:` with `success`, `fail`, or `back`; with `back`, `- back_to:` the label of a step of the main success scenario ([Path-BR-4](model/Path.md#path-br-4-its-ending))
 - `## Requirements` holds the UCRequirements, each a `###` item; a use case has no `## Rules` ([UseCase-BR-8](model/UseCase.md#usecase-br-8-its-paths))

@@ -9,7 +9,7 @@ An [Entity](Entity.md) that an ActionStep writes, whether it creates it, changes
 | `change` (optional)           | sub-bullet | `new` before the link when the step creates the Entity, `deleted` when it deletes it; none when it changes it, the common case |
 | `entity: ModelElement`        | sub-bullet | The Entity it writes, or an EntityGroup, a link                                                                              |
 | `fields: Attribute*` (optional) | sub-bullet | The fields of the Entity that it writes, after the link: one after a dot, e.g. `.price`, two or more in parentheses after a dot, e.g. `.(price, vat)` |
-| `state` (optional)            | sub-bullet | The state it moves into, in backticks after the link and its fields, e.g. `Ready`                                             |
+| `state` (optional)            | sub-bullet | The state it moves into, in backticks after the link and its fields, e.g. `Ready`; of an Entity with two lifecycles, the field of the lifecycle is among its fields, e.g. `[`Order`].payment `Paid`` |
 
 ## Rules
 
@@ -31,11 +31,11 @@ An outcome names an Entity, or an EntityGroup: never a value object, an enum, or
 
 ### Outcome-BR-3: A state of its Entity
 
-The state of an outcome is a state of its Entity, one that its `states` name; of an EntityGroup, a state of each of its Entities.
+The state of an outcome is a state of its Entity, a value of the Enum of its lifecycle; of an EntityGroup, a state of each of its Entities. An Entity with two lifecycles has the field of the one it moves among the fields of the outcome.
 
 - checked_by: tool
-- violation: `- outcomes: [`fulfilment/Order`] `Done``
-- fix: `- outcomes: [`fulfilment/Order`] `Collected``
+- violation: `- outcomes: [`fulfilment/Order`] `Done``; `- outcomes: [`Order`] `Paid``, where `Order` has `transitions of status` and `transitions of payment`
+- fix: `- outcomes: [`fulfilment/Order`] `Collected``; `- outcomes: [`Order`].payment `Paid``
 
 ### Outcome-BR-4: Fields of its Entity
 
@@ -47,7 +47,7 @@ The fields of an outcome are fields of its Entity, each once: those its `fields`
 
 ### Outcome-BR-5: New and deleted
 
-An outcome that moves its Entity into a state that no transition enters creates it, and is `new`. An outcome `deleted` names no fields and no state: the record is gone, as its user sees it, whatever the product keeps underneath; a record that stays with a status moves into a state, such as `Erased`. Deleting an owner deletes its parts, which are not named.
+An outcome that moves its Entity into a state that no transition enters, and no rule gives, creates it, and is `new`. An outcome `deleted` names no fields and no state: the record is gone, as its user sees it, whatever the product keeps underneath; a record that stays with a status moves into a state, such as `Erased`. Deleting an owner deletes its parts, which are not named.
 
 - checked_by: tool
 - violation: `- outcomes: [`Order`] `Placed``, where no transition enters `Placed`; `- outcomes: deleted [`Voucher`] `Used``

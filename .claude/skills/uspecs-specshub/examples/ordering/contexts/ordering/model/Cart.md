@@ -8,9 +8,11 @@ The articles a guest has chosen but not ordered yet.
 - fields:
   - lines*: [`CartLine`], the articles chosen, each with its options and quantity
   - total: decimal, 2 decimal places, priced by the [`POS`]
-- states:
+  - status: [`CartStatus`]
+- transitions of status:
   - Open -> Placed: the cart is placed in the POS as an [`Order`]
 
 [`CartLine`]: CartLine.md
 [`POS`]: ../../../actors/POS.md
+[`CartStatus`]: CartStatus.md
 [`Order`]: Order.md

@@ -412,18 +412,31 @@ class Overview(Designer):
         return lines
 
     def state_flow(self) -> list[str]:
-        """For each state of an Entity, the use cases whose steps set it, as an outcome, and those whose precondition names it."""
+        """For each state of an Entity, the use cases whose steps set it, as an outcome, or the rule that gives it, and the use cases whose
+        precondition names it."""
         set_by: dict[tuple[str, str], list[Item]] = {}
         named_by: dict[tuple[str, str], list[Item]] = {}
         entities: dict[str, Item] = {}
         for step in self.of_kind("ActionStep"):
             for outcome in step.outcomes:
                 entity: Item | None = self.resolve(outcome.entity)
-                if entity is not None and self.is_entity(entity) and step.uc is not None and outcome.state in self.states_of(entity):
+                if entity is not None and self.is_entity(entity) and step.uc is not None and outcome.state in self.states_of(entity, self.lifecycle_of(entity, outcome)):
                     entities[entity.qid] = entity
                     users: list[Item] = set_by.setdefault((entity.qid, outcome.state), [])
                     if step.uc not in users:
                         users.append(step.uc)
+        for entity in self.of_kind("ModelElement"):
+            if not self.is_entity(entity):
+                continue
+            for lifecycle in self.lifecycles(entity):
+                rule: Item | None = self.computed_rule(entity, lifecycle)
+                if rule is None:
+                    continue
+                for state in sorted(self.given_by_rule(entity, lifecycle) & set(self.states_of(entity, lifecycle))):
+                    entities[entity.qid] = entity
+                    users = set_by.setdefault((entity.qid, state), [])
+                    if rule not in users:
+                        users.append(rule)
         for use_case in self.of_kind("UC"):
             for entity, state in self.field_states(field_value(use_case, "precondition") or "")[0]:
                 entities[entity.qid] = entity
@@ -441,7 +454,11 @@ class Overview(Designer):
         ]
         if not rows:
             return []
-        return ["The states of each Entity: the use cases whose steps set it, as an outcome, and those whose precondition names it.", "", *table(["State", "Set by", "Named in the precondition of"], rows)]
+        return [
+            "The states of each Entity: the use cases whose steps set it, as an outcome, or the rule that gives it, and the use cases whose precondition names it.",
+            "",
+            *table(["State", "Set by", "Named in the precondition of"], rows),
+        ]
 
     def catalogue(self) -> list[str]:
         use_cases: list[Item] = self.of_kind("UC")

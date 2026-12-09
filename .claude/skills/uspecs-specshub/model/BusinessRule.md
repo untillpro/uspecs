@@ -36,3 +36,11 @@ A rule of an element says what a valid value or state of it is, and links no Lan
 - checked_by: tool, partly
 - violation: `Money-BR-2` with "A [`Location`] sells in one currency"; `Bill-BR-2` with "The guest pays the bill before leaving"
 - fix: the first in `Location`, the second a BusinessRule in `normative/`
+
+### BusinessRule-BR-4: A decision table that computes a field
+
+A rule that a field is `computed by`, and that is a decision table, gives that field in its column `→`, e.g. `` → `status` of the [`Bill`] ``, each cell of it a value of the field; a column of a condition is headed by a field of an element, after the fields of its path, e.g. `` `lines.payment` of the [`Bill`] ``, each cell `-`, values in backticks joined by `or`, `not` before them for any other value, or, over a collection, `all`, `any`, or `none` before them. Rows that overlap give the same outcome, unless the bullet "The first row that matches gives the outcome" under the table reads it by its first row. When each condition holds values that can be listed, every case of them matches a row; where none does, a field that only its rule gives has no value, an error, and a lifecycle that steps also move stays as it is, which the tool lists for the author to confirm.
+
+- checked_by: tool
+- violation: the rule of `status` of `Bill` with the rows `all `Paid`` and `none `Paid` or `PartlyPaid``, which no row of lines `Paid` and `Unpaid` matches; the same rows and a row `any `Paid` or `PartlyPaid``, with no bullet under them, where lines all `Paid` match the first and the last, which give different outcomes
+- fix: a row for the case, e.g. `-` last, which gives `PartlyPaid`, as the source says; the bullet "The first row that matches gives the outcome"
