@@ -1,6 +1,6 @@
 # LibrarySpecification
 
-What the products and the projects of a [SpecificationsHub](SpecificationsHub.md) share, each taking only what it names: rule sets, several of each kind, and the design systems that their channels name. It is the folder that `library:` of `.uspecs/specshub.yml` names, by default `specs/library/`, with its index, `_index.md`, titled `# Library`; each rule set is a folder of its kind, a [RuleSet](RuleSet.md), named in kebab-case. A product or a project takes the rule sets that it names, and nothing else of the Library applies to it; no single rule is waived, a whole rule set is left out. Its own rules are a rule set in its folder, which adds to those it takes. Not the deliverable kind `library`, a library of code that is released on its own.
+What the products and the projects of a [SpecificationsHub](SpecificationsHub.md) share, each taking only what it names: rule sets, several of each kind, and the design systems that their channels name. It is the folder that `library:` of `.uspecs/specshub.yml` names, by default `specs/library/`, with its index, `_index.md`, titled `# Library`; each rule set is a folder of its kind, a [RuleSet](RuleSet.md), named in kebab-case. A product or a project takes the rule set `default` of each kind that holds for it, by convention, and the rule sets that it names, and nothing else of the Library applies to it; no single rule is waived, a whole rule set is left out, and `default` is never left out. Its own rules are a rule set in its folder, which adds to those it takes. Not the deliverable kind `library`, a library of code that is released on its own.
 
 ```text
 specs/library/
@@ -50,3 +50,11 @@ A rule set of the Library is taken by more than one product or project, or is me
 - checked_by: agent
 - violation: `library/code-rules/order-backend/`, taken by `order-backend` alone
 - fix: its rules moved into `code-rules/` of the project
+
+### LibrarySpecification-BR-4: `default` holds for all
+
+The rule set named `default` of a kind holds for every product or project of that kind with nothing named: `product-spec-rules/default/` for every product, `project-spec-rules/default/` and `code-rules/default/` for every project; it comes first among the rule sets of the Library that hold, and is never named in `product_spec_rule_sets:`, `project_spec_rule_sets:`, or `code_rule_sets:`. A rule that does not hold for every one of them is in a rule set of its own name, which those it holds for name.
+
+- checked_by: tool
+- violation: `- code_rule_sets: default, go`; a rule about Go in `code-rules/default/`
+- fix: `- code_rule_sets: go`; the rule moved to `code-rules/go/`

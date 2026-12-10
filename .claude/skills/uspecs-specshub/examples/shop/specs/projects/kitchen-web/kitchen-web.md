@@ -6,7 +6,6 @@ The web app of the kitchen screen: it polls the queue of the tickets from the or
 - stack: TypeScript
 - owner: Ordering team
 - project_spec_rule_sets: shop
-- code_rule_sets: security
 
 ## Requires
 

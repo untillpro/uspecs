@@ -5,7 +5,6 @@ The viewer of the specifications, a desktop app in Rust with Dioxus, and its npm
 - root: `projects/rust/uspecsui/`
 - stack: Rust, Dioxus, JavaScript
 - owner: Maxim
-- code_rule_sets: neutral
 
 ## Requires
 

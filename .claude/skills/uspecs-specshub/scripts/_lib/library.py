@@ -19,6 +19,8 @@ KINDS: dict[str, tuple[str, str]] = {
     "code-rules": ("CR", "Code rule set"),
 }
 OWN_FOLDERS: list[str] = ["spec-rules", "code-rules"]
+# The name of the rule set of a kind of the Library that holds for every product or project of its kind, with nothing named (LibrarySpecification-BR-4)
+DEFAULT: str = "default"
 # The field of a product or a project that names the rule sets of a kind it takes
 REFERENCE_FIELDS: dict[str, str] = {"product_spec_rule_sets": "product-spec-rules", "project_spec_rule_sets": "project-spec-rules", "code_rule_sets": "code-rules"}
 # What the Library holds besides the kinds of rule set: the design systems that the channels name
@@ -287,11 +289,24 @@ def read_taker(name: str, file: Path, folder: Path, of_product: bool, report: Re
     return taker
 
 
+def kinds_of(of_product: bool) -> list[str]:
+    """The kinds of rule set that hold for a product, or for a project."""
+    return ["product-spec-rules"] if of_product else ["project-spec-rules", "code-rules"]
+
+
 def check_takers(library: Library | None, takers: list[Taker], report: Reporter) -> None:
-    """Each reference names a rule set of its kind in the Library."""
+    """Each reference names a rule set of its kind in the Library, never `default`; the rule set `default` of each kind of the Library holds for
+    every product or project of its kind, first among those of the Library."""
     for taker in takers:
+        for kind in kinds_of(taker.of_product):
+            default: RuleSet | None = library.resolve(kind, DEFAULT) if library else None
+            if default is not None:
+                taker.taken.append(default)
         for kind, references in taker.references.items():
             for name, line in references:
+                if name == DEFAULT:
+                    report.error(taker.file, line, "LibrarySpecification-BR-4", f"`{DEFAULT}` of `{kind}/` holds for every {'product' if taker.of_product else 'project'} without being named; remove it from this list")
+                    continue
                 rule_set: RuleSet | None = library.resolve(kind, name) if library else None
                 if rule_set is None:
                     where: str = f"`{kind}/` of the Library" if library else "the Library, and the workspace has none; add `library:` to specshub.yml"
@@ -312,14 +327,15 @@ def check_indexes(rule_sets: list[RuleSet], fix: bool, report: Reporter) -> int:
 
 
 def overview(taker: Taker) -> str:
-    """The approved rules that hold for a product or a project, a line each, by rule set: its own first, then those it takes."""
+    """The approved rules that hold for a product or a project, a line each, by rule set: its own first, then the defaults of the Library, then those it
+    takes."""
     out: list[str] = [f"# The rules of {taker.name}: `uspecs.py rules <path> <ID>...` prints those named in full", ""]
     rule_sets: list[RuleSet] = [*taker.own, *taker.taken]
     if not rule_sets:
         out.append("No rule set: it takes none of the Library, and has none of its own.")
     for rule_set in rule_sets:
         approved: list[Rule] = [rule for rule in rule_set.rules if rule.status == "approved"]
-        source: str = "own" if rule_set.own else "Library"
+        source: str = "own" if rule_set.own else "Library, applies to all" if rule_set.name == DEFAULT else "Library"
         out.append(f"{rule_set.name} ({KINDS[rule_set.kind][1].lower()}, {source})")
         width: int = max((len(rule_set.qualified(rule)) for rule in approved), default=0)
         for rule in approved:

@@ -1,4 +1,4 @@
-# Code rule set: security
+# Code rule set: default
 
 The security of the code of the shop, which no check of a project catches yet.
 
