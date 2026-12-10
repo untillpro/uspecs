@@ -69,7 +69,7 @@ ACTORS: frozenset[str] = frozenset({"Role", "RoleGroup", "ExternalSystem"})
 ROLES: frozenset[str] = frozenset({"Role", "RoleGroup"})
 LANGUAGE: frozenset[str] = ACTORS | {"Actor", "ModelElement", "Context", "Channel", "Variation"}
 # The items of the design of the product, named and linked in backticks as LanguageItems are, but always by their qualified ID, and traced
-DESIGN: frozenset[str] = frozenset({"Shell", "InteractionContext", "Component"})
+DESIGN: frozenset[str] = frozenset({"Shell", "InteractionContext", "DesignComponent"})
 # The kinds whose items are linked in backticks
 NAMED: frozenset[str] = LANGUAGE | DESIGN
 # The kinds that an approved item of needs a VerificationCase, BR-5; a ChannelGrant too, when it has a `when`
@@ -325,7 +325,7 @@ SCOPE_VALUE: re.Pattern[str] = re.compile(r"`([A-Za-z][A-Za-z0-9]*)`")
 # headings; every kind gets SpecificationItem and the parts of every item
 MODEL_MAP: dict[str, tuple[list[str], list[str]]] = {
     "SpecificationsHub": (["SpecificationsHub", "Specification"], ["Workspace"]),
-    "Product": (["Product"], ["Files"]),
+    "ProductSpecification": (["ProductSpecification"], ["Files"]),
     "Stakeholder": (["Stakeholder"], ["Items"]),
     "ExternalSpec": (["ExternalSpec", "Upstream"], ["Items"]),
     "ProductGoal": (["ProductGoal", "ProductNonGoal"], ["Items"]),
@@ -349,10 +349,10 @@ MODEL_MAP: dict[str, tuple[list[str], list[str]]] = {
     "Glossary": (["Glossary", "Term"], ["Glossary"]),
     "Term": (["Term", "Glossary"], ["Glossary"]),
     "Design": (["Design", "ChannelDesign", "UIDesign", "DesignItem", "Channel"], ["Files", "Design"]),
-    "DesignSystem": (["DesignSystem", "Token", "Component", "DesignItem"], ["Design"]),
-    "Component": (["Component", "DesignItem", "DesignSystem", "Upstream"], ["Design"]),
+    "DesignSystem": (["DesignSystem", "Token", "DesignComponent", "DesignItem"], ["Design"]),
+    "DesignComponent": (["DesignComponent", "DesignItem", "DesignSystem", "Upstream"], ["Design"]),
     "Shell": (["Shell", "DesignItem", "UIDesign", "InteractionContext", "Upstream"], ["Design"]),
-    "InteractionContext": (["InteractionContext", "Part", "DesignItem", "Shell", "Component", "Upstream"], ["Design"]),
+    "InteractionContext": (["InteractionContext", "Part", "DesignItem", "Shell", "DesignComponent", "Upstream"], ["Design"]),
     "Deliverable": (["Deliverable", "ProductDeliverables"], ["Workspace", "Deliverables"]),
     "ProductDeliverables": (["ProductDeliverables", "Deliverable"], ["Deliverables"]),
     "ProjectSpecification": (["ProjectSpecification", "Subsystem", "Issue"], ["Workspace", "Project specification"]),

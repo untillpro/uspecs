@@ -38,7 +38,7 @@ Read what the task needs, when it needs it; never the whole skill first.
   uv run {skill}/scripts/check.py --metamodel UseCase BusinessRule
   ```
 
-  The kinds: Product, Stakeholder, ExternalSpec, ProductGoal, ProductNonGoal, Role, ExternalSystem, Channel, Variation, Context, ModelElement, UseCase, BusinessRule, ProductRequirement, Knowledge, Scenario, Feature, Review, Coverage, for `.coverage.md`, Glossary and Term, for `glossary.md`, and for the design, Design, DesignSystem, Component, Shell, and InteractionContext
+  The kinds: ProductSpecification, Stakeholder, ExternalSpec, ProductGoal, ProductNonGoal, Role, ExternalSystem, Channel, Variation, Context, ModelElement, UseCase, BusinessRule, ProductRequirement, Knowledge, Scenario, Feature, Review, Coverage, for `.coverage.md`, Glossary and Term, for `glossary.md`, and for the design, Design, DesignSystem, DesignComponent, Shell, and InteractionContext
 - For the map of a specification, every folder of items with its groups, each by its path, with its header and its count; then for the rows of a folder or of a group, one line per item, with its ID, type, status, file, and name, 100 a page, `--page 2` for the next; list the files of a folder so, never by a pattern of files, nor by reading its README.md whole ([Grouped](metamodel/Grouped.md)):
 
   ```bash
@@ -93,7 +93,7 @@ uv run {skill}/scripts/check.py <folder-of-the-specification> --reserve G UC 4
 
 ## Recognize a specification
 
-A folder whose `README.md` holds a Product, next to the folders of the [format](format.md#files), such as `goals/`, `normative/` and `contexts/`.
+A folder whose `README.md` holds a ProductSpecification, next to the folders of the [format](format.md#files), such as `goals/`, `normative/` and `contexts/`.
 
 ## Deliver
 

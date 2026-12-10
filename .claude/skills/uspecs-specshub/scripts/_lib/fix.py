@@ -126,7 +126,7 @@ class Fixer(Loader):
             ]
             return table(["ID", "Variants", "Groups"], variations)
         headers: list[str] = [
-            "ID", "Name", *(["Primary actor"] if kind == "UC" else []), *(["Tag"] if kind == "Component" else []), *(["Status"] if kind in STATUS_KINDS | DESIGN else []),
+            "ID", "Name", *(["Primary actor"] if kind == "UC" else []), *(["Tag"] if kind == "DesignComponent" else []), *(["Status"] if kind in STATUS_KINDS | DESIGN else []),
             *(["Anatomy"] if kind == "InteractionContext" else []),
         ]
         rows: list[list[str]] = []
@@ -134,7 +134,7 @@ class Fixer(Loader):
             row: list[str] = [self.link(item), item.name or ""]
             if kind == "UC":
                 row.append(field_value(item, "primary_actor") or "")
-            if kind == "Component":
+            if kind == "DesignComponent":
                 row.append(field_value(item, "tag") or "")
             if kind in STATUS_KINDS | DESIGN:
                 row.append(field_value(item, STATUS) or "")

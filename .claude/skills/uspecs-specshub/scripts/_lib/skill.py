@@ -159,8 +159,8 @@ def suppl_model(skill: Path) -> str:
             if column := re.fullmatch(r"`(\w+)(?:: ([^`]+))?`(?: \((optional|derived)\))?", cells[0]):
                 columns.setdefault(element, []).append((column.group(1), column.group(2), cells[1], column.group(3)))
             held: re.Match[str] | None = re.fullmatch(r"`(\w+): (\w+)([+*])`( \(optional\))?", cells[0])
-            # The collections of the Product are in its Structure, not in the diagrams
-            if held is None or held.group(2) not in files or element == "Product":
+            # The collections of the ProductSpecification are in its Structure, not in the diagrams
+            if held is None or held.group(2) not in files or element == "ProductSpecification":
                 continue
             if cells[1] in ("folder", "section", "list", "heading", "sub-bullet") or held.group(2) in STRUCTURES:
                 parts.setdefault(element, []).append((held.group(1), "1..*" if held.group(3) == "+" else "*", held.group(2)))
@@ -235,10 +235,10 @@ def suppl_model(skill: Path) -> str:
         "",
         "## Structure",
         "",
-        "The Product and what it holds, from the fields of the MetaModel written `folder`, `section` or `list`; an abstract element has its types in parentheses.",
+        "The ProductSpecification and what it holds, from the fields of the MetaModel written `folder`, `section` or `list`; an abstract element has its types in parentheses.",
         "",
-        "- [Product](../metamodel/Product.md)",
-        *structure("Product", 1, ["Product"]),
+        "- [ProductSpecification](../metamodel/ProductSpecification.md)",
+        *structure("ProductSpecification", 1, ["ProductSpecification"]),
         "",
         "## Foundation",
         "",

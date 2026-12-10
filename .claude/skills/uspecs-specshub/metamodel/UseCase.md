@@ -24,7 +24,7 @@ A write that breaks a field of a ModelElement or a business rule is refused, and
 
 ## Journey
 
-A use case whose steps reach more than one context; it is listed under `journeys` of the [Product](Product.md), and its home context is `none`.
+A use case whose steps reach more than one context; it is listed under `journeys` of the [ProductSpecification](ProductSpecification.md), and its home context is `none`.
 
 ## Rules
 

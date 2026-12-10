@@ -102,7 +102,7 @@ class Index:
 
 @dataclass(eq=False)
 class Item:
-    """An item of the specification, or its Product."""
+    """An item of the specification, or its ProductSpecification."""
 
     kind: str
     id: str
@@ -262,7 +262,7 @@ class Loader:
     def load(self) -> None:
         readme: Path = self.root / "README.md"
         if not readme.is_file():
-            self.error(self.root, 0, "BR-19", "a specification has a README.md that holds its Product")
+            self.error(self.root, 0, "BR-19", "a specification has a README.md that holds its ProductSpecification")
             return
         self.load_product(root_doc := self.doc(readme))
         self.listing.append((root_doc, self.root))
@@ -383,12 +383,12 @@ class Loader:
         title: Section | None = self.check_title(doc)
         if title is None:
             return
-        product = Item("Product", "", doc.path, title.line, title.title)
+        product = Item("ProductSpecification", "", doc.path, title.line, title.title)
         self.read_fields(doc, title, product)
         self.product = product
         for section in doc.sections[1:]:
             if not (section.level == 2 and section.title in (CONTENTS, CONTENTS.lower())):
-                self.error(doc.path, section.line, "BR-19", f"the root README.md holds the Product and its `## {CONTENTS}`")
+                self.error(doc.path, section.line, "BR-19", f"the root README.md holds the ProductSpecification and its `## {CONTENTS}`")
 
 
     def load_subfolders(self, folder: Path, load: Callable[[Path], None]) -> None:
@@ -592,7 +592,7 @@ class Loader:
                 self.error(entry, 0, "BR-12", f"`{CHANNELS}/` of the design holds its README.md and a folder per channel")
 
     def load_design_system(self, folder: Path, channel: Item | None = None) -> None:
-        """A design system: its README.md, its files, and `components/`, a file per Component; the shared one, `design/ds/`, with the foundations
+        """A design system: its README.md, its files, and `components/`, a file per DesignComponent; the shared one, `design/ds/`, with the foundations
         and the tokens, its components qualified by `ds`, or the one of a channel, `<Channel>/ds/`, its components qualified by the channel."""
         system = Item("DesignSystem", DS, folder / "README.md", 1, container=channel, qid=channel.id if channel is not None else DS)
         if channel is None:
@@ -603,7 +603,7 @@ class Loader:
         self.content_readme(folder)
         for entry in self.entries(folder):
             if entry.name == COMPONENTS and entry.is_dir():
-                self.load_subfolders(entry, partial(self.load_item_folder, kind="Component", container=system))
+                self.load_subfolders(entry, partial(self.load_item_folder, kind="DesignComponent", container=system))
             elif entry.name not in ("README.md", *files) or not entry.is_file():
                 where: str = f"`{DS}/`" if channel is None else f"`{channel.id}/{DS}/`"
                 self.error(entry, 0, "BR-12", f"{where} holds its README.md, {', '.join(f'`{name}`' for name in files)}, and `{COMPONENTS}/`")

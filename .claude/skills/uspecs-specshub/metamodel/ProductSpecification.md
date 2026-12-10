@@ -1,6 +1,6 @@
-# Product
+# ProductSpecification
 
-The root of the product specification, held by its root `README.md`. Each of its collections is a folder, see [format.md](../format.md#files). It has no version: git keeps the versions of a specification, and a release is a tag of its repository. The version of the format that it is written in is no field of it, but the frontmatter of its `README.md`, `specshub`, see [BR-29](../rules/BR-29.md).
+The specification of a product, the root of a product specification, held by its root `README.md`. Each of its collections is a folder, see [format.md](../format.md#files). It has no version: git keeps the versions of a specification, and a release is a tag of its repository. The version of the format that it is written in is no field of it, but the frontmatter of its `README.md`, `specshub`, see [BR-29](../rules/BR-29.md).
 
 - extends: [Specification](Specification.md)
 

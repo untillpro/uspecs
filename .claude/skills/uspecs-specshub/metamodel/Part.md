@@ -1,12 +1,12 @@
 # Part
 
-A Component placed in an interaction context: a bullet of its `## Parts`, the link to the component, then `: ` and what it does there, the steps of use cases it does, and the fields of the model it shows, e.g. ``- [`TableQR/BillLines`]: the lines of the bill, [UC-TAB-2-2]; shows [`BillLine`].(article, quantity, price)``. It is the second half of the tip of the part in the anatomy, the first being the description of its component.
+A DesignComponent placed in an interaction context: a bullet of its `## Parts`, the link to the component, then `: ` and what it does there, the steps of use cases it does, and the fields of the model it shows, e.g. ``- [`TableQR/BillLines`]: the lines of the bill, [UC-TAB-2-2]; shows [`BillLine`].(article, quantity, price)``. It is the second half of the tip of the part in the anatomy, the first being the description of its component.
 
 ## Fields
 
 | Field                  | Written | Meaning                                                                                                                                              |
 | ---------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `component: Component` | link    | The component it places, linked first                                                                                                                |
+| `component: DesignComponent` | link    | The component it places, linked first                                                                                                                |
 | `does`                 | step    | What it does in the interaction context, in words, after `: `                                                                                        |
 | `steps: ActionStep*`   | link    | The steps it does, linked by their IDs after its words                                                                                               |
 | `shows`                | step    | The fields it shows, after `; shows `: each a link to an Entity or a ValueObject, then a field after a dot, or two or more in parentheses after a dot |

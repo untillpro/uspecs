@@ -43,7 +43,7 @@ def main() -> int:
         if isinstance(stream, io.TextIOWrapper):
             stream.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="Check a SpecsHub specification against the MetaModel and the format of the uspecs-specshub skill.")
-    parser.add_argument("prd", nargs="?", help="the folder of the specification, the one with the README.md of its Product, or the root of a uspecs workspace, the one with .uspecs/")
+    parser.add_argument("prd", nargs="?", help="the folder of the specification, the one with the README.md of its ProductSpecification, or the root of a uspecs workspace, the one with .uspecs/")
     parser.add_argument("--repos", nargs="?", const="", metavar="NAME", help="with the root of a workspace, list its repositories, its own first, `.`; with a name, or `.`, the folders of that repository that no project covers")
     parser.add_argument("--fix", action="store_true", help="first rewrite the link definitions at the end of every Markdown file; with --skill, write the index of the rules across the elements and _suppl/model.md")
     parser.add_argument("--approve", action="store_true", help="first set every proposed item with no // TODO to approved, keeping proposed those that reference an item that stays less decided, and say why; then fix as --fix does")
@@ -109,7 +109,7 @@ def main() -> int:
     if args.repos is not None:
         parser.error("--repos takes the root of a workspace, the folder with .uspecs/")
     if requests and not (root / "README.md").is_file():
-        print(f"error: {root} has no README.md, the one that holds the Product of a specification", file=sys.stderr)
+        print(f"error: {root} has no README.md, the one that holds the ProductSpecification of a specification", file=sys.stderr)
         return 2
     tracing: Tracing = load_tracing(TRACING_RULE)
     prd = Prd(root, tracing)

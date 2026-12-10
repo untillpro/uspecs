@@ -37,7 +37,7 @@ It supports only ActionSteps of use cases whose `channels` hold its channel.
 
 ### InteractionContext-BR-3: A drawing of components
 
-Each custom element of its drawings, a tag with a `-`, is the tag of a Component of the design system of its channel, or of the shared one; and none takes `title`, a global attribute of HTML that the browser shows as a tooltip over all of the element, which hides the tip of each part inside it on its page.
+Each custom element of its drawings, a tag with a `-`, is the tag of a DesignComponent of the design system of its channel, or of the shared one; and none takes `title`, a global attribute of HTML that the browser shows as a tooltip over all of the element, which hides the tip of each part inside it on its page.
 
 - checked_by: tool
 - violation: `<tqr-tip-chooser>`, and no component with that tag; `<kiosk-cart>` of the design system of the Kiosk; `<tqr-frame title="Table 12">`

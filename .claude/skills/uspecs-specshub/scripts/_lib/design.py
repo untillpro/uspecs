@@ -111,7 +111,7 @@ class Designer(Checker):
     def components(self) -> dict[str, Item]:
         """The Components of all the design systems, by their tags."""
         found: dict[str, Item] = {}
-        for item in self.of_kind("Component"):
+        for item in self.of_kind("DesignComponent"):
             if (tag := TAG.fullmatch(field_value(item, "tag") or "")) is not None:
                 found.setdefault(tag.group(1), item)
         return found
@@ -196,20 +196,20 @@ class Designer(Checker):
                     self.error(doc.path, line, "Design-BR-1", f"[{label}] is an item of the design, which no item outside `{DESIGN_FOLDER}/` links")
 
     def check_components(self, components: dict[str, Item]) -> None:
-        """The tag of each Component (Component-BR-1)."""
-        for item in self.of_kind("Component"):
+        """The tag of each DesignComponent (DesignComponent-BR-1)."""
+        for item in self.of_kind("DesignComponent"):
             value: Field | None = item.fields.get("tag")
             if value is None:
                 continue
             tag: re.Match[str] | None = TAG.fullmatch(value.value)
             if tag is None:
-                self.error(item.file, value.line, "Component-BR-1", "`tag` is the name of a custom element in backticks: lowercase letters and digits joined by `-`, with one `-` at least, e.g. `bill-lines`")
+                self.error(item.file, value.line, "DesignComponent-BR-1", "`tag` is the name of a custom element in backticks: lowercase letters and digits joined by `-`, with one `-` at least, e.g. `bill-lines`")
             elif components.get(tag.group(1)) is not item:
-                self.error(item.file, value.line, "Component-BR-1", f"the tag `{tag.group(1)}` is also the tag of {components[tag.group(1)].qid}")
+                self.error(item.file, value.line, "DesignComponent-BR-1", f"the tag `{tag.group(1)}` is also the tag of {components[tag.group(1)].qid}")
 
     def check_prefixes(self) -> None:
         """The tags of the components of a channel start with one name, the same for all, and those of the shared design system with none of
-        these names (Component-BR-2)."""
+        these names (DesignComponent-BR-2)."""
         prefixes: dict[str, str] = {}
         for system in self.channel_systems:
             own: dict[str, Item] = self.components_of(system)
@@ -219,10 +219,10 @@ class Designer(Checker):
             prefixes[prefix] = system.qid
             for tag, item in own.items():
                 if tag.split("-")[0] != prefix:
-                    self.error(item.file, item.fields["tag"].line, "Component-BR-2", f"the tags of the components of {system.qid} start with one name, the same for all, `{prefix}-`; `{tag}` does not")
+                    self.error(item.file, item.fields["tag"].line, "DesignComponent-BR-2", f"the tags of the components of {system.qid} start with one name, the same for all, `{prefix}-`; `{tag}` does not")
         for tag, item in self.components_of(self.design_system).items():
             if (channel := prefixes.get(tag.split("-")[0])) is not None:
-                self.error(item.file, item.fields["tag"].line, "Component-BR-2", f"`{tag}` is the tag of a shared component, and starts with `{tag.split('-')[0]}-`, the name of {channel} in the tags of its components")
+                self.error(item.file, item.fields["tag"].line, "DesignComponent-BR-2", f"`{tag}` is the tag of a shared component, and starts with `{tag.split('-')[0]}-`, the name of {channel} in the tags of its components")
 
     def check_ui_design(self, design: Item, components: dict[str, Item]) -> None:
         channel: Item | None = self.by_qid.get(design.id)
@@ -238,7 +238,7 @@ class Designer(Checker):
             self.check_starts(shell, design)
             self.check_shell_names(shell)
         framing: Item | None = self.labels_of(shell, "component")[0] if shell is not None and self.labels_of(shell, "component") else None
-        if shell is not None and framing is not None and framing.kind == "Component" and framing not in components.values():
+        if shell is not None and framing is not None and framing.kind == "DesignComponent" and framing not in components.values():
             self.error(shell.file, shell.fields["component"].line, "Shell-BR-2", f"{framing.qid} is a component of neither the design system of {design.id} nor the shared one")
         frame: str | None = self.tag_of(framing)
         for context in contexts:
@@ -312,7 +312,7 @@ class Designer(Checker):
             tags: list[str] = list(dict.fromkeys(CUSTOM_ELEMENT.findall(drawing.html)))
             for tag in tags:
                 if tag not in components:
-                    self.error(context.file, drawing.line, "InteractionContext-BR-3", f"<{tag}> in {of} is the tag of no Component of the design system of {design.id}, or of the shared one")
+                    self.error(context.file, drawing.line, "InteractionContext-BR-3", f"<{tag}> in {of} is the tag of no DesignComponent of the design system of {design.id}, or of the shared one")
             for tag in dict.fromkeys(TITLED_ELEMENT.findall(drawing.html)):
                 self.error(context.file, drawing.line, "InteractionContext-BR-3", f"<{tag}> in {of} takes `title`, which the browser shows as a tooltip over all of it, hiding the tip of the anatomy; name the attribute otherwise, e.g. `heading`")
             drawn: str = drawing.html.strip()
@@ -347,7 +347,7 @@ class Designer(Checker):
 
     def check_uses(self, system: Item, own: dict[str, Item], components: dict[str, Item]) -> None:
         """`uses` of a component names components that it may draw, of its design system or of the shared one, and holds each component whose tag the
-        script of the component writes in its own code, between its `customElements.define` and the next (Component-BR-4)."""
+        script of the component writes in its own code, between its `customElements.define` and the next (DesignComponent-BR-4)."""
         allowed: dict[str, Item] = {**self.components_of(self.design_system), **own}
         path: Path = system.file.parent / SCRIPTS
         text: str = path.read_text(encoding="utf-8") if path.is_file() else ""
@@ -358,16 +358,16 @@ class Designer(Checker):
             line: int = value.line if value is not None else item.line
             uses: list[Item] = self.labels_of(item, "uses")
             for target in uses:
-                if target.kind != "Component" or target is item or target not in allowed.values():
-                    self.error(item.file, line, "Component-BR-4", f"`uses` names components that {item.qid} may draw, of its design system or of the shared one, but itself; {target.qid} is not one")
+                if target.kind != "DesignComponent" or target is item or target not in allowed.values():
+                    self.error(item.file, line, "DesignComponent-BR-4", f"`uses` names components that {item.qid} may draw, of its design system or of the shared one, but itself; {target.qid} is not one")
             for drawn in dict.fromkeys(CUSTOM_ELEMENT.findall(code.get(tag, ""))):
                 target = components.get(drawn)
                 if drawn == tag or target is None:
                     continue
                 if target not in allowed.values():
-                    self.error(item.file, line, "Component-BR-4", f"the script of <{tag}> draws <{drawn}>, the tag of {target.qid}, a component of neither its design system nor the shared one")
+                    self.error(item.file, line, "DesignComponent-BR-4", f"the script of <{tag}> draws <{drawn}>, the tag of {target.qid}, a component of neither its design system nor the shared one")
                 elif target not in uses:
-                    self.error(item.file, line, "Component-BR-4", f"the script of <{tag}> draws <{drawn}>, the tag of {target.qid}, which `uses` lacks")
+                    self.error(item.file, line, "DesignComponent-BR-4", f"the script of <{tag}> draws <{drawn}>, the tag of {target.qid}, which `uses` lacks")
 
     def check_icon_names(self, system: Item) -> None:
         """Each `--icon-<name>` of `assets.css` of a design system is the code point of a glyph in hexadecimal, and each name that its script writes
@@ -395,8 +395,8 @@ class Designer(Checker):
         for bullet in context.part_bullets:
             part: re.Match[str] | None = PART.fullmatch(bullet.text)
             component: Item | None = self.resolve(f"`{part.group(1)}`") if part is not None else None
-            if part is None or component is None or component.kind != "Component":
-                self.error(context.file, bullet.line, "Part-BR-1", "a part is the link to a Component, then `: ` and what it does there")
+            if part is None or component is None or component.kind != "DesignComponent":
+                self.error(context.file, bullet.line, "Part-BR-1", "a part is the link to a DesignComponent, then `: ` and what it does there")
                 continue
             placed.append(component)
             words, _, shown = part.group(2).partition(SHOWS)
@@ -447,7 +447,7 @@ class Designer(Checker):
                     self.error(path, at, "DesignSystem-BR-1", f"`{declaration.strip()}` has a colour or a size of its own; take it from a token, `var(--…)`")
 
     def check_scripts(self, path: Path, components: dict[str, Item]) -> None:
-        """`components.js` defines the custom element of each Component, and no other, as a classic script (DesignSystem-BR-2)."""
+        """`components.js` defines the custom element of each DesignComponent, and no other, as a classic script (DesignSystem-BR-2)."""
         if not path.is_file():
             if components:
                 self.error(path.parent, 0, "DesignSystem-BR-2", f"the design system has components, and no `{SCRIPTS}` that defines them")
@@ -459,7 +459,7 @@ class Designer(Checker):
                 self.error(path, 1, "DesignSystem-BR-2", f"no `customElements.define('{tag}', …)` for {item.qid}")
         for tag, line in defined.items():
             if tag not in components:
-                self.error(path, line, "DesignSystem-BR-2", f"<{tag}> is the tag of no Component")
+                self.error(path, line, "DesignSystem-BR-2", f"<{tag}> is the tag of no DesignComponent")
         if (module := MODULE.search(text)) is not None:
             self.error(path, text.count("\n", 0, module.start()) + 1, "DesignSystem-BR-2", "a classic script has no `import` or `export`, so that a page opened from a file loads it")
 

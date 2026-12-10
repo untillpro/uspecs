@@ -1,6 +1,6 @@
 # VerificationCase
 
-The means of [verification](../glossary.md#verification); its result is a `Verdict`, `pass` or `fail`. The subject of a Scenario is a Context or the Product; the subject of a Review is the Product. Of the four methods of verification of ISO 29148 and Wiegers, it is one of two types:
+The means of [verification](../glossary.md#verification); its result is a `Verdict`, `pass` or `fail`. The subject of a Scenario is a Context or the ProductSpecification; the subject of a Review is the ProductSpecification. Of the four methods of verification of ISO 29148 and Wiegers, it is one of two types:
 
 - [Scenario](Scenario.md): the method test, in Gherkin; tests behavior and quantified NFRs
 - [Review](Review.md): one of the three other methods, inspection, analysis, or demonstration, its `method`, as the three leave the same record: requirements on the architecture or on the UI and UX, and what can't be executed, such as usability, wording, or compliance text

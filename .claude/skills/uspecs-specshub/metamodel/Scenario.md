@@ -43,7 +43,7 @@ A Scenario downstream of an ActionStep has: Given the state before it, When the 
 A Scenario in a Feature at product level is directly downstream of ProductRequirements only, never of a UC, a Path, or an ActionStep.
 
 - checked_by: tool
-- violation: `@SC-3 @UC-12-main` in `verification/` of the Product
+- violation: `@SC-3 @UC-12-main` in `verification/` of the ProductSpecification
 - fix: move the Scenario to `verification/` of the context of UC-12
 
 ### Scenario-BR-5: An NFR Scenario

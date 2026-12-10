@@ -84,7 +84,7 @@ graph TD
   subgraph DesignItem
     Shell
     InteractionContext
-    Component
+    DesignComponent
   end
 
   Origin -->|sources| ProductGoal

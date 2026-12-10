@@ -4,11 +4,11 @@ How a SpecsHub specification is written in files. The elements and their fields 
 
 ## Files
 
-A specification is a folder, the Product. Every collection written `folder` in [the MetaModel](metamodel/README.md), such as `goals` of the [Product](metamodel/Product.md) and `uc` of a [Context](metamodel/Context.md), is a folder, and every folder has a `README.md`, its document, which GitHub shows when the folder is opened ([BR-11](rules/BR-11.md)). A collection whose items are files of its folder is a [Grouped](metamodel/Grouped.md): its README.md lists each item once, and groups them, when the person asks, under headers, see [Groups](#groups).
+A product specification is a folder, its root `README.md` the ProductSpecification. Every collection written `folder` in [the MetaModel](metamodel/README.md), such as `goals` of the [ProductSpecification](metamodel/ProductSpecification.md) and `uc` of a [Context](metamodel/Context.md), is a folder, and every folder has a `README.md`, its document, which GitHub shows when the folder is opened ([BR-11](rules/BR-11.md)). A collection whose items are files of its folder is a [Grouped](metamodel/Grouped.md): its README.md lists each item once, and groups them, when the person asks, under headers, see [Groups](#groups).
 
 ```text
 <product>/
-  README.md              Product, after the frontmatter with the version of the format, `specshub`
+  README.md              ProductSpecification, after the frontmatter with the version of the format, `specshub`
   glossary.md            optional: the important terms that the model does not define, by context
   .overview.md           generated: the overview for readers
   .coverage.md           written by the agent: how far the specification covers its sources
@@ -280,7 +280,7 @@ The other files that the checker writes for readers are in a folder `.specshub/`
 
 It holds the sections below. Each item is linked, the heading of each section links to the file it comes from, the first section of a folder opens with the sentence of its README, which defines what the folder holds, e.g. "A channel is a medium that the product provides, …", and a table sorted by context has the context in its first column:
 
-- The fields of the Product
+- The fields of the ProductSpecification
 - The goals and non-goals
 - The actors, as `actors/` groups them: those in no group, then a subsection per group of its README, with what it holds, then per subfolder, in the order of its `## Contents`, with the sentence of its README; each with a table of its Roles, with who they are, their needs, their channels, and the use cases they are the primary actor of and act in, and a table of its external systems, with what they are, the channels they call, and the use cases where they serve the product, where Roles use them, and where they call the product; then a diagram of the Roles that specialize another Role, with that Role
 - The channels, as a table of their IDs, descriptions, and the actors of their channel grants
@@ -326,7 +326,7 @@ How far this specification covers its sources, as the agent notes it. The gaps o
 
 The [example](examples/shop/specs/products/ordering/.coverage.md) of the skill has one in full.
 
-- Its title is `Coverage of` and the name of the Product; under it, the sentence that its gaps are an input to the next version of SpecsHub
+- Its title is `Coverage of` and the name of the product; under it, the sentence that its gaps are an input to the next version of SpecsHub
 - Its sections come in this order, each left out when it has no item:
   - `## Sources`: the sources that the specification is made from, see [Sources](guides/sources.md), each with its version or commit, and the parts taken, cited by items or not; then a `- [ ]` per source found out of date, with what is out of date and where
   - `## Gaps of the model`: what the MetaModel cannot express, see [Gaps of the model](guides/gaps.md): the gap, then `Seen in`, `Rule`, by its qualified ID or none, `Workaround`, and `Change`, the change to the skill that would close it
@@ -368,7 +368,7 @@ Ordering before the guest is at the venue, to pick the order up when it is ready
 
 Every `README.md` says what its folder holds, in a sentence right after its title ([BR-28](rules/BR-28.md)), lists the files and folders next to it, so that a reader can go down from the root to every file ([BR-17](rules/BR-17.md)), and holds only the sections below ([BR-15](rules/BR-15.md), [BR-19](rules/BR-19.md)). Its sections are named in words, capitalized, as the collections in the file of an item are. It takes one of two forms:
 
-- **Content**: it holds items. The root holds the Product, and a context folder its Context; their descriptions say what the folder holds
+- **Content**: it holds items. The root holds the ProductSpecification, and a context folder its Context; their descriptions say what the folder holds
   - The `#` title of a context is its ID, the name of its folder, e.g. `# payments` ([Context-BR-1](metamodel/Context.md#context-br-1-its-title-is-its-folder)); its ModelElements are files in its `model/` folder, see [Model elements](#model-elements); after its `- status:`, `- exposes:` lists the elements that other contexts may link, e.g. `` - exposes: [`Location`], [`QRCode`] `` ([Context-BR-8](metamodel/Context.md#context-br-8-only-what-another-context-exposes))
   - When files or folders sit next to it, such as the folders of the root, `model/`, `uc/`, and `verification/` of a context, or the subfolders of a folder of items, it lists them under `## Contents`, before its other `##` sections: one inline link each, labelled with the `#` title of its target, in the order of the tree above, then `: ` and the first sentence of what its target holds, e.g. `- [Channels](channels/README.md): a channel is a medium that the product provides, through which a person or another system reaches it, such as an app, a web page, or an API`. The checker writes this section with `--fix`
 - **Index**: it lists every item of its folder exactly once
@@ -422,7 +422,7 @@ A business rule is a rule of the business that the product enforces, ...
 An item is a heading, an optional description, its fields, and an optional body; the file of an item holds nothing else ([BR-14](rules/BR-14.md), [BR-16](rules/BR-16.md)).
 
 - **Heading**: its ID, then `: ` and its name when it has one, e.g. `# BR-3: One payment per bill`, `# KioskGuest: Kiosk guest`, `### UC-12-R1: Lines with their tips`, or the ID alone, e.g. `# Kiosk`, `# Bill` ([SpecificationItem-BR-4](metamodel/SpecificationItem.md#specificationitem-br-4-the-title-of-an-item))
-  - The `#` title of a file is the item it holds, e.g. `# BR-3: One payment per bill`, `# UC-12: Pay the bill`, `# payments`, or the Product's name
+  - The `#` title of a file is the item it holds, e.g. `# BR-3: One payment per bill`, `# UC-12: Pay the bill`, `# payments`, or the name of the product
   - Only a heading takes the colon. A step that names a use case, a row of `## Items`, and an entry of `## Contents` write the link, then the name, e.g. `2. [UC-7] Place the order`, since a line that starts with `[UC-7]:` is a link definition
   - A collection field of an item in the same file, such as `requirements` of a use case or `rules` of a ModelElement, is a heading one level below the item, named after the field and capitalized, e.g. `## Requirements`, `## Rules`, with its items one level below it
   - A heading holds no formatting, and no links except the upstreams of a path, so its anchor stays plain
@@ -832,7 +832,7 @@ design/
     components.js           the custom elements of its components, a classic script
     components/
       README.md             index of the Components
-      PrimaryButton.md      a Component that the channels share
+      PrimaryButton.md      a DesignComponent that the channels share
     .specshub/              written by check.py --fix from the skill, and never read: anatomy.css and anatomy.js, the viewer that the pages link
   channels/
     README.md               what it holds, and `## Contents`
@@ -847,15 +847,15 @@ design/
         components.js       the custom elements of its components, which load after the shared ones
         components/
           README.md         index of the Components
-          BillLines.md      a Component of the channel
+          BillLines.md      a DesignComponent of the channel
       ic/
         README.md           index of the interaction contexts, each with its anatomy
         Bill.md             an InteractionContext
         Bill.html           written by check.py --fix: its anatomy
 ```
 
-- A DesignItem, a Shell, an InteractionContext, or a Component, is named by a PascalCase ID, linked by its qualified ID in backticks, its channel or `ds`, then `/` and its ID, e.g. `` [`TableQR/Bill`] ``, `` [`TableQR/BillLines`] ``, `` [`ds/PrimaryButton`] ``; the shell, the interaction contexts, and the components of a channel share its namespace, so the component of its frame is `Frame`; its upstreams are the Origins it comes from ([DesignItem](metamodel/DesignItem.md))
-- A Component is in the design system of the one channel that draws it, or in the shared one when it is of a role that two or more channels have ([Component-BR-3](metamodel/Component.md#component-br-3-in-the-design-system-it-belongs-to)); it says what it is in its description, the first half of the tip of each part that places it, and its `tag`, the name of its custom element in backticks ([Component-BR-1](metamodel/Component.md#component-br-1-its-tag)), which starts with a short name of its channel, the same for all its components, e.g. `tqr-`, and with none for a shared one ([Component-BR-2](metamodel/Component.md#component-br-2-its-tag-names-its-channel)); `uses` names the components that its script draws inside it, such as a button that it places ([Component-BR-4](metamodel/Component.md#component-br-4-the-components-it-draws)):
+- A DesignItem, a Shell, an InteractionContext, or a DesignComponent, is named by a PascalCase ID, linked by its qualified ID in backticks, its channel or `ds`, then `/` and its ID, e.g. `` [`TableQR/Bill`] ``, `` [`TableQR/BillLines`] ``, `` [`ds/PrimaryButton`] ``; the shell, the interaction contexts, and the components of a channel share its namespace, so the component of its frame is `Frame`; its upstreams are the Origins it comes from ([DesignItem](metamodel/DesignItem.md))
+- A DesignComponent is in the design system of the one channel that draws it, or in the shared one when it is of a role that two or more channels have ([DesignComponent-BR-3](metamodel/DesignComponent.md#designcomponent-br-3-in-the-design-system-it-belongs-to)); it says what it is in its description, the first half of the tip of each part that places it, and its `tag`, the name of its custom element in backticks ([DesignComponent-BR-1](metamodel/DesignComponent.md#designcomponent-br-1-its-tag)), which starts with a short name of its channel, the same for all its components, e.g. `tqr-`, and with none for a shared one ([DesignComponent-BR-2](metamodel/DesignComponent.md#designcomponent-br-2-its-tag-names-its-channel)); `uses` names the components that its script draws inside it, such as a button that it places ([DesignComponent-BR-4](metamodel/DesignComponent.md#designcomponent-br-4-the-components-it-draws)):
 
   ```markdown
   # BillLines: Bill lines

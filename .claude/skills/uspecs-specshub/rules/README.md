@@ -24,7 +24,7 @@ The rules across the elements of the MetaModel, one per file. The rules of one e
 | [BR-16](BR-16.md) | The sections of the file of an item                          | tool         | writing the file of an item                                                  |
 | [BR-17](BR-17.md) | A README.md lists what sits next to it                       | tool         | after every change, with `check.py --fix`                                    |
 | [BR-18](BR-18.md) | The overview is up to date                                   | tool         | after every change, with `check.py --fix`                                    |
-| [BR-19](BR-19.md) | The root README.md holds the Product                         | tool         | writing the root README.md                                                   |
+| [BR-19](BR-19.md) | The root README.md holds the ProductSpecification            | tool         | writing the root README.md                                                   |
 | [BR-20](BR-20.md) | No empty folder                                              | agent        | adding or removing items                                                     |
 | [BR-21](BR-21.md) | Several channels or Roles                                    | agent        | writing what holds for several channels or Roles                             |
 | [BR-22](BR-22.md) | Labels differ beyond case                                    | tool         | writing a link                                                               |
