@@ -1,6 +1,6 @@
 # Design system
 
-The foundations of the window, and its tokens, with the values of each theme; its components are in the design system of the window, `channels/Window/ds/`, since no other channel draws.
+The foundations of the window of uspecsui, and its tokens, with the values of each theme, named by the shell of the channel Window of the product uspecs; its components are in the design system of that channel, since no other channel draws.
 
 - Themes: two settings, chosen apart, a look, Warm, the default, or Code editor, and an appearance, System, the default, Light, or Dark, which follows the operating system and is dark when it says nothing; four themes together, `warm-light`, `warm-dark`, `light`, and `dark`. The code-editor look: a dark frame around the workbench, a blue accent, square tabs. The warm look: warm neutral grounds, one clay accent, projects in olive, the editor as a rounded sheet on one ground, pill chips, and a serif for what is read, the name of an item, its description, and its section heads, while IDs, the tree, and every control stay in the sans and the mono faces
 - Content: an item named by its ID first, in mono, then its name, e.g. `UC-2` Pay the order, and a model element by its ID alone; the words of the specification for statuses and kinds, never "draft" for `proposed`; labels in sentence case, and the heads of views and panes in uppercase `caps`; counts as plain facts, e.g. "1 of 3 done"; no emoji, the only text glyphs `·` between parts

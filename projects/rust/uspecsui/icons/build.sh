@@ -1,13 +1,13 @@
 #!/bin/sh
 # Writes icon.icns, icon.ico, and icon.png from icon.svg and from icon-small.svg, which is drawn for 48 px and less, where the editor sheet
-# of icon.svg is too small to read, and assets.css of the design system of the specification of uspecsui. Needs rsvg-convert and python3
+# of icon.svg is too small to read, and assets.css of its design system in the Library of the specification, design-systems/uspecs. Needs rsvg-convert and python3
 set -eu
 cd "$(dirname "$0")"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-# The two drawings in the design system of the specification of uspecsui, as data URIs, which its pages draw; first, as it needs base64 only
-ds=../../../../specs/products/uspecs/design/ds
+# The two drawings in the design system of uspecsui in the Library, as data URIs, which its pages draw; first, as it needs base64 only
+ds=../../../../specs/library/design-systems/uspecs
 {
   echo '/* The app icon, written by projects/rust/uspecsui/icons/build.sh from icon.svg and icon-small.svg */'
   echo ':root {'

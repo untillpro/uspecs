@@ -5,6 +5,7 @@ The plugin uspecs3 of Claude Code, with every skill it publishes: for now `uspec
 - root: `./`
 - stack: Python, Markdown
 - owner: Maxim
+- code_rule_sets: neutral, python
 
 ## Scope
 

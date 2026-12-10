@@ -10,6 +10,7 @@ The window on a desktop: on the left, the activity bar, with Spec Hub, its one v
 - start:
   - [`Window/Product`], when the window opens on a specification that no run has left a page of
 - themes: warm-light, warm-dark, light, dark
+- ds: uspecs
 
 [USPECSUI]: ../../../origins/USPECSUI.md
 [`Window/Frame`]: ds/components/Frame.md

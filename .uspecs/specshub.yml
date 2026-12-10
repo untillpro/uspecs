@@ -3,3 +3,4 @@ specshub: "0.21"
 products: [specs/products]
 deliverables: [specs/deliverables]
 projects: [specs/projects]
+library: specs/library
