@@ -12,6 +12,7 @@ A collection of specifications: the products, the deliverables they run on, and 
 | `products: Product*`                         | yaml    | `products:` of `specshub.yml`, a list of paths from the root of the workspace, required, `[]` for none: each a product specification, or a folder whose subfolders are product specifications, e.g. `specs/products` |
 | `projects: ProjectSpecification*`            | yaml    | `projects:` of `specshub.yml`, in the same form, required: each a project specification, or a folder of them, e.g. `specs/projects`                           |
 | `deliverables: Deliverable*`                 | yaml    | `deliverables:` of `specshub.yml`, in the same form, required: each a deliverable, a file, or a folder of them, e.g. `specs/deliverables`                     |
+| `library: LibrarySpecification` (optional) | yaml | `library:` of `specshub.yml`, one folder from the root of the workspace, e.g. `specs/library`: what its products and projects share, see [LibrarySpecification](LibrarySpecification.md) |
 | `repos` (optional)                           | yaml    | `repos:` of `specshub.yml`, the folder where the repositories are mounted, `.repos` by default                                                               |
 | `repositories: Repository*`                  | yaml    | `repos:` of `repos.yml`, a list, each with `name`, the folder it is mounted in, `url`, and `default_branch`; `repos.yml` may be left out when it lists none   |
 
@@ -19,7 +20,7 @@ A collection of specifications: the products, the deliverables they run on, and 
 
 ### SpecificationsHub-BR-1: Its files
 
-`.uspecs/` holds `specshub.yml`, and `repos.yml` when the workspace has repositories, and nothing else; `specshub.yml` has `specshub`, `products`, `deliverables`, and `projects`, and `repos` at most, and `repos.yml` a list `repos`, each with `name`, `url`, and `default_branch`, its name once.
+`.uspecs/` holds `specshub.yml`, and `repos.yml` when the workspace has repositories, and nothing else; `specshub.yml` has `specshub`, `products`, `deliverables`, and `projects`, and `library` and `repos` at most, and `repos.yml` a list `repos`, each with `name`, `url`, and `default_branch`, its name once.
 
 - checked_by: tool
 - violation: a `specshub.yml` with no `projects:`; a repository with no `default_branch`

@@ -18,10 +18,10 @@ use crate::parse::{parse, Parsed, Role};
 static LOWER_KEBAB: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$").expect("a valid pattern"));
 
 /// The entries of the root, `glossary.md` among them since 0.15: the terms that the model does not define, which are no items; and
-/// `knowledge/` since 0.17, in place of `constraints/`.
-const ROOT_ENTRIES: [&str; 15] = [
+/// `knowledge/` since 0.17, in place of `constraints/`; `deliverables.md` and `spec-rules/`, the own rules of a product, since 0.20.
+const ROOT_ENTRIES: [&str; 16] = [
     "README.md", "glossary.md", "origins", "goals", "actors", "channels", "variations", "model", "knowledge", "normative", "journeys", "contexts",
-    "verification", "design", "deliverables.md",
+    "verification", "design", "deliverables.md", "spec-rules",
 ];
 /// The files of the shared design system, `design/ds/`, beside its README.md and `components/`; a channel's own has them but the tokens.
 const DS_FILES: [&str; 5] = ["assets.css", "tokens.resolver.json", "tokens.css", "components.css", "components.js"];

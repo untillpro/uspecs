@@ -14,7 +14,7 @@ KEBAB: re.Pattern[str] = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 # The sections of a project, in their order, and those of a subsystem file
 PROJECT_SECTIONS: list[str] = ["Scope", "Requires", "Commands", "Components", "Subsystems", "Flows", "Issues", "Exposes", "Uses"]
 SUBSYSTEM_SECTIONS: list[str] = ["Components", "Subsystems", "Flows"]
-PROJECT_BULLETS: list[str] = ["root", "stack", "owner", "docs"]
+PROJECT_BULLETS: list[str] = ["root", "stack", "owner", "docs", "project_spec_rules", "code_rules"]
 PROJECT_REQUIRED: frozenset[str] = frozenset({"root", "stack", "owner"})
 ISSUE_BULLETS: list[str] = ["path", "subsystem", "consequence"]
 ISSUE_REQUIRED: frozenset[str] = frozenset({"path", "consequence"})
@@ -391,6 +391,8 @@ class Project:
         for path in sorted(self.folder.iterdir()):
             if path.name.startswith("."):
                 continue
+            if path.is_dir() and path.name in ("spec-rules", "code-rules"):
+                continue
             if path.is_dir() and path.name in ("subsystems", "issues"):
                 for inner in sorted(path.iterdir()):
                     if inner.suffix != ".md" or not KEBAB.fullmatch(inner.stem):
@@ -399,7 +401,7 @@ class Project:
                         whose: str = "the `## Subsystems` of its parent" if path.name == "subsystems" else "`## Issues` of the project"
                         self.error(inner, 1, "ProjectSpecification-BR-1", f"no line of {whose} links it")
             elif path.resolve() != self.file.resolve():
-                self.error(path, 1, "ProjectSpecification-BR-1", f"the folder of a project holds `{self.id}.md`, `subsystems/`, and `issues/` alone")
+                self.error(path, 1, "ProjectSpecification-BR-1", f"the folder of a project holds `{self.id}.md`, `subsystems/`, `issues/`, and its own rules, `spec-rules/` and `code-rules/`, alone")
 
     def check_links(self) -> None:
         docs: list[Doc] = [part.doc for part in self.parts] + [issue.doc for issue in self.issues]

@@ -10,11 +10,15 @@ The typed language of a specifications hub, for the specifications of products a
 
 ### Specification
 
-A list of [SpecificationItems](metamodel/SpecificationItem.md) and of specifications, of one of its kinds ([Specification](metamodel/Specification.md)): a product specification, a folder whose `README.md` holds a [Product](metamodel/Product.md), with its items in the folders of the format ([Recognize a specification](SKILL.md#recognize-a-specification)); a project specification, a [ProjectSpecification](metamodel/ProjectSpecification.md); and a specifications hub, which holds the others.
+A list of [SpecificationItems](metamodel/SpecificationItem.md) and of specifications, of one of its kinds ([Specification](metamodel/Specification.md)): a product specification, a folder whose `README.md` holds a [Product](metamodel/Product.md), with its items in the folders of the format ([Recognize a specification](SKILL.md#recognize-a-specification)); a project specification, a [ProjectSpecification](metamodel/ProjectSpecification.md); the Library, a [LibrarySpecification](metamodel/LibrarySpecification.md); and a specifications hub, which holds the others.
 
 ### Specifications hub
 
 A collection of specifications: the products, the deliverables they run on, the projects that build them, and what they share, at the paths that `.uspecs/specshub.yml` gives; a specification of specifications, which links each level to the one under it alone ([SpecificationsHub](metamodel/SpecificationsHub.md)).
+
+### Library
+
+What the products and the projects of a specifications hub share, each taking only the collections it names: the rules of their specifications and of their code, and the design systems of their channels, at the folder that `library:` of `.uspecs/specshub.yml` names ([LibrarySpecification](metamodel/LibrarySpecification.md)); not the deliverable kind `library`, a library of code released on its own.
 
 ### Deliverable
 

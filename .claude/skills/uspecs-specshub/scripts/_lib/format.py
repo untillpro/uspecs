@@ -118,10 +118,12 @@ MANY_ITEMS: int = 1000
 GLOSSARY: str = "glossary.md"
 # The ProductDeliverables of a product, its C2 view: what it runs on, beside its design
 DELIVERABLES: str = "deliverables.md"
+# The own collection of rules of a product, in a workspace, see LibrarySpecification
+SPEC_RULES: str = "spec-rules"
 GLOSSARY_TITLE: str = "Glossary"
 GLOSSARY_PRODUCT: str = "Product"
 GLOSSARY_SENTENCE: str = "The important terms of the specification that its model does not define, by the context they belong to."
-ROOT_ENTRIES: frozenset[str] = frozenset(PREFIXED) | frozenset(TYPED) | {"README.md", GLOSSARY, "channels", "variations", "model", "journeys", "contexts", "design", DELIVERABLES}
+ROOT_ENTRIES: frozenset[str] = frozenset(PREFIXED) | frozenset(TYPED) | {"README.md", GLOSSARY, "channels", "variations", "model", "journeys", "contexts", "design", DELIVERABLES, SPEC_RULES}
 # The design: `design/`, the design system that its channels share, `ds/`, with its files, and its `channels/`; in the folder of a channel of kind
 # `ui`, its Shell, its navigation map, its own design system `ds/`, and its interaction contexts in `ic/` with their pages, which --fix writes
 DESIGN_FOLDER: str = "design"
@@ -356,5 +358,10 @@ MODEL_MAP: dict[str, tuple[list[str], list[str]]] = {
     "ProjectSpecification": (["ProjectSpecification", "Subsystem", "Issue"], ["Workspace", "Project specification"]),
     "Subsystem": (["Subsystem", "ProjectSpecification"], ["Project specification"]),
     "Issue": (["Issue", "ProjectSpecification"], ["Project specification"]),
+    "LibrarySpecification": (["LibrarySpecification", "RuleCollection", "Specification"], ["Library"]),
+    "RuleCollection": (["RuleCollection", "LibraryRule", "LibrarySpecification"], ["Library"]),
+    "ProductSpecRule": (["ProductSpecRule", "LibraryRule", "RuleCollection"], ["Library"]),
+    "ProjectSpecRule": (["ProjectSpecRule", "LibraryRule", "RuleCollection"], ["Library"]),
+    "CodeRule": (["CodeRule", "LibraryRule", "RuleCollection"], ["Library"]),
 }
 MODEL_COMMON: tuple[list[str], list[str]] = (["SpecificationItem", "Grouped", "Group"], ["README.md", "Links"])

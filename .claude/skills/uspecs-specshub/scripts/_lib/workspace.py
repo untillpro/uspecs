@@ -10,13 +10,14 @@ from pathlib import Path
 from .md import parse_doc
 from .deliverables import Deliverable, ProductFacts, check_deliverable, check_prd_links, check_product_deliverables, read_deliverable
 from .model import CHANGELOG, ENUMS, SPECSHUB, changes_since, version_key
+from .library import Collection, Library, Taker, check_indexes, check_takers, read_taker
 from .project import Project, Reporter, list_files
 
 USPECS: str = ".uspecs"
 SPECSHUB_YML: str = "specshub.yml"
 REPOS_YML: str = "repos.yml"
 DEFAULT_REPOS: str = ".repos"
-WORKSPACE_KEYS: list[str] = ["specshub", "products", "deliverables", "projects", "repos"]
+WORKSPACE_KEYS: list[str] = ["specshub", "products", "deliverables", "projects", "library", "repos"]
 WORKSPACE_REQUIRED: list[str] = ["specshub", "products", "deliverables", "projects"]
 REPOSITORY_KEYS: list[str] = ["name", "url", "default_branch"]
 
@@ -121,6 +122,8 @@ class Workspace(Reporter):
         self.products: list[Path] = []
         self.deliverables: list[Deliverable] = []
         self.projects: list[Project] = []
+        self.library: Library | None = None
+        self.takers: list[Taker] = []
         # False when the workspace is written in a newer version of the format than the skill, which then checks nothing more
         self.supported: bool = True
 
@@ -161,6 +164,25 @@ class Workspace(Reporter):
             project = Project(folder, self.root, self)
             project.load()
             self.projects.append(project)
+        if "library" in config:
+            path, line = config["library"]
+            library_folder: Path = self.root / path.strip("/") if isinstance(path, str) else self.root
+            if not isinstance(path, str) or not path or path.startswith(("/", "..")):
+                self.error(self.config, line, "SpecificationsHub-BR-1", "`library` is a folder, a path from the root of the workspace, e.g. `specs/library`")
+            elif not library_folder.is_dir():
+                self.error(self.config, line, "SpecificationsHub-BR-2", f"`{path}` of `library` is no folder")
+            else:
+                self.library = Library(library_folder, self)
+                self.library.load()
+        self.takers = [read_taker(folder.name, folder / "README.md", folder, True, self) for folder in self.products]
+        self.takers += [read_taker(project.id, project.file, project.folder, False, self) for project in self.projects]
+
+    def taker(self, folder: Path) -> Taker | None:
+        """The product or the project of a folder, with the rules it takes."""
+        for taker in self.takers:
+            if taker.file.parent.resolve() == folder.resolve():
+                return taker
+        return None
 
     def check_version(self, value: tuple[YamlValue, int] | None) -> bool:
         """The version of the format that `specshub.yml` names, against the one the skill writes (BR-29); False when it is newer."""
@@ -246,9 +268,13 @@ class Workspace(Reporter):
 
     # --- checks
 
-    def check(self, products: list[ProductFacts]) -> None:
+    def check(self, products: list[ProductFacts], fix: bool = False) -> int:
+        """The checks across the specifications; the number of indexes of collections of rules that --fix wrote."""
         if not self.supported:
-            return
+            return 0
+        check_takers(self.library, self.takers, self)
+        collections: list[Collection] = [*(self.library.collections.values() if self.library else []), *(own for taker in self.takers for own in taker.own)]
+        written: int = check_indexes(collections, fix, self)
         by_file: dict[Path, Project] = {project.file.resolve(): project for project in self.projects}
         deliverables: dict[Path, Deliverable] = {deliverable.file.resolve(): deliverable for deliverable in self.deliverables}
         for deliverable in self.deliverables:
@@ -277,6 +303,7 @@ class Workspace(Reporter):
                 continue
             project.check_paths()
         self.check_overlaps()
+        return written
 
     def check_levels(self, products: list[ProductFacts]) -> None:
         """Each level links the one under it alone: a project no deliverable and no product, a deliverable no product."""

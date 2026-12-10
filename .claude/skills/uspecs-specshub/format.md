@@ -60,6 +60,7 @@ A specification is a folder, the Product. Every collection written `folder` in [
     RV-1.md              a Review
   design/                how the product works, apart from what it does, see Design below
   deliverables.md        optional, in a workspace: what the product runs on, see Deliverables below
+  spec-rules/            optional, in a workspace: its own ProductSpecRules, see Library below
     README.md            contents
     ds/                  the shared DesignSystem: README.md, its tokens, styles, and scripts, and components/; and .specshub/, generated: the viewer that the pages of the anatomy link
     channels/
@@ -99,6 +100,7 @@ A specifications hub is a collection of specifications, its products, the delive
       <deliverable>.md   a deliverable, see Deliverables
     projects/
       <project>/         a project specification, see Project specification
+    library/             optional: what the products and the projects share, see Library
   .repos/                ignored by git: a folder per repository of repos.yml, its clone
     <repository>/
 ```
@@ -110,6 +112,7 @@ A specifications hub is a collection of specifications, its products, the delive
   products: [specs/products]
   deliverables: [specs/deliverables]
   projects: [specs/projects, specs/tools/linter]
+  library: specs/library
   ```
 
 - `repos.yml` lists the repositories, a name each, the folder it is mounted in, with its `url` and its `default_branch`; the root of a project under `.repos/` names one of them right under it ([SpecificationsHub-BR-3](metamodel/SpecificationsHub.md#specificationshub-br-3-a-root-under-the-mounted-repositories-names-one)):
@@ -182,9 +185,11 @@ A project specification is the index of a software project for whoever develops 
     payments.md          a Subsystem with subsystems or flows of its own
   issues/
     charge-no-dead-letter.md   an Issue
+  code-rules/            its own CodeRules, see Library
+  spec-rules/            its own ProjectSpecRules, see Library
 ```
 
-- Its file is its ID, in kebab-case, its title too; its description says what it is for; its bullets are `root`, `stack`, `owner`, and `docs` at most; then its sections, each optional but `## Components`, in this order: `## Scope`, `## Requires`, `## Commands`, `## Components`, `## Subsystems`, `## Flows`, `## Issues`, `## Exposes`, `## Uses` ([ProjectSpecification-BR-1](metamodel/ProjectSpecification.md#projectspecification-br-1-its-file))
+- Its file is its ID, in kebab-case, its title too; its description says what it is for; its bullets are `root`, `stack`, `owner`, and `docs`, `project_spec_rules`, and `code_rules` at most; then its sections, each optional but `## Components`, in this order: `## Scope`, `## Requires`, `## Commands`, `## Components`, `## Subsystems`, `## Flows`, `## Issues`, `## Exposes`, `## Uses` ([ProjectSpecification-BR-1](metamodel/ProjectSpecification.md#projectspecification-br-1-its-file))
 - A component or a subsystem is a line, its name, its paths from the root of the project in backticks, and what it does; a subsystem with a file is linked; a use is a project of the workspace, linked, or a system marked `(external)` ([ProjectSpecification-BR-4](metamodel/ProjectSpecification.md#projectspecification-br-4-it-uses-projects-of-the-workspace)):
 
   ````markdown
@@ -221,6 +226,39 @@ A project specification is the index of a software project for whoever develops 
 
 - A file of a subsystem has its title, its description, `- path:`, and `## Components`, `## Subsystems`, and `## Flows` at most; a flow is a Mermaid `flowchart TD` whose nodes are defined above it ([Subsystem-BR-2](metamodel/Subsystem.md#subsystem-br-2-its-nodes-are-defined-above-it))
 - An issue starts its body with one `// TODO(<who>):`, then `- path:`, `- subsystem:` at most, and `- consequence:` ([Issue-BR-1](metamodel/Issue.md#issue-br-1-an-issue-carries-one-todo))
+
+## Library
+
+The Library is what the products and the projects of a workspace share, each taking what it names, at the folder that `library:` of `specshub.yml` names, see [LibrarySpecification](metamodel/LibrarySpecification.md), [RuleCollection](metamodel/RuleCollection.md), and [LibraryRule](metamodel/LibraryRule.md):
+
+```text
+specs/library/
+  README.md                 # Library, and what the workspace shares
+  product-spec-rules/
+    <collection>/           ProductSpecRules, PSR-n
+      README.md             # Product specification rules: <collection>, and ## Rules, written by --fix
+      <topic>.md            # <topic>, then a ### heading per rule
+  project-spec-rules/<collection>/   ProjectSpecRules, PJSR-n
+  code-rules/<collection>/           CodeRules, CR-n
+  design-systems/<name>/             the design systems that the channels name
+```
+
+- A product names the collections it takes in `- product_spec_rules:` of its `README.md`, a project in `- project_spec_rules:` and `- code_rules:`, by their names, separated by commas, e.g. `- code_rules: security, go`, each a collection of its kind ([LibrarySpecification-BR-2](metamodel/LibrarySpecification.md#libraryspecification-br-2-a-reference-names-a-collection-of-its-kind)); its own rules are a collection in its folder, `spec-rules/` of a product or a project, and `code-rules/` of a project, its index titled by its kind and its ID, e.g. `# Code rules: order-backend`
+- A rule is a heading, its ID, a series per collection, and its statement, then its explanation, then its bullets ([LibraryRule-BR-1](metamodel/LibraryRule.md#libraryrule-br-1-its-form), [LibraryRule-BR-2](metamodel/LibraryRule.md#libraryrule-br-2-it-says-when-it-applies)):
+
+  ```markdown
+  ### CR-1: No secret is in a repository
+
+  A secret comes from the environment, or from the secrets of the CI; one committed by mistake is revoked, not only removed.
+
+  - status: approved
+  - when: adding configuration, a workflow, or a credential
+  - violation: a token of a registry in a workflow
+  - fix: the token read from the secrets of the CI, and revoked
+  ```
+
+- `check.py <product or project> --rules` prints the approved rules that hold for it, a line each, its own collections first; `--rules <path> security/CR-1 ...` prints those rules in full, and an ID that does not hold, or is not approved, is an error
+- `check.py <collection> --reserve CR` reserves the next number of a collection, after the highest that its files hold; `check.py --fix` of the workspace writes `## Rules` of the index of every collection ([RuleCollection-BR-1](metamodel/RuleCollection.md#rulecollection-br-1-its-files))
 
 ## Overview
 

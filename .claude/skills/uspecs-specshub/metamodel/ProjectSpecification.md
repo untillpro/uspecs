@@ -16,6 +16,10 @@ It is the index of the project for whoever develops it, an agent or a person, br
 | `stack`                            | bullet  | Its languages and frameworks, no versions, which its files hold                                                                                               |
 | `owner`                            | bullet  | Who answers for it                                                                                                                                            |
 | `docs: ProjectSpecification` (optional) | bullet | The project that holds its README and its folders of documentation, linked, when another one does; the docs next to its code are its own                  |
+| `project_spec_rules` (optional) | bullet | The collections of [ProjectSpecRules](ProjectSpecRule.md) of the [Library](LibrarySpecification.md) it takes, by their names, separated by commas |
+| `code_rules` (optional) | bullet | The collections of [CodeRules](CodeRule.md) of the Library it takes, by their names, separated by commas, e.g. `- code_rules: security, go` |
+| `spec_rules: RuleCollection` (optional) | folder | `spec-rules/` of its folder: its own ProjectSpecRules, a [RuleCollection](RuleCollection.md) named by the project |
+| `own_code_rules: RuleCollection` (optional) | folder | `code-rules/` of its folder: its own CodeRules, e.g. a file per subsystem |
 | `scope` (optional)                 | section | `## Scope`: patterns in the syntax of `.gitignore`, relative to the root, in a fenced block; a pattern selects, `!` leaves out, the last that matches decides; with no pattern that selects, the whole root, less what `!` leaves out |
 | `requires` (optional)              | section | `## Requires`: what must be installed to build it, a bullet each: the tool, what it is for, and where its version is pinned, e.g. `go.mod`, never the version |
 | `commands` (optional)              | section | `## Commands`: a bullet per command, `build`, `test`, `run`, `lint`, or another, and the command in backticks, run from the root                              |

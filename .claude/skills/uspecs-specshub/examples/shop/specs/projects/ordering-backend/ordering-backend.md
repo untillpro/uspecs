@@ -5,6 +5,8 @@ The backend of ordering at the table: it keeps the open tab of each table, sends
 - root: `code/backend/`
 - stack: Go, net/http
 - owner: Ordering team
+- project_spec_rules: shop
+- code_rules: security
 
 ## Scope
 

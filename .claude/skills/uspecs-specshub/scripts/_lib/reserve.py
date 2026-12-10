@@ -22,10 +22,11 @@ import subprocess
 import tempfile
 import time
 import uuid
+from collections.abc import Sequence
 from pathlib import Path
+from typing import Protocol
 
 from .format import PREFIXES
-from .load import Item
 
 # The branch of the counters on the remote; `_` puts it before the branches people work on, as `_` marks the service files of a folder
 BRANCH: str = "_uspecs-ids"
@@ -48,6 +49,13 @@ IDENTITY: dict[str, str] = {
     "GIT_COMMITTER_NAME": "uspecs-specshub",
     "GIT_COMMITTER_EMAIL": "uspecs-specshub@localhost",
 }
+
+
+class Identified(Protocol):
+    """An item or a rule of a collection, by its ID."""
+
+    @property
+    def id(self) -> str: ...
 
 
 class ReserveError(Exception):
@@ -109,7 +117,7 @@ def parse_requests(tokens: list[str]) -> list[tuple[str, int]]:
     return [(series, count or 1) for series, count in pending]
 
 
-def highest(items: list[Item], series: list[str]) -> dict[str, int]:
+def highest(items: Sequence[Identified], series: list[str]) -> dict[str, int]:
     """The highest number of each series among the IDs of the items, 0 for none."""
     numbers: dict[str, int] = dict.fromkeys(series, 0)
     for item in items:
@@ -203,7 +211,7 @@ def span(series: str, first: int, count: int) -> str:
     return f"{series}-{first}" if count == 1 else f"{series}-{first}..{series}-{first + count - 1}"
 
 
-def reserve(root: Path, items: list[Item], remote: str, requests: list[tuple[str, int]]) -> list[str]:
+def reserve(root: Path, items: Sequence[Identified], remote: str, requests: list[tuple[str, int]]) -> list[str]:
     """Reserve the next numbers of the series in the product specification at the root, whose items are given, all in one push, or none; the IDs,
     in the order of the requests."""
     git = Git(root)

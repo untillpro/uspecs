@@ -30,6 +30,8 @@ from _lib.query import Query, model_text
 from _lib.reserve import BRANCH, REMOTE, ReserveError, parse_requests, reserve
 from _lib.skill import check_skill
 from _lib.deliverables import ProductFacts
+from _lib.library import KINDS, check_takers, collection_at, fetch, overview, parse_series, read_collection
+from _lib.project import Reporter
 from _lib.workspace import Workspace
 
 
@@ -49,6 +51,7 @@ def main() -> int:
     parser.add_argument("--index", nargs="?", const="", metavar="PATH", help="print every folder of items with its groups and counts; with a path, e.g. normative/pos, the rows of that folder or group, one line per item")
     parser.add_argument("--page", type=int, default=1, metavar="N", help="with --index and a path, the page of its rows, 100 a page")
     parser.add_argument("--reserve", nargs="+", metavar="SERIES", help=f"reserve the next numbers of the series of numbered items, each followed by a count, 1 when omitted, e.g. G UC 4, on the branch {BRANCH} of the remote, and print the IDs")
+    parser.add_argument("--rules", nargs="*", metavar="ID", help="with the folder of a product or a project of a workspace, the overview of the approved rules that hold for it, a line each; with IDs, e.g. security/CR-1, those rules in full")
     parser.add_argument("--remote", help=f"with --reserve, the remote whose branch {BRANCH} holds the counters, {REMOTE} by default")
     args = parser.parse_args()
     fix: bool = bool(args.fix)
@@ -71,17 +74,23 @@ def main() -> int:
         parser.error("the folder of a specification, or --skill")
     # --reserve, read before the specification is loaded, so that a wrong series or count fails at once
     requests: list[tuple[str, int]] = []
+    root: Path = Path(str(args.prd)).resolve()
+    collection = collection_at(root) if root.is_dir() else None
     if args.reserve:
         try:
-            requests = parse_requests([str(token) for token in args.reserve])
+            tokens: list[str] = [str(token) for token in args.reserve]
+            requests = parse_series(tokens, KINDS[collection[0]][0]) if collection else parse_requests(tokens)
         except ValueError as error:
             parser.error(str(error))
     elif args.remote is not None:
         parser.error("--remote goes with --reserve")
-    root: Path = Path(str(args.prd)).resolve()
     if not root.is_dir():
         print(f"error: {root} is not a folder", file=sys.stderr)
         return 2
+    if collection and requests:
+        return reserve_rules(root, collection, str(args.remote or REMOTE), requests)
+    if args.rules is not None:
+        return print_rules(root, [str(rule) for rule in args.rules])
     if Workspace.holds(root):
         if requests or args.index is not None or args.find or args.show:
             parser.error("--reserve, --index, --find, and --show take the folder of one product of the workspace")
@@ -160,6 +169,52 @@ def check_product(prd: Prd, tracing: Tracing, fix: bool, approve: bool, prefix: 
     return prd
 
 
+def workspace_of(folder: Path) -> Path | None:
+    """The root of the workspace that holds a folder: the nearest folder up with `.uspecs/specshub.yml`."""
+    for candidate in [folder, *folder.parents]:
+        if Workspace.holds(candidate):
+            return candidate
+    return None
+
+
+def print_rules(folder: Path, ids: list[str]) -> int:
+    """The overview of the rules that hold for a product or a project, or, with IDs, those rules in full."""
+    root: Path | None = workspace_of(folder)
+    if root is None:
+        print(f"error: {folder} is in no uspecs workspace; --rules takes the folder of a product or a project of one", file=sys.stderr)
+        return 2
+    workspace = Workspace(root)
+    workspace.load()
+    taker = workspace.taker(folder)
+    if taker is None:
+        print(f"error: {folder} is no product or project of the workspace at {root}", file=sys.stderr)
+        return 2
+    check_takers(workspace.library, [taker], workspace)
+    for path, line_no, rule, message in sorted(workspace.errors):
+        print(f"error: {path}:{line_no}: uspecs-specshub/{rule}: {message}", file=sys.stderr)
+    if not ids:
+        print(overview(taker), end="")
+        return 1 if workspace.errors else 0
+    text, problems = fetch(taker, ids, workspace)
+    print(text, end="")
+    for problem in problems:
+        print(f"error: {problem}", file=sys.stderr)
+    return 1 if problems or workspace.errors else 0
+
+
+def reserve_rules(folder: Path, collection: tuple[str, str, bool], remote: str, requests: list[tuple[str, int]]) -> int:
+    """Reserve the next numbers of the series of a collection of rules, after the highest that its files hold."""
+    kind, name, own = collection
+    loaded = read_collection(folder, kind, name, own, Reporter(folder))
+    try:
+        ids: list[str] = reserve(folder, loaded.rules, remote, requests)
+    except ReserveError as error:
+        print(f"error: no ID reserved: {error}", file=sys.stderr)
+        return 1
+    print("\n".join(ids))
+    return 0
+
+
 def check_workspace(root: Path, fix: bool, approve: bool, repos: str | None) -> int:
     """Check a uspecs workspace and every specification it names; or, with --repos, list its repositories."""
     workspace = Workspace(root)
@@ -189,7 +244,8 @@ def check_workspace(root: Path, fix: bool, approve: bool, repos: str | None) -> 
                 [(doc.path, line, target) for doc in prd.docs for target, line in doc.links],
             ))
             errors += [(prefix + path, line_no, rule, message) for path, line_no, rule, message in prd.errors]
-    workspace.check(facts)
+    if indexes := workspace.check(facts, fix):
+        print(f"fixed: the rules of {indexes} index(es) of collections of rules")
     for note in workspace.notes:
         print(f"note: {note}")
     errors += workspace.errors

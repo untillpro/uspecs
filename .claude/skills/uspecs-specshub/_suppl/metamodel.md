@@ -12,6 +12,7 @@ The Product and what it holds, from the fields of the MetaModel written `folder`
   - design: [Design](../metamodel/Design.md) (optional)
     - ds: [DesignSystem](../metamodel/DesignSystem.md) (optional)
     - channels: [ChannelDesign](../metamodel/ChannelDesign.md)* (UIDesign)
+  - spec_rules: [RuleCollection](../metamodel/RuleCollection.md) (optional)
 
 ## Foundation
 
@@ -24,6 +25,14 @@ classDiagram
     name?
     description?
     status: ItemStatus
+  }
+  class LibraryRule {
+    id
+    statement
+    explanation?
+    when
+    violation
+    fix
   }
   class TraceableItem {
     upstreams: Upstream[]
@@ -44,6 +53,7 @@ classDiagram
     applies_when?
   }
   SpecificationItem <|-- LanguageItem
+  SpecificationItem <|-- LibraryRule
   SpecificationItem <|-- TraceableItem
   LanguageItem <|-- Actor
   LanguageItem <|-- ModelElement
@@ -62,6 +72,7 @@ classDiagram
 
 - [SpecificationItem](../metamodel/SpecificationItem.md): An item of the product specification.
 - [LanguageItem](../metamodel/LanguageItem.md): A SpecificationItem of the ubiquitous language, which TraceableItems name, but which has no links of its own: an Actor, a ModelElement, a Context, a Channel, or a Variation.
+- [LibraryRule](../metamodel/LibraryRule.md): A rule that a workspace adds to the format of SpecsHub and to the code, which an agent applies when it writes and checks when it reads: a ProductSpecRule, a ProjectSpecRule, or a CodeRule.
 - [TraceableItem](../metamodel/TraceableItem.md): A SpecificationItem that takes part in links, e.g. a ProductRequirement or a Path.
 - [Actor](../metamodel/Actor.md): Someone or something that acts in a step of a use case.
 - [ModelElement](../metamodel/ModelElement.md): A term of the language of a context, or of the Model of the product: what use cases act on.
@@ -205,6 +216,9 @@ classDiagram
   Design *-- "*" ChannelDesign : channels
   Glossary *-- "1..*" Term : terms
   InteractionContext *-- "1..*" Part : parts
+  LibrarySpecification *-- "*" RuleCollection : product_spec_rules
+  LibrarySpecification *-- "*" RuleCollection : project_spec_rules
+  LibrarySpecification *-- "*" RuleCollection : code_rules
   Outcome *-- "*" Attribute : fields
   Path *-- "1..*" Step : steps
   ProductDeliverables *-- "1..*" Deliverable : deliverables
@@ -255,8 +269,10 @@ Grouped:
   - [Design](../metamodel/Design.md): How the product works, apart from what it does: the design system of its channels, the design of each, and later its technical design.
   - [Glossary](../metamodel/Glossary.md): The glossary of a specification, `glossary.md` beside its root `README.md`, optional: the important terms that its model does not define, such as a brand, a mode, a document, or an action, for a reader who meets them in its prose or its sources.
   - [Issue](../metamodel/Issue.md): A problem found in the code of a ProjectSpecification, until it is fixed: not a rule, which says what must hold, and not a task, which a tracker holds.
+  - [LibrarySpecification](../metamodel/LibrarySpecification.md): What the products and the projects of a SpecificationsHub share, each taking only what it names: collections of rules, several of each kind, and the design systems that their channels name.
   - [ProductDeliverables](../metamodel/ProductDeliverables.md): The C2 view of a product, in C4 terms: what the product runs on, and how its parts work together, `deliverables.md` at the root of the product specification, beside `design/`, in the folder of a Product of a SpecificationsHub.
   - [ProjectSpecification](../metamodel/ProjectSpecification.md): The specification of a software project, as a Go project or a Rust project is, not of a repository, which may hold several: defined by its scope, its root, a folder given by its path from the root of the uspecs workspace that holds its SpecificationsHub, and patterns in the syntax of `.gitignore` under that root.
+  - [RuleCollection](../metamodel/RuleCollection.md): A folder of rules of one kind, ProductSpecRules, ProjectSpecRules, or CodeRules: a collection of the Library, named by its folder, e.g. `library/code-rules/security/`, which a product or a project takes by naming it; or the own collection of a product, `spec-rules/` at its root, or of a project, `spec-rules/` and `code-rules/` of its folder, named by the product or the project.
   - [Subsystem](../metamodel/Subsystem.md): A part of a ProjectSpecification, recursive: it lists its components, its subsystems, and the flows between them, the C3 view of C4 for its part; the project itself is the root subsystem, with the fields of a project on top.
   - [Term](../metamodel/Term.md): An important term of a specification that its model does not define, in its Glossary: a `###` with the term, under the `##` of its section, and its entry, e.g. `### Online payment` with "Paying from the phone of the guest through the payment provider, not at the POS (PRD 1.0)." It is no item.
   - [Upstream](../metamodel/Upstream.md): A link from an item to a TraceableItem upstream of it, written in the `upstreams` field of the item, see format.md.
@@ -312,12 +328,15 @@ Grouped:
 ## Other
 
 - [BuiltInTypes](../metamodel/BuiltInTypes.md): The types that the type of an Attribute, or the `format` of a simple type, starts with (Attribute-BR-2, SimpleType-BR-1).
+- [CodeRule](../metamodel/CodeRule.md): A LibraryRule about the code of a project, `CR-n`, which an agent applies when it writes the code and checks when it reads it: what no check of the project catches.
 - [DesignSystem](../metamodel/DesignSystem.md): The Components that the channels of kind `ui` draw, with their styles and their scripts.
 - [Feature](../metamodel/Feature.md): A Gherkin `.feature` file: its `Feature:` line, and its Scenarios.
 - [Grouped](../metamodel/Grouped.md): Items of a type, in a folder: its items are files of the folder, its groups are headers of its README.md, and its subfolders are Grouped of their own.
 - [Model](../metamodel/Model.md): The ModelElements that two or more contexts use alike, e.g. `Money`.
 - [Normative](../metamodel/Normative.md): The items that state what the product must do: the BusinessRules, the ProductRequirements and the UCRequirements, the AccessRules with their entity grants, and the channel grants of the channels.
 - [Product](../metamodel/Product.md): The root of the product specification, held by its root `README.md`.
+- [ProductSpecRule](../metamodel/ProductSpecRule.md): A LibraryRule about the specification of a product, `PSR-n`, which an agent applies when it writes a product specification and checks when it reads one, e.g. who a `// TODO` names.
+- [ProjectSpecRule](../metamodel/ProjectSpecRule.md): A LibraryRule about the specification of a project, `PJSR-n`, which an agent applies when it writes a project specification and checks when it reads one, e.g. how a project that builds an app of a platform names what it exposes.
 - [Specification](../metamodel/Specification.md): A list of SpecificationItems and of Specifications.
 - [SpecificationsHub](../metamodel/SpecificationsHub.md): A collection of specifications: the products, the deliverables they run on, and the projects that build them; a specification of specifications, which links each level to the one under it alone.
 - [Token](../metamodel/Token.md): A named value of the design, such as a colour, a size, or a font, which the styles of the components take in place of a value of their own: a design token, "the single source of truth to name and store a design decision", as the Design Tokens Community Group of the W3C defines it.
