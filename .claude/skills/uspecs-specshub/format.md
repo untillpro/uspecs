@@ -275,7 +275,7 @@ specs/library/
   - fix: the token read from the secrets of the CI, and revoked
   ```
 
-- A design system of the Library is the shared design system of each product whose shells name it in `- ds: <name>`, in place of its `design/ds/`, see [Design](#design) and [Shell-BR-4](metamodel/Shell.md#shell-br-4-it-names-a-design-system-of-the-library); its tokens have a profile per channel of kind `ui` of each such product, and the themes and the layouts their shells name, and it links no item of a product, its components with no upstreams of one ([DesignSystem-BR-5](metamodel/DesignSystem.md#designsystem-br-5-one-of-the-library-links-no-product)); the checker writes its `tokens.css` whole, the same for each product
+- A design system of the Library is the shared design system of each product that names it in `- ds: <name>` of `design/_index.md`, in place of its `design/ds/`, see [Design](#design) and [Design-BR-2](metamodel/Design.md#design-br-2-it-names-a-design-system-of-the-library-once); its tokens have a profile per channel of kind `ui` of each such product, and the themes and the layouts their shells name, and it links no item of a product, its components with no upstreams of one ([DesignSystem-BR-5](metamodel/DesignSystem.md#designsystem-br-5-one-of-the-library-links-no-product)); the checker writes its `tokens.css` whole, the same for each product
 - `uspecs.py rules <product or project>` prints the approved rules that hold for it, a line each, its own rule sets first; `uspecs.py rules <path> security/CR-1 ...` prints those rules in full, and an ID that does not hold, or is not approved, is an error
 - `uspecs.py reserve <rule set> CR` reserves the next number of a rule set, after the highest that its files hold; the checker writes, for a workspace, `## Rules` of the index of every rule set ([RuleSet-BR-1](metamodel/RuleSet.md#ruleset-br-1-its-files))
 
@@ -825,12 +825,12 @@ Scenario: A declined payment can be retried
 
 ## Design
 
-How the product works, apart from what it does, is `design/`, after the folders of the PRD ([Design](metamodel/Design.md)), and the PRD links nothing of it ([Design-BR-1](metamodel/Design.md#design-br-1-the-prd-links-no-design)). It holds the design system that the channels share, `ds/`, and `channels/`, a folder per channel, named by the ID of a Channel of kind `ui` ([ChannelDesign-BR-1](metamodel/ChannelDesign.md#channeldesign-br-1-named-by-its-channel)), with its own design system, `ds/`, and its interaction contexts, `ic/` ([UIDesign](metamodel/UIDesign.md)); each Channel says its `kind`, `ui`, `api`, or `cli`, and only `ui` has a design yet. In a workspace, the shared design system may be one of the [Library](#library), which the shells name in `- ds:`, and the product then has no `ds/`, as the products of the example do with `shop` ([Shell-BR-4](metamodel/Shell.md#shell-br-4-it-names-a-design-system-of-the-library)). See the [example](examples/shop/specs/products/ordering/design/_index.md).
+How the product works, apart from what it does, is `design/`, after the folders of the PRD ([Design](metamodel/Design.md)), and the PRD links nothing of it ([Design-BR-1](metamodel/Design.md#design-br-1-the-prd-links-no-design)). It holds the design system that the channels share, `ds/`, and `channels/`, a folder per channel, named by the ID of a Channel of kind `ui` ([ChannelDesign-BR-1](metamodel/ChannelDesign.md#channeldesign-br-1-named-by-its-channel)), with its own design system, `ds/`, and its interaction contexts, `ic/` ([UIDesign](metamodel/UIDesign.md)); each Channel says its `kind`, `ui`, `api`, or `cli`, and only `ui` has a design yet. In a workspace, the shared design system may be one of the [Library](#library), which the product names once, `- ds: <name>` in the body of `design/_index.md`, and the product then has no `ds/`, as the products of the example do with `shop` ([Design-BR-2](metamodel/Design.md#design-br-2-it-names-a-design-system-of-the-library-once)). See the [example](examples/shop/specs/products/ordering/design/_index.md).
 
 ```text
 design/
-  _index.md                 what it holds, and `## Contents`
-  ds/                       the shared design system, unless the shells name one of the Library
+  _index.md                 what it holds, `- ds: <name>` when it names a design system of the Library, and `## Contents`
+  ds/                       the shared design system, unless the product names one of the Library
     _index.md               the foundations as its body, after the sentence of what it holds, and `## Contents`
     assets.css              optional: the fonts and the images of its components, embedded as data URIs, or a font linked where it is published, and the names of the icons
     tokens.resolver.json    the Tokens, with a profile per channel of kind `ui`

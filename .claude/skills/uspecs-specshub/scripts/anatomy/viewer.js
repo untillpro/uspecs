@@ -1,6 +1,6 @@
 // The viewer of the anatomy of an interaction context, which the checker writes into design/ds/.specshub/anatomy.js, and each page links after
 // its own data, ANATOMY: it outlines the part under the mouse, and shows what its component is and what it does there; a click pins
-// a part, and the list under the drawing picks one. The outline and the tip follow a pinned part as anything on the page scrolls, cut to what of
+// a part, and the list under the drawing picks one. The tip shows the opening clause of each text, and the list the whole, its entry marked. The outline and the tip follow a pinned part as anything on the page scrolls, cut to what of
 // it is in view. An interaction context with named drawings shows one of them, the one named after `#` in the address, or the first
 (function () {
   var stage = document.getElementById('anatomy-stage');
@@ -142,10 +142,15 @@
     outline.style.top = (seen.top - 3) + 'px';
     outline.style.width = (seen.right - seen.left + 6) + 'px';
     outline.style.height = (seen.bottom - seen.top + 6) + 'px';
-    tip.replaceChildren(text('div', 'anatomy-tip-name', part.name), text('div', 'anatomy-tip-is', part.is));
-    if (part.does) {
-      tip.appendChild(text('div', 'anatomy-tip-does', part.does));
+    var is = summary(part.is), does = summary(part.does || '');
+    tip.replaceChildren(text('div', 'anatomy-tip-name', part.name), text('div', 'anatomy-tip-is', is));
+    if (does) {
+      tip.appendChild(text('div', 'anatomy-tip-does', does));
     }
+    if (is !== part.is || does !== (part.does || '')) {
+      tip.appendChild(text('div', 'anatomy-tip-more', 'More under Parts'));
+    }
+    mark(element);
     tip.style.display = 'block';
     if (x === undefined) {
       var at = element === pinned && anchor ? anchor : { x: Math.min(box.width, 40), y: box.height };
@@ -167,6 +172,33 @@
   function hide() {
     outline.style.display = 'none';
     tip.style.display = 'none';
+    mark(null);
+  }
+
+  // The opening clause of a text, which the tip shows, the whole being in the list of the parts: up to its first `.`, `;`, or `:` that ends a
+  // clause, outside backticks, and not that of `e.g.`, `i.e.`, or `etc.`, as the checker cuts it (DesignComponent-BR-5, Part-BR-4)
+  function summary(value) {
+    var code = false;
+    for (var index = 0; index < value.length; index++) {
+      var char = value.charAt(index);
+      if (char === '`') {
+        code = !code;
+      } else if (!code && '.;:'.indexOf(char) >= 0 && (index + 1 === value.length || /\s/.test(value.charAt(index + 1)))) {
+        if (char === '.' && /\b(e\.g|i\.e|etc)$/.test(value.slice(0, index))) {
+          continue;
+        }
+        return value.slice(0, index);
+      }
+    }
+    return value;
+  }
+
+  // The entry of a part in the list under the drawing marked while its part is outlined
+  function mark(element) {
+    var tag = element ? element.tagName.toLowerCase() : '';
+    list.querySelectorAll('li').forEach(function (item) {
+      item.classList.toggle('anatomy-part-on', item.getAttribute('data-tag') === tag);
+    });
   }
 
   stage.addEventListener('mousemove', function (event) {
@@ -217,6 +249,9 @@
       button.type = 'button';
       button.appendChild(text('span', 'anatomy-part-name', parts[tag].name));
       button.appendChild(text('span', 'anatomy-part-is', parts[tag].is));
+      if (parts[tag].does) {
+        button.appendChild(text('span', 'anatomy-part-does', parts[tag].does));
+      }
       button.addEventListener('click', function () {
         pinned = element;
         anchor = null;
@@ -224,6 +259,7 @@
         show(element);
       });
       var item = document.createElement('li');
+      item.setAttribute('data-tag', tag);
       item.appendChild(button);
       list.appendChild(item);
     });

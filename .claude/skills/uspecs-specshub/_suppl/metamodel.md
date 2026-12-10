@@ -10,7 +10,6 @@ The ProductSpecification and what it holds, from the fields of the MetaModel wri
   - model: [Model](../metamodel/Model.md) (optional)
   - contexts: [Context](../metamodel/Context.md)*
   - design: [Design](../metamodel/Design.md) (optional)
-    - ds: [DesignSystem](../metamodel/DesignSystem.md) (optional)
     - channels: [ChannelDesign](../metamodel/ChannelDesign.md)* (UIDesign)
   - spec_rules: [RuleSet](../metamodel/RuleSet.md) (optional)
 

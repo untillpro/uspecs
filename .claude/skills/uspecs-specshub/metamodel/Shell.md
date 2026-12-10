@@ -14,7 +14,6 @@ A channel may have several themes, e.g. a light one and a dark one, and several 
 | `start: Start*`        | bullet  | Where the channel starts: a sub-bullet per interaction context, its link, then `, when` and the condition, e.g. ``[`TableQR/Menu`], when the guest scans the code of a table``; one alone may have no condition; none while the place where the channel starts is not designed yet, which its description then names |
 | `themes` (optional)    | bullet  | Its themes, contexts of the modifier `theme` of the tokens, separated by commas, the first its default, e.g. `light, dark`; none for one theme, the values of the base and of its profile                                       |
 | `layouts` (optional)   | bullet  | Its layouts, by the kind of device or by a range of widths, contexts of the modifier `layout` of the tokens, separated by commas, the first its default, e.g. `tablet, phone`; none for one layout                                                     |
-| `ds` (optional)        | bullet  | In a workspace, the design system of the [Library](LibrarySpecification.md) that the channel draws with, by its name, e.g. `shop`, `design-systems/shop/` of the Library, in place of `design/ds/` of the product; the shells of a product name the same one |
 
 ## Rules
 
@@ -41,11 +40,3 @@ Each name of `themes` is a context of the modifier `theme` of the tokens, and ea
 - checked_by: tool
 - violation: `- themes: light, dark`, and the tokens have no modifier `theme`; `- layouts: Tablet`
 - fix: the modifier `theme` with the contexts `light` and `dark`; `- layouts: tablet`
-
-### Shell-BR-4: It names a design system of the Library
-
-The `ds` of a shell names a design system of `design-systems/` of the Library of the workspace; then the product has no `design/ds/`, and every shell of it that names one names the same.
-
-- checked_by: tool
-- violation: `- ds: shp`, where the Library has `design-systems/shop/`; `- ds: shop` in a product that keeps `design/ds/`
-- fix: `- ds: shop`; `design/ds/` moved into the Library, or the `ds` removed

@@ -138,10 +138,17 @@ a {
   font-family: ui-monospace, "Cascadia Mono", "SF Mono", monospace;
   font-size: 12px;
 }
-.anatomy-part-is {
+.anatomy-part-is,
+.anatomy-part-does {
   display: block;
   color: var(--anatomy-muted);
   font-size: 13px;
+}
+.anatomy-part-does {
+  margin-top: 4px;
+}
+.anatomy-part-on button {
+  outline: 2px solid var(--anatomy-mark);
 }
 .anatomy-outline {
   position: fixed;
@@ -174,6 +181,19 @@ a {
   margin-top: 6px;
   padding-top: 6px;
   border-top: 1px dashed var(--anatomy-mark);
+}
+/* The opening clause of a text alone, cut at four lines should it be longer, the whole being in the list of the parts */
+.anatomy-tip-is,
+.anatomy-tip-does {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+.anatomy-tip-more {
+  margin-top: 6px;
+  font-size: 12px;
+  opacity: .75;
 }
 @media (prefers-reduced-motion: reduce) {
   * {

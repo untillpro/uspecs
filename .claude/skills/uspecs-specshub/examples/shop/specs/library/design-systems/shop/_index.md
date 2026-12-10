@@ -1,6 +1,6 @@
 # Design system
 
-What the channels of kind `ui` of the products of the shop share, ordering and kitchen, whose shells name it: their foundations, their tokens, with the values of each channel, and the components they share.
+What the channels of kind `ui` of the products of the shop share, ordering and kitchen, which name it: their foundations, their tokens, with the values of each channel, and the components they share.
 
 - Colour: warm neutral grounds, one accent for the one main action of a screen, and the muted text for what is secondary; every pair of text and ground holds 4.5:1
 - Type: the system face of the phone, one size for what is read, a smaller one for what is secondary, and the prices in tabular figures

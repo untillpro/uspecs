@@ -7,7 +7,6 @@ The screen on the wall of the kitchen, wide and read from a step away: the queue
 - component: [`KitchenScreen/Frame`]
 - start:
   - [`KitchenScreen/Queue`]
-- ds: shop
 
 [ProductManagement]: ../../../origins/ProductManagement.md
 [`KitchenScreen/Frame`]: ds/components/Frame.md

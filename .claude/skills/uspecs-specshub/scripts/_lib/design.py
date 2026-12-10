@@ -85,6 +85,24 @@ def plain(text: str) -> str:
     return re.sub(r"\[`?([^`\]]+)`?\]", r"\1", text)
 
 
+# The longest clause that a tip of the anatomy shows (DesignComponent-BR-5, Part-BR-4)
+SUMMARY_MAX = 200
+
+
+def summary(text: str) -> str:
+    """The opening clause of a text, as a tip of the anatomy shows it: up to its first `.`, `;`, or `:` that ends a clause, followed by a space
+    or the end, outside backticks, and not that of `e.g.`, `i.e.`, or `etc.`; `viewer.js` cuts it alike."""
+    code = False
+    for index, char in enumerate(text):
+        if char == "`":
+            code = not code
+        elif not code and char in ".;:" and (index + 1 == len(text) or text[index + 1].isspace()):
+            if char == "." and re.search(r"\b(e\.g|i\.e|etc)$", text[:index]):
+                continue
+            return text[:index]
+    return text
+
+
 @dataclass
 class Token:
     """A token of the set `base`: its type, its value, and what it is for."""
@@ -197,8 +215,11 @@ class Designer(Checker):
                     self.error(doc.path, line, "Design-BR-1", f"[{label}] is an item of the design, which no item outside `{DESIGN_FOLDER}/` links")
 
     def check_components(self, components: dict[str, Item]) -> None:
-        """The tag of each DesignComponent (DesignComponent-BR-1)."""
+        """The tag of each DesignComponent (DesignComponent-BR-1), and the opening clause of its description (DesignComponent-BR-5)."""
         for item in self.of_kind("DesignComponent"):
+            opening: str = summary(plain(item.description or ""))
+            if len(opening) > SUMMARY_MAX:
+                self.error(item.file, item.line, "DesignComponent-BR-5", f"the description opens with a clause of {len(opening)} characters, which the tip of the anatomy shows; open it with what it is, {SUMMARY_MAX} at most, then `:` and its details")
             value: Field | None = item.fields.get("tag")
             if value is None:
                 continue
@@ -401,6 +422,9 @@ class Designer(Checker):
                 continue
             placed.append(component)
             words, _, shown = part.group(2).partition(SHOWS)
+            opening: str = summary(plain(words))
+            if len(opening) > SUMMARY_MAX:
+                self.error(context.file, bullet.line, "Part-BR-4", f"what the part does opens with a clause of {len(opening)} characters, which its tip shows; open it with what it does, {SUMMARY_MAX} at most, then `:` and its details")
             for label in LABEL.findall(words):
                 step: Item | None = None if label.startswith("`") else self.resolve(label)
                 if step is not None and step.kind == "ActionStep" and step.qid not in supported:

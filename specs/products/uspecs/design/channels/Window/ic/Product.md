@@ -47,7 +47,7 @@ The Product page, where the analyst starts on a product: its name, the version o
 - [`Window/SpecTree`]: the tree of the product, at its first level; shows [`Product`].name
 - [`Window/EditorTabs`]: the tab of the Product page, [UC-4-2]
 - [`Window/ItemHeader`]: names the product and the version of SpecsHub it is written in, with its description and its fields, [UC-1-4], [UC-4-2], [UC-7-2]; shows [`Product`].(name, specshub)
-- [`Window/ItemTable`]: its items by kind, its problems, and its open questions, of its items, each by the chip of its item, then of the terms of its glossary, each by the tile of the glossary and the name of its term, which opens the glossary at it, [UC-1-4]; shows [`Product`].(items, problems)
+- [`Window/ItemTable`]: its items by kind, its problems, and its open questions: of its items, each by the chip of its item, then of the terms of its glossary, each by the tile of the glossary and the name of its term, which opens the glossary at it, [UC-1-4]; shows [`Product`].(items, problems)
 - [`Window/Notification`]: says that uspecsui reads an older SpecsHub, with the command that updates it to copy, [UC-1-2a1]
 
 [USPECSUI]: ../../../../origins/USPECSUI.md

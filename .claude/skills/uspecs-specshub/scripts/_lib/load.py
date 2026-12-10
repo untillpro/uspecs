@@ -146,6 +146,10 @@ class Item:
     part_bullets: list[Bullet] = field(default_factory=lambda: [])
 
 
+# The design system of the Library that the product names, in the body of `design/_index.md`
+DESIGN_DS: re.Pattern[str] = re.compile(r"- ds: ([a-z0-9][a-z0-9-]*)\s*")
+
+
 def field_value(item: Item, key: str) -> str | None:
     value: Field | None = item.fields.get(key)
     return value.value if value is not None and value.value else None
@@ -219,7 +223,9 @@ class Loader:
         self.design_system: Item | None = None
         # The design systems of the channels, `<Channel>/ds/`, each contained by the design of its channel
         self.channel_systems: list[Item] = []
-        # True when the shared design system is one of the Library of the workspace, which the shells name, `- ds: <name>`, in place of `design/ds/`
+        # The design system of the Library that the product names, `- ds: <name>` of `design/_index.md`, with its line, if any
+        self.design_ds: tuple[Path, int, str] | None = None
+        # True when the shared design system is one of the Library of the workspace, which the product names, in place of `design/ds/`
         self.library_system: bool = False
         self.library_folder: Path | None = None
         # The glossary, `glossary.md`, if any, and its terms, which are no items
@@ -488,7 +494,7 @@ class Loader:
         return item
 
     def in_specification(self, path: Path) -> Path:
-        """A path as the specification has it: one in the design system of the Library that the shells name, as in `design/ds/`."""
+        """A path as the specification has it: one in the design system of the Library that the product names, as in `design/ds/`."""
         if self.library_folder is not None and path.is_relative_to(self.library_folder):
             return self.root / DESIGN_FOLDER / DS / path.relative_to(self.library_folder)
         return path
@@ -532,12 +538,12 @@ class Loader:
 
     # --- the design
 
-    def content_readme(self, folder: Path) -> None:
+    def content_readme(self, folder: Path) -> Doc | None:
         """The _index.md of a folder of the design that lists what it holds: its title, the sentence of what it holds, a body, and `## Contents`."""
         readme: Path = folder / index_name()
         if not readme.is_file():
             self.error(folder, 0, "BR-11", index_missing())
-            return
+            return None
         doc: Doc = self.doc(readme)
         self.check_title(doc)
         self.listing.append((doc, folder))
@@ -545,10 +551,19 @@ class Loader:
         for section in doc.sections[1:]:
             if not (section.level == 2 and section.title in (CONTENTS, CONTENTS.lower())):
                 self.error(doc.path, section.line, "BR-15", f"this index holds its title, the sentence of what its folder holds, a body, and `## {CONTENTS}`")
+        return doc
 
     def load_design(self, folder: Path) -> None:
-        """`design/`: its _index.md, the design system that the channels share, `ds/`, and `channels/`."""
-        self.content_readme(folder)
+        """`design/`: its _index.md, with the design system of the Library that it names, if any, the design system that the channels share, `ds/`, and `channels/`."""
+        if (doc := self.content_readme(folder)) is not None:
+            for index, text in enumerate(doc.lines):
+                if text.startswith("## "):
+                    break
+                if (named := DESIGN_DS.fullmatch(text)) is not None:
+                    if self.design_ds is not None:
+                        self.error(doc.path, index + 1, "Design-BR-2", "the product names its design system once")
+                    else:
+                        self.design_ds = (doc.path, index + 1, named.group(1))
         for entry in self.entries(folder):
             if entry.name == DS and entry.is_dir():
                 self.load_design_system(entry)
@@ -559,25 +574,23 @@ class Loader:
         self.load_library_system()
 
     def load_library_system(self) -> None:
-        """The design system of the Library that the shells name, `- ds: <name>`, as the shared one, when the product has no `design/ds/` (Shell-BR-4)."""
-        named: list[tuple[Item, str]] = [(shell, value) for shell in self.items if shell.kind == SHELL and (value := field_value(shell, "ds")) is not None]
-        if not named:
+        """The design system of the Library that the product names, `- ds: <name>` of `design/_index.md`, as the shared one, in place of `design/ds/` (Design-BR-2)."""
+        for shell in self.items:
+            if shell.kind == SHELL and "ds" in shell.fields:
+                self.error(shell.file, shell.fields["ds"].line, "Design-BR-2", f"the product names its design system once, `- ds: <name>` of `{DESIGN_FOLDER}/{index_name()}`, and no shell names one")
+        if self.design_ds is None:
             return
-        shell, name = named[0]
-        line: int = shell.fields["ds"].line
+        path, line, name = self.design_ds
         if self.design_system is not None:
-            self.error(shell.file, line, "Shell-BR-4", f"`ds` names a design system of the Library, and the product has its own, `{DESIGN_FOLDER}/{DS}/`; remove one")
+            self.error(path, line, "Design-BR-2", f"`ds` names a design system of the Library, and the product has its own, `{DESIGN_FOLDER}/{DS}/`; remove one")
             return
-        for other, other_name in named[1:]:
-            if other_name != name:
-                self.error(other.file, other.fields["ds"].line, "Shell-BR-4", f"the channels of a product draw with one design system; {shell.qid} names `{name}`, and this one `{other_name}`")
         from .workspace import library_of
 
         library: Path | None = library_of(self.root)
         folder: Path | None = library / "design-systems" / name if library is not None else None
         if folder is None or not (folder / index_name()).is_file():
             where: str = "`design-systems/` of the Library" if library is not None else "the Library, and the product is in no workspace with `library:`"
-            self.error(shell.file, line, "Shell-BR-4", f"`{name}` names no design system of {where}")
+            self.error(path, line, "Design-BR-2", f"`{name}` names no design system of {where}")
             return
         self.library_system = True
         self.library_folder = folder

@@ -8,7 +8,6 @@ One column on the guest's phone: the venue and the table at the top, the interac
 - start:
   - [`TableQR/Menu`], when the guest scans the QR code on the table
 - themes: light, dark
-- ds: shop
 
 [ProductManagement]: ../../../origins/ProductManagement.md
 [`TableQR/Frame`]: ds/components/Frame.md

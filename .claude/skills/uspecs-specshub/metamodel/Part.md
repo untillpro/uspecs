@@ -36,3 +36,11 @@ Each field that a part shows is a field of the Entity or the ValueObject that it
 - checked_by: tool
 - violation: `shows [`BillLine`].colour`, where `BillLine` has no field `colour`
 - fix: a field of `BillLine`, or the field added to it first, as the PRD says
+
+### Part-BR-4: It opens with what it does
+
+What a part does there opens with a clause of about 150 characters, 200 at most, up to its first `.`, `;`, or `:` outside backticks, before its details, as the description of a component does ([DesignComponent-BR-5](DesignComponent.md#designcomponent-br-5-it-opens-with-what-it-is)): the tip of the part shows that clause alone, and the list of the parts the whole.
+
+- checked_by: tool
+- violation: `` [`Window/PageSection`]: a section of the page of an item, Fields, Rules, Entity grants, Channel grants, Drawing, Parts, ... ``
+- fix: `` [`Window/PageSection`]: a section of the page of an item: Fields, Rules, Entity grants, ... ``

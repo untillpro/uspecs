@@ -44,3 +44,11 @@ A component that the interaction contexts of one channel alone draw is in the de
 - checked_by: tool, partly
 - violation: `tqr-frame` writes `<primary-button>` in its code, and its file has no `uses`; `- uses: [`TableQR/Frame`]` in `TableQR/ds/components/Frame.md`; `- uses: [`Kiosk/CartLines`]` in `TableQR/ds/components/CartLines.md`
 - fix: `` - uses: [`ds/PrimaryButton`] ``; no component of another channel, nor the component itself
+
+### DesignComponent-BR-5: It opens with what it is
+
+Its description opens with what it is, a clause of about 150 characters, 200 at most, up to its first `.`, `;`, or `:` outside backticks, before its details; the anatomy of an interaction context shows that clause alone in the tip of the component, and the whole description in the list of its parts under the drawing, so that a tip never hides the drawing.
+
+- checked_by: tool
+- violation: "The tree of the side bar, the hub whole, the line of the hub, its name, muted, and at its right end Collapse all, an icon, its name its tooltip, then its sections, each a head in caps, its count, and a twisty that folds it, Products, ..."
+- fix: "The tree of the side bar, with the hub whole: the line of the hub, its name, muted, ..."

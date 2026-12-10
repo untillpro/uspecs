@@ -1,5 +1,6 @@
 """The migration that the checker runs before it loads a specification: the index of each folder renamed to the name of the index of the hub, `_index.md`
-unless `index:` of `.uspecs/specshub.yml` names `README.md` (BR-11), with the links that name them, the version raised from 0.20, and the rules of each file of a rule set put under `## Rules`."""
+unless `index:` of `.uspecs/specshub.yml` names `README.md` (BR-11), with the links that name them, the version raised from 0.20, the rules of each file of a rule set put under `## Rules`, and the design system of the Library that the shells
+of a product name moved into `design/_index.md`."""
 
 from __future__ import annotations
 
@@ -16,6 +17,8 @@ LINK_TARGET: re.Pattern[str] = re.compile(r"(\]\(|\]: )([^)\s]+)")
 # The version that the migration raises, and the line that names it, in `.uspecs/specshub.yml` and in the frontmatter of a product
 FROM_VERSION: str = "0.20"
 VERSION_LINE: re.Pattern[str] = re.compile(r'^(specshub:\s*)"?0\.20"?\s*$', re.MULTILINE)
+# The field `ds` of a shell, which names a design system of the Library before 0.21
+SHELL_DS: re.Pattern[str] = re.compile(r"- ds: ([a-z0-9][a-z0-9-]*)\s*")
 
 
 def tracked(path: Path) -> bool:
@@ -129,13 +132,53 @@ def add_rules_sections(folders: list[Path]) -> int:
     return changed
 
 
-def migrate(root: Path, folders: list[Path], skip: set[Path], config: Path | None, version: str) -> tuple[int, int, int, int]:
+def move_design_systems(folders: list[Path]) -> int:
+    """Move the `- ds: <name>` of the shells of a product into the body of its `design/_index.md`, after the sentence of what it holds, as Design-BR-2
+    has it since 0.21; a shell keeps its `ds` when the shells name different ones, or the index already names one, which the checker reports; the
+    number of products changed."""
+    changed: int = 0
+    for top in folders:
+        if not top.is_dir():
+            continue
+        for current, dirs, _ in os.walk(top):
+            dirs[:] = sorted(name for name in dirs if not name.startswith("."))
+            design: Path = Path(current) / "design"
+            readme: Path = design / index_name()
+            channels: Path = design / "channels"
+            if not (readme.is_file() and channels.is_dir()):
+                continue
+            named: list[tuple[Path, list[str], int, str]] = []
+            for shell in sorted(channels.glob("*/Shell.md")):
+                lines: list[str] = shell.read_text(encoding="utf-8").split("\n")
+                for number, line in enumerate(lines):
+                    if (match := SHELL_DS.fullmatch(line)) is not None:
+                        named.append((shell, lines, number, match.group(1)))
+                        break
+            if not named or len({name for *_, name in named}) > 1:
+                continue
+            index: list[str] = readme.read_text(encoding="utf-8").split("\n")
+            if any(SHELL_DS.fullmatch(line) for line in index):
+                continue
+            # After the title, and the sentence of what it holds, with a blank line before
+            title: int = next((number for number, line in enumerate(index) if line.startswith("# ")), 0)
+            sentence: int = next((number for number in range(title + 1, len(index)) if index[number].strip()), title)
+            end: int = next((number for number in range(sentence, len(index)) if not index[number].strip()), len(index))
+            index[end:end] = ["", f"- ds: {named[0][3]}"]
+            readme.write_text("\n".join(index), encoding="utf-8", newline="\n")
+            for shell, lines, number, _ in named:
+                del lines[number]
+                shell.write_text("\n".join(lines), encoding="utf-8", newline="\n")
+            changed += 1
+    return changed
+
+
+def migrate(root: Path, folders: list[Path], skip: set[Path], config: Path | None, version: str) -> tuple[int, int, int, int, int]:
     """Rename the indexes of the folders of the specifications, rewrite the links under the root that name them, raise the version in the
-    indexes renamed and in `specshub.yml`, and put the rules of the files of rule sets under `## Rules`; how many indexes, files of links, versions,
-    and files of rules it changed."""
+    indexes renamed and in `specshub.yml`, put the rules of the files of rule sets under `## Rules`, and move the `ds` of the shells into `design/_index.md`;
+    how many indexes, files of links, versions, files of rules, and products it changed."""
     renamed: dict[Path, Path] = rename_indexes(folders)
     links: int = rewrite_links(root, skip, renamed) if renamed else 0
     # The frontmatter of the root index of a product names the version, wherever under the folders the product is
     indexes: list[Path] = [Path(current) / index_name() for top in folders if top.is_dir() for current, _, files in os.walk(top) if index_name() in files and "/." not in Path(current).as_posix()]
     versions: int = raise_version([*([config] if config else []), *indexes], version)
-    return len(renamed), links, versions, add_rules_sections(folders)
+    return len(renamed), links, versions, add_rules_sections(folders), move_design_systems(folders)

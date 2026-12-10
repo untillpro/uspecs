@@ -364,7 +364,7 @@ impl Walk {
     }
 
     /// `design/`: its README.md, the design system that the channels share, `ds/`, and `channels/`, a folder per channel of kind `ui`; with
-    /// no `ds/`, the shared design system is the one of the Library that the shells name, since 0.20.
+    /// no `ds/`, the shared design system is the one of the Library that the product names, since 0.21.
     fn design(&mut self, folder: &Path) {
         self.index(folder);
         let mut own = false;
@@ -384,14 +384,16 @@ impl Walk {
         }
     }
 
-    /// The folder of the design system of the Library that the first shell names in `- ds:`, `design-systems/<name>` of the folder that
-    /// `library:` of `.uspecs/specshub.yml` names; None when no shell names one, or there is no such folder, which `uspecs.py` tells (Shell-BR-4).
+    /// The folder of the design system of the Library that the product names, `- ds: <name>` in the body of `design/_index.md`, before
+    /// `## Contents`, `design-systems/<name>` of the folder that `library:` of `.uspecs/specshub.yml` names; None when it names none, or
+    /// there is no such folder, which `uspecs.py` tells (Design-BR-2).
     fn library_design_system(&self, design: &Path) -> Option<PathBuf> {
-        let channels = design.join("channels");
-        let name = self.entries(&channels).into_iter().filter(|entry| entry.is_dir).find_map(|entry| {
-            let text = fs::read_to_string(entry.path.join("Shell.md")).ok()?;
-            text.lines().find_map(|line| line.strip_prefix("- ds:").map(|value| value.trim().to_string())).filter(|value| !value.is_empty())
-        })?;
+        let text = fs::read_to_string(design.join(INDEX)).or_else(|_| fs::read_to_string(design.join(LEGACY_INDEX))).ok()?;
+        let name = text
+            .lines()
+            .take_while(|line| !line.starts_with("## "))
+            .find_map(|line| line.strip_prefix("- ds:").map(|value| value.trim().to_string()))
+            .filter(|value| !value.is_empty())?;
         let workspace = design.ancestors().find(|folder| folder.join(".uspecs").join("specshub.yml").is_file())?;
         let config = fs::read_to_string(workspace.join(".uspecs").join("specshub.yml")).ok()?;
         let library = config.lines().find_map(|line| line.strip_prefix("library:").map(|value| value.trim().trim_matches(['"', '\'']).to_string()))?;

@@ -1,6 +1,6 @@
 # Panel
 
-The panel under the editor, where the analyst goes through the open questions and the problems of the items that the tree shows, the open questions of the terms of the glossary too while nothing filters the tree, and reads the log of uspecsui: a tab each, opened from the header of the window.
+The panel under the editor, where the analyst goes through the open questions and the problems of the hub, whatever the tree shows, all of them or those of one specification that its filter names, and reads the log of uspecsui: a tab each, opened from the header of the window.
 
 - upstreams:
   - [USPECSUI]
@@ -53,11 +53,11 @@ The panel under the editor, where the analyst goes through the open questions an
 ## Parts
 
 - [`Window/Worksets`]: the bar of the tree, over it
-- [`Window/SpecSearch`]: the search of the tree, which narrows what the panel lists
-- [`Window/SpecTree`]: the tree, whose items are those whose open questions and problems the panel lists
+- [`Window/SpecSearch`]: the search of the tree, which leaves what the panel lists as it is
+- [`Window/SpecTree`]: the tree, the counts of whose rows write their specification into the filter of the panel
 - [`Window/EditorTabs`]: the tab of the page open
 - [`Window/ItemHeader`]: the head of the page open
-- [`Window/PanelTabs`]: the open questions of the items that the tree shows, and of the terms of the glossary while nothing filters the tree, after those of the Product, by who answers and by a text; their problems, each where it is, its rule, and its message; or the log, live, over an interval and at the levels picked, with Copy; a line opens the page of its item, or the glossary at its term, [UC-11-1], [UC-11-2], [UC-11-3], [UC-11-4], [UC-11-1a1], [UC-12-1], [UC-12-2], [UC-12-2a1]; shows [`OpenQuestion`].(who, question), [`Problem`].(place, rule, message), [`LogLine`].(time, level, message)
+- [`Window/PanelTabs`]: the open questions of the hub, each line its specification first, by who answers and by a text: those of each product, then of its glossary; their problems, each where it is, its rule, and its message; or the log, live, over an interval and at the levels picked, with Copy; a line opens the page of its item, or the glossary at its term, [UC-11-1], [UC-11-2], [UC-11-3], [UC-11-4], [UC-11-1a1], [UC-12-1], [UC-12-2], [UC-12-2a1]; shows [`OpenQuestion`].(who, question), [`Problem`].(place, rule, message), [`LogLine`].(time, level, message)
 
 [USPECSUI]: ../../../../origins/USPECSUI.md
 [UC-11-1]: ../../../../contexts/panel/uc/UC-11.md
