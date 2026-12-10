@@ -379,6 +379,8 @@ class Workspace(Reporter):
     def repos_text(self, name: str | None) -> tuple[str, bool]:
         """The repositories with where they are mounted, the repository of the workspace first, `.`; with a name, or `.`, the folders of that repository
         that no project covers. False when it names none."""
+        from .mount import checkout_state
+
         mounted: str = self.repos + "/"
         if name is None:
             own: list[str] = [project.id for project in self.projects if project.root_rel and not project.root_rel.startswith(mounted)]
@@ -387,7 +389,7 @@ class Workspace(Reporter):
             for repository in self.repositories:
                 folder: Path = self.root / self.repos / repository.name
                 covering: list[str] = [project.id for project in self.projects if project.root_rel and project.root_rel.strip("/").startswith(f"{self.repos}/{repository.name}")]
-                state: str = "mounted" if folder.is_dir() else "not mounted"
+                state: str = checkout_state(self, repository)
                 out.append(f"- {repository.name}: {repository.url}, {repository.default_branch}, {state}; projects: {', '.join(covering) or 'none'}")
             return "\n".join(out) + "\n", True
         if name == ".":

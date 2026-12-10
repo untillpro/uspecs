@@ -20,6 +20,10 @@ fix it, query it, and run the checks of its projects; a command each, `check` by
 - rules <path> [id...]: the rules that hold for a product or a project of a workspace, or those named in full
 - repos <hub> [name]: the repositories of a workspace, or the folders of one that no project covers
 - run <hub> [project...]: the `## Checks` of the projects that the files changed since the default branch touch, or of those named
+- mount <hub> [name...]: the repositories of repos.yml in the profile, a bare clone each and the checkout of its default branch, and `.repos/<name>`
+  a link to it; with --pull, each checkout of a default branch moved forward, when nothing in it is changed
+- branch <hub> <name> [repo...]: a worktree of the repository of the hub on the branch, in the profile, with its repositories mounted; with
+  repositories, a worktree of each on the branch, and its link pointed to it
 
 The queries change nothing.
 """
@@ -34,6 +38,7 @@ from pathlib import Path
 
 from _lib.format import MODEL_MAP, OVERVIEW, index_name, set_index
 from _lib.migrate import migrate
+from _lib.mount import Outcome, branch_hub, branch_repositories, data_dir, mount
 from _lib.model import SKILL_DIR, SPECSHUB, TRACING_RULE, Tracing, load_tracing
 from _lib.prd import Prd
 from _lib.query import Query, model_text
@@ -61,6 +66,8 @@ COMMANDS: dict[str, str] = {
     "rules": "the overview of the approved rules that hold for a product or a project of a workspace, a line each; with IDs, e.g. security/CR-1, those rules in full",
     "repos": "list the repositories of a workspace, its own first, `.`; with a name, or `.`, the folders of that repository that no project covers",
     "run": "run the checks of the projects that the files changed since the default branch touch, in order, stopping at the first that fails; with projects, all their checks",
+    "mount": "clone the repositories of repos.yml into the profile, a bare clone each with the checkout of its default branch, and link .repos/<name> to it",
+    "branch": "make a worktree of the repository of the hub on a branch, in the profile, with its repositories mounted; with repositories, a worktree of each on the branch, linked",
 }
 # The commands that take the folder of one product specification, not the root of a workspace
 PRODUCT_ONLY: tuple[str, ...] = ("index", "find", "show", "reserve")
@@ -101,6 +108,14 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("path", metavar="hub", help=HUB_HELP)
     run.add_argument("projects", nargs="*", metavar="PROJECT", help="a project, all of whose checks run")
     run.add_argument("--base", metavar="REF", help=f"the reference of git to diff against, in place of the default branch of each repository, e.g. HEAD for the uncommitted changes alone; or {BASE_ENV}")
+    mount_command = command("mount")
+    mount_command.add_argument("path", metavar="hub", help=HUB_HELP)
+    mount_command.add_argument("names", nargs="*", metavar="NAME", help="a repository of repos.yml; all of them when none is named")
+    mount_command.add_argument("--pull", action="store_true", help="move each checkout of a default branch forward to origin, when nothing in it is changed")
+    branch = command("branch")
+    branch.add_argument("path", metavar="hub", help=HUB_HELP)
+    branch.add_argument("branch", metavar="BRANCH", help="the name of the branch, as it is given; never chosen")
+    branch.add_argument("names", nargs="*", metavar="REPO", help="a repository of repos.yml to branch; the hub itself when none is named")
     return parser
 
 
@@ -149,11 +164,13 @@ def main() -> int:
         return reserve_rules(root, rule_set, str(args.remote), requests)
     if command == "rules":
         return print_rules(root, [str(rule) for rule in args.ids])
-    if command in ("repos", "run"):
+    if command in ("repos", "run", "mount", "branch"):
         if not Workspace.holds(root):
             parser.error(f"{command} takes {HUB_HELP}")
         if command == "repos":
             return list_repos(root, args.name)
+        if command in ("mount", "branch"):
+            return mount_workspace(root, command, args)
         return run_workspace(root, [str(name) for name in args.projects], args.base)
     if command in ("fix", "approve"):
         migrate_indexes(root)
@@ -310,6 +327,26 @@ def run_workspace(root: Path, names: list[str], base: str | None) -> int:
     for path, line_no, rule, message in sorted(workspace.errors):
         print(f"error: {path}:{line_no}: uspecs-specshub/{rule}: {message}")
     return code
+
+
+def mount_workspace(root: Path, command: str, args: argparse.Namespace) -> int:
+    """Mount the repositories of a workspace, or branch it or some of them; a line per repository, and 1 when one failed."""
+    workspace = Workspace(root)
+    workspace.load()
+    names: list[str] = [str(name) for name in args.names]
+    hub: Path | None = None
+    if command == "mount":
+        outcomes: list[Outcome] = mount(workspace, names, bool(args.pull))
+    elif names:
+        outcomes = branch_repositories(workspace, str(args.branch), names)
+    else:
+        hub, outcomes = branch_hub(workspace, str(args.branch))
+    print(f"# The repositories in {data_dir()}")
+    for outcome in outcomes:
+        print(f"{'error: ' if outcome.failed else ''}{outcome.name}: {outcome.text}")
+    if hub is not None:
+        print(f"the hub on {args.branch}: {hub}")
+    return 1 if any(outcome.failed for outcome in outcomes) else 0
 
 
 def list_repos(root: Path, name: str | None) -> int:

@@ -15,7 +15,7 @@ A collection of specifications: the products, the deliverables they run on, and 
 | `library: LibrarySpecification` (optional) | yaml | `library:` of `specshub.yml`, one folder from the root of the workspace, e.g. `specs/library`: what its products and projects share, see [LibrarySpecification](LibrarySpecification.md) |
 | `repos` (optional)                           | yaml    | `repos:` of `specshub.yml`, the folder where the repositories are mounted, `.repos` by default                                                               |
 | `index` (optional)                           | yaml    | `index:` of `specshub.yml`, the name of the index of every folder of its specifications, `_index.md` by default, or `README.md`, which GitHub shows when a folder is opened, see [BR-11](../rules/BR-11.md) |
-| `repositories: Repository*`                  | yaml    | `repos:` of `repos.yml`, a list, each with `name`, the folder it is mounted in, `url`, and `default_branch`; `repos.yml` may be left out when it lists none   |
+| `repositories: Repository*`                  | yaml    | `repos:` of `repos.yml`, a list, each with `name`, the folder it is mounted in, `url`, and `default_branch`; `repos.yml` may be left out when it lists none; `uspecs.py mount` links `.repos/<name>` to the checkout of `default_branch` of a bare clone in the profile, keyed by `url`, see [format.md](../format.md#workspace)   |
 
 ## Rules
 

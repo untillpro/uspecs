@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from .project import Project
-from .workspace import Workspace
+from .workspace import Repository, Workspace
 
 # The base of the diff, a reference of git, in place of the default branch of each repository
 BASE_ENV: str = "USPECS_BASE"
@@ -27,10 +27,11 @@ def git(folder: Path, *args: str) -> str | None:
 def default_base(top: Path, workspace: Workspace) -> str | None:
     """The default branch of a repository: from `repos.yml` for a mounted one, from `origin/HEAD` for the repository of the workspace; its remote
     branch when there is one."""
-    mounted: Path = (workspace.root / workspace.repos).resolve()
     branch: str | None = None
-    if top.parent == mounted:
-        branch = next((repository.default_branch for repository in workspace.repositories if repository.name == top.name), None)
+    # A mounted repository, a link of `.repos/` to a checkout in the profile, or a folder of its own; its default branch from `repos.yml`
+    mounted: Repository | None = next((repository for repository in workspace.repositories if (workspace.root / workspace.repos / repository.name).resolve() == top), None)
+    if mounted is not None:
+        branch = mounted.default_branch
     else:
         head: str | None = git(top, "symbolic-ref", "--short", "refs/remotes/origin/HEAD")
         if head:
