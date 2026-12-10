@@ -14,7 +14,7 @@ KEBAB: re.Pattern[str] = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 # The sections of a project, in their order, and those of a subsystem file
 PROJECT_SECTIONS: list[str] = ["Scope", "Requires", "Commands", "Components", "Subsystems", "Flows", "Issues", "Exposes", "Uses"]
 SUBSYSTEM_SECTIONS: list[str] = ["Components", "Subsystems", "Flows"]
-PROJECT_BULLETS: list[str] = ["root", "stack", "owner", "docs", "project_spec_rules", "code_rules"]
+PROJECT_BULLETS: list[str] = ["root", "stack", "owner", "docs", "project_spec_rule_sets", "code_rule_sets"]
 PROJECT_REQUIRED: frozenset[str] = frozenset({"root", "stack", "owner"})
 ISSUE_BULLETS: list[str] = ["path", "subsystem", "consequence"]
 ISSUE_REQUIRED: frozenset[str] = frozenset({"path", "consequence"})

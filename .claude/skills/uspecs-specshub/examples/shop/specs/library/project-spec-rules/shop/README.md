@@ -1,4 +1,4 @@
-# Project specification rules: shop
+# Project specification rule set: shop
 
 How the projects of the shop write what their format leaves open.
 

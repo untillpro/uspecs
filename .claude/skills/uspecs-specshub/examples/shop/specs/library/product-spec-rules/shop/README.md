@@ -1,4 +1,4 @@
-# Product specification rules: shop
+# Product specification rule set: shop
 
 How the products of the shop write what their format leaves open.
 

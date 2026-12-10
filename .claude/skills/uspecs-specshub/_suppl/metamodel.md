@@ -12,7 +12,7 @@ The Product and what it holds, from the fields of the MetaModel written `folder`
   - design: [Design](../metamodel/Design.md) (optional)
     - ds: [DesignSystem](../metamodel/DesignSystem.md) (optional)
     - channels: [ChannelDesign](../metamodel/ChannelDesign.md)* (UIDesign)
-  - spec_rules: [RuleCollection](../metamodel/RuleCollection.md) (optional)
+  - spec_rules: [RuleSet](../metamodel/RuleSet.md) (optional)
 
 ## Foundation
 
@@ -216,9 +216,9 @@ classDiagram
   Design *-- "*" ChannelDesign : channels
   Glossary *-- "1..*" Term : terms
   InteractionContext *-- "1..*" Part : parts
-  LibrarySpecification *-- "*" RuleCollection : product_spec_rules
-  LibrarySpecification *-- "*" RuleCollection : project_spec_rules
-  LibrarySpecification *-- "*" RuleCollection : code_rules
+  LibrarySpecification *-- "*" RuleSet : product_spec_rules
+  LibrarySpecification *-- "*" RuleSet : project_spec_rules
+  LibrarySpecification *-- "*" RuleSet : code_rules
   Outcome *-- "*" Attribute : fields
   Path *-- "1..*" Step : steps
   ProductDeliverables *-- "1..*" Deliverable : deliverables
@@ -269,10 +269,10 @@ Grouped:
   - [Design](../metamodel/Design.md): How the product works, apart from what it does: the design system of its channels, the design of each, and later its technical design.
   - [Glossary](../metamodel/Glossary.md): The glossary of a specification, `glossary.md` beside its root `README.md`, optional: the important terms that its model does not define, such as a brand, a mode, a document, or an action, for a reader who meets them in its prose or its sources.
   - [Issue](../metamodel/Issue.md): A problem found in the code of a ProjectSpecification, until it is fixed: not a rule, which says what must hold, and not a task, which a tracker holds.
-  - [LibrarySpecification](../metamodel/LibrarySpecification.md): What the products and the projects of a SpecificationsHub share, each taking only what it names: collections of rules, several of each kind, and the design systems that their channels name.
+  - [LibrarySpecification](../metamodel/LibrarySpecification.md): What the products and the projects of a SpecificationsHub share, each taking only what it names: rule sets, several of each kind, and the design systems that their channels name.
   - [ProductDeliverables](../metamodel/ProductDeliverables.md): The C2 view of a product, in C4 terms: what the product runs on, and how its parts work together, `deliverables.md` at the root of the product specification, beside `design/`, in the folder of a Product of a SpecificationsHub.
   - [ProjectSpecification](../metamodel/ProjectSpecification.md): The specification of a software project, as a Go project or a Rust project is, not of a repository, which may hold several: defined by its scope, its root, a folder given by its path from the root of the uspecs workspace that holds its SpecificationsHub, and patterns in the syntax of `.gitignore` under that root.
-  - [RuleCollection](../metamodel/RuleCollection.md): A folder of rules of one kind, ProductSpecRules, ProjectSpecRules, or CodeRules: a collection of the Library, named by its folder, e.g. `library/code-rules/security/`, which a product or a project takes by naming it; or the own collection of a product, `spec-rules/` at its root, or of a project, `spec-rules/` and `code-rules/` of its folder, named by the product or the project.
+  - [RuleSet](../metamodel/RuleSet.md): A folder of rules of one kind, a ProductSpecRuleSet of ProductSpecRules, a ProjectSpecRuleSet of ProjectSpecRules, or a CodeRuleSet of CodeRules: a rule set of the Library, named by its folder, e.g. `library/code-rules/security/`, which a product or a project takes by naming it; or the own rule set of a product, `spec-rules/` at its root, or of a project, `spec-rules/` and `code-rules/` of its folder, named by the product or the project.
   - [Subsystem](../metamodel/Subsystem.md): A part of a ProjectSpecification, recursive: it lists its components, its subsystems, and the flows between them, the C3 view of C4 for its part; the project itself is the root subsystem, with the fields of a project on top.
   - [Term](../metamodel/Term.md): An important term of a specification that its model does not define, in its Glossary: a `###` with the term, under the `##` of its section, and its entry, e.g. `### Online payment` with "Paying from the phone of the guest through the payment provider, not at the POS (PRD 1.0)." It is no item.
   - [Upstream](../metamodel/Upstream.md): A link from an item to a TraceableItem upstream of it, written in the `upstreams` field of the item, see format.md.

@@ -118,7 +118,7 @@ MANY_ITEMS: int = 1000
 GLOSSARY: str = "glossary.md"
 # The ProductDeliverables of a product, its C2 view: what it runs on, beside its design
 DELIVERABLES: str = "deliverables.md"
-# The own collection of rules of a product, in a workspace, see LibrarySpecification
+# The own rule set of a product, in a workspace, see LibrarySpecification
 SPEC_RULES: str = "spec-rules"
 GLOSSARY_TITLE: str = "Glossary"
 GLOSSARY_PRODUCT: str = "Product"
@@ -358,10 +358,10 @@ MODEL_MAP: dict[str, tuple[list[str], list[str]]] = {
     "ProjectSpecification": (["ProjectSpecification", "Subsystem", "Issue"], ["Workspace", "Project specification"]),
     "Subsystem": (["Subsystem", "ProjectSpecification"], ["Project specification"]),
     "Issue": (["Issue", "ProjectSpecification"], ["Project specification"]),
-    "LibrarySpecification": (["LibrarySpecification", "RuleCollection", "Specification"], ["Library"]),
-    "RuleCollection": (["RuleCollection", "LibraryRule", "LibrarySpecification"], ["Library"]),
-    "ProductSpecRule": (["ProductSpecRule", "LibraryRule", "RuleCollection"], ["Library"]),
-    "ProjectSpecRule": (["ProjectSpecRule", "LibraryRule", "RuleCollection"], ["Library"]),
-    "CodeRule": (["CodeRule", "LibraryRule", "RuleCollection"], ["Library"]),
+    "LibrarySpecification": (["LibrarySpecification", "RuleSet", "Specification"], ["Library"]),
+    "RuleSet": (["RuleSet", "LibraryRule", "LibrarySpecification"], ["Library"]),
+    "ProductSpecRule": (["ProductSpecRule", "LibraryRule", "RuleSet"], ["Library"]),
+    "ProjectSpecRule": (["ProjectSpecRule", "LibraryRule", "RuleSet"], ["Library"]),
+    "CodeRule": (["CodeRule", "LibraryRule", "RuleSet"], ["Library"]),
 }
 MODEL_COMMON: tuple[list[str], list[str]] = (["SpecificationItem", "Grouped", "Group"], ["README.md", "Links"])

@@ -18,7 +18,11 @@ A collection of specifications: the products, the deliverables they run on, the 
 
 ### Library
 
-What the products and the projects of a specifications hub share, each taking only the collections it names: the rules of their specifications and of their code, and the design systems of their channels, at the folder that `library:` of `.uspecs/specshub.yml` names ([LibrarySpecification](metamodel/LibrarySpecification.md)); not the deliverable kind `library`, a library of code released on its own.
+What the products and the projects of a specifications hub share, each taking only the rule sets it names: the rules of their specifications and of their code, and the design systems of their channels, at the folder that `library:` of `.uspecs/specshub.yml` names ([LibrarySpecification](metamodel/LibrarySpecification.md)); not the deliverable kind `library`, a library of code released on its own.
+
+### Rule set
+
+A folder of rules of one kind, which a product or a project takes whole by naming it: a ProductSpecRuleSet, a ProjectSpecRuleSet, or a CodeRuleSet, of the Library, or the own one of a product or a project, in its folder ([RuleSet](metamodel/RuleSet.md)).
 
 ### Deliverable
 

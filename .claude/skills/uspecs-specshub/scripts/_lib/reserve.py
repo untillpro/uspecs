@@ -52,7 +52,7 @@ IDENTITY: dict[str, str] = {
 
 
 class Identified(Protocol):
-    """An item or a rule of a collection, by its ID."""
+    """An item or a rule of a rule set, by its ID."""
 
     @property
     def id(self) -> str: ...

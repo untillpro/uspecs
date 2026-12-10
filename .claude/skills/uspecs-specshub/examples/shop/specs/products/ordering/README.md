@@ -9,7 +9,7 @@ An example of a SpecsHub specification, made from a part of [PRD] 1.0: ordering 
 - purpose: A first-party platform for self-ordering at the kiosk and by QR code, integrated natively with the POS and its embedded payment
 - background: Restaurant clients use third-party kiosk and QR apps today, which depend on providers outside the company
 - benchmarks: The McDonald's kiosk for the kiosk flow; Luckin Coffee for order ahead and pickup
-- product_spec_rules: shop
+- product_spec_rule_sets: shop
 
 Start with the [overview](.overview.md).
 

@@ -1,4 +1,4 @@
-"""The Library of a uspecs workspace: its collections of rules, which products and projects take by name, the own collections of a product or a
+"""The Library of a uspecs workspace: its rule sets, which products and projects take by name, the own rule sets of a product or a
 project, the rules that hold for a specification, and the checks of their form."""
 
 from __future__ import annotations
@@ -11,17 +11,17 @@ from .md import Doc, Section, first_paragraph, parse_bullets, parse_doc, table
 from .project import KEBAB, Reporter
 
 README: str = "README.md"
-# The kinds of collection of rules: the folder of the Library that holds them, the prefix of their IDs, the title of their index, and the folder of
-# the own collection of a product or a project
+# The kinds of rule set: the folder of the Library that holds them, the prefix of their IDs, the title of their index, and the folder of
+# the own rule set of a product or a project
 KINDS: dict[str, tuple[str, str]] = {
-    "product-spec-rules": ("PSR", "Product specification rules"),
-    "project-spec-rules": ("PJSR", "Project specification rules"),
-    "code-rules": ("CR", "Code rules"),
+    "product-spec-rules": ("PSR", "Product specification rule set"),
+    "project-spec-rules": ("PJSR", "Project specification rule set"),
+    "code-rules": ("CR", "Code rule set"),
 }
 OWN_FOLDERS: list[str] = ["spec-rules", "code-rules"]
-# The field of a product or a project that names the collections of a kind it takes
-REFERENCE_FIELDS: dict[str, str] = {"product_spec_rules": "product-spec-rules", "project_spec_rules": "project-spec-rules", "code_rules": "code-rules"}
-# What the Library holds besides the kinds of collection: the design systems that the channels name
+# The field of a product or a project that names the rule sets of a kind it takes
+REFERENCE_FIELDS: dict[str, str] = {"product_spec_rule_sets": "product-spec-rules", "project_spec_rule_sets": "project-spec-rules", "code_rule_sets": "code-rules"}
+# What the Library holds besides the kinds of rule set: the design systems that the channels name
 LIBRARY_ENTRIES: frozenset[str] = frozenset({README, *KINDS, "design-systems"})
 RULE_BULLETS: list[str] = ["status", "when", "violation", "fix"]
 STATUSES: list[str] = ["proposed", "approved", "deferred", "rejected"]
@@ -52,8 +52,8 @@ class Rule:
 
 
 @dataclass
-class Collection:
-    """A folder of rules of one kind: a collection of the Library, named by its folder, or the own one of a product or a project, named by it."""
+class RuleSet:
+    """A folder of rules of one kind: a rule set of the Library, named by its folder, or the own one of a product or a project, named by it."""
 
     kind: str
     name: str
@@ -74,7 +74,7 @@ class Collection:
 
 
 def own_kind(folder_name: str, of_product: bool) -> str | None:
-    """The kind of the own collection of a product or a project in a folder of that name, if any."""
+    """The kind of the own rule set of a product or a project in a folder of that name, if any."""
     if folder_name == "spec-rules":
         return "product-spec-rules" if of_product else "project-spec-rules"
     if folder_name == "code-rules" and not of_product:
@@ -82,59 +82,59 @@ def own_kind(folder_name: str, of_product: bool) -> str | None:
     return None
 
 
-def read_collection(folder: Path, kind: str, name: str, own: bool, report: Reporter) -> Collection:
-    """A collection from its folder: its index, `README.md`, and a file per topic, each rule a `###` heading in it."""
-    collection = Collection(kind, name, folder, own)
+def read_rule_set(folder: Path, kind: str, name: str, own: bool, report: Reporter) -> RuleSet:
+    """A rule set from its folder: its index, `README.md`, and a file per topic, each rule a `###` heading in it."""
+    rule_set = RuleSet(kind, name, folder, own)
     index: Path = folder / README
     if not index.is_file():
-        report.error(folder, 1, "RuleCollection-BR-1", f"a collection of rules has its index, `{README}`, titled `# {collection.title}`")
+        report.error(folder, 1, "RuleSet-BR-1", f"a rule set has its index, `{README}`, titled `# {rule_set.title}`")
     else:
         doc: Doc = parse_doc(index)
-        if not doc.sections or doc.sections[0].level != 1 or doc.sections[0].title != collection.title:
-            report.error(index, 1, "RuleCollection-BR-1", f"the index of a collection is titled `# {collection.title}`")
+        if not doc.sections or doc.sections[0].level != 1 or doc.sections[0].title != rule_set.title:
+            report.error(index, 1, "RuleSet-BR-1", f"the index of a rule set is titled `# {rule_set.title}`")
         elif not first_paragraph(doc, doc.sections[0].start, doc.sections[0].end)[0]:
-            report.error(index, doc.sections[0].line, "RuleCollection-BR-1", "its description follows its title: what the rules of the collection are about")
+            report.error(index, doc.sections[0].line, "RuleSet-BR-1", "its description follows its title: what the rules of the rule set are about")
     seen: dict[str, Rule] = {}
     for path in sorted(folder.iterdir()):
         if path.name == README or path.name.startswith("."):
             continue
         if path.is_dir() or path.suffix != ".md" or not KEBAB.fullmatch(path.stem):
-            report.error(path, 1, "RuleCollection-BR-1", "a collection holds its index and a file per topic, `<topic>.md` in kebab-case, alone")
+            report.error(path, 1, "RuleSet-BR-1", "a rule set holds its index and a file per topic, `<topic>.md` in kebab-case, alone")
             continue
-        for rule in read_topic(path, collection, report):
+        for rule in read_topic(path, rule_set, report):
             if rule.id in seen:
-                report.error(path, rule.line, "LibraryRule-BR-1", f"{rule.id} twice in the collection {name}, at {report.rel(seen[rule.id].file)}:{seen[rule.id].line}; reserve its number with `--reserve {collection.prefix}`")
+                report.error(path, rule.line, "LibraryRule-BR-1", f"{rule.id} twice in the rule set {name}, at {report.rel(seen[rule.id].file)}:{seen[rule.id].line}; reserve its number with `--reserve {rule_set.prefix}`")
                 continue
             seen[rule.id] = rule
-            collection.rules.append(rule)
-    collection.rules.sort(key=lambda rule: int(rule.id.rpartition("-")[2]))
-    return collection
+            rule_set.rules.append(rule)
+    rule_set.rules.sort(key=lambda rule: int(rule.id.rpartition("-")[2]))
+    return rule_set
 
 
-def read_topic(path: Path, collection: Collection, report: Reporter) -> list[Rule]:
-    """The rules of a file of a collection: after its title and what its topic is, a `### <PREFIX>-n: <statement>` each."""
+def read_topic(path: Path, rule_set: RuleSet, report: Reporter) -> list[Rule]:
+    """The rules of a file of a rule set: after its title and what its topic is, a `### <PREFIX>-n: <statement>` each."""
     doc: Doc = parse_doc(path)
     if not doc.sections or doc.sections[0].level != 1 or not doc.sections[0].title:
-        report.error(path, 1, "RuleCollection-BR-1", "a file of a collection starts with its title, `# <topic>`")
+        report.error(path, 1, "RuleSet-BR-1", "a file of a rule set starts with its title, `# <topic>`")
     rules: list[Rule] = []
     for section in doc.sections[1:]:
         if section.level == 2:
-            report.error(path, section.line, "RuleCollection-BR-1", f"a file of a collection holds its rules, each a `###` heading, and no `##` section: {section.title}")
+            report.error(path, section.line, "RuleSet-BR-1", f"a file of a rule set holds its rules, each a `###` heading, and no `##` section: {section.title}")
             continue
         if section.level != 3:
             continue
-        rule: Rule | None = read_rule(doc, section, collection, report)
+        rule: Rule | None = read_rule(doc, section, rule_set, report)
         if rule is not None:
             rules.append(rule)
     if not rules:
-        report.error(path, 1, "RuleCollection-BR-1", f"a file of a collection holds one rule at least, `### {collection.prefix}-1: <statement>`")
+        report.error(path, 1, "RuleSet-BR-1", f"a file of a rule set holds one rule at least, `### {rule_set.prefix}-1: <statement>`")
     return rules
 
 
-def read_rule(doc: Doc, section: Section, collection: Collection, report: Reporter) -> Rule | None:
+def read_rule(doc: Doc, section: Section, rule_set: RuleSet, report: Reporter) -> Rule | None:
     match = HEADING.fullmatch(section.title)
-    if match is None or match.group(1) != collection.prefix:
-        report.error(doc.path, section.line, "LibraryRule-BR-1", f"a rule of {collection.title.lower()} is `### {collection.prefix}-<n>: <statement>`: {section.title}")
+    if match is None or match.group(1) != rule_set.prefix:
+        report.error(doc.path, section.line, "LibraryRule-BR-1", f"a rule of {rule_set.title.lower()} is `### {rule_set.prefix}-<n>: <statement>`: {section.title}")
         return None
     end: int = section.end
     rule = Rule(f"{match.group(1)}-{match.group(2)}", match.group(3), doc.path, section.line, doc.lines[section.line - 1 : end])
@@ -171,15 +171,15 @@ def read_rule(doc: Doc, section: Section, collection: Collection, report: Report
     return rule
 
 
-def index_lines(collection: Collection) -> list[str]:
-    """The table of `## Rules` of the index of a collection, a row per rule."""
-    rows: list[list[str]] = [[rule.id, rule.name, rule.status, rule.when, f"[{rule.file.name}]({rule.file.name})"] for rule in collection.rules]
+def index_lines(rule_set: RuleSet) -> list[str]:
+    """The table of `## Rules` of the index of a rule set, a row per rule."""
+    rows: list[list[str]] = [[rule.id, rule.name, rule.status, rule.when, f"[{rule.file.name}]({rule.file.name})"] for rule in rule_set.rules]
     return table(INDEX_HEADERS, rows)
 
 
-def write_index(collection: Collection) -> bool:
-    """Write `## Rules` of the index of a collection, the last section, from its rules; True when it changed."""
-    index: Path = collection.folder / README
+def write_index(rule_set: RuleSet) -> bool:
+    """Write `## Rules` of the index of a rule set, the last section, from its rules; True when it changed."""
+    index: Path = rule_set.folder / README
     if not index.is_file():
         return False
     text: str = index.read_text(encoding="utf-8")
@@ -188,15 +188,15 @@ def write_index(collection: Collection) -> bool:
     head: list[str] = lines[:at]
     while head and not head[-1].strip():
         head.pop()
-    new: str = "\n".join([*head, "", f"## {RULES_SECTION}", "", *index_lines(collection)]) + "\n"
+    new: str = "\n".join([*head, "", f"## {RULES_SECTION}", "", *index_lines(rule_set)]) + "\n"
     if new == text:
         return False
     index.write_text(new, encoding="utf-8", newline="\n")
     return True
 
 
-def index_current(collection: Collection) -> bool:
-    index: Path = collection.folder / README
+def index_current(rule_set: RuleSet) -> bool:
+    index: Path = rule_set.folder / README
     if not index.is_file():
         return True
     lines: list[str] = index.read_text(encoding="utf-8").splitlines()
@@ -204,7 +204,7 @@ def index_current(collection: Collection) -> bool:
     if at is None:
         return False
     body: list[str] = [line for line in lines[at + 1 :] if line.strip()]
-    return body == index_lines(collection)
+    return body == index_lines(rule_set)
 
 
 class Library:
@@ -213,7 +213,7 @@ class Library:
     def __init__(self, folder: Path, report: Reporter) -> None:
         self.folder: Path = folder
         self.report: Reporter = report
-        self.collections: dict[tuple[str, str], Collection] = {}
+        self.rule_sets: dict[tuple[str, str], RuleSet] = {}
 
     def load(self) -> None:
         readme: Path = self.folder / README
@@ -235,29 +235,29 @@ class Library:
                 continue
             for inner in sorted(path.iterdir()):
                 if not inner.is_dir() or not KEBAB.fullmatch(inner.name):
-                    self.report.error(inner, 1, "LibrarySpecification-BR-1", f"`{path.name}/` holds a folder per collection, named in kebab-case")
+                    self.report.error(inner, 1, "LibrarySpecification-BR-1", f"`{path.name}/` holds a folder per rule set, named in kebab-case")
                     continue
-                self.collections[(path.name, inner.name)] = read_collection(inner, path.name, inner.name, False, self.report)
+                self.rule_sets[(path.name, inner.name)] = read_rule_set(inner, path.name, inner.name, False, self.report)
 
-    def resolve(self, kind: str, name: str) -> Collection | None:
-        """The collection of the Library of a kind, by its name."""
-        return self.collections.get((kind, name))
+    def resolve(self, kind: str, name: str) -> RuleSet | None:
+        """The rule set of the Library of a kind, by its name."""
+        return self.rule_sets.get((kind, name))
 
 
 @dataclass
 class Taker:
-    """A product or a project that takes collections of the Library, with its own collections."""
+    """A product or a project that takes rule sets of the Library, with its own rule sets."""
 
     name: str
     file: Path
     of_product: bool
     references: dict[str, list[tuple[str, int]]] = field(default_factory=lambda: {})
-    own: list[Collection] = field(default_factory=lambda: [])
-    taken: list[Collection] = field(default_factory=lambda: [])
+    own: list[RuleSet] = field(default_factory=lambda: [])
+    taken: list[RuleSet] = field(default_factory=lambda: [])
 
 
 def read_taker(name: str, file: Path, folder: Path, of_product: bool, report: Reporter) -> Taker:
-    """The references to collections in the head of the file of a product or a project, and its own collections, in its folder."""
+    """The references to rule sets in the head of the file of a product or a project, and its own rule sets, in its folder."""
     taker = Taker(name, file, of_product)
     doc: Doc = parse_doc(file)
     for number, line in enumerate(doc.lines, start=1):
@@ -270,54 +270,54 @@ def read_taker(name: str, file: Path, folder: Path, of_product: bool, report: Re
             continue
         names: list[str] = [name.strip() for name in match.group(2).split(",")]
         if not all(KEBAB.fullmatch(name) for name in names):
-            report.error(file, number, "LibrarySpecification-BR-2", f"`{match.group(1)}` names the collections it takes, separated by commas, e.g. `security, go`: {match.group(2)}")
+            report.error(file, number, "LibrarySpecification-BR-2", f"`{match.group(1)}` names the rule sets it takes, separated by commas, e.g. `security, go`: {match.group(2)}")
             continue
         taker.references.setdefault(kind, []).extend((name, number) for name in names)
     for folder_name in OWN_FOLDERS:
         own: Path = folder / folder_name
         kind_of: str | None = own_kind(folder_name, of_product)
         if own.is_dir() and kind_of is not None:
-            taker.own.append(read_collection(own, kind_of, name, True, report))
+            taker.own.append(read_rule_set(own, kind_of, name, True, report))
     return taker
 
 
 def check_takers(library: Library | None, takers: list[Taker], report: Reporter) -> None:
-    """Each reference names a collection of its kind in the Library."""
+    """Each reference names a rule set of its kind in the Library."""
     for taker in takers:
         for kind, references in taker.references.items():
             for name, line in references:
-                collection: Collection | None = library.resolve(kind, name) if library else None
-                if collection is None:
+                rule_set: RuleSet | None = library.resolve(kind, name) if library else None
+                if rule_set is None:
                     where: str = f"`{kind}/` of the Library" if library else "the Library, and the workspace has none; add `library:` to specshub.yml"
-                    report.error(taker.file, line, "LibrarySpecification-BR-2", f"`{name}` names no collection of {where}")
-                elif collection not in taker.taken:
-                    taker.taken.append(collection)
+                    report.error(taker.file, line, "LibrarySpecification-BR-2", f"`{name}` names no rule set of {where}")
+                elif rule_set not in taker.taken:
+                    taker.taken.append(rule_set)
 
 
-def check_indexes(collections: list[Collection], fix: bool, report: Reporter) -> int:
-    """The table of the rules of the index of each collection, written by --fix; the number of indexes written."""
+def check_indexes(rule_sets: list[RuleSet], fix: bool, report: Reporter) -> int:
+    """The table of the rules of the index of each rule set, written by --fix; the number of indexes written."""
     written: int = 0
-    for collection in collections:
-        if fix and write_index(collection):
+    for rule_set in rule_sets:
+        if fix and write_index(rule_set):
             written += 1
-        elif not index_current(collection):
-            report.error(collection.folder / README, 1, "RuleCollection-BR-1", f"`## {RULES_SECTION}` of the index is not up to date, the last section, a row per rule; run with --fix")
+        elif not index_current(rule_set):
+            report.error(rule_set.folder / README, 1, "RuleSet-BR-1", f"`## {RULES_SECTION}` of the index is not up to date, the last section, a row per rule; run with --fix")
     return written
 
 
 def overview(taker: Taker) -> str:
-    """The approved rules that hold for a product or a project, a line each, by collection: its own first, then those it takes."""
+    """The approved rules that hold for a product or a project, a line each, by rule set: its own first, then those it takes."""
     out: list[str] = [f"# The rules of {taker.name}: `--rules <path> <ID>...` prints those named in full", ""]
-    collections: list[Collection] = [*taker.own, *taker.taken]
-    if not collections:
-        out.append("No collection of rules: it takes none of the Library, and has none of its own.")
-    for collection in collections:
-        approved: list[Rule] = [rule for rule in collection.rules if rule.status == "approved"]
-        source: str = "own" if collection.own else "Library"
-        out.append(f"{collection.name} ({KINDS[collection.kind][1].lower()}, {source})")
-        width: int = max((len(collection.qualified(rule)) for rule in approved), default=0)
+    rule_sets: list[RuleSet] = [*taker.own, *taker.taken]
+    if not rule_sets:
+        out.append("No rule set: it takes none of the Library, and has none of its own.")
+    for rule_set in rule_sets:
+        approved: list[Rule] = [rule for rule in rule_set.rules if rule.status == "approved"]
+        source: str = "own" if rule_set.own else "Library"
+        out.append(f"{rule_set.name} ({KINDS[rule_set.kind][1].lower()}, {source})")
+        width: int = max((len(rule_set.qualified(rule)) for rule in approved), default=0)
         for rule in approved:
-            out.append(f"  {collection.qualified(rule).ljust(width)}  {rule.name}  when: {rule.when}")
+            out.append(f"  {rule_set.qualified(rule).ljust(width)}  {rule.name}  when: {rule.when}")
         if not approved:
             out.append("  no approved rule")
         out.append("")
@@ -325,25 +325,25 @@ def overview(taker: Taker) -> str:
 
 
 def fetch(taker: Taker, ids: list[str], report: Reporter) -> tuple[str, list[str]]:
-    """The rules named, in full, each by its qualified ID or, when one collection holds it, its ID; the problems of the others."""
-    collections: list[Collection] = [*taker.own, *taker.taken]
+    """The rules named, in full, each by its qualified ID or, when one rule set holds it, its ID; the problems of the others."""
+    rule_sets: list[RuleSet] = [*taker.own, *taker.taken]
     out: list[str] = []
     problems: list[str] = []
     for wanted in ids:
         scope, _, rule_id = wanted.rpartition("/")
-        found: list[tuple[Collection, Rule]] = [
-            (collection, rule) for collection in collections for rule in collection.rules if rule.id == rule_id and (not scope or collection.name == scope)
+        found: list[tuple[RuleSet, Rule]] = [
+            (rule_set, rule) for rule_set in rule_sets for rule in rule_set.rules if rule.id == rule_id and (not scope or rule_set.name == scope)
         ]
         if not found:
             problems.append(f"{wanted} is no rule that holds for {taker.name}; `--rules <path>` lists them")
         elif len(found) > 1:
-            problems.append(f"{wanted} is in {', '.join(collection.name for collection, _ in found)}; name it as {found[0][0].name}/{rule_id}")
+            problems.append(f"{wanted} is in {', '.join(rule_set.name for rule_set, _ in found)}; name it as {found[0][0].name}/{rule_id}")
         elif found[0][1].status != "approved":
-            collection, rule = found[0]
-            problems.append(f"{collection.qualified(rule)} is {rule.status}, not approved, so it holds for nothing yet")
+            rule_set, rule = found[0]
+            problems.append(f"{rule_set.qualified(rule)} is {rule.status}, not approved, so it holds for nothing yet")
         else:
-            collection, rule = found[0]
-            out.append(f"<!-- {collection.qualified(rule)}, {report.rel(rule.file)}:{rule.line} -->")
+            rule_set, rule = found[0]
+            out.append(f"<!-- {rule_set.qualified(rule)}, {report.rel(rule.file)}:{rule.line} -->")
             out.extend(line for line in rule.lines)
             while out and not out[-1].strip():
                 out.pop()
@@ -352,14 +352,14 @@ def fetch(taker: Taker, ids: list[str], report: Reporter) -> tuple[str, list[str
 
 
 def parse_series(tokens: list[str], prefix: str) -> list[tuple[str, int]]:
-    """The series of a collection with its count, `CR 2`, the prefix of the collection alone."""
+    """The series of a rule set with its count, `CR 2`, the prefix of the rule set alone."""
     if not tokens or tokens[0] != prefix or len(tokens) > 2 or (len(tokens) == 2 and not re.fullmatch(r"[1-9][0-9]*", tokens[1])):
-        raise ValueError(f"a collection of {prefix} rules reserves the series {prefix}, with a count at most, e.g. `--reserve {prefix} 2`")
+        raise ValueError(f"a rule set of {prefix} rules reserves the series {prefix}, with a count at most, e.g. `--reserve {prefix} 2`")
     return [(prefix, int(tokens[1]) if len(tokens) == 2 else 1)]
 
 
-def collection_at(folder: Path) -> tuple[str, str, bool] | None:
-    """The kind and name of the collection whose folder this is, and whether it is the own one of a product or a project; None when it is none."""
+def rule_set_at(folder: Path) -> tuple[str, str, bool] | None:
+    """The kind and name of the rule set whose folder this is, and whether it is the own one of a product or a project; None when it is none."""
     parent: Path = folder.parent
     if parent.name in KINDS and (parent.parent / README).is_file() and parse_doc(parent.parent / README).sections[:1] and parse_doc(parent.parent / README).sections[0].title == "Library":
         return parent.name, folder.name, False

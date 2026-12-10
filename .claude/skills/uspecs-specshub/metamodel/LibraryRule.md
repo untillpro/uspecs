@@ -1,6 +1,6 @@
 # LibraryRule
 
-A rule that a workspace adds to the format of SpecsHub and to the code, which an agent applies when it writes and checks when it reads: a [ProductSpecRule](ProductSpecRule.md), a [ProjectSpecRule](ProjectSpecRule.md), or a [CodeRule](CodeRule.md). It is abstract. It is a heading of a file of a [RuleCollection](RuleCollection.md), `### <PREFIX>-<n>: <statement>`, its statement a sentence, then its explanation, then its bullets; a SpecificationItem, with a status and no tracing, in the form of the rules of the MetaModel, as `Order-BR-2` is, with no `checked_by`, as an agent checks every rule of a workspace. Its number is unique in its collection, a series per collection, e.g. `CR` of `library/code-rules/security`; a new one takes it from `check.py <collection> --reserve <PREFIX>`, as two branches that add to two files of a collection would write the same ID with no conflict of git. Only an approved rule holds: `check.py --rules` lists the approved rules alone.
+A rule that a workspace adds to the format of SpecsHub and to the code, which an agent applies when it writes and checks when it reads: a [ProductSpecRule](ProductSpecRule.md), a [ProjectSpecRule](ProjectSpecRule.md), or a [CodeRule](CodeRule.md). It is abstract. It is a heading of a file of a [RuleSet](RuleSet.md), `### <PREFIX>-<n>: <statement>`, its statement a sentence, then its explanation, then its bullets; a SpecificationItem, with a status and no tracing, in the form of the rules of the MetaModel, as `Order-BR-2` is, with no `checked_by`, as an agent checks every rule of a workspace. Its number is unique in its rule set, a series per rule set, e.g. `CR` of `library/code-rules/security`; a new one takes it from `check.py <rule set> --reserve <PREFIX>`, as two branches that add to two files of a collection would write the same ID with no conflict of git. Only an approved rule holds: `check.py --rules` lists the approved rules alone.
 
 - extends: [SpecificationItem](SpecificationItem.md)
 
@@ -8,7 +8,7 @@ A rule that a workspace adds to the format of SpecsHub and to the code, which an
 
 | Field                     | Written | Meaning                                                                                                               |
 | ------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------- |
-| `id`                      | heading | `<PREFIX>-<n>`, the prefix of its kind, unique in its collection                                                      |
+| `id`                      | heading | `<PREFIX>-<n>`, the prefix of its kind, unique in its rule set                                                      |
 | `statement`               | heading | What must hold, one sentence, after the ID                                                                            |
 | `explanation` (optional)  | body    | Why, in a few sentences, with the source of the rule, e.g. a decision, before the bullets                             |
 | `when`                    | bullet  | The work that makes it matter, e.g. `adding a call of the backend`, so that an agent picks it from the overview       |
@@ -19,7 +19,7 @@ A rule that a workspace adds to the format of SpecsHub and to the code, which an
 
 ### LibraryRule-BR-1: Its form
 
-A rule is `### <PREFIX>-<n>: <statement>`, the prefix of its collection, its number once in the collection; then its explanation, if any; then its bullets `status`, `when`, `violation`, and `fix`, each once, in that order, and nothing after them.
+A rule is `### <PREFIX>-<n>: <statement>`, the prefix of its rule set, its number once in the rule set; then its explanation, if any; then its bullets `status`, `when`, `violation`, and `fix`, each once, in that order, and nothing after them.
 
 - checked_by: tool
 - violation: `### CR-3 No secret`; `CR-1` twice in `security`; a rule with no `- fix:`
@@ -43,7 +43,7 @@ A ProductSpecRule or a ProjectSpecRule says what the format leaves open, never w
 
 ### LibraryRule-BR-4: It is not repeated
 
-A rule of a collection that a product or a project takes is not written again in its own collection, which says only what it adds.
+A rule of a rule set that a product or a project takes is not written again in its own rule set, which says only what it adds.
 
 - checked_by: agent
 - violation: "No secret is in the repository" in `code-rules/` of a project that takes `security`

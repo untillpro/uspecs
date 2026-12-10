@@ -31,7 +31,7 @@ from _lib.query import Query, model_text
 from _lib.reserve import BRANCH, REMOTE, ReserveError, parse_requests, reserve
 from _lib.skill import check_skill
 from _lib.deliverables import ProductFacts
-from _lib.library import KINDS, check_takers, collection_at, fetch, overview, parse_series, read_collection
+from _lib.library import KINDS, check_takers, rule_set_at, fetch, overview, parse_series, read_rule_set
 from _lib.project import Reporter
 from _lib.workspace import Workspace
 
@@ -76,11 +76,11 @@ def main() -> int:
     # --reserve, read before the specification is loaded, so that a wrong series or count fails at once
     requests: list[tuple[str, int]] = []
     root: Path = Path(str(args.prd)).resolve()
-    collection = collection_at(root) if root.is_dir() else None
+    rule_set = rule_set_at(root) if root.is_dir() else None
     if args.reserve:
         try:
             tokens: list[str] = [str(token) for token in args.reserve]
-            requests = parse_series(tokens, KINDS[collection[0]][0]) if collection else parse_requests(tokens)
+            requests = parse_series(tokens, KINDS[rule_set[0]][0]) if rule_set else parse_requests(tokens)
         except ValueError as error:
             parser.error(str(error))
     elif args.remote is not None:
@@ -88,8 +88,8 @@ def main() -> int:
     if not root.is_dir():
         print(f"error: {root} is not a folder", file=sys.stderr)
         return 2
-    if collection and requests:
-        return reserve_rules(root, collection, str(args.remote or REMOTE), requests)
+    if rule_set and requests:
+        return reserve_rules(root, rule_set, str(args.remote or REMOTE), requests)
     if args.rules is not None:
         return print_rules(root, [str(rule) for rule in args.rules])
     if Workspace.holds(root):
@@ -203,10 +203,10 @@ def print_rules(folder: Path, ids: list[str]) -> int:
     return 1 if problems or workspace.errors else 0
 
 
-def reserve_rules(folder: Path, collection: tuple[str, str, bool], remote: str, requests: list[tuple[str, int]]) -> int:
-    """Reserve the next numbers of the series of a collection of rules, after the highest that its files hold."""
-    kind, name, own = collection
-    loaded = read_collection(folder, kind, name, own, Reporter(folder))
+def reserve_rules(folder: Path, rule_set: tuple[str, str, bool], remote: str, requests: list[tuple[str, int]]) -> int:
+    """Reserve the next numbers of the series of a rule set, after the highest that its files hold."""
+    kind, name, own = rule_set
+    loaded = read_rule_set(folder, kind, name, own, Reporter(folder))
     try:
         ids: list[str] = reserve(folder, loaded.rules, remote, requests)
     except ReserveError as error:
@@ -247,7 +247,7 @@ def check_workspace(root: Path, fix: bool, approve: bool, repos: str | None) -> 
             # A file of the Library is reported from the workspace, `specs/library/...`, once, though each product that names it reports it
             errors += [(posixpath.normpath(prefix + path), line_no, rule, message) for path, line_no, rule, message in prd.errors]
     if indexes := workspace.check(facts, fix):
-        print(f"fixed: the rules of {indexes} index(es) of collections of rules")
+        print(f"fixed: the rules of {indexes} index(es) of rule sets")
     for note in workspace.notes:
         print(f"note: {note}")
     errors = sorted({*errors, *workspace.errors})

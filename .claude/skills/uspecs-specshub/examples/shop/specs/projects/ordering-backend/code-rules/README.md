@@ -1,4 +1,4 @@
-# Code rules: ordering-backend
+# Code rule set: ordering-backend
 
 The rules of the code of ordering-backend alone, a file per subsystem.
 

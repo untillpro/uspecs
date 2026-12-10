@@ -60,7 +60,7 @@ A specification is a folder, the Product. Every collection written `folder` in [
     RV-1.md              a Review
   design/                how the product works, apart from what it does, see Design below
   deliverables.md        optional, in a workspace: what the product runs on, see Deliverables below
-  spec-rules/            optional, in a workspace: its own ProductSpecRules, see Library below
+  spec-rules/            optional, in a workspace: its own ProductSpecRuleSet, see Library below
     README.md            contents
     ds/                  the shared DesignSystem: README.md, its tokens, styles, and scripts, and components/; and .specshub/, generated: the viewer that the pages of the anatomy link
     channels/
@@ -185,11 +185,11 @@ A project specification is the index of a software project for whoever develops 
     payments.md          a Subsystem with subsystems or flows of its own
   issues/
     charge-no-dead-letter.md   an Issue
-  code-rules/            its own CodeRules, see Library
-  spec-rules/            its own ProjectSpecRules, see Library
+  code-rules/            its own CodeRuleSet, see Library
+  spec-rules/            its own ProjectSpecRuleSet, see Library
 ```
 
-- Its file is its ID, in kebab-case, its title too; its description says what it is for; its bullets are `root`, `stack`, `owner`, and `docs`, `project_spec_rules`, and `code_rules` at most; then its sections, each optional but `## Components`, in this order: `## Scope`, `## Requires`, `## Commands`, `## Components`, `## Subsystems`, `## Flows`, `## Issues`, `## Exposes`, `## Uses` ([ProjectSpecification-BR-1](metamodel/ProjectSpecification.md#projectspecification-br-1-its-file))
+- Its file is its ID, in kebab-case, its title too; its description says what it is for; its bullets are `root`, `stack`, `owner`, and `docs`, `project_spec_rule_sets`, and `code_rule_sets` at most; then its sections, each optional but `## Components`, in this order: `## Scope`, `## Requires`, `## Commands`, `## Components`, `## Subsystems`, `## Flows`, `## Issues`, `## Exposes`, `## Uses` ([ProjectSpecification-BR-1](metamodel/ProjectSpecification.md#projectspecification-br-1-its-file))
 - A component or a subsystem is a line, its name, its paths from the root of the project in backticks, and what it does; a subsystem with a file is linked; a use is a project of the workspace, linked, or a system marked `(external)` ([ProjectSpecification-BR-4](metamodel/ProjectSpecification.md#projectspecification-br-4-it-uses-projects-of-the-workspace)):
 
   ````markdown
@@ -229,22 +229,22 @@ A project specification is the index of a software project for whoever develops 
 
 ## Library
 
-The Library is what the products and the projects of a workspace share, each taking what it names, at the folder that `library:` of `specshub.yml` names, see [LibrarySpecification](metamodel/LibrarySpecification.md), [RuleCollection](metamodel/RuleCollection.md), and [LibraryRule](metamodel/LibraryRule.md):
+The Library is what the products and the projects of a workspace share, each taking what it names, at the folder that `library:` of `specshub.yml` names, see [LibrarySpecification](metamodel/LibrarySpecification.md), [RuleSet](metamodel/RuleSet.md), and [LibraryRule](metamodel/LibraryRule.md):
 
 ```text
 specs/library/
   README.md                 # Library, and what the workspace shares
   product-spec-rules/
-    <collection>/           ProductSpecRules, PSR-n
-      README.md             # Product specification rules: <collection>, and ## Rules, written by --fix
+    <rule set>/             ProductSpecRuleSet, PSR-n
+      README.md             # Product specification rule set: <rule set>, and ## Rules, written by --fix
       <topic>.md            # <topic>, then a ### heading per rule
-  project-spec-rules/<collection>/   ProjectSpecRules, PJSR-n
-  code-rules/<collection>/           CodeRules, CR-n
+  project-spec-rules/<rule set>/     ProjectSpecRuleSet, PJSR-n
+  code-rules/<rule set>/             CodeRuleSet, CR-n
   design-systems/<name>/             the design systems that the channels name, each as `design/ds/` of a product
 ```
 
-- A product names the collections it takes in `- product_spec_rules:` of its `README.md`, a project in `- project_spec_rules:` and `- code_rules:`, by their names, separated by commas, e.g. `- code_rules: security, go`, each a collection of its kind ([LibrarySpecification-BR-2](metamodel/LibrarySpecification.md#libraryspecification-br-2-a-reference-names-a-collection-of-its-kind)); its own rules are a collection in its folder, `spec-rules/` of a product or a project, and `code-rules/` of a project, its index titled by its kind and its ID, e.g. `# Code rules: order-backend`
-- A rule is a heading, its ID, a series per collection, and its statement, then its explanation, then its bullets ([LibraryRule-BR-1](metamodel/LibraryRule.md#libraryrule-br-1-its-form), [LibraryRule-BR-2](metamodel/LibraryRule.md#libraryrule-br-2-it-says-when-it-applies)):
+- A product names the rule sets it takes in `- product_spec_rule_sets:` of its `README.md`, a project in `- project_spec_rule_sets:` and `- code_rule_sets:`, by their names, separated by commas, e.g. `- code_rule_sets: security, go`, each a rule set of its kind ([LibrarySpecification-BR-2](metamodel/LibrarySpecification.md#libraryspecification-br-2-a-reference-names-a-rule-set-of-its-kind)); its own rules are a rule set in its folder, `spec-rules/` of a product or a project, and `code-rules/` of a project, its index titled by its kind and its ID, e.g. `# Code rule set: order-backend`
+- A rule is a heading, its ID, a series per rule set, and its statement, then its explanation, then its bullets ([LibraryRule-BR-1](metamodel/LibraryRule.md#libraryrule-br-1-its-form), [LibraryRule-BR-2](metamodel/LibraryRule.md#libraryrule-br-2-it-says-when-it-applies)):
 
   ```markdown
   ### CR-1: No secret is in a repository
@@ -258,8 +258,8 @@ specs/library/
   ```
 
 - A design system of the Library is the shared design system of each product whose shells name it in `- ds: <name>`, in place of its `design/ds/`, see [Design](#design) and [Shell-BR-4](metamodel/Shell.md#shell-br-4-it-names-a-design-system-of-the-library); its tokens have a profile per channel of kind `ui` of each such product, and the themes and the layouts their shells name, and it links no item of a product, its components with no upstreams of one ([DesignSystem-BR-5](metamodel/DesignSystem.md#designsystem-br-5-one-of-the-library-links-no-product)); `check.py --fix` writes its `tokens.css` whole, the same for each product
-- `check.py <product or project> --rules` prints the approved rules that hold for it, a line each, its own collections first; `--rules <path> security/CR-1 ...` prints those rules in full, and an ID that does not hold, or is not approved, is an error
-- `check.py <collection> --reserve CR` reserves the next number of a collection, after the highest that its files hold; `check.py --fix` of the workspace writes `## Rules` of the index of every collection ([RuleCollection-BR-1](metamodel/RuleCollection.md#rulecollection-br-1-its-files))
+- `check.py <product or project> --rules` prints the approved rules that hold for it, a line each, its own rule sets first; `--rules <path> security/CR-1 ...` prints those rules in full, and an ID that does not hold, or is not approved, is an error
+- `check.py <rule set> --reserve CR` reserves the next number of a rule set, after the highest that its files hold; `check.py --fix` of the workspace writes `## Rules` of the index of every rule set ([RuleSet-BR-1](metamodel/RuleSet.md#ruleset-br-1-its-files))
 
 ## Overview
 

@@ -10,7 +10,7 @@ from pathlib import Path
 from .md import parse_doc
 from .deliverables import Deliverable, ProductFacts, check_deliverable, check_prd_links, check_product_deliverables, read_deliverable
 from .model import CHANGELOG, ENUMS, SPECSHUB, changes_since, version_key
-from .library import Collection, Library, Taker, check_indexes, check_takers, read_taker
+from .library import RuleSet, Library, Taker, check_indexes, check_takers, read_taker
 from .project import Project, Reporter, list_files
 
 USPECS: str = ".uspecs"
@@ -285,12 +285,12 @@ class Workspace(Reporter):
     # --- checks
 
     def check(self, products: list[ProductFacts], fix: bool = False) -> int:
-        """The checks across the specifications; the number of indexes of collections of rules that --fix wrote."""
+        """The checks across the specifications; the number of indexes of rule sets that --fix wrote."""
         if not self.supported:
             return 0
         check_takers(self.library, self.takers, self)
-        collections: list[Collection] = [*(self.library.collections.values() if self.library else []), *(own for taker in self.takers for own in taker.own)]
-        written: int = check_indexes(collections, fix, self)
+        rule_sets: list[RuleSet] = [*(self.library.rule_sets.values() if self.library else []), *(own for taker in self.takers for own in taker.own)]
+        written: int = check_indexes(rule_sets, fix, self)
         by_file: dict[Path, Project] = {project.file.resolve(): project for project in self.projects}
         deliverables: dict[Path, Deliverable] = {deliverable.file.resolve(): deliverable for deliverable in self.deliverables}
         for deliverable in self.deliverables:
