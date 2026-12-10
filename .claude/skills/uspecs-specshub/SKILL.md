@@ -35,27 +35,27 @@ Read what the task needs, when it needs it; never the whole skill first.
 - For the kinds of item you write, what the [MetaModel](metamodel/README.md) and the [format](format.md) say of them, in one call, compact, and at its end the rules across the elements, each with when it applies; open a rule in `rules/` when it does:
 
   ```bash
-  uv run {skill}/scripts/check.py --metamodel UseCase BusinessRule
+  uv run {skill}/scripts/uspecs.py metamodel UseCase BusinessRule
   ```
 
   The kinds: ProductSpecification, Stakeholder, ExternalSpec, ProductGoal, ProductNonGoal, Role, ExternalSystem, Channel, Variation, Context, ModelElement, UseCase, BusinessRule, ProductRequirement, Knowledge, Scenario, Feature, Review, Coverage, for `.coverage.md`, Glossary and Term, for `glossary.md`, and for the design, Design, DesignSystem, DesignComponent, Shell, and InteractionContext
 - For the map of a specification, every folder of items with its groups, each by its path, with its header and its count; then for the rows of a folder or of a group, one line per item, with its ID, type, status, file, and name, 100 a page, `--page 2` for the next; list the files of a folder so, never by a pattern of files, nor by reading its _index.md whole ([Grouped](metamodel/Grouped.md)):
 
   ```bash
-  uv run {skill}/scripts/check.py <folder> --index
-  uv run {skill}/scripts/check.py <folder> --index normative/pos
+  uv run {skill}/scripts/uspecs.py index <folder>
+  uv run {skill}/scripts/uspecs.py index <folder> normative/pos
   ```
 
 - For the items of a specification that a search matches, one line each, with its ID, name, file, and the line that matches:
 
   ```bash
-  uv run {skill}/scripts/check.py <folder> --find "tax receipt"
+  uv run {skill}/scripts/uspecs.py find <folder> "tax receipt"
   ```
 
 - For items of a specification as they are written, each with what it links and what links it:
 
   ```bash
-  uv run {skill}/scripts/check.py <folder> --show UC-1 BR-1
+  uv run {skill}/scripts/uspecs.py show <folder> UC-1 BR-1
   ```
 
 - For the shape of a finished specification, the files of the kind you write in the [example](examples/shop/specs/products/ordering/_index.md), a part of an ordering PRD 1.0: ordering on the open tab of a table and settling its bill, in two contexts and a Journey, with the payment methods of two markets as variants, and the design of its QR app, two interaction contexts on a design system
@@ -65,27 +65,27 @@ Read what the task needs, when it needs it; never the whole skill first.
 Run the checker after every change, with [uv](https://docs.astral.sh/uv/); `{skill}` is the folder of this file:
 
 ```bash
-uv run {skill}/scripts/check.py --fix <folder-of-the-specification>
+uv run {skill}/scripts/uspecs.py fix <folder-of-the-specification>
 ```
 
-- `--fix` first writes the link definitions at the end of every Markdown file, the `## Contents` and `## Items` of each _index.md that has them, and the sentence of the skill after the title of the _index.md of a folder of a fixed type that says nothing of what it holds, then the files of the [design](format.md#design) that it writes, `tokens.css` and the pages of the anatomy, then the [overview](format.md#overview), `.overview.md`; without it, the checker only reports them when they are not up to date
-- `--approve` first sets every proposed item with no `// TODO` to `approved`, then fixes as `--fix` does; it keeps proposed, and says why, an item that would break [BR-5](rules/BR-5.md) with no VerificationCase downstream, and an item that references one it keeps, as [SpecificationItem-BR-13](metamodel/SpecificationItem.md#specificationitem-br-13-references-by-status) says; run it only when the person says that the items are agreed, e.g. when the product is as a converted specification says
+- It first writes the link definitions at the end of every Markdown file, the `## Contents` and `## Items` of each _index.md that has them, and the sentence of the skill after the title of the _index.md of a folder of a fixed type that says nothing of what it holds, then the files of the [design](format.md#design) that it writes, `tokens.css` and the pages of the anatomy, then the [overview](format.md#overview), `.overview.md`; without it, the checker only reports them when they are not up to date; what a rule, the docs, or a message call written *by the checker*, or *as the checker writes it*, this command writes, and this is the one place of the skill that names it
+- `uspecs.py approve` first sets every proposed item with no `// TODO` to `approved`, then fixes as the command above does; it keeps proposed, and says why, an item that would break [BR-5](rules/BR-5.md) with no VerificationCase downstream, and an item that references one it keeps, as [SpecificationItem-BR-13](metamodel/SpecificationItem.md#specificationitem-br-13-references-by-status) says; run it only when the person says that the items are agreed, e.g. when the product is as a converted specification says
 - Each line starts with `error:` or `todo:`, then the file and the line; an `error:` line then names the rule it breaks, with the prefix of the skill, e.g. `uspecs-specshub/ActionStep-BR-2`; `todo:` lines count the `// TODO` marks per item, and are not errors
 - The exit code is 0 without errors, 1 with errors, and 2 when the folder cannot be read
 - It checks the rules with `checked_by: tool`, and a part of those with `tool, partly`; the rest are yours, see [Check](guides/check.md)
 
-After a change to the skill itself, run `uv run {skill}/scripts/check.py --skill --fix`. It checks that every rule has its ID, name, `checked_by`, violation, and fix; that every rule with `checked_by: tool` or `tool, partly` has a check in `check.py`, and that every check of `check.py` names a rule of the skill; that every relative link of its Markdown files, but those of `examples/`, names a file and a heading that exist; and it writes the index of the rules across the elements, in `rules/README.md`; the rules of an element are in its file. It also writes `_suppl/metamodel.md`, a page for people, which the agent does not read. It runs Pyright on `scripts/` with `uvx`, in the strict mode of `scripts/pyrightconfig.json`, and reports its errors and warnings, and a run that analyzes no file.
+After a change to the skill itself, run `uv run {skill}/scripts/uspecs.py skill --fix`. It checks that every rule has its ID, name, `checked_by`, violation, and fix; that every rule with `checked_by: tool` or `tool, partly` has a check in `uspecs.py`, and that every check of `uspecs.py` names a rule of the skill; that every relative link of its Markdown files, but those of `examples/`, names a file and a heading that exist; and it writes the index of the rules across the elements, in `rules/README.md`; the rules of an element are in its file. It also writes `_suppl/metamodel.md`, a page for people, which the agent does not read. It runs Pyright on `scripts/` with `uvx`, in the strict mode of `scripts/pyrightconfig.json`, and reports its errors and warnings, and a run that analyzes no file.
 
 ## Reserve IDs
 
-Every new [numbered item](glossary.md#numbered-item), e.g. `G-6`, `UC-17`, or `R-POS-23`, takes its number from `--reserve` of the checker before it is written, so that no two branches, and no two people, write the same ID ([SpecificationItem-BR-2](metamodel/SpecificationItem.md#specificationitem-br-2-a-unique-qualified-id)). Give it the [series](glossary.md#series), each followed by a count, 1 when omitted:
+Every new [numbered item](glossary.md#numbered-item), e.g. `G-6`, `UC-17`, or `R-POS-23`, takes its number from `uspecs.py reserve` of the checker before it is written, so that no two branches, and no two people, write the same ID ([SpecificationItem-BR-2](metamodel/SpecificationItem.md#specificationitem-br-2-a-unique-qualified-id)). Give it the [series](glossary.md#series), each followed by a count, 1 when omitted:
 
 ```bash
-uv run {skill}/scripts/check.py <folder-of-the-specification> --reserve G UC 4
+uv run {skill}/scripts/uspecs.py reserve <folder-of-the-specification> G UC 4
 ```
 
 - It prints the IDs, one per line, in the order asked, here one G and four UCs, and reserves them all in one push, or none
-- A requirement on the architecture takes the series `R-ARCH`, and one on the UI and UX `R-UX`, unless the person asks for others, though its source has an ID of its own, which stays in its `part`, see [Series](glossary.md#series), e.g. `--reserve R-ARCH 2 R-UX 1`
+- A requirement on the architecture takes the series `R-ARCH`, and one on the UI and UX `R-UX`, unless the person asks for others, though its source has an ID of its own, which stays in its `part`, see [Series](glossary.md#series), e.g. `uspecs.py reserve <folder> R-ARCH 2 R-UX 1`
 - The numbers within an item need no reservation: a UCRequirement, e.g. `UC-12-R1`, an entity grant, e.g. `AR-1-1`, a channel grant, e.g. `Kiosk-CG-1`, a rule of an element, e.g. `Order-BR-2`, and the labels of steps and extensions
 - The counters are files on the branch `_uspecs-ids` of the remote `origin`, or of `--remote`, one per product specification and series, named by the path of the specification and the series, e.g. `products/ordering/UC`, each holding the last number reserved; the first number is the highest of the counter and of the numbers of the series in the checkout, plus one, so the IDs written already, by hand too, move it on
 - A reserved number that no item takes leaves a gap, which is no error

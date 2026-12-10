@@ -48,7 +48,7 @@ A named value of the design, such as a colour, a size, or a font, which the styl
 }
 ```
 
-`check.py --fix` writes `tokens.css` from it: a custom property per token, named by its path, its groups and its name joined by `-`, e.g. `--color-text`, in `:root`; then the values of each context, in the order of `resolutionOrder`, in `[data-profile="<channel>"]`, `[data-theme="<theme>"]`, and `[data-layout="<layout>"]`, which the pages of a channel set on `<html>`; an alias, e.g. `{color.text}`, is `var(--color-text)`. A value of a theme holds in every channel that has that theme.
+The checker writes `tokens.css` from it: a custom property per token, named by its path, its groups and its name joined by `-`, e.g. `--color-text`, in `:root`; then the values of each context, in the order of `resolutionOrder`, in `[data-profile="<channel>"]`, `[data-theme="<theme>"]`, and `[data-layout="<layout>"]`, which the pages of a channel set on `<html>`; an alias, e.g. `{color.text}`, is `var(--color-text)`. A value of a theme holds in every channel that has that theme.
 
 ## Fields
 

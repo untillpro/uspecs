@@ -29,11 +29,11 @@ Run again, it installs the newest build. It keeps each build in `~/.uspecsui/bui
 
 ## What it does
 
-What uspecsui does, and why, is in the specification of the product uspecs, [specs/products/uspecs](../../../specs/products/uspecs), written in SpecsHub and opened by uspecsui itself: its goals, its use cases by context, the hub, browsing, worksets, the panel, and the Manage menu, with their Scenarios; its rules; and, as proposed items, what is planned, the terminals, the coding agents, and voice input. Its look is its design system, the stylesheet `src/uspecsui.css` and the line icons of `src/icons.rs`, and the design of its window is in its specification, [design](specs/products/uspecs/design): its tokens, which `scripts/tokens.mjs` writes into the stylesheet after `check.py --fix`, its components, and the interaction contexts of the window, each drawn. A change of the app goes in one commit with the change of its specification.
+What uspecsui does, and why, is in the specification of the product uspecs, [specs/products/uspecs](../../../specs/products/uspecs), written in SpecsHub and opened by uspecsui itself: its goals, its use cases by context, the hub, browsing, worksets, the panel, and the Manage menu, with their Scenarios; its rules; and, as proposed items, what is planned, the terminals, the coding agents, and voice input. Its look is its design system, the stylesheet `src/uspecsui.css` and the line icons of `src/icons.rs`, and the design of its window is in its specification, [design](specs/products/uspecs/design): its tokens, which `scripts/tokens.mjs` writes into the stylesheet after the checker, its components, and the interaction contexts of the window, each drawn. A change of the app goes in one commit with the change of its specification.
 
 ## Layout
 
-- `crates/uspecs-model`: the parser, with no UI. It reads a specification in SpecsHub 0.16, the version of the format, its design too, as the loader of `check.py` of the uspecs-specshub skill reads it, line by line, every file on a thread of its own, and keeps the files it read, so that a reload reads only those that changed; it links the items into a model, an immutable snapshot that the UI reads
+- `crates/uspecs-model`: the parser, with no UI. It reads a specification in SpecsHub 0.16, the version of the format, its design too, as the loader of `uspecs.py` of the uspecs-specshub skill reads it, line by line, every file on a thread of its own, and keeps the files it read, so that a reload reads only those that changed; it links the items into a model, an immutable snapshot that the UI reads
 - `src`: the app; `app/` the window, `mod.rs` its state and how pages open, and a module per part: `bars.rs` the header and the activity bar, `tree.rs` the tree, `worksets.rs` the worksets, `tabs.rs` the tabs and the breadcrumbs, `pages.rs` the pages, `sections.rs` the sections of the page of an item and their bar, `usecase.rs` the conditions and the paths of a use case, `body.rs` the body of an item on its page, `links.rs` the inline links of a text, each opening what it names, `drawing.rs` the drawings of the design, `panel.rs` the panel, `menus.rs` the menus and the notification, and `saved.rs` the state it keeps between runs; `anatomy.rs` the window of an anatomy; `remote.rs` Open on Remote; `hub.rs` finds the products of the folder opened and names their items; `watch.rs` reads the products off the UI thread, each with a loader of its own, and sends each hub of their models to the window; `state.rs` reads and writes the state between runs; `settings.rs` the settings; `icons.rs` the line icons of the design system; `uspecsui.css` is the stylesheet of the design system, its tokens those of the design of the specification, and `style.css` the layout of the app on it
 - `specs/products/uspecs`, at the root of the repository: the specification of the product uspecs, which describes uspecsui, in SpecsHub
 
@@ -55,10 +55,10 @@ On Windows it makes `target/dx/uspecsui/release/windows/app/uspecsui.exe`; on a 
 cargo test --workspace
 ```
 
-The parity test compares the parser with `check.py`: the same number of items, and no problem where `check.py` reports no error. It runs when `USPECS_SPECSHUB_CHECK` names `check.py`, and `USPECS_SPECSHUB_SPECS` the folders of specifications, separated by `;`, and needs `uv`:
+The parity test compares the parser with `uspecs.py`: the same number of items, and no problem where `uspecs.py` reports no error. It runs when `USPECS_SPECSHUB_CHECK` names `uspecs.py`, and `USPECS_SPECSHUB_SPECS` the folders of specifications, separated by `;`, and needs `uv`:
 
 ```text
-USPECS_SPECSHUB_CHECK=../../../.claude/skills/uspecs-specshub/scripts/check.py USPECS_SPECSHUB_SPECS="../../../.claude/skills/uspecs-specshub/examples/shop/specs/products/ordering;../../../specs/products/uspecs" cargo test -p uspecs-model --test parity -- --nocapture
+USPECS_SPECSHUB_CHECK=../../../.claude/skills/uspecs-specshub/scripts/uspecs.py USPECS_SPECSHUB_SPECS="../../../.claude/skills/uspecs-specshub/examples/shop/specs/products/ordering;../../../specs/products/uspecs" cargo test -p uspecs-model --test parity -- --nocapture
 ```
 
 ## Package

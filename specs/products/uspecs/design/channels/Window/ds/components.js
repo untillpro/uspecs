@@ -650,7 +650,7 @@
       (command ? '<p class="command"><code>' + escape(command) + '</code><span class="btn">Copy</span></p>' : '') + '</div>' + icon('close');
   }));
 
-  // A page of a product that check.py --fix writes, in a window of its own beside the main one: its title, and the page, here a stand-in
+  // A page of a product that the checker writes, in a window of its own beside the main one: its title, and the page, here a stand-in
   // of an anatomy, its switches, its drawing, and the tip of a part pinned
   customElements.define('win-page-window', component(function (element) {
     element.innerHTML = '<div class="title"><span>' + escape(attribute(element, 'caption')) + '</span>' + icon('minimize') + icon('maximize') + icon('close') + '</div>' +

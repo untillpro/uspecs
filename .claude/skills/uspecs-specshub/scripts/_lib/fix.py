@@ -1,4 +1,4 @@
-"""The links of a specification, and the `## contents` and the sections of the items of its _index.md files, which --fix writes."""
+"""The links of a specification, and the `## contents` and the sections of the items of its _index.md files, which the checker writes."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 
 from .format import (
+    FIX_COMMAND,
     index_name,
     CHANNEL_DS_FILES, CONTENTS, CONTENTS_ORDER, DESIGN, DS_FILES, GENERATED, GLOSSARY, GLOSSARY_SENTENCE, GLOSSARY_TITLE, ITEMS, LEGACY, LEGACY_DESCRIPTIONS, NAMED, NAVIGATION, NAVIGATION_SENTENCE, OVERVIEW, OVERVIEW_SENTENCE,
     RENAMED_FIELDS, SECTIONS, SHELL, STATUS, STATUS_KINDS, TOKENS, TOKENS_CSS, TRACEABLE, TYPE, TYPE_WORDS, UNGROUPED,
@@ -70,7 +71,7 @@ class Fixer(Loader):
     # --- contents
 
     def readme_description(self, path: Path) -> str:
-        """What the _index.md at `path` says of its folder: its own sentence, or the one that --fix writes for it (BR-28)."""
+        """What the _index.md at `path` says of its folder: its own sentence, or the one that the checker writes for it (BR-28)."""
         doc: Doc | None = next((doc for doc in self.docs if doc.path == path), None)
         if doc is None:
             return description(parse_doc(path)) if path.is_file() else ""
@@ -92,7 +93,7 @@ class Fixer(Loader):
         if folder == self.root and (folder / GLOSSARY).is_file():
             result.append((GLOSSARY_TITLE, GLOSSARY, GLOSSARY_SENTENCE))
         if self.design_system is not None and folder == self.design_system.file.parent:
-            # tokens.css is listed with the tokens it is written from, before --fix writes it
+            # tokens.css is listed with the tokens it is written from, before the checker writes it
             result += [(name, name, held) for name, held in DS_FILES.items() if (folder / (TOKENS if name == TOKENS_CSS else name)).is_file()]
         if any(folder == system.file.parent for system in self.channel_systems):
             result += [(name, name, held) for name, held in CHANNEL_DS_FILES.items() if (folder / name).is_file()]
@@ -235,13 +236,13 @@ class Fixer(Loader):
             return "\n".join(lines).rstrip().split("\n")
 
         if trimmed(self.rewritten(doc, describe=False)) != trimmed(doc.lines):
-            self.error(doc.path, 1, "BR-17", f"`## {CONTENTS}` or the sections of its items do not list exactly what this folder holds; run with --fix")
+            self.error(doc.path, 1, "BR-17", f"`## {CONTENTS}` or the sections of its items do not list exactly what this folder holds; run `{FIX_COMMAND}`")
 
     def check_descriptions(self) -> None:
         """Every _index.md says what its folder holds in a sentence right after its title (BR-28)."""
         for doc, default in self.readmes:
             if not description(doc):
-                fix: str = "run with --fix, which writes the sentence of the skill" if default else "write one that says what its folder holds"
+                fix: str = f"run `{FIX_COMMAND}`, which writes the sentence of the skill" if default else "write one that says what its folder holds"
                 self.error(doc.path, 1, "BR-28", f"this index says nothing of what its folder holds in a sentence right after its title; {fix}")
 
     def renamed(self, doc: Doc, lines: list[str]) -> list[str]:

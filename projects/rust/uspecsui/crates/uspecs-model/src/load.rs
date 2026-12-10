@@ -32,7 +32,7 @@ fn index_in(folder: &Path, first: &'static str) -> PathBuf {
 }
 
 /// The name of the index of every folder, from `index:` of `.uspecs/specshub.yml` of the hub that holds a folder: `README.md` when it names
-/// it, `_index.md` otherwise, as `check.py` has it.
+/// it, `_index.md` otherwise, as `uspecs.py` has it.
 fn hub_index(folder: &Path) -> &'static str {
     let named = folder.ancestors().find_map(|hub| fs::read_to_string(hub.join(".uspecs").join("specshub.yml")).ok()).and_then(|config| {
         config.lines().find_map(|line| line.strip_prefix("index:").map(|value| value.trim().trim_matches(['"', '\'']).to_string()))
@@ -136,7 +136,7 @@ enum Load {
     InteractionContexts(String),
 }
 
-/// The files of a specification in the order the loader of `check.py` reads them, each with its role, and what is not in the format.
+/// The files of a specification in the order the loader of `uspecs.py` reads them, each with its role, and what is not in the format.
 struct Walk {
     root: PathBuf,
     /// The name of the index of every folder, see `hub_index`
@@ -194,7 +194,7 @@ impl Walk {
         walk
     }
 
-    /// The path of a file from the root; one outside it, of the Library, with `..` up to the folder that holds both, as `check.py` writes it.
+    /// The path of a file from the root; one outside it, of the Library, with `..` up to the folder that holds both, as `uspecs.py` writes it.
     fn rel(&self, path: &Path) -> String {
         if let Ok(inside) = path.strip_prefix(&self.root) {
             return inside.components().map(|part| part.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/");
@@ -313,7 +313,7 @@ impl Walk {
         if readme.is_file() {
             self.push(readme, role);
         } else {
-            self.problem(folder, "BR-11", "every folder has an `_index.md`; `check.py --fix` renames a `README.md` of before 0.21");
+            self.problem(folder, "BR-11", "every folder has an `_index.md`; the checker renames a `README.md` of before 0.21");
         }
     }
 
@@ -348,7 +348,7 @@ impl Walk {
     fn context(&mut self, folder: &Path, name: &str) {
         let readme = index_in(folder, self.index);
         if !readme.is_file() {
-            self.problem(folder, "BR-11", "every folder has an `_index.md`; `check.py --fix` renames a `README.md` of before 0.21");
+            self.problem(folder, "BR-11", "every folder has an `_index.md`; the checker renames a `README.md` of before 0.21");
             return;
         }
         self.push(readme, Role::Context { name: name.to_string() });
@@ -385,7 +385,7 @@ impl Walk {
     }
 
     /// The folder of the design system of the Library that the first shell names in `- ds:`, `design-systems/<name>` of the folder that
-    /// `library:` of `.uspecs/specshub.yml` names; None when no shell names one, or there is no such folder, which `check.py` tells (Shell-BR-4).
+    /// `library:` of `.uspecs/specshub.yml` names; None when no shell names one, or there is no such folder, which `uspecs.py` tells (Shell-BR-4).
     fn library_design_system(&self, design: &Path) -> Option<PathBuf> {
         let channels = design.join("channels");
         let name = self.entries(&channels).into_iter().filter(|entry| entry.is_dir).find_map(|entry| {
@@ -427,7 +427,7 @@ impl Walk {
     }
 
     /// The folder of a channel: its README.md, its Shell, its design system, `ds/`, its interaction contexts, `ic/`, and the pages that
-    /// `check.py --fix` writes, which are no part of the model.
+    /// The checker writes, which are no part of the model.
     fn channel_design(&mut self, folder: &Path, channel: &str) {
         self.index(folder);
         let container = Container::Design(channel.to_string());
@@ -443,7 +443,7 @@ impl Walk {
         }
     }
 
-    /// `ic/` of a channel: a file per InteractionContext, with the page of each that `check.py --fix` writes, and a README.md that indexes them.
+    /// `ic/` of a channel: a file per InteractionContext, with the page of each that the checker writes, and a README.md that indexes them.
     fn interaction_contexts(&mut self, folder: &Path, channel: &str) {
         let container = Container::Design(channel.to_string());
         for entry in self.entries(folder) {

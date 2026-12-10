@@ -23,18 +23,18 @@ The file of an element has its description, `- extends:` with the element it ext
 
 An element has the fields of the elements it extends. A field declared again in an element that extends another narrows the type of the inherited one, as `{redefines}` does in UML: its values are some of those of the field it narrows, never others, e.g. the `id` of a [SpecificationItem](SpecificationItem.md), any ID, narrowed by [AgentRule](AgentRule.md) to `<PREFIX>-<n>`, and by [CodeRule](CodeRule.md) to `CR-<n>`; it may say where it is written for that element, e.g. the `id` of a [Scenario](Scenario.md), in its tags; and `never` narrows a collection marked `*` to none, e.g. the `upstreams` of an [Origin](Origin.md).
 
-`check.py` reads these tables and the [enum types](EnumTypes.md): the fields of an item of a type are the fields written `bullet` in the file of its element and in those it extends, required unless "(optional)" or `*`; a derived field is never written. A change to a table changes what `check.py` checks.
+`uspecs.py` reads these tables and the [enum types](EnumTypes.md): the fields of an item of a type are the fields written `bullet` in the file of its element and in those it extends, required unless "(optional)" or `*`; a derived field is never written. A change to a table changes what `uspecs.py` checks.
 
 ## Rules
 
-A rule is an invariant that a specification satisfies. Its ID is `<Element>-BR-n` for a rule of one element, in the file of that element, and `BR-n` for a rule across elements, in [rules](../rules/README.md); in the output of `check.py` and in the reports of the agent, it is written with the prefix of the skill, e.g. `uspecs-specshub/ActionStep-BR-1`, so that it is never taken for a BusinessRule of a specification, such as `BR-3`, or `Money-BR-1` of an element.
+A rule is an invariant that a specification satisfies. Its ID is `<Element>-BR-n` for a rule of one element, in the file of that element, and `BR-n` for a rule across elements, in [rules](../rules/README.md); in the output of `uspecs.py` and in the reports of the agent, it is written with the prefix of the skill, e.g. `uspecs-specshub/ActionStep-BR-1`, so that it is never taken for a BusinessRule of a specification, such as `BR-3`, or `Money-BR-1` of an element.
 
 Each rule has its invariant, then:
 
-- `checked_by`: `tool` when `check.py` checks it, `tool, partly` when it checks a part, and `agent` when only reading can check it
+- `checked_by`: `tool` when `uspecs.py` checks it, `tool, partly` when it checks a part, and `agent` when only reading can check it
 - `violation`: an example of a violation
 - `fix`: how to fix it
 
 There are no guidelines: what a specification must be is a rule, and advice on how to work is in the procedures of [SKILL.md](../SKILL.md).
 
-Every check of `check.py` names the rule it checks; `check.py --skill` reports a rule with `checked_by: tool` that no check names, and a check that names no rule, see [SKILL.md](../SKILL.md#verify).
+Every check of `uspecs.py` names the rule it checks; `uspecs.py skill` reports a rule with `checked_by: tool` that no check names, and a check that names no rule, see [SKILL.md](../SKILL.md#verify).

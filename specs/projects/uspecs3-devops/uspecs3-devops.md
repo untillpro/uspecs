@@ -23,5 +23,5 @@ The release of uspecs 2 is [uspecs2-devops](../uspecs2-devops/uspecs2-devops.md)
 
 ## Uses
 
-- [uspecs3](../uspecs3/uspecs3.md): `check.py`, and the tests of the skill
+- [uspecs3](../uspecs3/uspecs3.md): `uspecs.py`, and the tests of the skill
 - [uspecsui](../uspecsui/uspecsui.md): its command line, built by `cargo test` and by `dx`

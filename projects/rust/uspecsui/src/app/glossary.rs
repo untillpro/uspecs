@@ -6,7 +6,7 @@
 use super::*;
 use uspecs_model::{Glossary, Term};
 
-/// What `## Contents` of the root says of the glossary, as `check.py --fix` writes it.
+/// What `## Contents` of the root says of the glossary, as the checker writes it.
 const SENTENCE: &str = "The important terms of the specification that its model does not define, by the context they belong to.";
 /// The section of the glossary of the product as a whole; the others are named by the IDs of their contexts.
 const PRODUCT_SECTION: &str = "Product";

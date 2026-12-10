@@ -2,7 +2,7 @@
 
 Items of a type, in a folder: its items are files of the folder, its groups are headers of its _index.md, and its subfolders are Grouped of their own. It is generic, `Grouped<T>`, T the type of its items, e.g. `Grouped<Actor>`, or several, e.g. `Grouped<Feature | Review>`; it is neither a SpecificationItem nor traced. Every collection whose items are files of its folder is one, see the [ProductSpecification](ProductSpecification.md), the [Context](Context.md), the [DesignSystem](DesignSystem.md), and the [UIDesign](UIDesign.md), and it has no limit on the number of its items.
 
-`check.py --fix` keeps the groups and the place of each row, writes the columns of the rows, adds a new item to `## Items`, or to `## Ungrouped` once the folder has a group, switches the two when the first group comes or the last one goes, and removes the row of an item that is gone. Above 1000 items in a folder, it notes that the folder holds more files than the page of a folder of GitHub lists; the folder can grow on. An agent reads the index with `check.py --index`, never the index whole, see [What to read](../SKILL.md#what-to-read).
+The checker keeps the groups and the place of each row, writes the columns of the rows, adds a new item to `## Items`, or to `## Ungrouped` once the folder has a group, switches the two when the first group comes or the last one goes, and removes the row of an item that is gone. Above 1000 items in a folder, it notes that the folder holds more files than the page of a folder of GitHub lists; the folder can grow on. An agent reads the index with `uspecs.py index`, never the index whole, see [What to read](../SKILL.md#what-to-read).
 
 ## Fields
 
@@ -22,7 +22,7 @@ Every item of the folder is a row of its index, once: under `## Items`, or `## U
 
 - checked_by: tool
 - violation: the row of `BR-19` under `### Catalog` and under `### Orders`; a row of `BR-99`, which is no file of the folder
-- fix: one row of `BR-19`; no row of `BR-99`; `check.py --fix` writes the row of a new item under `## Ungrouped`
+- fix: one row of `BR-19`; no row of `BR-99`; the checker writes the row of a new item under `## Ungrouped`
 
 ### Grouped-BR-2: Groups and subfolders when the person asks
 

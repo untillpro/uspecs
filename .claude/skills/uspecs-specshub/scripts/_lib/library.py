@@ -7,7 +7,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .format import index_name
+from .format import FIX_COMMAND, index_name
 from .md import Doc, Section, first_paragraph, parse_bullets, parse_doc, table
 from .project import KEBAB, Reporter
 
@@ -103,7 +103,7 @@ def read_rule_set(folder: Path, kind: str, name: str, own: bool, report: Reporte
             continue
         for rule in read_topic(path, rule_set, report):
             if rule.id in seen:
-                report.error(path, rule.line, "AgentRule-BR-1", f"{rule.id} twice in the rule set {name}, at {report.rel(seen[rule.id].file)}:{seen[rule.id].line}; reserve its number with `--reserve {rule_set.prefix}`")
+                report.error(path, rule.line, "AgentRule-BR-1", f"{rule.id} twice in the rule set {name}, at {report.rel(seen[rule.id].file)}:{seen[rule.id].line}; reserve its number by `uspecs.py reserve <rule set> {rule_set.prefix}`")
                 continue
             seen[rule.id] = rule
             rule_set.rules.append(rule)
@@ -295,19 +295,19 @@ def check_takers(library: Library | None, takers: list[Taker], report: Reporter)
 
 
 def check_indexes(rule_sets: list[RuleSet], fix: bool, report: Reporter) -> int:
-    """The table of the rules of the index of each rule set, written by --fix; the number of indexes written."""
+    """The table of the rules of the index of each rule set, written by the checker; the number of indexes written."""
     written: int = 0
     for rule_set in rule_sets:
         if fix and write_index(rule_set):
             written += 1
         elif not index_current(rule_set):
-            report.error(rule_set.folder / index_name(), 1, "RuleSet-BR-1", f"`## {RULES_SECTION}` of the index is not up to date, the last section, a row per rule; run with --fix")
+            report.error(rule_set.folder / index_name(), 1, "RuleSet-BR-1", f"`## {RULES_SECTION}` of the index is not up to date, the last section, a row per rule; run `{FIX_COMMAND}`")
     return written
 
 
 def overview(taker: Taker) -> str:
     """The approved rules that hold for a product or a project, a line each, by rule set: its own first, then those it takes."""
-    out: list[str] = [f"# The rules of {taker.name}: `--rules <path> <ID>...` prints those named in full", ""]
+    out: list[str] = [f"# The rules of {taker.name}: `uspecs.py rules <path> <ID>...` prints those named in full", ""]
     rule_sets: list[RuleSet] = [*taker.own, *taker.taken]
     if not rule_sets:
         out.append("No rule set: it takes none of the Library, and has none of its own.")
@@ -335,7 +335,7 @@ def fetch(taker: Taker, ids: list[str], report: Reporter) -> tuple[str, list[str
             (rule_set, rule) for rule_set in rule_sets for rule in rule_set.rules if rule.id == rule_id and (not scope or rule_set.name == scope)
         ]
         if not found:
-            problems.append(f"{wanted} is no rule that holds for {taker.name}; `--rules <path>` lists them")
+            problems.append(f"{wanted} is no rule that holds for {taker.name}; `uspecs.py rules <path>` lists them")
         elif len(found) > 1:
             problems.append(f"{wanted} is in {', '.join(rule_set.name for rule_set, _ in found)}; name it as {found[0][0].name}/{rule_id}")
         elif found[0][1].status != "approved":
@@ -354,7 +354,7 @@ def fetch(taker: Taker, ids: list[str], report: Reporter) -> tuple[str, list[str
 def parse_series(tokens: list[str], prefix: str) -> list[tuple[str, int]]:
     """The series of a rule set with its count, `CR 2`, the prefix of the rule set alone."""
     if not tokens or tokens[0] != prefix or len(tokens) > 2 or (len(tokens) == 2 and not re.fullmatch(r"[1-9][0-9]*", tokens[1])):
-        raise ValueError(f"a rule set of {prefix} rules reserves the series {prefix}, with a count at most, e.g. `--reserve {prefix} 2`")
+        raise ValueError(f"a rule set of {prefix} rules reserves the series {prefix}, with a count at most, e.g. `uspecs.py reserve <rule set> {prefix} 2`")
     return [(prefix, int(tokens[1]) if len(tokens) == 2 else 1)]
 
 

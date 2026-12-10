@@ -1,4 +1,4 @@
-"""The migration that `--fix` runs before it loads a specification: the index of each folder renamed to the name of the index of the hub, `_index.md`
+"""The migration that the checker runs before it loads a specification: the index of each folder renamed to the name of the index of the hub, `_index.md`
 unless `index:` of `.uspecs/specshub.yml` names `README.md` (BR-11), with the links that name them, and the version raised from 0.20."""
 
 from __future__ import annotations

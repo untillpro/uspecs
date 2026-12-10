@@ -12,7 +12,7 @@ use crate::model::{Container, Feature, Glossary, Group, Item, Kind, Link, Model,
 use crate::parse::{Parsed, Placed};
 
 static TRANSITION: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([A-Z][A-Za-z0-9]*) -> ([A-Z][A-Za-z0-9]*)(?:: (.+))?$").expect("a valid pattern"));
-// A field of an element, `name: type`, its mark after its name, as `ATTRIBUTE` of `check.py` reads it
+// A field of an element, `name: type`, its mark after its name, as `ATTRIBUTE` of `uspecs.py` reads it
 static ATTRIBUTE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([a-z][a-z0-9_]*)([?+*]?):(?: (.*))?$").expect("a valid pattern"));
 // The rule that computes a field, `computed by [Rule]` in the words after its type
 static COMPUTED_BY: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\bcomputed by \[([^\]`]+)\]").expect("a valid pattern"));
@@ -409,7 +409,7 @@ fn attribute_type<'a>(element: &'a Item, name: &str) -> Option<&'a str> {
     Some(entry.get(3).map_or("", |value| value.as_str()))
 }
 
-/// The values of a field, from its type, as `type_values` of `check.py` reads them: `true` and `false` of a `bool`, those it lists after
+/// The values of a field, from its type, as `type_values` of `uspecs.py` reads them: `true` and `false` of a `bool`, those it lists after
 /// `one of`, and those of the Enum that it links.
 fn type_values(model: &Model, text: &str) -> Vec<String> {
     if text.starts_with("bool") {

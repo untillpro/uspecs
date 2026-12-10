@@ -1,5 +1,5 @@
 //! The inline links of a text, `[text](target)`, on a small specification written by the test: what each opens, its target resolved
-//! from the file that holds it, as `check.py` resolves the links of a file; and that they are no links of the model, as `check.py` counts
+//! from the file that holds it, as `uspecs.py` resolves the links of a file; and that they are no links of the model, as `uspecs.py` counts
 //! none.
 
 use std::fs;
@@ -11,7 +11,7 @@ use uspecs_model::{Block, Loader, Target};
 const FILES: [(&str, &str); 13] = [
     ("README.md", "---\nspecshub: 0.17\n---\n\n# Shop\n\nA small shop.\n\n- status: proposed\n"),
     ("glossary.md", "# Glossary\n\nThe important terms.\n\n## Product\n\n### Tab\n\nAn open bill of a table.\n\n## shop\n\n### Receipt\n\nWhat the customer gets.\n"),
-    // What `check.py --fix` writes for readers, which the loader does not read
+    // What the checker writes for readers, which the loader does not read
     (".overview.md", "# Overview\n"),
     ("normative/README.md", "# Rules and requirements\n\nThe rules of the shop, by [the use cases](../contexts/shop/uc) they hold in.\n"),
     (
@@ -108,7 +108,7 @@ fn inline_links_open_their_targets() {
     // A file that is not there at all, by its path from the root
     assert_eq!(model.target(rule.file, "../design/ds/tokens.css"), Target::Unknown("design/ds/tokens.css".to_string()));
 
-    // An inline link is no link of the model, as check.py counts none: the item that holds it links nothing by it
+    // An inline link is no link of the model, as uspecs.py counts none: the item that holds it links nothing by it
     assert!(model.links.is_empty(), "{} links", model.links.len());
 
     let _ = fs::remove_dir_all(&root);

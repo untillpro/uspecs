@@ -1,4 +1,4 @@
-"""`check.py <workspace> --run`: the checks of the projects that the changes touch, ProjectSpecification-BR-5."""
+"""`uspecs.py run <workspace>`: the checks of the projects that the changes touch, ProjectSpecification-BR-5."""
 
 from __future__ import annotations
 
@@ -123,7 +123,7 @@ def run_checks(workspace: Workspace, names: list[str], base: str | None) -> int:
             count += 1
             if code != 0:
                 line: int = next(check.line for check in project.checks if check.command == command)
-                workspace.error(project.file, line, "ProjectSpecification-BR-5", f"`{command}` failed, exit code {code}; fix what it reports, then run --run again")
+                workspace.error(project.file, line, "ProjectSpecification-BR-5", f"`{command}` failed, exit code {code}; fix what it reports, then run uspecs.py run again")
                 return 1
     print(f"{count} check(s) passed" if count else "no check to run")
     return 0

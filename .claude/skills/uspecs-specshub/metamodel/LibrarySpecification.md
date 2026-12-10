@@ -11,7 +11,7 @@ specs/library/
   design-systems/<name>/          the design systems that the channels name
 ```
 
-The rules that hold for a product or a project are printed by `check.py --rules <path>`, upon the request of an agent, in two steps, so that it reads in full only those it needs, of up to about a thousand: the overview, a line per approved rule, its qualified ID, its name, and its `when`, by rule set, its own first; then the fetch, `check.py --rules <path> <ID>...`, the rules named in full; an ID that does not hold for the path, or holds but is not approved, is an error, so that no rule of a collection it does not take is applied.
+The rules that hold for a product or a project are printed by `uspecs.py rules <path>`, upon the request of an agent, in two steps, so that it reads in full only those it needs, of up to about a thousand: the overview, a line per approved rule, its qualified ID, its name, and its `when`, by rule set, its own first; then the fetch, `uspecs.py rules <path> <ID>...`, the rules named in full; an ID that does not hold for the path, or holds but is not approved, is an error, so that no rule of a collection it does not take is applied.
 
 - extends: [Specification](Specification.md)
 

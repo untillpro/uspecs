@@ -1,6 +1,6 @@
 # SPECSHUB: The skill uspecs-specshub
 
-The skill that writes and checks the specifications, in this repository: the format of SpecsHub, `format.md`, its MetaModel, its checker, `check.py`, and its glossary, whose terms the glossary of this product links.
+The skill that writes and checks the specifications, in this repository: the format of SpecsHub, `format.md`, its MetaModel, its checker, `uspecs.py`, and its glossary, whose terms the glossary of this product links.
 
 - status: approved
 - type: ExternalSpec

@@ -1,4 +1,4 @@
-//! A page that `check.py --fix` writes in a specification, the anatomy of an interaction context or the navigation map of a channel, in a
+//! A page that the checker writes in a specification, the anatomy of an interaction context or the navigation map of a channel, in a
 //! window of its own beside the main one: the page and the files it loads served from the folder of the product, so that it works as it
 //! does in a browser, its parts named under the mouse; loaded again as a file of the design changes.
 //!

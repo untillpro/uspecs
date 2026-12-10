@@ -133,5 +133,5 @@ fn mark_view(model: &Model, state: State, from: usize, at: usize, todo: Todo, sp
     }
 }
 
-/// The opening of a mark of an open question, as `check.py` finds it in a line.
+/// The opening of a mark of an open question, as `uspecs.py` finds it in a line.
 const TODO: &str = "// TODO";

@@ -1,8 +1,8 @@
-//! The parser against `check.py` of the uspecs-specshub skill: on each specification, the same number of items and of open questions,
-//! and no problem where `check.py` reports no error.
+//! The parser against `uspecs.py` of the uspecs-specshub skill: on each specification, the same number of items and of open questions,
+//! and no problem where `uspecs.py` reports no error.
 //!
-//! `USPECS_SPECSHUB_CHECK` names `check.py`, and `USPECS_SPECSHUB_SPECS` the folders of the specifications, separated by `;`; the test does nothing
-//! when either is not set. It runs `check.py` with `uv run`.
+//! `USPECS_SPECSHUB_CHECK` names `uspecs.py`, and `USPECS_SPECSHUB_SPECS` the folders of the specifications, separated by `;`; the test does nothing
+//! when either is not set. It runs `uspecs.py` with `uv run`.
 
 use std::env;
 use std::process::Command;
@@ -10,7 +10,7 @@ use std::process::Command;
 use uspecs_model::Loader;
 
 #[test]
-fn parity_with_check_py() {
+fn parity_with_uspecs_py() {
     let (Ok(check), Ok(specs)) = (env::var("USPECS_SPECSHUB_CHECK"), env::var("USPECS_SPECSHUB_SPECS")) else {
         eprintln!("parity skipped: set USPECS_SPECSHUB_CHECK and USPECS_SPECSHUB_SPECS");
         return;
@@ -21,9 +21,9 @@ fn parity_with_check_py() {
             .env("PYTHONUTF8", "1")
             .env("PYTHONIOENCODING", "utf-8")
             .output()
-            .expect("uv runs check.py");
+            .expect("uv runs uspecs.py");
         let stdout = String::from_utf8_lossy(&output.stdout);
-        let summary = stdout.lines().rev().find(|line| line.ends_with(" errors")).unwrap_or_else(|| panic!("{spec}: no summary from check.py:\n{stdout}"));
+        let summary = stdout.lines().rev().find(|line| line.ends_with(" errors")).unwrap_or_else(|| panic!("{spec}: no summary from uspecs.py:\n{stdout}"));
         let numbers: Vec<usize> = summary.split_whitespace().filter_map(|word| word.parse().ok()).collect();
         let (items, errors) = (numbers[0], numbers[1]);
         // The open questions, a line each of an item or of a term of the glossary that holds some: `todo: <file>:<line>: <holder>: 2 // TODO`
@@ -34,12 +34,12 @@ fn parity_with_check_py() {
             .sum();
 
         let model = Loader::new(spec).load();
-        assert_eq!(model.items.len(), items, "{spec}: the items, as check.py counts them");
-        assert_eq!(model.todo_count(), todos, "{spec}: the open questions, as check.py counts them");
+        assert_eq!(model.items.len(), items, "{spec}: the items, as uspecs.py counts them");
+        assert_eq!(model.todo_count(), todos, "{spec}: the open questions, as uspecs.py counts them");
         if errors == 0 {
             let problems: Vec<String> = model.problems.iter().map(|p| format!("{}:{}: {}: {}", p.file, p.line, p.rule, p.message)).collect();
-            assert!(problems.is_empty(), "{spec}: check.py reports no error, the parser reports:\n{}", problems.join("\n"));
+            assert!(problems.is_empty(), "{spec}: uspecs.py reports no error, the parser reports:\n{}", problems.join("\n"));
         }
-        eprintln!("{spec}: {items} items, {todos} open questions, {} links, {} problems, as check.py", model.links.len(), model.problems.len());
+        eprintln!("{spec}: {items} items, {todos} open questions, {} links, {} problems, as uspecs.py", model.links.len(), model.problems.len());
     }
 }

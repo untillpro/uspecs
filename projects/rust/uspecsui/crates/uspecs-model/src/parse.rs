@@ -1,4 +1,4 @@
-//! One file of a specification read into its items, as the loader of `check.py` reads it. Each file is read on its own, so
+//! One file of a specification read into its items, as the loader of `uspecs.py` reads it. Each file is read on its own, so
 //! that the files are read in parallel; the indexes of `parent` and `path` of its items count within the file.
 
 use std::path::Path;
@@ -273,7 +273,7 @@ impl File<'_> {
     }
 
     /// The description and the fields of an item, and its body, the lines after them up to the end of its section, as `item_head` of
-    /// `check.py` ends them.
+    /// `uspecs.py` ends them.
     fn read_fields(&mut self, section: &Section, item: &mut Item) {
         let (description, bullets, after) = md::item_head(self.lines(), section);
         item.description = description;

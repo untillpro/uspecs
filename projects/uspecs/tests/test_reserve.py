@@ -3,7 +3,7 @@
 # dependencies = []
 # ///
 # pyright: strict
-"""Tests of `check.py --reserve` of the skill uspecs-specshub, the reservation of the next numbers of series of numbered items.
+"""Tests of `uspecs.py reserve` of the skill uspecs-specshub, the reservation of the next numbers of series of numbered items.
 
 Each test has a remote of its own, a bare repository in a temporary folder, and a clone of it that holds a copy of the example of the skill at
 `products/ordering`. The expected numbers follow the files of the items of the example, named by their IDs, read apart from the checker.
@@ -25,7 +25,7 @@ from pathlib import Path
 
 ROOT: Path = Path(__file__).resolve().parents[3]
 SKILL: Path = ROOT / ".claude" / "skills" / "uspecs-specshub"
-CHECK: Path = SKILL / "scripts" / "check.py"
+CHECK: Path = SKILL / "scripts" / "uspecs.py"
 EXAMPLE: Path = SKILL / "examples" / "shop" / "specs" / "products" / "ordering"
 BRANCH: str = "_uspecs-ids"
 # The path of the specification in the repository, which names its counters on the branch
@@ -40,7 +40,7 @@ def git(*args: str, cwd: Path) -> str:
 
 
 def command(clone: Path, *series: str) -> list[str]:
-    return [sys.executable, str(CHECK), str(clone / SPEC), "--reserve", *series]
+    return [sys.executable, str(CHECK), "reserve", str(clone / SPEC), *series]
 
 
 def reserve(clone: Path, *series: str) -> subprocess.CompletedProcess[str]:

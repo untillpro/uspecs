@@ -2,19 +2,26 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""Check a SpecsHub specification against the MetaModel and the format of the uspecs-specshub skill.
+"""The command of the uspecs-specshub skill: check a SpecsHub specification, or a uspecs workspace, against the MetaModel and the format of the skill,
+fix it, query it, and run the checks of its projects; a command each, `check` by default, so that `uspecs.py <path>` checks.
 
-With --fix, it first rewrites the link definitions at the end of every Markdown file of the specification. With --approve, it first approves every
-proposed item with no `// TODO`, but those that reference an item that stays less decided, prints those it kept and why, then fixes as --fix does.
-Every error names the rule of the skill it breaks. With --skill, it checks the rules of the skill against
-its checks instead, and the links of its Markdown files, runs Pyright on scripts/, and with --fix writes the index of the rules across the elements and _suppl/metamodel.md.
-With --metamodel, it prints what the MetaModel and the format say of kinds of item, compact; with --index, the folders of items of a specification and
-their groups, or the rows of one, a page at a time; with --find or --show, the items of a specification that a search matches, or items with what
-they link and what links them; these change nothing. With --reserve, it reserves the next numbers of series of
-numbered items in a specification, unique across every branch and every person, on the branch _uspecs-ids of its remote, and prints the IDs.
-Given the root of a uspecs workspace, the folder with .uspecs/specshub.yml, it checks the workspace and every specification it names, products
-and projects; with --repos, it lists the repositories of the workspace, or the folders of one that no project covers; with --run, it runs the
-`## Checks` of the projects that the files changed since the default branch touch.
+- check <path>: check a specification, or the root of a uspecs workspace, the folder with .uspecs/specshub.yml, and every specification it names;
+  every error names the rule of the skill it breaks
+- fix <path>: first rewrite the link definitions and the sections that the checker writes in every Markdown file, then check
+- approve <path>: first approve every proposed item with no `// TODO`, but those that reference an item that stays less decided, print those it
+  kept and why, then fix
+- skill [--fix]: check the rules of the skill against its checks, the links of its Markdown files, and run Pyright on scripts/; with --fix, write
+  the index of the rules across the elements and _suppl/metamodel.md
+- metamodel <kind>...: print what the MetaModel and the format say of kinds of item, compact
+- index <path> [folder]: the folders of items of a specification and their groups, or the rows of one, a page at a time
+- find <path> <words>, show <path> <id>...: the items that a search matches, or items with what they link and what links them
+- reserve <path> <series>...: reserve the next numbers of series of numbered items, unique across every branch and every person, on the branch
+  _uspecs-ids of the remote, and print the IDs
+- rules <path> [id...]: the rules that hold for a product or a project of a workspace, or those named in full
+- repos <hub> [name]: the repositories of a workspace, or the folders of one that no project covers
+- run <hub> [project...]: the `## Checks` of the projects that the files changed since the default branch touch, or of those named
+
+The queries change nothing.
 """
 
 from __future__ import annotations
@@ -38,81 +45,122 @@ from _lib.project import Reporter
 from _lib.run import BASE_ENV, run_checks
 from _lib.workspace import DEFAULT_REPOS, SPECSHUB_YML, USPECS, Workspace, YamlError, YamlValue, index_of, parse_yaml
 
+PATH_HELP: str = "the folder of a specification, the one with the index of its ProductSpecification, or the root of a uspecs workspace, the one with .uspecs/"
+HUB_HELP: str = "the root of a uspecs workspace, the folder with .uspecs/"
+# The commands, each with what it does; the first is the one taken when none is named
+COMMANDS: dict[str, str] = {
+    "check": "check a specification, or a uspecs workspace and every specification it names",
+    "fix": "rewrite the link definitions and the sections that the checker writes, then check",
+    "approve": "approve every proposed item with no // TODO, keeping proposed those that reference an item that stays less decided, and say why; then fix",
+    "skill": "check the rules of the skill against its checks, and the links of its Markdown files, and run Pyright on scripts/",
+    "metamodel": "print what the MetaModel and the format say of the kinds of item to write, compact, e.g. UseCase",
+    "index": "print every folder of items with its groups and counts; with a folder, e.g. normative/pos, the rows of that folder or group, one line per item",
+    "find": "print the items of the specification whose text has the words, case aside, one line each",
+    "show": "print the items of the specification, each with what it links and what links it",
+    "reserve": f"reserve the next numbers of the series of numbered items, each followed by a count, 1 when omitted, e.g. G UC 4, on the branch {BRANCH} of the remote, and print the IDs",
+    "rules": "the overview of the approved rules that hold for a product or a project of a workspace, a line each; with IDs, e.g. security/CR-1, those rules in full",
+    "repos": "list the repositories of a workspace, its own first, `.`; with a name, or `.`, the folders of that repository that no project covers",
+    "run": "run the checks of the projects that the files changed since the default branch touch, in order, stopping at the first that fails; with projects, all their checks",
+}
+# The commands that take the folder of one product specification, not the root of a workspace
+PRODUCT_ONLY: tuple[str, ...] = ("index", "find", "show", "reserve")
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="uspecs.py", description="The command of the uspecs-specshub skill; `uspecs.py <path>` checks, as `uspecs.py check <path>` does.")
+    commands = parser.add_subparsers(dest="command", metavar="COMMAND", required=True)
+
+    def command(name: str) -> argparse.ArgumentParser:
+        return commands.add_parser(name, help=COMMANDS[name], description=COMMANDS[name])
+
+    for name in ("check", "fix", "approve"):
+        command(name).add_argument("path", help=PATH_HELP)
+    command("skill").add_argument("--fix", action="store_true", help="write the index of the rules across the elements and _suppl/metamodel.md first")
+    command("metamodel").add_argument("kinds", nargs="+", metavar="KIND", help="a kind of item, e.g. UseCase")
+    index = command("index")
+    index.add_argument("path", help=PATH_HELP)
+    index.add_argument("folder", nargs="?", default="", help="a folder of items or a group, e.g. normative/pos")
+    index.add_argument("--page", type=int, default=1, metavar="N", help="with a folder, the page of its rows, 100 a page")
+    find = command("find")
+    find.add_argument("path", help=PATH_HELP)
+    find.add_argument("words", help="the words to find")
+    show = command("show")
+    show.add_argument("path", help=PATH_HELP)
+    show.add_argument("ids", nargs="+", metavar="ID", help="an item, by its qualified ID")
+    reserve_command = command("reserve")
+    reserve_command.add_argument("path", help=f"{PATH_HELP}; or the folder of a rule set")
+    reserve_command.add_argument("series", nargs="+", metavar="SERIES", help="a series, e.g. UC, then a count, 1 when omitted")
+    reserve_command.add_argument("--remote", default=REMOTE, help=f"the remote whose branch {BRANCH} holds the counters, {REMOTE} by default")
+    rules = command("rules")
+    rules.add_argument("path", help="the folder of a product or a project of a workspace")
+    rules.add_argument("ids", nargs="*", metavar="ID", help="a rule, e.g. security/CR-1")
+    repos = command("repos")
+    repos.add_argument("path", metavar="hub", help=HUB_HELP)
+    repos.add_argument("name", nargs="?", help="a repository of repos.yml, or `.`, the repository of the workspace")
+    run = command("run")
+    run.add_argument("path", metavar="hub", help=HUB_HELP)
+    run.add_argument("projects", nargs="*", metavar="PROJECT", help="a project, all of whose checks run")
+    run.add_argument("--base", metavar="REF", help=f"the reference of git to diff against, in place of the default branch of each repository, e.g. HEAD for the uncommitted changes alone; or {BASE_ENV}")
+    return parser
+
 
 def main() -> int:
     for stream in (sys.stdout, sys.stderr):
         if isinstance(stream, io.TextIOWrapper):
             stream.reconfigure(encoding="utf-8")
-    parser = argparse.ArgumentParser(description="Check a SpecsHub specification against the MetaModel and the format of the uspecs-specshub skill.")
-    parser.add_argument("prd", nargs="?", help="the folder of the specification, the one with the index of its ProductSpecification, or the root of a uspecs workspace, the one with .uspecs/")
-    parser.add_argument("--repos", nargs="?", const="", metavar="NAME", help="with the root of a workspace, list its repositories, its own first, `.`; with a name, or `.`, the folders of that repository that no project covers")
-    parser.add_argument("--fix", action="store_true", help="first rewrite the link definitions at the end of every Markdown file; with --skill, write the index of the rules across the elements and _suppl/model.md")
-    parser.add_argument("--approve", action="store_true", help="first set every proposed item with no // TODO to approved, keeping proposed those that reference an item that stays less decided, and say why; then fix as --fix does")
-    parser.add_argument("--skill", action="store_true", help="check the rules of the skill against check.py, and the links of its Markdown files, and run Pyright on scripts/, instead of a specification")
-    parser.add_argument("--metamodel", "--model", dest="metamodel", nargs="+", metavar="KIND", help="print what the MetaModel and the format say of the kinds of item to write, compact, e.g. UseCase")
-    parser.add_argument("--show", nargs="+", metavar="ID", help="print the items of the specification, each with what it links and what links it")
-    parser.add_argument("--find", metavar="WORDS", help="print the items of the specification whose text has the words, case aside, one line each")
-    parser.add_argument("--index", nargs="?", const="", metavar="PATH", help="print every folder of items with its groups and counts; with a path, e.g. normative/pos, the rows of that folder or group, one line per item")
-    parser.add_argument("--page", type=int, default=1, metavar="N", help="with --index and a path, the page of its rows, 100 a page")
-    parser.add_argument("--reserve", nargs="+", metavar="SERIES", help=f"reserve the next numbers of the series of numbered items, each followed by a count, 1 when omitted, e.g. G UC 4, on the branch {BRANCH} of the remote, and print the IDs")
-    parser.add_argument("--rules", nargs="*", metavar="ID", help="with the folder of a product or a project of a workspace, the overview of the approved rules that hold for it, a line each; with IDs, e.g. security/CR-1, those rules in full")
-    parser.add_argument("--remote", help=f"with --reserve, the remote whose branch {BRANCH} holds the counters, {REMOTE} by default")
-    parser.add_argument("--run", nargs="*", metavar="PROJECT", help="with the root of a workspace, run the checks of the projects that the files changed since the default branch touch, in order, stopping at the first that fails; with projects, all their checks")
-    parser.add_argument("--base", metavar="REF", help=f"with --run, the reference of git to diff against, in place of the default branch of each repository, e.g. HEAD for the uncommitted changes alone; or {BASE_ENV}")
-    args = parser.parse_args()
-    fix: bool = bool(args.fix)
-    if args.metamodel:
-        text, unknown = model_text([str(kind) for kind in args.metamodel])
+    parser = build_parser()
+    argv: list[str] = sys.argv[1:]
+    # `check` when no command is named, so that `uspecs.py <path>` checks
+    if argv and argv[0] not in COMMANDS and argv[0] not in ("-h", "--help"):
+        argv = ["check", *argv]
+    args = parser.parse_args(argv)
+    command: str = str(args.command)
+    if command == "metamodel":
+        text, unknown = model_text([str(kind) for kind in args.kinds])
         if unknown:
             print(f"error: no kind {', '.join(unknown)}; the kinds: {', '.join(MODEL_MAP)}", file=sys.stderr)
             return 1
         print(text, end="")
         return 0
-    if args.skill:
-        rules, problems, written = check_skill(SKILL_DIR, fix)
-        if fix:
+    if command == "skill":
+        rules, problems, written = check_skill(SKILL_DIR, bool(args.fix))
+        if args.fix:
             print(f"fixed: the generated files of the skill, {written} written")
         for path, line_no, message in sorted(problems):
             print(f"error: {path}:{line_no}: {message}")
         print(f"{len(rules)} rules, {len(problems)} errors")
         return 1 if problems else 0
-    if args.prd is None:
-        parser.error("the folder of a specification, or --skill")
-    # --reserve, read before the specification is loaded, so that a wrong series or count fails at once
-    requests: list[tuple[str, int]] = []
-    root: Path = Path(str(args.prd)).resolve()
+    root: Path = Path(str(args.path)).resolve()
     # The name of the index of every folder, from `index:` of the hub that holds the folder, before anything is read
     set_index(index_of(root) or index_name())
     rule_set = rule_set_at(root) if root.is_dir() else None
-    if args.reserve:
+    # The series to reserve, read before the specification is loaded, so that a wrong series or count fails at once
+    requests: list[tuple[str, int]] = []
+    if command == "reserve":
         try:
-            tokens: list[str] = [str(token) for token in args.reserve]
+            tokens: list[str] = [str(token) for token in args.series]
             requests = parse_series(tokens, KINDS[rule_set[0]][0]) if rule_set else parse_requests(tokens)
         except ValueError as error:
             parser.error(str(error))
-    elif args.remote is not None:
-        parser.error("--remote goes with --reserve")
     if not root.is_dir():
         print(f"error: {root} is not a folder", file=sys.stderr)
         return 2
     if rule_set and requests:
-        return reserve_rules(root, rule_set, str(args.remote or REMOTE), requests)
-    if args.rules is not None:
-        return print_rules(root, [str(rule) for rule in args.rules])
-    if args.base is not None and args.run is None:
-        parser.error("--base goes with --run")
-    if args.run is not None:
+        return reserve_rules(root, rule_set, str(args.remote), requests)
+    if command == "rules":
+        return print_rules(root, [str(rule) for rule in args.ids])
+    if command in ("repos", "run"):
         if not Workspace.holds(root):
-            parser.error("--run takes the root of a workspace, the folder with .uspecs/")
-        return run_workspace(root, [str(name) for name in args.run], args.base)
-    if (fix or args.approve) and args.repos is None and not (requests or args.index is not None or args.find or args.show):
+            parser.error(f"{command} takes {HUB_HELP}")
+        if command == "repos":
+            return list_repos(root, args.name)
+        return run_workspace(root, [str(name) for name in args.projects], args.base)
+    if command in ("fix", "approve"):
         migrate_indexes(root)
     if Workspace.holds(root):
-        if requests or args.index is not None or args.find or args.show:
-            parser.error("--reserve, --index, --find, and --show take the folder of one product of the workspace")
-        return check_workspace(root, fix, bool(args.approve), args.repos)
-    if args.repos is not None:
-        parser.error("--repos takes the root of a workspace, the folder with .uspecs/")
+        if command in PRODUCT_ONLY:
+            parser.error(f"{command} takes the folder of one product of the workspace")
+        return check_workspace(root, command == "fix", command == "approve")
     if requests and not (root / index_name()).is_file():
         print(f"error: {root} has no {index_name()}, the one that holds the ProductSpecification of a specification", file=sys.stderr)
         return 2
@@ -122,35 +170,33 @@ def main() -> int:
     # The items loaded give the highest number of each series that the checkout holds already; it reserves, and checks nothing
     if requests:
         try:
-            ids: list[str] = reserve(root, prd.items, str(args.remote or REMOTE), requests)
+            ids: list[str] = reserve(root, prd.items, str(args.remote), requests)
         except ReserveError as error:
             print(f"error: no ID reserved: {error}", file=sys.stderr)
             return 1
         print("\n".join(ids))
         return 0
-    if args.index is not None:
+    if command == "index":
         listing: Query = Query(prd)
-        if not args.index:
+        if not args.folder:
             print(listing.index_tree(), end="")
             return 0
-        rows: str | None = listing.index_rows(str(args.index), max(1, int(args.page)))
+        rows: str | None = listing.index_rows(str(args.folder), max(1, int(args.page)))
         if rows is None:
-            print(f"error: {args.index} names no folder of items or group; --index alone lists them", file=sys.stderr)
+            print(f"error: {args.folder} names no folder of items or group; `uspecs.py index <path>` alone lists them", file=sys.stderr)
             return 1
         print(rows, end="")
         return 0
-    if args.find or args.show:
-        query = Query(prd)
-        if args.find:
-            print(query.find(str(args.find)), end="")
-        missing: list[str] = []
-        if args.show:
-            text, missing = query.show([str(name) for name in args.show])
-            print(text, end="")
+    if command == "find":
+        print(Query(prd).find(str(args.words)), end="")
+        return 0
+    if command == "show":
+        text, missing = Query(prd).show([str(name) for name in args.ids])
+        print(text, end="")
         for name in missing:
             print(f"error: {name} names no item", file=sys.stderr)
         return 1 if missing else 0
-    prd = check_product(prd, tracing, fix, bool(args.approve), "")
+    prd = check_product(prd, tracing, command == "fix", command == "approve", "")
     for path, line_no, rule, message in sorted(prd.errors):
         print(f"error: {path}:{line_no}: uspecs-specshub/{rule}: {message}")
     print(f"{len(prd.items)} items, {len(prd.errors)} errors")
@@ -174,7 +220,7 @@ def check_product(prd: Prd, tracing: Tracing, fix: bool, approve: bool, prefix: 
         prd = Prd(root, tracing)
         prd.load()
         if pages := prd.write_design():
-            print(f"fixed: {pages} file(s) of the design that check.py writes, its tokens.css and its pages")
+            print(f"fixed: {pages} file(s) of the design that uspecs.py writes, its tokens.css and its pages")
         if prd.write_overview():
             print(f"fixed: {prefix}{OVERVIEW}")
     prd.check()
@@ -197,7 +243,7 @@ def print_rules(folder: Path, ids: list[str]) -> int:
     """The overview of the rules that hold for a product or a project, or, with IDs, those rules in full."""
     root: Path | None = workspace_of(folder)
     if root is None:
-        print(f"error: {folder} is in no uspecs workspace; --rules takes the folder of a product or a project of one", file=sys.stderr)
+        print(f"error: {folder} is in no uspecs workspace; `uspecs.py rules` takes the folder of a product or a project of one", file=sys.stderr)
         return 2
     workspace = Workspace(root)
     workspace.load()
@@ -266,17 +312,22 @@ def run_workspace(root: Path, names: list[str], base: str | None) -> int:
     return code
 
 
-def check_workspace(root: Path, fix: bool, approve: bool, repos: str | None) -> int:
-    """Check a uspecs workspace and every specification it names; or, with --repos, list its repositories."""
+def list_repos(root: Path, name: str | None) -> int:
+    """The repositories of a uspecs workspace, or the folders of one that no project covers."""
     workspace = Workspace(root)
     workspace.load()
-    if repos is not None:
-        text, found = workspace.repos_text(repos or None)
-        if not found:
-            print(f"error: {repos} is no repository of the workspace; --repos alone lists them", file=sys.stderr)
-            return 1
-        print(text, end="")
-        return 0
+    text, found = workspace.repos_text(name or None)
+    if not found:
+        print(f"error: {name} is no repository of the workspace; `uspecs.py repos <hub>` alone lists them", file=sys.stderr)
+        return 1
+    print(text, end="")
+    return 0
+
+
+def check_workspace(root: Path, fix: bool, approve: bool) -> int:
+    """Check a uspecs workspace and every specification it names."""
+    workspace = Workspace(root)
+    workspace.load()
     errors: list[tuple[str, int, str, str]] = []
     items: int = 0
     facts: list[ProductFacts] = []

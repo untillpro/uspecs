@@ -12,9 +12,9 @@ SKILL_DIR: Path = Path(__file__).resolve().parent.parent.parent
 # The file of the rule whose graph is Tracing
 TRACING_RULE: Path = SKILL_DIR / "metamodel" / "TraceableItem.md"
 ENUM_TYPES: str = "EnumTypes.md"
-# The kind of item that check.py gives an element of the MetaModel, when the two names differ
+# The kind of item that uspecs.py gives an element of the MetaModel, when the two names differ
 KIND_OF_ELEMENT: dict[str, str] = {"UseCase": "UC"}
-# The structures that a field holds, written as sub-bullets or links, and how check.py checks them
+# The structures that a field holds, written as sub-bullets or links, and how uspecs.py checks them
 STRUCTURES: dict[str, str] = {
     "Upstream": "upstreams", "Attribute": "attributes", "Value": "names", "Transition": "transitions", "Variant": "variants", "Group": "groups", "Scope": "scope",
     "Condition": "conditions",
@@ -91,7 +91,7 @@ class FieldRow:
 
 @dataclass
 class Model:
-    """What check.py reads from the MetaModel: the enum types, and the fields of each kind of item."""
+    """What uspecs.py reads from the MetaModel: the enum types, and the fields of each kind of item."""
 
     enums: dict[str, frozenset[str]]
     fields: dict[str, dict[str, str]]
@@ -100,7 +100,7 @@ class Model:
 
 
 def field_spec(type_text: str | None, enums: dict[str, frozenset[str]]) -> str:
-    """The type of a field as check.py checks it: text, enum:<Enum>, enums:<Enum>, ref:<Kinds>, refs:<Kinds>, or a structure."""
+    """The type of a field as uspecs.py checks it: text, enum:<Enum>, enums:<Enum>, ref:<Kinds>, refs:<Kinds>, or a structure."""
     if not type_text:
         return "text"
     base: str = type_text.strip()

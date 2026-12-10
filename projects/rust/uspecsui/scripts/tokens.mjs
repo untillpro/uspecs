@@ -1,7 +1,7 @@
 // Writes the tokens of the stylesheet of the app, src/uspecsui.css, from those of the design of its specification, the tokens.css that
-// check.py --fix writes from specs/products/uspecs/design/ds/tokens.resolver.json: the base, the code-editor look in dark, in :root, then
+// The checker writes from specs/products/uspecs/design/ds/tokens.resolver.json: the base, the code-editor look in dark, in :root, then
 // each theme as the app sets it on <html>, its look in data-look, and its appearance in data-theme, or prefers-color-scheme while it follows
-// the system. Run it after the tokens change, then check.py --fix.
+// the system. Run it after the tokens change, then run the checker.
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";

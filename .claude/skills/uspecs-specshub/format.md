@@ -86,7 +86,7 @@ A product specification is a folder, its root `_index.md` the ProductSpecificati
 
 ## Workspace
 
-A specifications hub is a collection of specifications, its products, the deliverables they run on, and the projects that build them ([SpecificationsHub](metamodel/SpecificationsHub.md)); a uspecs workspace is the repository that holds one, with `.uspecs/` at its root: its specifications, the code repositories it works on, mounted in it, and the code of its own, if any. `check.py` takes its root, checks `.uspecs/`, then every specification it names, and prints the errors by their paths from the root. See the [example](examples/shop/README.md).
+A specifications hub is a collection of specifications, its products, the deliverables they run on, and the projects that build them ([SpecificationsHub](metamodel/SpecificationsHub.md)); a uspecs workspace is the repository that holds one, with `.uspecs/` at its root: its specifications, the code repositories it works on, mounted in it, and the code of its own, if any. `uspecs.py` takes its root, checks `.uspecs/`, then every specification it names, and prints the errors by their paths from the root. See the [example](examples/shop/README.md).
 
 ```text
 <workspace>/
@@ -124,7 +124,7 @@ A specifications hub is a collection of specifications, its products, the delive
       default_branch: main
   ```
 
-- `check.py <workspace> --repos` lists the repositories, the workspace's own first, `.`, whether each is mounted, and the projects in it; `--repos <name>`, or `--repos .`, the folders and files of that repository that no project covers
+- `uspecs.py repos <workspace>` lists the repositories, the workspace's own first, `.`, whether each is mounted, and the projects in it; `uspecs.py repos <workspace> <name>`, or `uspecs.py repos <workspace> .`, the folders and files of that repository that no project covers
 - The checks of a project that read its code, its paths and its scope, run when the code is there; a repository that is not mounted is a note
 - Each level links the one under it alone: a product its deliverables, in its `deliverables.md`, a deliverable its projects, in `built_from`; a project links no deliverable and no product, a deliverable no product ([SpecificationsHub-BR-4](metamodel/SpecificationsHub.md#specificationshub-br-4-each-level-links-the-one-under-it-alone))
 
@@ -234,7 +234,7 @@ A project specification is the index of a software project for whoever develops 
   ````
 
 - `## Checks` is what every change of the project passes before it is done, in order: a line each, the command in backticks, run from the root, and what it covers, then optionally ``; config `<file>` `` and ``; on `<pattern>`, ...``, the files that trigger it, in the syntax of the scope, any change of the project with none; a tool of `## Requires` that a check runs names its command after a comma, in backticks ([ProjectSpecification-BR-5](metamodel/ProjectSpecification.md#projectspecification-br-5-its-checks-pass))
-- `check.py <workspace> --run` runs them: it takes the files changed in each repository since the default branch, with those not committed, maps each to its project by the scopes, finds the commands of `## Requires` on the PATH, and runs every check that a file changed triggers, from the root of its project, stopping at the first that fails; `--base <ref>`, or `USPECS_BASE`, in place of the default branch, e.g. `--base HEAD` for the changes not committed alone; `--run <project>...` every check of the projects named
+- `uspecs.py run <workspace>` runs them: it takes the files changed in each repository since the default branch, with those not committed, maps each to its project by the scopes, finds the commands of `## Requires` on the PATH, and runs every check that a file changed triggers, from the root of its project, stopping at the first that fails; `--base <ref>`, or `USPECS_BASE`, in place of the default branch, e.g. `--base HEAD` for the changes not committed alone; `uspecs.py run <workspace> <project>...` every check of the projects named
 - A file of a subsystem has its title, its description, `- path:`, and `## Components`, `## Subsystems`, and `## Flows` at most; a flow is a Mermaid `flowchart TD` whose nodes are defined above it ([Subsystem-BR-2](metamodel/Subsystem.md#subsystem-br-2-its-nodes-are-defined-above-it))
 - An issue starts its body with one `// TODO(<who>):`, then `- path:`, `- subsystem:` at most, and `- consequence:` ([Issue-BR-1](metamodel/Issue.md#issue-br-1-an-issue-carries-one-todo))
 
@@ -247,7 +247,7 @@ specs/library/
   _index.md                 # Library, and what the workspace shares
   product-spec-rules/
     <rule set>/             ProductSpecRuleSet, PSR-n
-      _index.md             # Product specification rule set: <rule set>, and ## Rules, written by --fix
+      _index.md             # Product specification rule set: <rule set>, and ## Rules, written by the checker
       <topic>.md            # <topic>, then a ### heading per rule
   project-spec-rules/<rule set>/     ProjectSpecRuleSet, PJSR-n
   code-rules/<rule set>/             CodeRuleSet, CR-n
@@ -268,13 +268,13 @@ specs/library/
   - fix: the token read from the secrets of the CI, and revoked
   ```
 
-- A design system of the Library is the shared design system of each product whose shells name it in `- ds: <name>`, in place of its `design/ds/`, see [Design](#design) and [Shell-BR-4](metamodel/Shell.md#shell-br-4-it-names-a-design-system-of-the-library); its tokens have a profile per channel of kind `ui` of each such product, and the themes and the layouts their shells name, and it links no item of a product, its components with no upstreams of one ([DesignSystem-BR-5](metamodel/DesignSystem.md#designsystem-br-5-one-of-the-library-links-no-product)); `check.py --fix` writes its `tokens.css` whole, the same for each product
-- `check.py <product or project> --rules` prints the approved rules that hold for it, a line each, its own rule sets first; `--rules <path> security/CR-1 ...` prints those rules in full, and an ID that does not hold, or is not approved, is an error
-- `check.py <rule set> --reserve CR` reserves the next number of a rule set, after the highest that its files hold; `check.py --fix` of the workspace writes `## Rules` of the index of every rule set ([RuleSet-BR-1](metamodel/RuleSet.md#ruleset-br-1-its-files))
+- A design system of the Library is the shared design system of each product whose shells name it in `- ds: <name>`, in place of its `design/ds/`, see [Design](#design) and [Shell-BR-4](metamodel/Shell.md#shell-br-4-it-names-a-design-system-of-the-library); its tokens have a profile per channel of kind `ui` of each such product, and the themes and the layouts their shells name, and it links no item of a product, its components with no upstreams of one ([DesignSystem-BR-5](metamodel/DesignSystem.md#designsystem-br-5-one-of-the-library-links-no-product)); the checker writes its `tokens.css` whole, the same for each product
+- `uspecs.py rules <product or project>` prints the approved rules that hold for it, a line each, its own rule sets first; `uspecs.py rules <path> security/CR-1 ...` prints those rules in full, and an ID that does not hold, or is not approved, is an error
+- `uspecs.py reserve <rule set> CR` reserves the next number of a rule set, after the highest that its files hold; the checker writes, for a workspace, `## Rules` of the index of every rule set ([RuleSet-BR-1](metamodel/RuleSet.md#ruleset-br-1-its-files))
 
 ## Overview
 
-`.overview.md` is one page for readers, such as a CEO, who do not follow the files one by one. The checker writes it from the files with `--fix`, see [SKILL.md](SKILL.md#verify), and the root `_index.md` links to it ([BR-18](rules/BR-18.md)). Its name starts with a dot: the checker reads no dot-file ([BR-12](rules/BR-12.md)), and a search with `rg` skips it, so that it finds each item in its own file only.
+`.overview.md` is one page for readers, such as a CEO, who do not follow the files one by one. The checker writes it from the files, see [SKILL.md](SKILL.md#verify), and the root `_index.md` links to it ([BR-18](rules/BR-18.md)). Its name starts with a dot: the checker reads no dot-file ([BR-12](rules/BR-12.md)), and a search with `rg` skips it, so that it finds each item in its own file only.
 
 The other files that the checker writes for readers are in a folder `.specshub/`, where they are needed, and the checker reads none of them either: the viewer of the pages of the anatomy, `anatomy.css` and `anatomy.js`, in the shared design system, `design/ds/.specshub/`, or `.specshub/` of the design system of the Library that the shells name, see [Design](#design).
 
@@ -370,19 +370,19 @@ The index of a folder is `_index.md`, or `README.md` in a hub whose `specshub.ym
 
 - **Content**: it holds items. The root holds the ProductSpecification, and a context folder its Context; their descriptions say what the folder holds
   - The `#` title of a context is its ID, the name of its folder, e.g. `# payments` ([Context-BR-1](metamodel/Context.md#context-br-1-its-title-is-its-folder)); its ModelElements are files in its `model/` folder, see [Model elements](#model-elements); after its `- status:`, `- exposes:` lists the elements that other contexts may link, e.g. `` - exposes: [`Location`], [`QRCode`] `` ([Context-BR-8](metamodel/Context.md#context-br-8-only-what-another-context-exposes))
-  - When files or folders sit next to it, such as the folders of the root, `model/`, `uc/`, and `verification/` of a context, or the subfolders of a folder of items, it lists them under `## Contents`, before its other `##` sections: one inline link each, labelled with the `#` title of its target, in the order of the tree above, then `: ` and the first sentence of what its target holds, e.g. `- [Channels](channels/_index.md): a channel is a medium that the product provides, through which a person or another system reaches it, such as an app, a web page, or an API`. The checker writes this section with `--fix`
+  - When files or folders sit next to it, such as the folders of the root, `model/`, `uc/`, and `verification/` of a context, or the subfolders of a folder of items, it lists them under `## Contents`, before its other `##` sections: one inline link each, labelled with the `#` title of its target, in the order of the tree above, then `: ` and the first sentence of what its target holds, e.g. `- [Channels](channels/_index.md): a channel is a medium that the product provides, through which a person or another system reaches it, such as an app, a web page, or an API`. The checker writes this section
 - **Index**: it lists every item of its folder exactly once
-  - Its title, e.g. `# Channels`, then a sentence that says what the folder holds, then an optional body. For a folder of a fixed type, such as `actors/`, `variations/`, or `uc/`, `check.py --fix` writes the sentence of the skill when there is none, e.g. "A channel is a medium that the product provides, through which a person or another system reaches it, such as an app, a web page, or an API."; it never overwrites one that is written, and replaces the sentence it wrote before, which said what the folder holds rather than defining it. A subfolder has no sentence of the skill: its author writes one, e.g. "The facts about the payment provider that the product relies on."
+  - Its title, e.g. `# Channels`, then a sentence that says what the folder holds, then an optional body. For a folder of a fixed type, such as `actors/`, `variations/`, or `uc/`, the checker writes the sentence of the skill when there is none, e.g. "A channel is a medium that the product provides, through which a person or another system reaches it, such as an app, a web page, or an API."; it never overwrites one that is written, and replaces the sentence it wrote before, which said what the folder holds rather than defining it. A subfolder has no sentence of the skill: its author writes one, e.g. "The facts about the payment provider that the product relies on."
   - Its items in no group under `## Items` while it has no group, and `## Ungrouped` once it has one, after `## Contents`, if any; then its groups, see [Groups](#groups)
   - The folder of one type, `channels/`, `variations/`, `model/`, `knowledge/`, `journeys/`, and `uc/`: a table of items by ID, with their name and status, the primary actor of a use case, the type and definition of a ModelElement, and the variants and groups of a Variation
   - The folder of several types, `origins/`, `goals/`, `actors/`, `normative/`, and the `verification/` of the product: the same table, with a column Type, e.g. `Rule`, `Requirement`, `Access rule`; a `.feature` file is a row, its link and the name of its Feature, as in the `verification/` of a context
-  - The checker writes these tables with `--fix`, in place of the sections per type that it wrote before
+  - The checker writes these tables, in place of the sections per type that it wrote before
   - The `#` title of the index of a subfolder names it in words, e.g. `# Payment provider` ([BR-25](rules/BR-25.md))
   - `contexts/`: one bullet per context, the link, then what the context is about, e.g. `` - [`payments`] Paying the bill of a table ``
 
 ## Groups
 
-A folder of items, a [Grouped](metamodel/Grouped.md), groups its items in its _index.md, when the person asks ([Grouped-BR-2](metamodel/Grouped.md#grouped-br-2-groups-and-subfolders-when-the-person-asks)): a group is a header, its name, `: `, and what it holds ([Group-BR-2](metamodel/Group.md#group-br-2-a-group-says-what-it-holds)), a group within it a `###`, and a group within that a `####`, three levels at most ([Group-BR-1](metamodel/Group.md#group-br-1-three-levels)), each with the table of its items. The person places the row of each item, and `check.py --fix` writes its columns: the index, not the file of the item, says its group.
+A folder of items, a [Grouped](metamodel/Grouped.md), groups its items in its _index.md, when the person asks ([Grouped-BR-2](metamodel/Grouped.md#grouped-br-2-groups-and-subfolders-when-the-person-asks)): a group is a header, its name, `: `, and what it holds ([Group-BR-2](metamodel/Group.md#group-br-2-a-group-says-what-it-holds)), a group within it a `###`, and a group within that a `####`, three levels at most ([Group-BR-1](metamodel/Group.md#group-br-1-three-levels)), each with the table of its items. The person places the row of each item, and the checker writes its columns: the index, not the file of the item, says its group.
 
 ```markdown
 # Rules and requirements
@@ -410,10 +410,10 @@ A business rule is a rule of the business that the product enforces, ...
 | [R-PAY-11] | Requirement | Refunds by the provider | approved |
 ```
 
-- Every item is a row once: under `## Items` while the folder has no group, `## Ungrouped` once it has one, or in the table of one group ([Grouped-BR-1](metamodel/Grouped.md#grouped-br-1-each-item-once)); `--fix` adds a new item to `## Items` or `## Ungrouped`, and the agent moves its row into the group it belongs to
+- Every item is a row once: under `## Items` while the folder has no group, `## Ungrouped` once it has one, or in the table of one group ([Grouped-BR-1](metamodel/Grouped.md#grouped-br-1-each-item-once)); the checker adds a new item to `## Items` or `## Ungrouped`, and the agent moves its row into the group it belongs to
 - A group holds its table, and may hold a paragraph before it
 - To move an item, move its row; its file and its ID stay ([BR-26](rules/BR-26.md))
-- An agent reads an index with `check.py --index`: every folder of items with its groups, then the rows of one folder or group, a page at a time, see [What to read](SKILL.md#what-to-read); a folder may hold up to about 1000 items, the files that the page of a folder of GitHub lists, and the checker notes one that holds more
+- An agent reads an index with `uspecs.py index`: every folder of items with its groups, then the rows of one folder or group, a page at a time, see [What to read](SKILL.md#what-to-read); a folder may hold up to about 1000 items, the files that the page of a folder of GitHub lists, and the checker notes one that holds more
 - A group is shown by its name, and addressed by its path, its name in lowercase kebab-case, e.g. `normative/pos` for `## POS: …`, unique among the groups of its folder ([Group-BR-3](metamodel/Group.md#group-br-3-a-name-unique-as-a-path))
 - A subfolder is a Grouped of its own, with its index and its groups, listed under `## Contents`; a group comes first, and a subfolder only when the person asks ([BR-25](rules/BR-25.md)); a folder holds groups or subfolders, not both ([Grouped-BR-3](metamodel/Grouped.md#grouped-br-3-groups-or-subfolders-not-both))
 
@@ -786,7 +786,7 @@ Every mention of an item is a link ([BR-8](rules/BR-8.md)), written in the refer
 - A TraceableItem is linked by its ID, e.g. `[R-PAY-1]`
 - A LanguageItem is linked by its qualified ID in backticks, e.g. `` [`Bill`] ``, `` [`payments/Order`] ``
   - Markdown matches labels ignoring case: in a file that links a context, an element whose ID is the same but for case is linked by its qualified ID, e.g. `` [`payment/Payment`] `` next to `` [`payment`] `` ([BR-22](rules/BR-22.md)); any element may be linked by its qualified ID
-- The definitions of the links are at the end of the file, one per label used in it, e.g. `[R-PAY-1]: ../../../normative/R-PAY-1.md`; the checker writes them, `check.py --fix`, see [SKILL.md](SKILL.md#verify), and after an item is renamed or moved, it is run again ([BR-9](rules/BR-9.md), [BR-10](rules/BR-10.md))
+- The definitions of the links are at the end of the file, one per label used in it, e.g. `[R-PAY-1]: ../../../normative/R-PAY-1.md`; the checker writes them, the checker, see [SKILL.md](SKILL.md#verify), and after an item is renamed or moved, it is run again ([BR-9](rules/BR-9.md), [BR-10](rules/BR-10.md))
   - The target is the file of the item and, for an item inside a file, the anchor of its heading, as GitHub makes it: lowercase, spaces turned into `-`, other punctuation such as the colon dropped, and a number added to a repeated anchor, e.g. `#uc-12-r1-lines-with-their-tips` for `### UC-12-R1: Lines with their tips`
   - An item with a file of its own, such as a goal, a requirement, or a use case, a context, and a step are linked without an anchor, e.g. `[G-1]: ../goals/G-1.md`
 - A link is an upstream only in an `upstreams` field, or in the parentheses at the end of a step or of a path heading; anywhere else it is only for the reader. Naming a LanguageItem is never a link of the MetaModel
@@ -827,18 +827,18 @@ design/
     _index.md               the foundations as its body, after the sentence of what it holds, and `## Contents`
     assets.css              optional: the fonts and the images of its components, embedded as data URIs, or a font linked where it is published, and the names of the icons
     tokens.resolver.json    the Tokens, with a profile per channel of kind `ui`
-    tokens.css              written by check.py --fix
+    tokens.css              written by the checker
     components.css          the styles of its components, by their tags, from the tokens only
     components.js           the custom elements of its components, a classic script
     components/
       _index.md             index of the Components
       PrimaryButton.md      a DesignComponent that the channels share
-    .specshub/              written by check.py --fix from the skill, and never read: anatomy.css and anatomy.js, the viewer that the pages link
+    .specshub/              written by the checker from the skill, and never read: anatomy.css and anatomy.js, the viewer that the pages link
   channels/
     _index.md               what it holds, and `## Contents`
     TableQR/
       _index.md             index: the navigation map, its design system, its interaction contexts, and the Shell
-      index.html            written by check.py --fix: the navigation map of the channel
+      index.html            written by the checker: the navigation map of the channel
       Shell.md              the Shell
       ds/                   the design system of the channel, optional
         _index.md           what it holds, and `## Contents`
@@ -851,7 +851,7 @@ design/
       ic/
         _index.md           index of the interaction contexts, each with its anatomy
         Bill.md             an InteractionContext
-        Bill.html           written by check.py --fix: its anatomy
+        Bill.html           written by the checker: its anatomy
 ```
 
 - A DesignItem, a Shell, an InteractionContext, or a DesignComponent, is named by a PascalCase ID, linked by its qualified ID in backticks, its channel or `ds`, then `/` and its ID, e.g. `` [`TableQR/Bill`] ``, `` [`TableQR/BillLines`] ``, `` [`ds/PrimaryButton`] ``; the shell, the interaction contexts, and the components of a channel share its namespace, so the component of its frame is `Frame`; its upstreams are the Origins it comes from ([DesignItem](metamodel/DesignItem.md))
@@ -921,4 +921,4 @@ design/
   - [`ds/PrimaryButton`]: pays the full outstanding amount, [UC-TAB-3-2]
   ````
 
-- `check.py --fix` writes `tokens.css` from the tokens ([DesignSystem-BR-3](metamodel/DesignSystem.md#designsystem-br-3-tokenscss-written-from-the-tokens)), the viewer of the anatomy from the skill, `design/ds/.specshub/anatomy.css` and `anatomy.js`, which it never reads, see [Overview](#overview), and in the folder of each channel, the anatomy of each interaction context, `ic/<ID>.html`, its drawing with each part named under the mouse, and a switch of the drawing, of the theme, and of the layout when it has several, a named drawing opened by its name after `#`, e.g. `Bill.html#Open`, and `index.html`, the navigation map; the pages open from a file, with no server, and load the shared design system, then the one of the channel, then the viewer, by relative paths ([UIDesign-BR-2](metamodel/UIDesign.md#uidesign-br-2-the-anatomy-written-from-the-files))
+- The checker writes `tokens.css` from the tokens ([DesignSystem-BR-3](metamodel/DesignSystem.md#designsystem-br-3-tokenscss-written-from-the-tokens)), the viewer of the anatomy from the skill, `design/ds/.specshub/anatomy.css` and `anatomy.js`, which it never reads, see [Overview](#overview), and in the folder of each channel, the anatomy of each interaction context, `ic/<ID>.html`, its drawing with each part named under the mouse, and a switch of the drawing, of the theme, and of the layout when it has several, a named drawing opened by its name after `#`, e.g. `Bill.html#Open`, and `index.html`, the navigation map; the pages open from a file, with no server, and load the shared design system, then the one of the channel, then the viewer, by relative paths ([UIDesign-BR-2](metamodel/UIDesign.md#uidesign-br-2-the-anatomy-written-from-the-files))

@@ -1,6 +1,6 @@
 # Group
 
-Items of a [Grouped](Grouped.md) under a header of its _index.md: `## Name: description`, a `###` within one, or a `####` within a `###`. Its items are files of the folder of its Grouped, as those in no group are; the header and the rows of its table are all that make it, and `check.py --fix` writes the columns of the rows. It is generic, `Group<T>`, T the type of the items of its Grouped; it is neither a SpecificationItem nor traced.
+Items of a [Grouped](Grouped.md) under a header of its _index.md: `## Name: description`, a `###` within one, or a `####` within a `###`. Its items are files of the folder of its Grouped, as those in no group are; the header and the rows of its table are all that make it, and the checker writes the columns of the rows. It is generic, `Group<T>`, T the type of the items of its Grouped; it is neither a SpecificationItem nor traced.
 
 ## Fields
 

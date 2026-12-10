@@ -14,4 +14,4 @@ A deliverable names no product, so the server shared by the two is one file, and
 - `specs/projects/`: the project specifications
 - `code/`: the code of the projects; a workspace with repositories of its own lists them in `.uspecs/repos.yml` and mounts them in `.repos/`
 
-Check it from the root of the skill: `uv run scripts/check.py examples/shop`.
+Check it from the root of the skill: `uv run scripts/uspecs.py examples/shop`.

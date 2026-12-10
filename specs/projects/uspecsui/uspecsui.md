@@ -21,11 +21,11 @@ The viewer of the specifications, a desktop app in Rust with Dioxus, and its npm
 ## Checks
 
 - `cargo clippy --all-targets -- -D warnings`: the lints of Rust, a warning failing it
-- `cargo test --workspace`: its tests, and the parity of `uspecs-model` with `check.py`
+- `cargo test --workspace`: its tests, and the parity of `uspecs-model` with `uspecs.py`
 
 ## Components
 
-- Model, `crates/uspecs-model/`: reads a specification into its model, its items and their links; `tests/parity.rs` checks it against `check.py`
+- Model, `crates/uspecs-model/`: reads a specification into its model, its items and their links; `tests/parity.rs` checks it against `uspecs.py`
 - App, `src/app/`: the window, its tree, tabs, pages, panel, menus, and worksets
 - Hub, `src/hub.rs`, `src/watch.rs`: the products of a folder, read off the UI thread, and read again when their files change
 - State, `src/state.rs`, `src/settings.rs`: what the app keeps between runs, and what the person chooses
@@ -38,6 +38,6 @@ The viewer of the specifications, a desktop app in Rust with Dioxus, and its npm
 
 ## Uses
 
-- [uspecs3](../uspecs3/uspecs3.md): `check.py`, which the parity test runs
+- [uspecs3](../uspecs3/uspecs3.md): `uspecs.py`, which the parity test runs
 - Npm (external): the latest version of the package
 - Git (external): the remote of a folder, for Open on Remote

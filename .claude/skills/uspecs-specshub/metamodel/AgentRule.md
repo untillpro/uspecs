@@ -1,6 +1,6 @@
 # AgentRule
 
-A rule for agents, which a specifications hub adds to the format of SpecsHub and to the code, and which an agent applies when it writes and checks when it reads, as no tool does: a [ProductSpecRule](ProductSpecRule.md), a [ProjectSpecRule](ProjectSpecRule.md), or a [CodeRule](CodeRule.md). It is abstract. Not a rule of the format, `BR-n` or `<Element>-BR-n`, which says how a specification is written, and not a [BusinessRule](BusinessRule.md) of a product, which says how its business works. It is a heading of a file of a [RuleSet](RuleSet.md), `### <PREFIX>-<n>: <statement>`, its statement a sentence, then its explanation, then its bullets; a SpecificationItem, with a status and no tracing, in the form of the rules of the MetaModel, as `Order-BR-2` is, with no `checked_by`, as an agent checks every rule of a workspace. Its number is unique in its rule set, a series per rule set, e.g. `CR` of `library/code-rules/security`; a new one takes it from `check.py <rule set> --reserve <PREFIX>`, as two branches that add to two files of a collection would write the same ID with no conflict of git. Only an approved rule holds: `check.py --rules` lists the approved rules alone.
+A rule for agents, which a specifications hub adds to the format of SpecsHub and to the code, and which an agent applies when it writes and checks when it reads, as no tool does: a [ProductSpecRule](ProductSpecRule.md), a [ProjectSpecRule](ProjectSpecRule.md), or a [CodeRule](CodeRule.md). It is abstract. Not a rule of the format, `BR-n` or `<Element>-BR-n`, which says how a specification is written, and not a [BusinessRule](BusinessRule.md) of a product, which says how its business works. It is a heading of a file of a [RuleSet](RuleSet.md), `### <PREFIX>-<n>: <statement>`, its statement a sentence, then its explanation, then its bullets; a SpecificationItem, with a status and no tracing, in the form of the rules of the MetaModel, as `Order-BR-2` is, with no `checked_by`, as an agent checks every rule of a workspace. Its number is unique in its rule set, a series per rule set, e.g. `CR` of `library/code-rules/security`; a new one takes it from `uspecs.py reserve <rule set> <PREFIX>`, as two branches that add to two files of a collection would write the same ID with no conflict of git. Only an approved rule holds: `uspecs.py rules` lists the approved rules alone.
 
 - extends: [SpecificationItem](SpecificationItem.md)
 
@@ -23,7 +23,7 @@ A rule is `### <PREFIX>-<n>: <statement>`, the prefix of its rule set, its numbe
 
 - checked_by: tool
 - violation: `### CR-3 No secret`; `CR-1` twice in `security`; a rule with no `- fix:`
-- fix: `### CR-3: No secret is in a repository`; `--reserve CR`; its `- fix:`
+- fix: `### CR-3: No secret is in a repository`; `uspecs.py reserve <rule set> CR`; its `- fix:`
 
 ### AgentRule-BR-2: It says when it applies
 

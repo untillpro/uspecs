@@ -60,7 +60,7 @@ pub(super) struct Drawn {
 }
 
 /// What draws the drawings of a channel: the styles and the scripts of the shared design system, then those of its own, as the anatomy that
-/// `check.py --fix` writes loads them, the themes and the layouts that its shell names, and the folders they are from. Its files are read
+/// The checker writes loads them, the themes and the layouts that its shell names, and the folders they are from. Its files are read
 /// with each drawing, so that it follows them as they change.
 #[derive(Clone)]
 pub(super) struct ChannelLook {
@@ -105,14 +105,14 @@ pub(super) fn look_of(model: &Model, channel: &str) -> ChannelLook {
     ChannelLook { head, themes: names("themes"), layouts: names("layouts"), from: from.join(" and ") }
 }
 
-/// The anatomy of an interaction context that `check.py --fix` writes beside its file, if it has, at a named drawing. Whether it is up to
-/// date is for `check.py` to say, which compares it with what it writes: a time does not, as `--fix` writes a page only when it changes.
+/// The anatomy of an interaction context that the checker writes beside its file, if it has, at a named drawing. Whether it is up to
+/// date is for `uspecs.py` to say, which compares it with what it writes: a time does not, as the checker writes a page only when it changes.
 pub(super) fn anatomy_of(model: &Model, index: usize, drawing: Option<&str>) -> Option<String> {
     let page = model.files[model.items[index].file].strip_suffix(".md").map(|stem| format!("{stem}.html")).filter(|page| model.root.join(page).is_file());
     page.map(|page| drawing.map_or_else(|| page.clone(), |name| format!("{page}#{}", fragment(name))))
 }
 
-/// The navigation map of a channel that `check.py --fix` writes in the folder of its design, if it has: its page, and the title of its
+/// The navigation map of a channel that the checker writes in the folder of its design, if it has: its page, and the title of its
 /// window.
 pub(super) fn map_of(model: &Model, channel: &str) -> Option<(String, String)> {
     let page = format!("design/channels/{channel}/index.html");
@@ -275,11 +275,11 @@ pub(super) fn element_of<'a>(html: &'a str, tag: &str) -> Option<&'a str> {
     None
 }
 
-/// The button that opens a page that `check.py --fix` writes in a window of its own.
+/// The button that opens a page that the checker writes in a window of its own.
 pub(super) fn open_page_button(root: &str, page: &str, title: &str, label: &str) -> Element {
     let (root, page, title) = (std::path::PathBuf::from(root), page.to_string(), title.to_string());
     let file = page.split('#').next().unwrap_or(&page);
-    let tip = format!("Opens {file}, which check.py --fix writes, in a window of its own");
+    let tip = format!("Opens {file}, which the checker writes, in a window of its own");
     rsx! {
         button { class: "sh-btn ghost sm", title: "{tip}", onclick: move |_| crate::anatomy::open(&root, &page, &title),
             {icon("popout")}

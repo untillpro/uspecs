@@ -38,7 +38,7 @@ pub(super) fn PageView() -> Element {
 
 /// The page of a folder, a collection or a subfolder, or of a group of the items of a folder: its title; the text of the index of the
 /// folder before its first `##`, or what the group holds, from its header, and the paragraph before its table; its groups, its
-/// subfolders, or the Contexts of `contexts`; then the table of its items and its Features, as `check.py --fix` writes it. A Feature has
+/// subfolders, or the Contexts of `contexts`; then the table of its items and its Features, as the checker writes it. A Feature has
 /// a page of its own.
 pub(super) fn collection_page(model: &Model, state: State, path: &str) -> Element {
     let groups = groups(model);
@@ -79,7 +79,7 @@ pub(super) fn collection_page(model: &Model, state: State, path: &str) -> Elemen
     let item_count = group.rows.len() + features.len();
     let star = Star::Group(format!("{}:{path}", name_of(model)));
     let starred = state.is_starred(&star);
-    // The navigation map of a channel, which `check.py --fix` writes in the folder of its design, opens in a window of its own
+    // The navigation map of a channel, which the checker writes in the folder of its design, opens in a window of its own
     let map = path.strip_prefix("design/channels/").filter(|rest| !rest.contains('/')).and_then(|channel| map_of(model, channel));
     let root = model.root.to_string_lossy().into_owned();
     rsx! {
@@ -177,7 +177,7 @@ pub(super) fn child_row(model: &Model, state: State, group: &Group) -> Element {
     }
 }
 
-/// The columns of the table of the items of a folder, as `check.py --fix` writes them in its README.md.
+/// The columns of the table of the items of a folder, as the checker writes them in its README.md.
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Columns {
     /// A folder of one kind: the columns of its kind.
@@ -205,7 +205,7 @@ pub(super) fn has_status(kind: Kind) -> bool {
     )
 }
 
-/// The columns of the table of the items of a folder, by its path, as the loader of `check.py` reads the folder: one kind, several kinds,
+/// The columns of the table of the items of a folder, by its path, as the loader of `uspecs.py` reads the folder: one kind, several kinds,
 /// with the status when any item of the folder has one, or Features.
 pub(super) fn columns(model: &Model, folder: &str) -> Columns {
     let parts: Vec<&str> = folder.split('/').collect();
@@ -233,7 +233,7 @@ pub(super) enum Line {
     Feature(usize),
 }
 
-/// The table of the items and the Features of a folder or of a group, sorted by their IDs, with the columns that `check.py --fix` writes
+/// The table of the items and the Features of a folder or of a group, sorted by their IDs, with the columns that the checker writes
 /// in the README.md of the folder: in a folder of one kind, those of its kind; in a folder of several kinds, a column Type, and the status
 /// where its kinds have one; a Feature by its file and its name.
 pub(super) fn items_table(model: &Model, state: State, folder: &str, items: &[usize], features: &[usize]) -> Element {
@@ -342,7 +342,7 @@ pub(super) fn table_row(model: &Model, state: State, columns: Columns, line: Lin
     }
 }
 
-/// The variants of a Variation, in the order its `variants` names them, with the regions of each, as `check.py --fix` lists them.
+/// The variants of a Variation, in the order its `variants` names them, with the regions of each, as the checker lists them.
 pub(super) fn variants_of(item: &Item) -> Vec<String> {
     fn walk(bullets: &[Bullet], found: &mut Vec<String>) {
         for bullet in bullets {
@@ -1181,7 +1181,7 @@ pub(super) fn chip(model: &Model, state: State, index: usize) -> Element {
 }
 
 /// The kind of an item in words, as the kind line of its page and the column Type of an index have it: the type of a model element, e.g.
-/// Entity; the word of `check.py` for a kind of a folder of several kinds, e.g. Rule or System; or the kind spelled out, e.g. Use case.
+/// Entity; the word of `uspecs.py` for a kind of a folder of several kinds, e.g. Rule or System; or the kind spelled out, e.g. Use case.
 pub(super) fn kind_words(model: &Model, index: usize) -> String {
     let item = &model.items[index];
     match (item.kind, item.element_type()) {
@@ -1190,7 +1190,7 @@ pub(super) fn kind_words(model: &Model, index: usize) -> String {
     }
 }
 
-/// What the column Type of the index of a folder of several kinds says of a kind, as `check.py --fix` writes it, e.g. Rule for a
+/// What the column Type of the index of a folder of several kinds says of a kind, as the checker writes it, e.g. Rule for a
 /// BusinessRule, or System for an ExternalSystem; none for a kind of a folder of its own.
 pub(super) fn type_word(kind: Kind) -> Option<&'static str> {
     let word = match kind {

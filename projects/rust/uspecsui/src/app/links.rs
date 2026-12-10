@@ -1,4 +1,4 @@
-//! The inline links of a text, `[text](target)`, each opening what its target names, resolved from the file of the text as `check.py`
+//! The inline links of a text, `[text](target)`, each opening what its target names, resolved from the file of the text as `uspecs.py`
 //! resolves the links of a file: a page outside in the browser of the system, the glossary at a term or at a section, an item, a Feature,
 //! a folder, or the Product page; one that names what the model does not know opens nothing, and shows its path as its tooltip. And the
 //! `url` of an origin, a page outside too. An inline link is no link of the model: the item that holds it links nothing by it.

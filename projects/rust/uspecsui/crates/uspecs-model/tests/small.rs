@@ -16,7 +16,7 @@ const FILES: [(&str, &str); 25] = [
     ("design/README.md", "# Design\n\nHow the shop works.\n"),
     ("design/ds/README.md", "# Design system\n\nWhat the channels share.\n"),
     ("design/ds/tokens.css", ":root {}\n"),
-    // What check.py --fix writes for readers, in a dot-folder that neither reads
+    // What the checker writes for readers, in a dot-folder that neither reads
     ("design/ds/.specshub/anatomy.js", "// the viewer\n"),
     ("design/ds/components/README.md", "# Components\n\nThe shared components.\n"),
     ("design/ds/components/Button.md", "# Button: Button\n\nA button.\n\n- status: proposed\n- tag: `shop-button`\n"),

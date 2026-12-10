@@ -1,6 +1,6 @@
 # The MetaModel, for people
 
-Written by `check.py --skill --fix` from the files of [the MetaModel](../metamodel/README.md): the structure of a specification, what each element extends, the links of Tracing, and the fields that hold other elements. The agent reads the files of the MetaModel, not this page.
+Written by `uspecs.py skill --fix` from the files of [the MetaModel](../metamodel/README.md): the structure of a specification, what each element extends, the links of Tracing, and the fields that hold other elements. The agent reads the files of the MetaModel, not this page.
 
 ## Structure
 
@@ -341,4 +341,4 @@ Grouped:
 - [SpecificationsHub](../metamodel/SpecificationsHub.md): A collection of specifications: the products, the deliverables they run on, and the projects that build them; a specification of specifications, which links each level to the one under it alone.
 - [Token](../metamodel/Token.md): A named value of the design, such as a colour, a size, or a font, which the styles of the components take in place of a value of their own: a design token, "the single source of truth to name and store a design decision", as the Design Tokens Community Group of the W3C defines it.
 - [Transition](../metamodel/Transition.md): A move of a lifecycle of an entity from one state to another, written as a sub-bullet of its `transitions of <field>`; its states are values of the Enum of that field, see Entity.
-- [UIDesign](../metamodel/UIDesign.md): The design of a channel of kind `ui`: its Shell, `Shell.md`, its design system, `ds/`, with the DesignComponents of the channel, and its InteractionContexts, a file each in `ic/`; its `_index.md` indexes its Shell, and `ic/_index.md` its interaction contexts with their anatomy. `check.py --fix` writes next to each interaction context its anatomy, `ic/<ID>.html`: its drawing, in the shell of the channel and with the values of its profile, each part named under the mouse, with what its component is and what it does there; and next to the `_index.md`, `index.html`, the navigation map of the channel, from where it starts.
+- [UIDesign](../metamodel/UIDesign.md): The design of a channel of kind `ui`: its Shell, `Shell.md`, its design system, `ds/`, with the DesignComponents of the channel, and its InteractionContexts, a file each in `ic/`; its `_index.md` indexes its Shell, and `ic/_index.md` its interaction contexts with their anatomy.

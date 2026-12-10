@@ -17,7 +17,7 @@ fn path_id(label: &str) -> String {
     format!("path-{label}")
 }
 
-/// The step where an extension starts, by its label, as `check.py` reads it: `2` for `2a`, `2a1` for `2a1a`, and `*` for `*a`, which
+/// The step where an extension starts, by its label, as `uspecs.py` reads it: `2` for `2a`, `2a1` for `2a1a`, and `*` for `*a`, which
 /// starts at any step.
 pub(super) fn anchor_of(label: &str) -> &str {
     label.char_indices().last().map_or("", |(at, _)| &label[..at])

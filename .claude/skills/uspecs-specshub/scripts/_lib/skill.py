@@ -1,5 +1,5 @@
-"""The rules of the skill, checked against the checks of check.py, the links of its Markdown files, Pyright run on its scripts, and the files of the skill
-that `--skill --fix` writes."""
+"""The rules of the skill, checked against the checks of uspecs.py, the links of its Markdown files, Pyright run on its scripts, and the files of the skill
+that `uspecs.py skill --fix` writes."""
 
 from __future__ import annotations
 
@@ -19,9 +19,9 @@ from .query import map_problems
 RULE_ID: re.Pattern[str] = re.compile(r"(?:([A-Z][A-Za-z]*)-)?BR-(\d+)")
 RULE_FIELD: re.Pattern[str] = re.compile(r"- (checked_by|when|violation|fix): (.+)")
 CHECKED_BY: frozenset[str] = frozenset({"tool", "tool, partly", "agent"})
-# The section of rules/README.md that `--skill --fix` writes
+# The section of rules/README.md that `uspecs.py skill --fix` writes
 RULES_SECTION: str = "Rules"
-# The config of Pyright, beside check.py: its mode, and its root, so that Pyright analyzes the scripts inside `.agents/`, a folder it skips
+# The config of Pyright, beside uspecs.py: its mode, and its root, so that Pyright analyzes the scripts inside `.agents/`, a folder it skips
 PYRIGHT_CONFIG: str = "pyrightconfig.json"
 # Code in a line of Markdown, whose links are examples, e.g. a violation of BR-9
 CODE_SPAN: re.Pattern[str] = re.compile(r"`[^`]*`")
@@ -74,7 +74,7 @@ class Rule:
 
 
 def registered_rules() -> set[str]:
-    """The IDs of the rules that check.py checks: those that the calls of `error` and `item_error` in the modules of its package name."""
+    """The IDs of the rules that uspecs.py checks: those that the calls of `error` and `item_error` in the modules of its package name."""
     result: set[str] = set()
     for path in sorted(Path(__file__).parent.glob("*.py")):
         tree: ast.Module = ast.parse(path.read_text(encoding="utf-8"))
@@ -124,8 +124,8 @@ def rules_index(rules: list[Rule]) -> str:
         "# Rules",
         "",
         "The rules across the elements of the MetaModel, one per file. The rules of one element are in the file of that element, see [the MetaModel](../metamodel/README.md#rules),"
-        " which also says how a rule is written. `checked_by` says who checks a rule: `tool`, `check.py`; `agent`, by reading, in [Check](../guides/check.md);"
-        " `when` says when to apply it. `check.py --skill --fix` writes this index.",
+        " which also says how a rule is written. `checked_by` says who checks a rule: `tool`, `uspecs.py`; `agent`, by reading, in [Check](../guides/check.md);"
+        " `when` says when to apply it. `uspecs.py skill --fix` writes this index.",
         "",
         f"## {RULES_SECTION}",
         "",
@@ -231,7 +231,7 @@ def suppl_model(skill: Path) -> str:
     out: list[str] = [
         "# The MetaModel, for people",
         "",
-        "Written by `check.py --skill --fix` from the files of [the MetaModel](../metamodel/README.md): the structure of a specification, what each element extends, the links of Tracing, and the fields that hold other elements. The agent reads the files of the MetaModel, not this page.",
+        "Written by `uspecs.py skill --fix` from the files of [the MetaModel](../metamodel/README.md): the structure of a specification, what each element extends, the links of Tracing, and the fields that hold other elements. The agent reads the files of the MetaModel, not this page.",
         "",
         "## Structure",
         "",
@@ -352,7 +352,7 @@ def suppl_readmes(skill: Path) -> list[tuple[str, int, str]]:
 
 def skill_readmes(skill: Path) -> list[tuple[str, int, str]]:
     """The README.md files of the skill, in `metamodel/`, `rules/`, `examples/`, and `_suppl/` and its folders, that say nothing of what their folder holds
-    in a sentence right after their title, as those of a specification do (BR-28); a specification in `examples/` is checked by check.py."""
+    in a sentence right after their title, as those of a specification do (BR-28); a specification in `examples/` is checked by uspecs.py."""
     problems: list[tuple[str, int, str]] = []
     folders: list[Path] = [skill / "metamodel", skill / "rules", skill / "examples", skill / "_suppl", *sorted(path for path in (skill / "_suppl").rglob("*") if path.is_dir())]
     for folder in folders:
@@ -364,7 +364,7 @@ def skill_readmes(skill: Path) -> list[tuple[str, int, str]]:
 
 def skill_links(skill: Path) -> list[tuple[str, int, str]]:
     """The relative links of the Markdown files of the skill, inline links and link definitions, whose file or anchor does not exist; links in code
-    are skipped, and so are the files of `examples/`, specifications whose links check.py checks."""
+    are skipped, and so are the files of `examples/`, specifications whose links uspecs.py checks."""
     problems: list[tuple[str, int, str]] = []
     anchors: dict[Path, set[str]] = {}
     for path in sorted(skill.rglob("*.md")):
@@ -423,7 +423,7 @@ def pyright(skill: Path) -> list[tuple[str, int, str]]:
 
 
 def check_skill(skill: Path, fix: bool) -> tuple[list[Rule], list[tuple[str, int, str]], int]:
-    """Check the rules of the skill against check.py, and the links of its Markdown files, run Pyright on its scripts, and write the indexes of the
+    """Check the rules of the skill against uspecs.py, and the links of its Markdown files, run Pyright on its scripts, and write the indexes of the
     rules with `fix`; return the rules, the problems, and the files written."""
     rules: list[Rule] = load_rules(skill)
     problems: list[tuple[str, int, str]] = []
@@ -459,11 +459,11 @@ def check_skill(skill: Path, fix: bool) -> tuple[list[Rule], list[tuple[str, int
     for rule in rules:
         checked_by: str | None = rule.fields.get("checked_by")
         if checked_by in ("tool", "tool, partly") and rule.id not in registered:
-            problem(rule, f"{rule.id} is checked by the tool, and check.py has no check for it")
+            problem(rule, f"{rule.id} is checked by the tool, and uspecs.py has no check for it")
         elif checked_by == "agent" and rule.id in registered:
-            problem(rule, f"check.py checks {rule.id}, whose `checked_by` is `agent`")
+            problem(rule, f"uspecs.py checks {rule.id}, whose `checked_by` is `agent`")
     for rule_id in sorted(registered - set(seen), key=natural):
-        problems.append(("scripts/check.py", 0, f"check.py checks {rule_id}, which is no rule of the skill"))
+        problems.append(("scripts/uspecs.py", 0, f"uspecs.py checks {rule_id}, which is no rule of the skill"))
     problems += skill_links(skill)
     problems += map_problems(skill)
     problems += suppl_readmes(skill)
@@ -483,5 +483,5 @@ def check_skill(skill: Path, fix: bool) -> tuple[list[Rule], list[tuple[str, int
             path.write_text(text, encoding="utf-8", newline="\n")
             written += 1
         else:
-            problems.append((path.relative_to(skill).as_posix(), 1, f"{path.relative_to(skill).as_posix()} is not up to date; run with --skill --fix"))
+            problems.append((path.relative_to(skill).as_posix(), 1, f"{path.relative_to(skill).as_posix()} is not up to date; run `uspecs.py skill --fix`"))
     return rules, problems, written

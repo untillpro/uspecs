@@ -15,7 +15,7 @@ jobs:
   check:
     runs-on: ubuntu-latest
     env:
-      CHECK: .claude/skills/uspecs-specshub/scripts/check.py
+      CHECK: .claude/skills/uspecs-specshub/scripts/uspecs.py
       EXAMPLE: .claude/skills/uspecs-specshub/examples/shop
     steps:
       - uses: actions/checkout@v7
@@ -23,14 +23,14 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
 
       - name: The skill against its rules
-        run: uv run "$CHECK" --skill
+        run: uv run "$CHECK" skill
 
       - name: The specifications of the repository
         run: |
           uv run "$CHECK" "$EXAMPLE"
           uv run "$CHECK" .
 
-      # check.py --reserve, against bare remotes of its own in temporary folders; it pushes nothing to GitHub
+      # uspecs.py reserve, against bare remotes of its own in temporary folders; it pushes nothing to GitHub
       - name: The tests of the skill
         run: uv run projects/uspecs/tests/test_reserve.py
 

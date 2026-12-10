@@ -699,7 +699,7 @@ The design of the channels, in `design/`: the elements below, from the [sources 
 
 ### Caveats
 
-1. The tools that write CSS from tokens, such as Style Dictionary, do not read the Resolver module yet; `check.py --fix` writes `tokens.css` itself
+1. The tools that write CSS from tokens, such as Style Dictionary, do not read the Resolver module yet; the checker writes `tokens.css` itself
 2. The format does not say whether a later context keeps the `$description` of a token it redeclares; a profile gives `$value` only, and the base keeps the rest
 
 ## Enum types

@@ -15,4 +15,4 @@ The foundations of the window, and its tokens, with the values of each theme; it
 
 - [assets.css](assets.css): the fonts and the images of the components, such as the icon font, with the names of its glyphs, and the logo of an app, embedded as data URIs, or a font linked where it is published
 - [tokens.resolver.json](tokens.resolver.json): the tokens, in the Design Tokens Format, with the values of each profile
-- [tokens.css](tokens.css): the tokens as CSS custom properties, a set per profile, written by check.py --fix
+- [tokens.css](tokens.css): the tokens as CSS custom properties, a set per profile, written by the checker

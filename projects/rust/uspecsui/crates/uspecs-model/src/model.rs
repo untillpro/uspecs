@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use crate::md::{folder_of, joined, Block, Bullet};
 
-/// The kinds of item, as `check.py` names them; a use case is `UseCase` here, `UC` there.
+/// The kinds of item, as `uspecs.py` names them; a use case is `UseCase` here, `UC` there.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Kind {
     Stakeholder,
@@ -283,7 +283,7 @@ pub struct Product {
 /// The version of the specification format that this parser reads, `specshub`, as the uspecs-specshub skill writes it.
 pub const SPECSHUB: &str = "0.21";
 
-/// The index of every folder of a specification since 0.21, and before it, which `check.py --fix` renames; both are read.
+/// The index of every folder of a specification since 0.21, and before it, which the checker renames; both are read.
 pub const INDEX: &str = "_index.md";
 pub const LEGACY_INDEX: &str = "README.md";
 
@@ -358,7 +358,7 @@ pub struct Glossary {
     pub sections: Vec<(String, String)>,
 }
 
-/// What an inline link of a text opens, `[text](target)`, its target resolved from the file that holds the text, as `check.py` resolves
+/// What an inline link of a text opens, `[text](target)`, its target resolved from the file that holds the text, as `uspecs.py` resolves
 /// the links of a file; such a link is no link of the model, and the item that holds it links nothing by it.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Target {
@@ -376,7 +376,7 @@ pub enum Target {
     Feature(usize),
     /// A folder of items, a collection or a subfolder, by its path, linked by its `README.md` or by itself.
     Folder(String),
-    /// What the model does not know, such as a stylesheet or a page that `check.py --fix` writes, by its path from the root; or a URL of
+    /// What the model does not know, such as a stylesheet or a page that the checker writes, by its path from the root; or a URL of
     /// another scheme, such as `mailto:`.
     Unknown(String),
 }
@@ -459,8 +459,8 @@ impl Model {
     }
 
     /// What an inline link opens, `[text](target)`, in a text of a file, by its index in `files`. A target with a scheme, `[a-z]+:`, is a
-    /// URL, as `check.py` takes it, which names no file; any other is a path relative to the folder of the file, or an anchor in the file
-    /// itself, `#…`, resolved as `check.py` resolves the links of a file, a folder by its index, `_index.md` or `README.md`: the glossary, at the term or the
+    /// URL, as `uspecs.py` takes it, which names no file; any other is a path relative to the folder of the file, or an anchor in the file
+    /// itself, `#…`, resolved as `uspecs.py` resolves the links of a file, a folder by its index, `_index.md` or `README.md`: the glossary, at the term or the
     /// section that its anchor names; a Feature; an item of the file; the Product; or a folder of items.
     pub fn target(&self, from: usize, link: &str) -> Target {
         if link.split_once(':').is_some_and(|(scheme, _)| !scheme.is_empty() && scheme.bytes().all(|byte| byte.is_ascii_lowercase())) {
@@ -557,7 +557,7 @@ impl Model {
         self.problems.iter().filter(move |problem| &problem.file == file && problem.line >= it.line && problem.line <= it.end)
     }
 
-    /// The open questions, the `// TODO` marks of the items and of the terms of the glossary, as `check.py` counts them.
+    /// The open questions, the `// TODO` marks of the items and of the terms of the glossary, as `uspecs.py` counts them.
     pub fn todo_count(&self) -> usize {
         let terms: usize = self.glossary.as_ref().map_or(0, |glossary| glossary.terms.iter().map(|term| term.todos.len()).sum());
         self.items.iter().map(|item| item.todos.len()).sum::<usize>() + terms

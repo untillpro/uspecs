@@ -15,9 +15,9 @@ from .md import HEADING, Doc, feature_title, natural, table_cells
 from .model import SKILL_DIR
 
 EXTENDS: re.Pattern[str] = re.compile(r"- extends: \[(\w+)\]\(\w+\.md\)")
-# The rows of an index that `--index <path>` prints at a time; `--page` turns the pages
+# The rows of an index that `uspecs.py index <path>` prints at a time; `--page` turns the pages
 PAGE_ROWS: int = 100
-# The path of the items of a folder in no group, for `--index <folder>/ungrouped`
+# The path of the items of a folder in no group, for `uspecs.py index <folder>/ungrouped`
 UNGROUPED_PATH: str = "ungrouped"
 RULE_HEADING: re.Pattern[str] = re.compile(r"### (\S+): (.*)")
 MARK: re.Pattern[str] = re.compile(r"- (checked_by|when|violation|fix): (.*)")
@@ -27,15 +27,15 @@ LINKED: re.Pattern[str] = re.compile(r"\[`?([^`\]]+)`?\]")
 DASHES: re.Pattern[str] = re.compile(r":?-+:?")
 # A line that a paragraph of a rule does not continue: a list, a table, a heading, or a fence
 NOT_PARAGRAPH: re.Pattern[str] = re.compile(r"\s*(?:[-*]|\d+\.) |\||#|```")
-# The longest name that a line of --find or --show prints, the text of a step being its name
+# The longest name that a line of uspecs.py find or uspecs.py show prints, the text of a step being its name
 NAME_WIDTH: int = 80
 
 
-# --- the MetaModel and the format, for --metamodel
+# --- the MetaModel and the format, for uspecs.py metamodel
 
 
 def compact(line: str) -> str:
-    """A line of the MetaModel or the format as --metamodel prints it: its links as their text, and a row of a table without the padding of its columns."""
+    """A line of the MetaModel or the format as uspecs.py metamodel prints it: its links as their text, and a row of a table without the padding of its columns."""
     line = INLINE.sub(r"\1", line)
     if not line.lstrip().startswith("|"):
         return line
@@ -115,7 +115,7 @@ def rules_text(lines: list[str]) -> list[str]:
 
 
 def element_text(element: str) -> list[str]:
-    """An element of the MetaModel as --metamodel prints it: its definition, its fields, and its rules, compact."""
+    """An element of the MetaModel as uspecs.py metamodel prints it: its definition, its fields, and its rules, compact."""
     lines: list[str] = model_lines(element)
     rules_at: int = next((index for index, line in enumerate(lines) if line.strip() == "## Rules"), len(lines))
     out: list[str] = [f"## {element}", ""]
@@ -146,7 +146,7 @@ def format_headings() -> list[tuple[int, int, str]]:
 
 
 def format_part(title: str) -> list[str]:
-    """A part of format.md, by its heading, up to the next heading of its level or above, as --metamodel prints it."""
+    """A part of format.md, by its heading, up to the next heading of its level or above, as uspecs.py metamodel prints it."""
     lines: list[str] = format_lines()
     headings: list[tuple[int, int, str]] = format_headings()
     found: tuple[int, int, str] | None = next((heading for heading in headings if heading[2] == title), None)
@@ -160,7 +160,7 @@ def format_part(title: str) -> list[str]:
 
 
 def rules_index() -> list[str]:
-    """The rules across the elements, one line each, from the index that `--skill --fix` writes in rules/README.md."""
+    """The rules across the elements, one line each, from the index that `uspecs.py skill --fix` writes in rules/README.md."""
     path: Path = SKILL_DIR / "rules" / "README.md"
     out: list[str] = []
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -173,7 +173,7 @@ def rules_index() -> list[str]:
 
 
 def model_text(kinds: list[str]) -> tuple[str, list[str]]:
-    """What --metamodel prints for kinds of item, and the kinds it does not know."""
+    """What uspecs.py metamodel prints for kinds of item, and the kinds it does not know."""
     unknown: list[str] = [kind for kind in kinds if kind not in MODEL_MAP]
     elements: list[str] = []
     parts: list[str] = []
@@ -193,7 +193,7 @@ def model_text(kinds: list[str]) -> tuple[str, list[str]]:
 
 
 def map_problems(skill: Path) -> list[tuple[str, int, str]]:
-    """The elements and the parts of format.md that the map of --metamodel names, and that do not exist."""
+    """The elements and the parts of format.md that the map of uspecs.py metamodel names, and that do not exist."""
     problems: list[tuple[str, int, str]] = []
     titles: set[str] = {title for _, _, title in format_headings()}
     for kind, (names, parts) in [("every kind", MODEL_COMMON), *MODEL_MAP.items()]:
@@ -206,7 +206,7 @@ def map_problems(skill: Path) -> list[tuple[str, int, str]]:
     return problems
 
 
-# --- the items of a specification, for --find and --show
+# --- the items of a specification, for uspecs.py find and uspecs.py show
 
 
 @dataclass
@@ -231,7 +231,7 @@ class Query:
         for item in items:
             if item.file not in self.lines:
                 self.lines[item.file] = item.file.read_text(encoding="utf-8").splitlines() if item.file.is_file() else []
-        # The sections that --fix writes are in the indexes only; a use case has its own `## Requirements`, and an element its `## Rules`
+        # The sections that the checker writes are in the indexes only; a use case has its own `## Requirements`, and an element its `## Rules`
         for path, doc in self.docs.items():
             self.generated[path] = [
                 (section.line, self.section_end(doc, section.line, section.level))
@@ -289,7 +289,7 @@ class Query:
         return end
 
     def authored(self, path: Path, line: int) -> bool:
-        """Whether a line is written by the author, not in a section that --fix writes."""
+        """Whether a line is written by the author, not in a section that the checker writes."""
         return not any(start <= line <= end for start, end in self.generated.get(path, []))
 
     def innermost(self, path: Path, line: int) -> Item | None:
@@ -382,7 +382,7 @@ class Query:
         return sorted(found, key=lambda pair: natural(pair[0]))
 
     def index_tree(self) -> str:
-        """Every folder of items, with how many items it holds, and its groups, each by the path that `--index` takes, its header, and its count."""
+        """Every folder of items, with how many items it holds, and its groups, each by the path that `uspecs.py index` takes, its header, and its count."""
 
         def count(group: Group) -> int:
             return len(group.keys) + sum(count(inner) for inner in group.groups)
@@ -401,7 +401,7 @@ class Query:
             placed: int = sum(count(group) for group in index.groups)
             out.append(f"{path}/  {total} items" + (f", {total - placed} in no group, {path}/{UNGROUPED_PATH}" if index.groups else ""))
             walk(index.groups, path, 1)
-        out.append(f"{len(folders)} folders of items; --index <path> lists the rows of one, or of a group")
+        out.append(f"{len(folders)} folders of items; uspecs.py index <path> lists the rows of one, or of a group")
         return "\n".join(out) + "\n"
 
     def index_rows(self, wanted: str, page: int) -> str | None:

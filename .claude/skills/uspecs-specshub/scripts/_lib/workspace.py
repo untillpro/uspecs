@@ -305,7 +305,7 @@ class Workspace(Reporter):
     # --- checks
 
     def check(self, products: list[ProductFacts], fix: bool = False) -> int:
-        """The checks across the specifications; the number of indexes of rule sets that --fix wrote."""
+        """The checks across the specifications; the number of indexes of rule sets that the checker wrote."""
         if not self.supported:
             return 0
         check_takers(self.library, self.takers, self)
@@ -374,7 +374,7 @@ class Workspace(Reporter):
                     reported.add((other.id, project.id))
                     self.error(project.file, project.root_line, "ProjectSpecification-BR-2", f"{self.rel(file)} is in the scope of {other.id} and of {project.id}; leave it out of one with a `!` pattern in its `## Scope`")
 
-    # --- --repos
+    # --- uspecs.py repos
 
     def repos_text(self, name: str | None) -> tuple[str, bool]:
         """The repositories with where they are mounted, the repository of the workspace first, `.`; with a name, or `.`, the folders of that repository

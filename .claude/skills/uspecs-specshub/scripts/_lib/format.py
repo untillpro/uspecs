@@ -18,9 +18,11 @@ UNGROUPED: str = "Ungrouped"
 # a ModelElement, a `###` item each
 REQUIREMENTS: str = "Requirements"
 # The index of every folder of a specification: `_index.md` since 0.21, or the name that `index:` of `.uspecs/specshub.yml` gives; `README.md`
-# before 0.21. --fix renames the one of them that is not the index of the hub to it
+# before 0.21. The checker renames the one of them that is not the index of the hub to it
 DEFAULT_INDEX: str = "_index.md"
 LEGACY_INDEX: str = "README.md"
+# The command that fixes a specification, which the messages name; in the docs, SKILL.md alone names it
+FIX_COMMAND: str = "uspecs.py fix"
 INDEX_NAMES: tuple[str, str] = (DEFAULT_INDEX, LEGACY_INDEX)
 _index: list[str] = [DEFAULT_INDEX]
 
@@ -36,9 +38,9 @@ def set_index(name: str) -> None:
 
 
 def index_missing() -> str:
-    """The message of BR-11 for a folder with no index, with the hint of --fix when the folder may hold the other name."""
+    """The message of BR-11 for a folder with no index, with the hint of the checker when the folder may hold the other name."""
     others: list[str] = [name for name in INDEX_NAMES if name != index_name()]
-    return f"every folder has an `{index_name()}`, its index" + (f"; `check.py --fix` renames a `{others[0]}` to it" if others else "")
+    return f"every folder has an `{index_name()}`, its index" + (f"; `{FIX_COMMAND}` renames a `{others[0]}` to it" if others else "")
 
 
 
@@ -150,7 +152,7 @@ GLOSSARY_PRODUCT: str = "Product"
 GLOSSARY_SENTENCE: str = "The important terms of the specification that its model does not define, by the context they belong to."
 ROOT_ENTRIES: frozenset[str] = frozenset(PREFIXED) | frozenset(TYPED) | {GLOSSARY, "channels", "variations", "model", "journeys", "contexts", "design", DELIVERABLES, SPEC_RULES}
 # The design: `design/`, the design system that its channels share, `ds/`, with its files, and its `channels/`; in the folder of a channel of kind
-# `ui`, its Shell, its navigation map, its own design system `ds/`, and its interaction contexts in `ic/` with their pages, which --fix writes
+# `ui`, its Shell, its navigation map, its own design system `ds/`, and its interaction contexts in `ic/` with their pages, which the checker writes
 DESIGN_FOLDER: str = "design"
 CHANNELS: str = "channels"
 DS: str = "ds"
@@ -161,26 +163,26 @@ TOKENS_CSS: str = "tokens.css"
 STYLES: str = "components.css"
 SCRIPTS: str = "components.js"
 ASSETS: str = "assets.css"
-# A folder of what --fix writes for readers where they need it, which the checker never reads, as it never reads `.overview.md`: in the shared design
+# A folder of what the checker writes for readers where they need it, which the checker never reads, as it never reads `.overview.md`: in the shared design
 # system, `ds/.specshub/`, the viewer of the pages of the anatomy, which the pages link
 SPECSHUB_FOLDER: str = ".specshub"
 VIEWER_CSS: str = "anatomy.css"
 VIEWER_JS: str = "anatomy.js"
 COMPONENTS: str = "components"
 NAVIGATION: str = "index.html"
-# The files of the shared design system, with what `## Contents` says of each; `tokens.css` is written by --fix, and `assets.css` is optional, as
+# The files of the shared design system, with what `## Contents` says of each; `tokens.css` is written by the checker, and `assets.css` is optional, as
 # are the styles and the scripts while it has no components
 DS_FILES: dict[str, str] = {
     ASSETS: "The fonts and the images of the components, such as the icon font, with the names of its glyphs, and the logo of an app, embedded as data URIs, or a font linked where it is published.",
     TOKENS: "The tokens, in the Design Tokens Format, with the values of each profile.",
-    TOKENS_CSS: "The tokens as CSS custom properties, a set per profile, written by check.py --fix.",
+    TOKENS_CSS: "The tokens as CSS custom properties, a set per profile, written by the checker.",
     STYLES: "The styles of the components, by their tags, with values from the tokens only.",
     SCRIPTS: "The custom element of each component, a classic script.",
 }
 # The files of the design system of a channel, which takes the tokens of the shared one
 CHANNEL_DS_FILES: dict[str, str] = {name: held for name, held in DS_FILES.items() if name not in (TOKENS, TOKENS_CSS)}
 # What the anatomy pages say of the navigation map of a channel, in `## Contents` of its index
-NAVIGATION_SENTENCE: str = "The navigation map of the channel: where it starts, and where each interaction context leads, written by check.py --fix."
+NAVIGATION_SENTENCE: str = "The navigation map of the channel: where it starts, and where each interaction context leads, written by the checker."
 # A custom element in a drawing, its name and the start of its tag; the tag of a component; a start of a shell; a part of an interaction context
 CUSTOM_ELEMENT: re.Pattern[str] = re.compile(r"<([a-z][a-z0-9]*(?:-[a-z0-9]+)+)(?=[\s/>])")
 # A custom element in a drawing with the attribute `title`, which the browser shows as a tooltip over all of it
@@ -216,13 +218,13 @@ SECTIONS: dict[str, str] = {
 }
 # The sections of a index that the checker writes
 GENERATED: frozenset[str] = frozenset({CONTENTS, ITEMS, UNGROUPED, *SECTIONS.values()})
-# The same sections as the checker wrote them before, the field names in lowercase, which --fix rewrites
+# The same sections as the checker wrote them before, the field names in lowercase, which the checker rewrites
 LEGACY: frozenset[str] = frozenset(
     {"contents", "items", "goals", "nongoals", "stakeholders", "specs", "roles", "systems", "rules", "requirements", "knowledge", "architecture", "ui_ux", "reviews"}
 )
-# The fields of an element under the names they had before, which --fix renames; the `roles` and `actors` of a Channel are its channel grants
+# The fields of an element under the names they had before, which the checker renames; the `roles` and `actors` of a Channel are its channel grants
 RENAMED_FIELDS: dict[str, dict[str, str]] = {}
-# The sentence that --fix writes right after the title of the index of a folder of a fixed kind that says nothing of what it holds, from the
+# The sentence that the checker writes right after the title of the index of a folder of a fixed kind that says nothing of what it holds, from the
 # description of the element (BR-28): a folder of the root by its name, a folder of a context after `context `; a subfolder has none, its author writes it
 DESCRIPTIONS: dict[str, str] = {
     "origins": "Who or what the items of the product come from, its Stakeholders and ExternalSpecs.",
@@ -247,7 +249,7 @@ DESCRIPTIONS: dict[str, str] = {
     "design channel ds": "The components of this channel, which its interaction contexts draw with those of the shared design system.",
     "design ic": "An interaction context is a place where a person does a set of related tasks, drawn with its anatomy.",
 }
-# The sentences of the skill that --fix wrote before, which it replaces with those of DESCRIPTIONS that define the terms, and no sentence an author wrote
+# The sentences of the skill that the checker wrote before, which it replaces with those of DESCRIPTIONS that define the terms, and no sentence an author wrote
 LEGACY_DESCRIPTIONS: dict[str, str] = {
     "What the product is for, and what it is not for.": DESCRIPTIONS["goals"],
     "The Roles that use the product, and the ExternalSystems that act in its use cases.": DESCRIPTIONS["actors"],
@@ -346,7 +348,7 @@ VARIANT: re.Pattern[str] = re.compile(r"([A-Z][A-Za-z0-9]*)(?:: (.+))?")
 GROUP: re.Pattern[str] = re.compile(r"([A-Z][A-Za-z0-9]*): ([A-Z][A-Za-z0-9]*(?:, [A-Z][A-Za-z0-9]*)*)")
 SCOPE: re.Pattern[str] = re.compile(r"\[`([^`\]]+)`\] (`[A-Za-z][A-Za-z0-9]*`(?:, `[A-Za-z][A-Za-z0-9]*`)*)")
 SCOPE_VALUE: re.Pattern[str] = re.compile(r"`([A-Za-z][A-Za-z0-9]*)`")
-# What `--metamodel` prints for each kind of item to write: the elements of the MetaModel, with those they extend, and the parts of format.md, by their
+# What `uspecs.py metamodel` prints for each kind of item to write: the elements of the MetaModel, with those they extend, and the parts of format.md, by their
 # headings; every kind gets SpecificationItem and the parts of every item
 MODEL_MAP: dict[str, tuple[list[str], list[str]]] = {
     "SpecificationsHub": (["SpecificationsHub", "Specification"], ["Workspace"]),

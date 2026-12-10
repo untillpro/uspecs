@@ -1,4 +1,4 @@
-"""The design of a specification: its checks, and the files that --fix writes for it, `tokens.css` of the design system, and the anatomy of each
+"""The design of a specification: its checks, and the files that the checker writes for it, `tokens.css` of the design system, and the anatomy of each
 interaction context with the navigation map of each channel."""
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ from typing import cast
 
 from .checks import Checker
 from .format import (
+    FIX_COMMAND,
     ASSETS, CODE_POINT, CUSTOM_ELEMENT, DESIGN, DESIGN_FOLDER, IC, ICON_ATTRIBUTE, ICON_PROPERTY, LOWER_KEBAB, NAVIGATION, PART, SCRIPTS, SHELL, SHOWN, SHOWN_LIST,
     SHOWS, START, STYLES, TAG, TITLED_ELEMENT, TOKENS, TOKENS_CSS, SPECSHUB_FOLDER, TYPE, VIEWER_CSS, VIEWER_JS,
 )
@@ -21,7 +22,7 @@ from .load import Drawing, Field, Item, field_value
 from .md import LABEL
 from .model import SKILL_DIR
 
-# The viewer that --fix writes into each page of the anatomy, a script and its styles
+# The viewer that the checker writes into each page of the anatomy, a script and its styles
 VIEWER: Path = SKILL_DIR / "scripts" / "anatomy"
 # The version of the Design Tokens Format, the set and the modifier of a bundled resolver document, and the order that resolves them
 FORMAT_VERSION: str = "2025.10"
@@ -94,7 +95,7 @@ class Token:
 
 
 class Designer(Checker):
-    """The design of a specification: its checks, and the files that --fix writes."""
+    """The design of a specification: its checks, and the files that the checker writes."""
 
     # --- the items of the design
 
@@ -691,7 +692,7 @@ class Designer(Checker):
         if read is None:
             return None
         tokens, contexts = read
-        lines: list[str] = [f"/* Written by check.py --fix of the uspecs-specshub skill from {TOKENS}; never edit it by hand */", "", ":root {"]
+        lines: list[str] = [f"/* Written by the checker of the uspecs-specshub skill from {TOKENS}; never edit it by hand */", "", ":root {"]
         for token_path, token in tokens.items():
             for name, css in (self.css_values(token_path, token.type, token.value) or []) if token.type is not None else []:
                 lines.append(f"  {name}: {css};")
@@ -707,10 +708,10 @@ class Designer(Checker):
                     lines += ["", f'[{attribute}="{context}"] {{', *declarations, "}"]
         return "\n".join(lines) + "\n"
 
-    # --- the files that --fix writes
+    # --- the files that the checker writes
 
     def generated_design(self) -> tuple[dict[Path, str], list[Path]]:
-        """The files of the design that --fix writes, with their text, and the pages it removes, those of interaction contexts that are gone."""
+        """The files of the design that the checker writes, with their text, and the pages it removes, those of interaction contexts that are gone."""
         written: dict[Path, str] = {}
         if self.design_system is not None:
             css: str | None = self.tokens_css(self.design_system.file.parent)
@@ -737,22 +738,22 @@ class Designer(Checker):
 
     def check_generated_design(self) -> None:
         """The pages of the anatomy, the navigation maps, and the viewer that they link (UIDesign-BR-2), and `tokens.css` (DesignSystem-BR-3), are as
-        --fix writes them."""
+        the checker writes them."""
         written, stale = self.generated_design()
         for path, text in written.items():
             if path.is_file() and path.read_text(encoding="utf-8") == text:
                 continue
             if path.name == TOKENS_CSS:
-                self.error(path, 1, "DesignSystem-BR-3", f"{TOKENS_CSS} is not as check.py writes it from {TOKENS}; run with --fix")
+                self.error(path, 1, "DesignSystem-BR-3", f"{TOKENS_CSS} is not as the checker writes it from {TOKENS}; run `{FIX_COMMAND}`")
             elif path.parent.name == SPECSHUB_FOLDER:
-                self.error(path, 1, "UIDesign-BR-2", f"{SPECSHUB_FOLDER}/{path.name} is not as check.py writes it from the viewer of the skill; run with --fix")
+                self.error(path, 1, "UIDesign-BR-2", f"{SPECSHUB_FOLDER}/{path.name} is not as the checker writes it from the viewer of the skill; run `{FIX_COMMAND}`")
             else:
-                self.error(path, 1, "UIDesign-BR-2", f"{path.name} is not as check.py writes it; run with --fix")
+                self.error(path, 1, "UIDesign-BR-2", f"{path.name} is not as the checker writes it; run `{FIX_COMMAND}`")
         for path in stale:
-            self.error(path, 1, "UIDesign-BR-2", f"{path.name} is the page of no interaction context; run with --fix, which removes it")
+            self.error(path, 1, "UIDesign-BR-2", f"{path.name} is the page of no interaction context; run `{FIX_COMMAND}`, which removes it")
 
     def write_design(self) -> int:
-        """Write the files of the design that --fix writes, and remove the stale pages; return how many changed. The errors found on the way are
+        """Write the files of the design that the checker writes, and remove the stale pages; return how many changed. The errors found on the way are
         those that the check reports, and are not kept."""
         reported: int = len(self.errors)
         written, stale = self.generated_design()
@@ -772,11 +773,11 @@ class Designer(Checker):
         return (VIEWER / "viewer.css").read_text(encoding="utf-8"), (VIEWER / "viewer.js").read_text(encoding="utf-8")
 
     def viewer_files(self) -> dict[str, str]:
-        """The copies of the viewer that --fix writes into `.specshub/` of the shared design system, each under a line that says so."""
+        """The copies of the viewer that the checker writes into `.specshub/` of the shared design system, each under a line that says so."""
         styles, script = self.viewer()
         return {
-            VIEWER_CSS: "/* Written by check.py --fix of the uspecs-specshub skill from its viewer; never edit it by hand */\n" + styles,
-            VIEWER_JS: "// Written by check.py --fix of the uspecs-specshub skill from its viewer; never edit it by hand\n" + script,
+            VIEWER_CSS: "/* Written by the checker of the uspecs-specshub skill from its viewer; never edit it by hand */\n" + styles,
+            VIEWER_JS: "// Written by the checker of the uspecs-specshub skill from its viewer; never edit it by hand\n" + script,
         }
 
     def viewer_part(self, folder: Path, name: str) -> str:
@@ -816,7 +817,7 @@ class Designer(Checker):
             '<meta charset="utf-8">',
             '<meta name="viewport" content="width=device-width, initial-scale=1">',
             f"<title>{html.escape(title)}</title>",
-            "<!-- Written by check.py --fix of the uspecs-specshub skill from the files of the design; never edit it by hand -->",
+            "<!-- Written by the checker of the uspecs-specshub skill from the files of the design; never edit it by hand -->",
             *links,
             self.viewer_part(folder, VIEWER_CSS),
             "</head>",

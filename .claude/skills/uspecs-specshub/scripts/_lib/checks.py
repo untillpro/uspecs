@@ -11,6 +11,7 @@ from typing import TypeGuard
 
 from .fix import Fixer
 from .format import (
+    FIX_COMMAND,
     ACTORS, ALL, APPLIES_IN, APPLIES_WHEN, ATTRIBUTE, CHANNEL_ACTORS, CHANNEL_GRANTS, WHEN, BUILT_IN, CELL_ANY, CELL_QUANTIFIED, CELL_VALUES, COMPUTED_BY, CONDITION, CONTENTS, DECIDED, DESIGN, ELEMENT_TYPES,
     ENTITY_REF, ENTITY_REFS, EXPOSES, FIRST_LABEL, FIRST_ROW, GENERATED, GROUP, ITEMS, GLOSSARY, GLOSSARY_PRODUCT, GLOSSARY_TITLE, LANGUAGE, LEADING_LABELS, LEGACY, LIFECYCLE, LOWER_KEBAB, MAX_CASES,
     NAME_REQUIRED, OPERATIONS, ORIGINS, PASCAL, PLAIN_WORD, PREFIXES, RENAMED_FIELDS, ROLES, SCOPE, SCOPE_VALUE, STATED, STATE_FIELDS, STATE_WORD, STATUS, SYSTEM, TABLE_HEAD,
@@ -107,7 +108,7 @@ class Checker(Fixer):
                 if into == self.glossary.path.resolve() and anchor not in {section.anchor for section in self.glossary.sections}:
                     self.error(doc.path, line, "Glossary-BR-2", f"the link to {target} names no heading of the glossary")
         if self.targets(doc) != doc.defs:
-            self.error(doc.path, len(doc.lines), "BR-10", "the link definitions at the end are not up to date; run with --fix")
+            self.error(doc.path, len(doc.lines), "BR-10", f"the link definitions at the end are not up to date; run `{FIX_COMMAND}`")
         first: dict[str, str] = {}
         reported: set[str] = set()
         for label, line in doc.labels:
@@ -171,7 +172,7 @@ class Checker(Fixer):
             elif table == "Channel" and key in CHANNEL_ACTORS:
                 self.error(item.file, value.line, "ChannelGrant-BR-1", f"who uses a channel are the actors of its channel grants, since 0.19: `## {CHANNEL_GRANTS}` with `### {item.id}-CG-1` and its `- actors:`, in place of `{key}`")
             elif name not in spec and (new_name := RENAMED_FIELDS.get(table, {}).get(key)) is not None:
-                self.error(item.file, value.line, "SpecificationItem-BR-8", f"a {table} has `{new_name}` in place of `{key}`; run with --fix")
+                self.error(item.file, value.line, "SpecificationItem-BR-8", f"a {table} has `{new_name}` in place of `{key}`; run `{FIX_COMMAND}`")
             elif name not in spec:
                 self.error(item.file, value.line, "SpecificationItem-BR-8", f"a {table} has no field `{key}`")
             elif key != TYPE:
@@ -630,7 +631,7 @@ class Checker(Fixer):
             if item.kind in UC_PARTS or self.status_of(item) != "proposed":
                 continue
             if field_value(item, STATUS) is None:
-                kept[item.qid] = "its status is a tag, which --approve leaves as it is"
+                kept[item.qid] = "its status is a tag, which uspecs.py approve leaves as it is"
             elif item.todos or any(path.todos for path in item.paths):
                 kept[item.qid] = "it has a `// TODO`"
             elif self.verified(item) and item.qid not in covered:
@@ -1226,7 +1227,7 @@ class Checker(Fixer):
         key: str = WHEN if item.kind in ("EntityGrant", "ChannelGrant") else APPLIES_WHEN
         rule: str = "EntityGrant-BR-7" if item.kind == "EntityGrant" else "ChannelGrant-BR-2" if item.kind == "ChannelGrant" else "SpecificationItem-BR-14"
         if value.value and value.bullet.children:
-            # The rule written out, so that the rules that check.py checks are read from its calls
+            # The rule written out, so that the rules that uspecs.py checks are read from its calls
             self.error(item.file, value.line, "EntityGrant-BR-7" if rule == "EntityGrant-BR-7" else "ChannelGrant-BR-2" if rule == "ChannelGrant-BR-2" else "SpecificationItem-BR-14",
                        f"`{key}` has one condition after it, or a sub-bullet each, not both")
             return

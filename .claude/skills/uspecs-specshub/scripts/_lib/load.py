@@ -211,7 +211,7 @@ class Loader:
         self.qualified: dict[str, Item] = {}
         self.listing: list[tuple[Doc, Path]] = []
         self.indexes: list[Index] = []
-        # Every _index.md, with the sentence of the skill that --fix writes after its title when it says nothing of what it holds (BR-28)
+        # Every _index.md, with the sentence of the skill that the checker writes after its title when it says nothing of what it holds (BR-28)
         self.readmes: list[tuple[Doc, str | None]] = []
         # The design: the folder of each channel in `design/channels/`, and the shared design system, `design/ds/`, as the containers of their
         # items, which are no items themselves
@@ -610,13 +610,13 @@ class Loader:
                 self.error(entry, 0, "BR-12", f"{where} holds its index, {', '.join(f'`{name}`' for name in files)}, and `{COMPONENTS}/`")
 
     def load_ui_design(self, folder: Path) -> None:
-        """The folder of a channel in `design/channels/`: its Shell, its navigation map, which --fix writes, its design system, `ds/`, its
-        interaction contexts, `ic/`, a file each with the page that --fix writes, and an index that indexes its Shell."""
+        """The folder of a channel in `design/channels/`: its Shell, its navigation map, which the checker writes, its design system, `ds/`, its
+        interaction contexts, `ic/`, a file each with the page that the checker writes, and an index that indexes its Shell."""
         design = Item("UIDesign", folder.name, folder / index_name(), 1, qid=folder.name)
         self.ui_designs.append(design)
         items: list[Item] = []
         for entry in self.entries(folder):
-            # A page here other than the navigation map is stale, which the check of the pages reports, and --fix removes
+            # A page here other than the navigation map is stale, which the check of the pages reports, and the checker removes
             if entry.name == index_name() or (entry.is_file() and entry.suffix == ".html"):
                 continue
             if entry.name == f"{SHELL}.md" and entry.is_file():
@@ -632,7 +632,7 @@ class Loader:
 
     def load_interaction_contexts(self, folder: Path, design: Item) -> None:
         """`ic/` of a channel, a Grouped, or one of its subfolders: a file per InteractionContext, qualified by the channel, the page of each that
-        --fix writes, and an index that indexes them."""
+        the checker writes, and an index that indexes them."""
         items: list[Item] = []
         for entry in self.entries(folder):
             if entry.name == index_name() or entry.is_dir() or (entry.is_file() and entry.suffix == ".html"):
@@ -641,7 +641,7 @@ class Loader:
                 if (item := self.load_item_file(self.doc(entry), "InteractionContext", design)) is not None:
                     items.append(item)
             else:
-                self.error(entry, 0, "BR-12", f"`{IC}/` of a channel holds its index, a file per interaction context, the pages that check.py --fix writes, and its subfolders")
+                self.error(entry, 0, "BR-12", f"`{IC}/` of a channel holds its index, a file per interaction context, the pages that the checker writes, and its subfolders")
         self.register_index(folder, "InteractionContext", items, grouped=True)
 
     def register_index(self, folder: Path, kind: str | None, items: list[Item], grouped: bool = False, features: list[Path] | None = None) -> None:
@@ -664,7 +664,7 @@ class Loader:
                 if not (section.level == 2 and section.title in GENERATED | LEGACY):
                     self.error(doc.path, section.line, "BR-15", f"this index holds its title, a body, `## {CONTENTS}`, and the sections of its items that the checker writes; each item has a file of its own")
         if grouped and len(items) + len(index.features) > MANY_ITEMS:
-            self.notes.append(f"{self.rel(folder)}/ holds {len(items) + len(index.features)} items, more files than the page of a folder of GitHub lists; an agent reads it with --index, and the folder can grow on")
+            self.notes.append(f"{self.rel(folder)}/ holds {len(items) + len(index.features)} items, more files than the page of a folder of GitHub lists; an agent reads it by uspecs.py index, and the folder can grow on")
         self.indexes.append(index)
         self.listing.append((doc, folder))
 
@@ -719,7 +719,7 @@ class Loader:
         return groups
 
     def resolve_rows(self, index: Index) -> None:
-        """The keys of the rows of the groups of an index, once the qualified IDs are known, since `--fix` writes an element whose ID another
+        """The keys of the rows of the groups of an index, once the qualified IDs are known, since the checker writes an element whose ID another
         context also has by its qualified ID, e.g. ``[`payments/Bill`]``; an item is a row once, and every row names one (Grouped-BR-1)."""
         known: dict[str, str] = self.index_keys(index)
         seen: set[str] = set()

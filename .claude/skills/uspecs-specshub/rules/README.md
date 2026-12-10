@@ -1,6 +1,6 @@
 # Rules
 
-The rules across the elements of the MetaModel, one per file. The rules of one element are in the file of that element, see [the MetaModel](../metamodel/README.md#rules), which also says how a rule is written. `checked_by` says who checks a rule: `tool`, `check.py`; `agent`, by reading, in [Check](../guides/check.md); `when` says when to apply it. `check.py --skill --fix` writes this index.
+The rules across the elements of the MetaModel, one per file. The rules of one element are in the file of that element, see [the MetaModel](../metamodel/README.md#rules), which also says how a rule is written. `checked_by` says who checks a rule: `tool`, `uspecs.py`; `agent`, by reading, in [Check](../guides/check.md); `when` says when to apply it. `uspecs.py skill --fix` writes this index.
 
 ## Rules
 
@@ -15,15 +15,15 @@ The rules across the elements of the MetaModel, one per file. The rules of one e
 | [BR-7](BR-7.md)   | A behaviour is stated once                                   | agent        | writing steps, requirements, and business rules                              |
 | [BR-8](BR-8.md)   | The vocabulary                                               | agent        | writing any text of the specification                                        |
 | [BR-9](BR-9.md)   | Every link resolves                                          | tool         | writing, renaming, or moving an item                                         |
-| [BR-10](BR-10.md) | The link definitions are up to date                          | tool         | after every change, with `check.py --fix`                                    |
+| [BR-10](BR-10.md) | The link definitions are up to date                          | tool         | after every change, by the checker                                           |
 | [BR-11](BR-11.md) | An _index.md in every folder                                 | tool         | adding a folder                                                              |
 | [BR-12](BR-12.md) | Only the files and folders of the format                     | tool         | adding a file or a folder                                                    |
 | [BR-13](BR-13.md) | A file per item, named by its ID                             | tool         | adding or renaming an item                                                   |
 | [BR-14](BR-14.md) | One title per file                                           | tool         | writing any file                                                             |
 | [BR-15](BR-15.md) | The sections of an _index.md                                 | tool         | writing an _index.md                                                         |
 | [BR-16](BR-16.md) | The sections of the file of an item                          | tool         | writing the file of an item                                                  |
-| [BR-17](BR-17.md) | An _index.md lists what sits next to it                      | tool         | after every change, with `check.py --fix`                                    |
-| [BR-18](BR-18.md) | The overview is up to date                                   | tool         | after every change, with `check.py --fix`                                    |
+| [BR-17](BR-17.md) | An _index.md lists what sits next to it                      | tool         | after every change, by the checker                                           |
+| [BR-18](BR-18.md) | The overview is up to date                                   | tool         | after every change, by the checker                                           |
 | [BR-19](BR-19.md) | The root _index.md holds the ProductSpecification            | tool         | writing the root _index.md                                                   |
 | [BR-20](BR-20.md) | No empty folder                                              | agent        | adding or removing items                                                     |
 | [BR-21](BR-21.md) | Several channels or Roles                                    | agent        | writing what holds for several channels or Roles                             |
