@@ -281,7 +281,16 @@ pub struct Product {
 }
 
 /// The version of the specification format that this parser reads, `specshub`, as the uspecs-specshub skill writes it.
-pub const SPECSHUB: &str = "0.20";
+pub const SPECSHUB: &str = "0.21";
+
+/// The index of every folder of a specification since 0.21, and before it, which `check.py --fix` renames; both are read.
+pub const INDEX: &str = "_index.md";
+pub const LEGACY_INDEX: &str = "README.md";
+
+/// Whether a file name is the index of its folder, `_index.md`, or `README.md` of before 0.21.
+pub fn is_index(name: &str) -> bool {
+    name == INDEX || name == LEGACY_INDEX
+}
 
 /// A version of the specification format, `major.minor`, as numbers to compare; none when it is not one.
 pub fn version_key(version: &str) -> Option<(u32, u32)> {
@@ -451,7 +460,7 @@ impl Model {
 
     /// What an inline link opens, `[text](target)`, in a text of a file, by its index in `files`. A target with a scheme, `[a-z]+:`, is a
     /// URL, as `check.py` takes it, which names no file; any other is a path relative to the folder of the file, or an anchor in the file
-    /// itself, `#…`, resolved as `check.py` resolves the links of a file, a folder by its `README.md`: the glossary, at the term or the
+    /// itself, `#…`, resolved as `check.py` resolves the links of a file, a folder by its index, `_index.md` or `README.md`: the glossary, at the term or the
     /// section that its anchor names; a Feature; an item of the file; the Product; or a folder of items.
     pub fn target(&self, from: usize, link: &str) -> Target {
         if link.split_once(':').is_some_and(|(scheme, _)| !scheme.is_empty() && scheme.bytes().all(|byte| byte.is_ascii_lowercase())) {
@@ -461,8 +470,8 @@ impl Model {
         let (path, anchor) = link.split_once('#').unwrap_or((link, ""));
         let here = self.files.get(from).map_or("", String::as_str);
         let rel = if path.is_empty() { here.to_string() } else { joined(folder_of(here), path) };
-        let readme = if rel.is_empty() { "README.md".to_string() } else { format!("{rel}/README.md") };
-        let Some(&file) = self.file_by_path.get(&rel).or_else(|| self.file_by_path.get(&readme)) else {
+        let index_of = |name: &str| if rel.is_empty() { name.to_string() } else { format!("{rel}/{name}") };
+        let Some(&file) = self.file_by_path.get(&rel).or_else(|| self.file_by_path.get(&index_of(INDEX))).or_else(|| self.file_by_path.get(&index_of(LEGACY_INDEX))) else {
             return Target::Unknown(rel);
         };
         if let Some(glossary) = self.glossary.as_ref().filter(|glossary| glossary.file == file) {
@@ -486,7 +495,7 @@ impl Model {
         if self.product.as_ref().is_some_and(|product| product.file == file) {
             return Target::Product;
         }
-        let folder = self.files[file].strip_suffix("README.md").map(|folder| folder.trim_end_matches('/'));
+        let folder = self.files[file].strip_suffix(INDEX).or_else(|| self.files[file].strip_suffix(LEGACY_INDEX)).map(|folder| folder.trim_end_matches('/'));
         match folder.filter(|folder| self.index_by_path.contains_key(*folder)) {
             Some(folder) => Target::Folder(folder.to_string()),
             None => Target::Unknown(self.files[file].clone()),

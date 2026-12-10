@@ -9,9 +9,9 @@ A context is an area of the business with its own language, in which each term h
 - [`manage`] What the Manage menu of the gear does: the look of the window, and the check for a newer uspecsui
 - [`agents`] Coding agents and terminals beside the specification, which uspecsui grows into
 
-[`hub`]: hub/README.md
-[`browse`]: browse/README.md
-[`worksets`]: worksets/README.md
-[`panel`]: panel/README.md
-[`manage`]: manage/README.md
-[`agents`]: agents/README.md
+[`hub`]: hub/_index.md
+[`browse`]: browse/_index.md
+[`worksets`]: worksets/_index.md
+[`panel`]: panel/_index.md
+[`manage`]: manage/_index.md
+[`agents`]: agents/_index.md

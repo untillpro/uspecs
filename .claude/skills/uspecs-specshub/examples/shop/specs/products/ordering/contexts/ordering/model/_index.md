@@ -20,7 +20,7 @@ The terms of the language of this context, which its use cases act on.
 [`OpenTab`]: OpenTab.md
 [`POS`]: ../../../actors/POS.md
 [`Bill`]: ../../payment/model/Bill.md
-[`payment`]: ../../payment/README.md
+[`payment`]: ../../payment/_index.md
 [`Order`]: Order.md
 [`OrderType`]: OrderType.md
 [`QRCode`]: QRCode.md

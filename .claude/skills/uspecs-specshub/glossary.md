@@ -10,7 +10,7 @@ The typed language of a specifications hub, for the specifications of products a
 
 ### Specification
 
-A list of [SpecificationItems](metamodel/SpecificationItem.md) and of specifications, of one of its kinds ([Specification](metamodel/Specification.md)): a product specification, a folder whose `README.md` holds a [ProductSpecification](metamodel/ProductSpecification.md), with its items in the folders of the format ([Recognize a specification](SKILL.md#recognize-a-specification)); a project specification, a [ProjectSpecification](metamodel/ProjectSpecification.md); the Library, a [LibrarySpecification](metamodel/LibrarySpecification.md); and a specifications hub, which holds the others.
+A list of [SpecificationItems](metamodel/SpecificationItem.md) and of specifications, of one of its kinds ([Specification](metamodel/Specification.md)): a product specification, a folder whose `_index.md` holds a [ProductSpecification](metamodel/ProductSpecification.md), with its items in the folders of the format ([Recognize a specification](SKILL.md#recognize-a-specification)); a project specification, a [ProjectSpecification](metamodel/ProjectSpecification.md); the Library, a [LibrarySpecification](metamodel/LibrarySpecification.md); and a specifications hub, which holds the others.
 
 ### Specifications hub
 
@@ -54,7 +54,7 @@ An item whose ID is the prefix of its type, any segments, and a number unique in
 
 The numbered items whose IDs differ only in their number, named by the rest of the ID: `UC` for UC-1, UC-2, and on, and `R-POS` for R-POS-1 and on, apart from `R` for R-37. A product specification has a counter per series, from which `--reserve` takes the next numbers.
 
-A ProductRequirement on the architecture takes the series `R-ARCH`, and one on the UI and UX `R-UX`, in the groups Architecture and UI and UX of `normative/README.md`, unless the person asks for others, though its source has an ID of its own, e.g. R-QR-9 of a PRD, which stays in the `part` of its upstream, see [Requirement-BR-2](metamodel/Requirement.md#requirement-br-2-its-reference-to-the-source): the series of a PRD names a requirement by the part of the PRD that lists it, which would misname one that holds across the product. It is a convention, which the checker does not read.
+A ProductRequirement on the architecture takes the series `R-ARCH`, and one on the UI and UX `R-UX`, in the groups Architecture and UI and UX of `normative/_index.md`, unless the person asks for others, though its source has an ID of its own, e.g. R-QR-9 of a PRD, which stays in the `part` of its upstream, see [Requirement-BR-2](metamodel/Requirement.md#requirement-br-2-its-reference-to-the-source): the series of a PRD names a requirement by the part of the PRD that lists it, which would misname one that holds across the product. It is a convention, which the checker does not read.
 
 ### Link
 

@@ -25,8 +25,9 @@ import posixpath
 import sys
 from pathlib import Path
 
-from _lib.format import MODEL_MAP, OVERVIEW
-from _lib.model import SKILL_DIR, TRACING_RULE, Tracing, load_tracing
+from _lib.format import INDEX, LEGACY_INDEX, MODEL_MAP, OVERVIEW
+from _lib.migrate import migrate
+from _lib.model import SKILL_DIR, SPECSHUB, TRACING_RULE, Tracing, load_tracing
 from _lib.prd import Prd
 from _lib.query import Query, model_text
 from _lib.reserve import BRANCH, REMOTE, ReserveError, parse_requests, reserve
@@ -35,7 +36,7 @@ from _lib.deliverables import ProductFacts
 from _lib.library import KINDS, check_takers, rule_set_at, fetch, overview, parse_series, read_rule_set
 from _lib.project import Reporter
 from _lib.run import BASE_ENV, run_checks
-from _lib.workspace import Workspace
+from _lib.workspace import DEFAULT_REPOS, SPECSHUB_YML, USPECS, Workspace, YamlError, YamlValue, parse_yaml
 
 
 def main() -> int:
@@ -43,7 +44,7 @@ def main() -> int:
         if isinstance(stream, io.TextIOWrapper):
             stream.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="Check a SpecsHub specification against the MetaModel and the format of the uspecs-specshub skill.")
-    parser.add_argument("prd", nargs="?", help="the folder of the specification, the one with the README.md of its ProductSpecification, or the root of a uspecs workspace, the one with .uspecs/")
+    parser.add_argument("prd", nargs="?", help="the folder of the specification, the one with the _index.md of its ProductSpecification, or the root of a uspecs workspace, the one with .uspecs/")
     parser.add_argument("--repos", nargs="?", const="", metavar="NAME", help="with the root of a workspace, list its repositories, its own first, `.`; with a name, or `.`, the folders of that repository that no project covers")
     parser.add_argument("--fix", action="store_true", help="first rewrite the link definitions at the end of every Markdown file; with --skill, write the index of the rules across the elements and _suppl/model.md")
     parser.add_argument("--approve", action="store_true", help="first set every proposed item with no // TODO to approved, keeping proposed those that reference an item that stays less decided, and say why; then fix as --fix does")
@@ -102,14 +103,16 @@ def main() -> int:
         if not Workspace.holds(root):
             parser.error("--run takes the root of a workspace, the folder with .uspecs/")
         return run_workspace(root, [str(name) for name in args.run], args.base)
+    if (fix or args.approve) and args.repos is None and not (requests or args.index is not None or args.find or args.show):
+        migrate_indexes(root)
     if Workspace.holds(root):
         if requests or args.index is not None or args.find or args.show:
             parser.error("--reserve, --index, --find, and --show take the folder of one product of the workspace")
         return check_workspace(root, fix, bool(args.approve), args.repos)
     if args.repos is not None:
         parser.error("--repos takes the root of a workspace, the folder with .uspecs/")
-    if requests and not (root / "README.md").is_file():
-        print(f"error: {root} has no README.md, the one that holds the ProductSpecification of a specification", file=sys.stderr)
+    if requests and not (root / INDEX).is_file():
+        print(f"error: {root} has no _index.md, the one that holds the ProductSpecification of a specification", file=sys.stderr)
         return 2
     tracing: Tracing = load_tracing(TRACING_RULE)
     prd = Prd(root, tracing)
@@ -224,6 +227,31 @@ def reserve_rules(folder: Path, rule_set: tuple[str, str, bool], remote: str, re
         return 1
     print("\n".join(ids))
     return 0
+
+
+def migrate_indexes(root: Path) -> None:
+    """Rename the `README.md` of each folder of the specifications of a workspace, or of one product specification, to `_index.md`, as 0.21 has it,
+    with the links that name them, and raise the version from 0.20; before anything is loaded."""
+    folders: list[Path] = [root]
+    skip: set[Path] = set()
+    config: Path | None = None
+    if Workspace.holds(root):
+        config = root / USPECS / SPECSHUB_YML
+        try:
+            keys: dict[str, tuple[YamlValue, int]] = parse_yaml(config.read_text(encoding="utf-8"))
+        except YamlError:
+            return
+        folders = []
+        for key in ("products", "projects", "library"):
+            value: YamlValue = keys[key][0] if key in keys else []
+            for path in [value] if isinstance(value, str) else value:
+                if isinstance(path, str) and path and not path.startswith(("/", "..")):
+                    folders.append(root / path.strip("/"))
+        repos: YamlValue = keys["repos"][0] if "repos" in keys else DEFAULT_REPOS
+        skip = {(root / (repos if isinstance(repos, str) else DEFAULT_REPOS).strip("/")).resolve()}
+    indexes, links, versions = migrate(root, folders, skip, config, SPECSHUB)
+    if indexes:
+        print(f"fixed: {indexes} {LEGACY_INDEX} renamed to {INDEX}, the links in {links} file(s), the version raised to {SPECSHUB} in {versions} file(s)")
 
 
 def run_workspace(root: Path, names: list[str], base: str | None) -> int:

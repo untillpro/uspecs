@@ -30,7 +30,7 @@ Upstreams are links separated by commas; an upstream with a `part` or a `descrip
 
 ### Upstream-BR-3: What it rests on
 
-An item names as upstreams the sources it rests on: the first, in the order that the README.md of `origins/` gives, that states it, and a later one only where that corrects or makes precise what the first says; never a source it was only checked against, see [Sources](../guides/sources.md).
+An item names as upstreams the sources it rests on: the first, in the order that the _index.md of `origins/` gives, that states it, and a later one only where that corrects or makes precise what the first says; never a source it was only checked against, see [Sources](../guides/sources.md).
 
 - checked_by: agent
 - violation: a rule taken from the help, with the help, the design, and the codebase as its upstreams, the codebase since the rule was checked against it

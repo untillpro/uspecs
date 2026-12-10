@@ -267,7 +267,7 @@ Grouped:
   - [ChannelDesign](../metamodel/ChannelDesign.md): The design of one channel of the product: how a person or another system reaches the product through it.
   - [Deliverable](../metamodel/Deliverable.md): What is delivered and runs, or is installed, as the container of C4 is, e.g. the web app of the guests, the server app, the mobile app of the staff, a desktop app, or a library released on its own that others take by its version.
   - [Design](../metamodel/Design.md): How the product works, apart from what it does: the design system of its channels, the design of each, and later its technical design.
-  - [Glossary](../metamodel/Glossary.md): The glossary of a specification, `glossary.md` beside its root `README.md`, optional: the important terms that its model does not define, such as a brand, a mode, a document, or an action, for a reader who meets them in its prose or its sources.
+  - [Glossary](../metamodel/Glossary.md): The glossary of a specification, `glossary.md` beside its root `_index.md`, optional: the important terms that its model does not define, such as a brand, a mode, a document, or an action, for a reader who meets them in its prose or its sources.
   - [Issue](../metamodel/Issue.md): A problem found in the code of a ProjectSpecification, until it is fixed: not a rule, which says what must hold, and not a task, which a tracker holds.
   - [LibrarySpecification](../metamodel/LibrarySpecification.md): What the products and the projects of a SpecificationsHub share, each taking only what it names: rule sets, several of each kind, and the design systems that their channels name.
   - [ProductDeliverables](../metamodel/ProductDeliverables.md): The C2 view of a product, in C4 terms: what the product runs on, and how its parts work together, `deliverables.md` at the root of the product specification, beside `design/`, in the folder of a ProductSpecification of a SpecificationsHub.
@@ -323,7 +323,7 @@ Grouped:
   - [SimpleType](../metamodel/SimpleType.md): A ModelElement that is a single value with a format or a range, and has no parts, e.g. `PickupNumber`.
   - [ValueObject](../metamodel/ValueObject.md): A ModelElement of two or more fields that together are one value; two are equal when all their fields are equal.
 - [Variation](../metamodel/Variation.md): A dimension along which the product behaves differently, e.g. `Market`, whose variants are its values, e.g. `Germany`, `Austria`.
-  - [Group](../metamodel/Group.md): Items of a Grouped under a header of its README.md: `## Name: description`, a `###` within one, or a `####` within a `###`.
+  - [Group](../metamodel/Group.md): Items of a Grouped under a header of its _index.md: `## Name: description`, a `###` within one, or a `####` within a `###`.
 
 ## Other
 
@@ -331,14 +331,14 @@ Grouped:
 - [CodeRule](../metamodel/CodeRule.md): A AgentRule about the code of a project, `CR-n`, which an agent applies when it writes the code and checks when it reads it: what no check of the project catches.
 - [DesignSystem](../metamodel/DesignSystem.md): The DesignComponents that the channels of kind `ui` draw, with their styles and their scripts.
 - [Feature](../metamodel/Feature.md): A Gherkin `.feature` file: its `Feature:` line, and its Scenarios.
-- [Grouped](../metamodel/Grouped.md): Items of a type, in a folder: its items are files of the folder, its groups are headers of its README.md, and its subfolders are Grouped of their own.
+- [Grouped](../metamodel/Grouped.md): Items of a type, in a folder: its items are files of the folder, its groups are headers of its _index.md, and its subfolders are Grouped of their own.
 - [Model](../metamodel/Model.md): The ModelElements that two or more contexts use alike, e.g. `Money`.
 - [Normative](../metamodel/Normative.md): The items that state what the product must do: the BusinessRules, the ProductRequirements and the UCRequirements, the AccessRules with their entity grants, and the channel grants of the channels.
-- [ProductSpecification](../metamodel/ProductSpecification.md): The specification of a product, the root of a product specification, held by its root `README.md`.
+- [ProductSpecification](../metamodel/ProductSpecification.md): The specification of a product, the root of a product specification, held by its root `_index.md`.
 - [ProductSpecRule](../metamodel/ProductSpecRule.md): A AgentRule about the specification of a product, `PSR-n`, which an agent applies when it writes a product specification and checks when it reads one, e.g. who a `// TODO` names.
 - [ProjectSpecRule](../metamodel/ProjectSpecRule.md): A AgentRule about the specification of a project, `PJSR-n`, which an agent applies when it writes a project specification and checks when it reads one, e.g. how a project that builds an app of a platform names what it exposes.
 - [Specification](../metamodel/Specification.md): A list of SpecificationItems and of Specifications.
 - [SpecificationsHub](../metamodel/SpecificationsHub.md): A collection of specifications: the products, the deliverables they run on, and the projects that build them; a specification of specifications, which links each level to the one under it alone.
 - [Token](../metamodel/Token.md): A named value of the design, such as a colour, a size, or a font, which the styles of the components take in place of a value of their own: a design token, "the single source of truth to name and store a design decision", as the Design Tokens Community Group of the W3C defines it.
 - [Transition](../metamodel/Transition.md): A move of a lifecycle of an entity from one state to another, written as a sub-bullet of its `transitions of <field>`; its states are values of the Enum of that field, see Entity.
-- [UIDesign](../metamodel/UIDesign.md): The design of a channel of kind `ui`: its Shell, `Shell.md`, its design system, `ds/`, with the DesignComponents of the channel, and its InteractionContexts, a file each in `ic/`; its `README.md` indexes its Shell, and `ic/README.md` its interaction contexts with their anatomy. `check.py --fix` writes next to each interaction context its anatomy, `ic/<ID>.html`: its drawing, in the shell of the channel and with the values of its profile, each part named under the mouse, with what its component is and what it does there; and next to the `README.md`, `index.html`, the navigation map of the channel, from where it starts.
+- [UIDesign](../metamodel/UIDesign.md): The design of a channel of kind `ui`: its Shell, `Shell.md`, its design system, `ds/`, with the DesignComponents of the channel, and its InteractionContexts, a file each in `ic/`; its `_index.md` indexes its Shell, and `ic/_index.md` its interaction contexts with their anatomy. `check.py --fix` writes next to each interaction context its anatomy, `ic/<ID>.html`: its drawing, in the shell of the channel and with the values of its profile, each part named under the mouse, with what its component is and what it does there; and next to the `_index.md`, `index.html`, the navigation map of the channel, from where it starts.

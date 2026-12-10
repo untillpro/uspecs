@@ -17,6 +17,9 @@ UNGROUPED: str = "Ungrouped"
 # The sections named after a collection field of an item in the same file: the UCRequirements of a use case, and the own rules of
 # a ModelElement, a `###` item each
 REQUIREMENTS: str = "Requirements"
+# The index of every folder of a specification, since 0.21; `README.md` before it, which --fix renames
+INDEX: str = "_index.md"
+LEGACY_INDEX: str = "README.md"
 RULES: str = "Rules"
 # The section of the entity grants of an AccessRule, and that of the channel grants of a Channel, a `###` item each; `## Grants`, before 0.19
 ENTITY_GRANTS: str = "Entity grants"
@@ -24,7 +27,7 @@ CHANNEL_GRANTS: str = "Channel grants"
 OLD_GRANTS: str = "Grants"
 # The fields that a Channel had before its channel grants, which say who uses it since 0.19
 CHANNEL_ACTORS: frozenset[str] = frozenset({"actors", "roles"})
-# The order in which a `## contents` section lists what sits next to its README.md; anything else follows, by name
+# The order in which a `## contents` section lists what sits next to its index; anything else follows, by name
 CONTENTS_ORDER: list[str] = [
     "origins", "goals", "actors", "channels", "variations", "model", "knowledge", "normative", "journeys", "contexts", "uc", "verification", "design", "ds", "ic",
 ]
@@ -91,7 +94,7 @@ PREFIXED: dict[str, dict[str, str]] = {
     "normative": {"BR": "BusinessRule", "R": "ProductRequirement", "AR": "AccessRule"},
     "verification": {"RV": "Review"},
 }
-# The heading of a group of a Grouped folder in its README.md, `## Name: description`, a `###` within one, or a `####` within a `###` (Group-BR-2)
+# The heading of a group of a Grouped folder in its index, `## Name: description`, a `###` within one, or a `####` within a `###` (Group-BR-2)
 # The deepest level of the header of a group (Group-BR-1)
 GROUP_LEVELS: int = 4
 GROUP_HEADING: re.Pattern[str] = re.compile(r"(\S.*?): (\S.*)")
@@ -113,7 +116,7 @@ TYPE_WORDS: dict[str, str] = {
 }
 # Past this many items, a folder holds more files than the page of a folder of GitHub lists; the checker notes it, and the folder can grow on (Grouped)
 MANY_ITEMS: int = 1000
-# The glossary of a specification, optional, beside its root README.md: the important terms that its model does not define, a `##` per section,
+# The glossary of a specification, optional, beside its root index: the important terms that its model does not define, a `##` per section,
 # `Product` or the ID of a context, and a `###` per term, which are no items, see model/Glossary.md
 GLOSSARY: str = "glossary.md"
 # The ProductDeliverables of a product, its C2 view: what it runs on, beside its design
@@ -123,7 +126,7 @@ SPEC_RULES: str = "spec-rules"
 GLOSSARY_TITLE: str = "Glossary"
 GLOSSARY_PRODUCT: str = "Product"
 GLOSSARY_SENTENCE: str = "The important terms of the specification that its model does not define, by the context they belong to."
-ROOT_ENTRIES: frozenset[str] = frozenset(PREFIXED) | frozenset(TYPED) | {"README.md", GLOSSARY, "channels", "variations", "model", "journeys", "contexts", "design", DELIVERABLES, SPEC_RULES}
+ROOT_ENTRIES: frozenset[str] = frozenset(PREFIXED) | frozenset(TYPED) | {INDEX, GLOSSARY, "channels", "variations", "model", "journeys", "contexts", "design", DELIVERABLES, SPEC_RULES}
 # The design: `design/`, the design system that its channels share, `ds/`, with its files, and its `channels/`; in the folder of a channel of kind
 # `ui`, its Shell, its navigation map, its own design system `ds/`, and its interaction contexts in `ic/` with their pages, which --fix writes
 DESIGN_FOLDER: str = "design"
@@ -154,7 +157,7 @@ DS_FILES: dict[str, str] = {
 }
 # The files of the design system of a channel, which takes the tokens of the shared one
 CHANNEL_DS_FILES: dict[str, str] = {name: held for name, held in DS_FILES.items() if name not in (TOKENS, TOKENS_CSS)}
-# What the anatomy pages say of the navigation map of a channel, in `## Contents` of its README.md
+# What the anatomy pages say of the navigation map of a channel, in `## Contents` of its index
 NAVIGATION_SENTENCE: str = "The navigation map of the channel: where it starts, and where each interaction context leads, written by check.py --fix."
 # A custom element in a drawing, its name and the start of its tag; the tag of a component; a start of a shell; a part of an interaction context
 CUSTOM_ELEMENT: re.Pattern[str] = re.compile(r"<([a-z][a-z0-9]*(?:-[a-z0-9]+)+)(?=[\s/>])")
@@ -189,7 +192,7 @@ SECTIONS: dict[str, str] = {
     "Shell": "Shell",
     "InteractionContext": "Interaction contexts",
 }
-# The sections of a README.md that the checker writes
+# The sections of a index that the checker writes
 GENERATED: frozenset[str] = frozenset({CONTENTS, ITEMS, UNGROUPED, *SECTIONS.values()})
 # The same sections as the checker wrote them before, the field names in lowercase, which --fix rewrites
 LEGACY: frozenset[str] = frozenset(
@@ -197,7 +200,7 @@ LEGACY: frozenset[str] = frozenset(
 )
 # The fields of an element under the names they had before, which --fix renames; the `roles` and `actors` of a Channel are its channel grants
 RENAMED_FIELDS: dict[str, dict[str, str]] = {}
-# The sentence that --fix writes right after the title of the README.md of a folder of a fixed kind that says nothing of what it holds, from the
+# The sentence that --fix writes right after the title of the index of a folder of a fixed kind that says nothing of what it holds, from the
 # description of the element (BR-28): a folder of the root by its name, a folder of a context after `context `; a subfolder has none, its author writes it
 DESCRIPTIONS: dict[str, str] = {
     "origins": "Who or what the items of the product come from, its Stakeholders and ExternalSpecs.",
@@ -364,4 +367,4 @@ MODEL_MAP: dict[str, tuple[list[str], list[str]]] = {
     "ProjectSpecRule": (["ProjectSpecRule", "AgentRule", "RuleSet"], ["Library"]),
     "CodeRule": (["CodeRule", "AgentRule", "RuleSet"], ["Library"]),
 }
-MODEL_COMMON: tuple[list[str], list[str]] = (["SpecificationItem", "Grouped", "Group"], ["README.md", "Links"])
+MODEL_COMMON: tuple[list[str], list[str]] = (["SpecificationItem", "Grouped", "Group"], ["_index.md", "Links"])

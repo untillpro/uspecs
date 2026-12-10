@@ -16,4 +16,4 @@ What the channels of kind `ui` of the products of the shop share, ordering and k
 - [tokens.css](tokens.css): the tokens as CSS custom properties, a set per profile, written by check.py --fix
 - [components.css](components.css): the styles of the components, by their tags, with values from the tokens only
 - [components.js](components.js): the custom element of each component, a classic script
-- [Components](components/README.md): A component is a reusable part of the screens of the channels, drawn by a custom element and styled from the tokens
+- [Components](components/_index.md): A component is a reusable part of the screens of the channels, drawn by a custom element and styled from the tokens

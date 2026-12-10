@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import TypeAlias
 from pathlib import Path
 
+from .format import INDEX
 from .md import parse_doc
 from .deliverables import Deliverable, ProductFacts, check_deliverable, check_prd_links, check_product_deliverables, read_deliverable
 from .model import CHANGELOG, ENUMS, SPECSHUB, changes_since, version_key
@@ -114,12 +115,12 @@ def library_of(folder: Path) -> Path | None:
 
 
 def is_product(folder: Path) -> bool:
-    readme: Path = folder / "README.md"
+    readme: Path = folder / INDEX
     return readme.is_file() and "specshub" in parse_doc(readme).frontmatter
 
 
 def is_deliverable(path: Path) -> bool:
-    return path.is_file() and path.suffix == ".md" and path.name != "README.md"
+    return path.is_file() and path.suffix == ".md" and path.name != INDEX
 
 
 def is_project(folder: Path) -> bool:
@@ -190,7 +191,7 @@ class Workspace(Reporter):
             else:
                 self.library = Library(library_folder, self)
                 self.library.load()
-        self.takers = [read_taker(folder.name, folder / "README.md", folder, True, self) for folder in self.products]
+        self.takers = [read_taker(folder.name, folder / INDEX, folder, True, self) for folder in self.products]
         self.takers += [read_taker(project.id, project.file, project.folder, False, self) for project in self.projects]
 
     def taker(self, folder: Path) -> Taker | None:

@@ -6,4 +6,4 @@ The kitchen draws with the design system of the shop, `shop` of the Library, whi
 
 ## Contents
 
-- [Channels](channels/README.md): the design of each channel of the product, a folder named by the channel
+- [Channels](channels/_index.md): the design of each channel of the product, a folder named by the channel

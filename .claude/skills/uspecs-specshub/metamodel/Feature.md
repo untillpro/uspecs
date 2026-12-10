@@ -9,4 +9,4 @@ A Gherkin `.feature` file: its `Feature:` line, and its [Scenarios](Scenario.md)
 | `name`                 | title   | The text after `Feature:`, e.g. `Order to the open tab`                  |
 | `scenarios: Scenario+` | body    | Its Scenarios, each tagged with its ID, its status, and its upstreams    |
 
-A row of the README of its folder links it by its file name, with its name, e.g. `| [UC-TAB-1.feature](UC-TAB-1.feature) | Order to the open tab |`.
+A row of the index of its folder links it by its file name, with its name, e.g. `| [UC-TAB-1.feature](UC-TAB-1.feature) | Order to the open tab |`.

@@ -4,72 +4,72 @@ How a SpecsHub specification is written in files. The elements and their fields 
 
 ## Files
 
-A product specification is a folder, its root `README.md` the ProductSpecification. Every collection written `folder` in [the MetaModel](metamodel/README.md), such as `goals` of the [ProductSpecification](metamodel/ProductSpecification.md) and `uc` of a [Context](metamodel/Context.md), is a folder, and every folder has a `README.md`, its document, which GitHub shows when the folder is opened ([BR-11](rules/BR-11.md)). A collection whose items are files of its folder is a [Grouped](metamodel/Grouped.md): its README.md lists each item once, and groups them, when the person asks, under headers, see [Groups](#groups).
+A product specification is a folder, its root `_index.md` the ProductSpecification. Every collection written `folder` in [the MetaModel](metamodel/README.md), such as `goals` of the [ProductSpecification](metamodel/ProductSpecification.md) and `uc` of a [Context](metamodel/Context.md), is a folder, and every folder has an `_index.md`, its document, its index, so that a reader tells it from the `README.md` of a repository or of the code ([BR-11](rules/BR-11.md)). A collection whose items are files of its folder is a [Grouped](metamodel/Grouped.md): its _index.md lists each item once, and groups them, when the person asks, under headers, see [Groups](#groups).
 
 ```text
 <product>/
-  README.md              ProductSpecification, after the frontmatter with the version of the format, `specshub`
+  _index.md              ProductSpecification, after the frontmatter with the version of the format, `specshub`
   glossary.md            optional: the important terms that the model does not define, by context
   .overview.md           generated: the overview for readers
   .coverage.md           written by the agent: how far the specification covers its sources
   origins/
-    README.md            index: the Stakeholders and the ExternalSpecs, by group
+    _index.md            index: the Stakeholders and the ExternalSpecs, by group
     ProductManagement.md a Stakeholder, `- type: Stakeholder`
     PRD.md               an ExternalSpec, `- type: ExternalSpec`
   goals/
-    README.md            index: the ProductGoals and the ProductNonGoals
+    _index.md            index: the ProductGoals and the ProductNonGoals
     G-1.md               a ProductGoal
     NG-1.md              a ProductNonGoal
   actors/
-    README.md            index: the Roles, the RoleGroups, and the ExternalSystems, by group
+    _index.md            index: the Roles, the RoleGroups, and the ExternalSystems, by group
     TableGuest.md        a Role, `- type: Role`
     FrontOfHouse.md      a RoleGroup, `- type: RoleGroup`
     POS.md               an ExternalSystem, `- type: ExternalSystem`
-  channels/              Channels: README.md and TableQR.md
-  variations/            Variations: README.md and Market.md
+  channels/              Channels: _index.md and TableQR.md
+  variations/            Variations: _index.md and Market.md
   model/
-    README.md            index of its elements, by group
+    _index.md            index of its elements, by group
     Money.md             a ModelElement that two or more contexts use alike
   knowledge/
-    README.md            index of its items, by group
+    _index.md            index of its items, by group
     KB-1.md              a Knowledge item
   normative/
-    README.md            index of its items, by group
+    _index.md            index of its items, by group
     BR-1.md              a BusinessRule
     R-1.md               a ProductRequirement
     R-ARCH-1.md          a ProductRequirement on the architecture, in the group Architecture
     R-UX-1.md            a ProductRequirement on the UI and UX, in the group UI and UX
     AR-1.md              an AccessRule, with its entity grants
   journeys/
-    README.md            index
+    _index.md            index
     UC-1.md              a Journey
   contexts/
-    README.md            index
+    _index.md            index
     <context>/
-      README.md          Context
-      model/             ModelElements: README.md and Bill.md
+      _index.md          Context
+      model/             ModelElements: _index.md and Bill.md
       uc/
-        README.md        index
+        _index.md        index
         UC-12.md         a use case, with its paths, steps and UCRequirements
       verification/
-        README.md        index: its .feature files, by group
+        _index.md        index: its .feature files, by group
         <feature>.feature
   verification/
-    README.md            index: its .feature files and its Reviews, by group
+    _index.md            index: its .feature files and its Reviews, by group
     <feature>.feature    Scenarios of ProductRequirements
     RV-1.md              a Review
   design/                how the product works, apart from what it does, see Design below
   deliverables.md        optional, in a workspace: what the product runs on, see Deliverables below
   spec-rules/            optional, in a workspace: its own ProductSpecRuleSet, see Library below
-    README.md            contents
-    ds/                  the shared DesignSystem: README.md, its tokens, styles, and scripts, and components/; and .specshub/, generated: the viewer that the pages of the anatomy link
+    _index.md            contents
+    ds/                  the shared DesignSystem: _index.md, its tokens, styles, and scripts, and components/; and .specshub/, generated: the viewer that the pages of the anatomy link
     channels/
-      README.md          contents: a folder per channel
-      TableQR/           the design of a channel of kind `ui`: README.md, Shell.md, its navigation map, ds/, its own DesignSystem, and ic/, its interaction contexts
+      _index.md          contents: a folder per channel
+      TableQR/           the design of a channel of kind `ui`: _index.md, Shell.md, its navigation map, ds/, its own DesignSystem, and ic/, its interaction contexts
 ```
 
 - These are the only files and folders of a specification, and a folder that would be empty is left out ([BR-12](rules/BR-12.md), [BR-20](rules/BR-20.md))
-- The root `README.md` starts with frontmatter, the version of the specification format it is written in, the one in the frontmatter of the `SKILL.md` that writes it; no other file has frontmatter ([BR-29](rules/BR-29.md)):
+- The root `_index.md` starts with frontmatter, the version of the specification format it is written in, the one in the frontmatter of the `SKILL.md` that writes it; no other file has frontmatter ([BR-29](rules/BR-29.md)):
 
   ```markdown
   ---
@@ -80,8 +80,8 @@ A product specification is a folder, its root `README.md` the ProductSpecificati
   ```
 - Each item of a collection has a file of its own, named by its ID, e.g. `G-1.md`, `UC-12.md`, or `TableGuest.md` ([BR-13](rules/BR-13.md))
 - The folders of the root follow the groups of [Tracing](metamodel/TraceableItem.md#traceableitem-br-2-links-follow-tracing): `goals/` for the Goals, `knowledge/` for the Knowledge, `normative/` for the Normative items at product level, and `verification/` for the VerificationCases at product level. They come in the order of Tracing, with the language of the product, `actors/`, `channels/`, `variations/`, and `model/`, before the Knowledge: where the items come from and what the product is for, then its terms, then the facts it relies on, its statements, its behaviour, and their verification; the glossary comes first of all, right after the overview, as a reader reads it first
-- A folder of several types is one list, and the column Type of its `README.md` tells them apart. The prefix of an ID tells its type, e.g. `G-` and `NG-` in `goals/`; an actor, an origin, and a ModelElement, whose IDs are names, say their type in `- type:`, e.g. `- type: Role` ([BR-24](rules/BR-24.md))
-- A folder of items groups them in its README.md, see [Groups](#groups), and may hold subfolders, each written as the folder itself, e.g. `normative/payment-provider/`, named in lowercase kebab-case, only when the person asks; a group comes first ([BR-25](rules/BR-25.md)); the ID of an item depends neither on its group nor on its subfolder ([BR-26](rules/BR-26.md))
+- A folder of several types is one list, and the column Type of its `_index.md` tells them apart. The prefix of an ID tells its type, e.g. `G-` and `NG-` in `goals/`; an actor, an origin, and a ModelElement, whose IDs are names, say their type in `- type:`, e.g. `- type: Role` ([BR-24](rules/BR-24.md))
+- A folder of items groups them in its _index.md, see [Groups](#groups), and may hold subfolders, each written as the folder itself, e.g. `normative/payment-provider/`, named in lowercase kebab-case, only when the person asks; a group comes first ([BR-25](rules/BR-25.md)); the ID of an item depends neither on its group nor on its subfolder ([BR-26](rules/BR-26.md))
 - A folder has a short name, a word for what it holds, e.g. `goals`, `normative`, `uc`; the collections inside one item, such as `paths` and `steps`, are written in its file
 
 ## Workspace
@@ -105,7 +105,7 @@ A specifications hub is a collection of specifications, its products, the delive
     <repository>/
 ```
 
-- `specshub.yml` has `specshub`, the version of the format, as the root `README.md` of a product names it ([BR-29](rules/BR-29.md)), and `products`, `deliverables`, and `projects`, each required, each a list of paths from the root of the workspace, `[]` for none; a path is a specification, or a folder whose subfolders are specifications of that kind; `repos`, the folder where the repositories are mounted, is `.repos` unless it says otherwise ([SpecificationsHub-BR-1](metamodel/SpecificationsHub.md#specificationshub-br-1-its-files), [SpecificationsHub-BR-2](metamodel/SpecificationsHub.md#specificationshub-br-2-each-path-names-specifications)):
+- `specshub.yml` has `specshub`, the version of the format, as the root `_index.md` of a product names it ([BR-29](rules/BR-29.md)), and `products`, `deliverables`, and `projects`, each required, each a list of paths from the root of the workspace, `[]` for none; a path is a specification, or a folder whose subfolders are specifications of that kind; `repos`, the folder where the repositories are mounted, is `.repos` unless it says otherwise ([SpecificationsHub-BR-1](metamodel/SpecificationsHub.md#specificationshub-br-1-its-files), [SpecificationsHub-BR-2](metamodel/SpecificationsHub.md#specificationshub-br-2-each-path-names-specifications)):
 
   ```yaml
   specshub: "0.20"
@@ -244,17 +244,17 @@ The Library is what the products and the projects of a workspace share, each tak
 
 ```text
 specs/library/
-  README.md                 # Library, and what the workspace shares
+  _index.md                 # Library, and what the workspace shares
   product-spec-rules/
     <rule set>/             ProductSpecRuleSet, PSR-n
-      README.md             # Product specification rule set: <rule set>, and ## Rules, written by --fix
+      _index.md             # Product specification rule set: <rule set>, and ## Rules, written by --fix
       <topic>.md            # <topic>, then a ### heading per rule
   project-spec-rules/<rule set>/     ProjectSpecRuleSet, PJSR-n
   code-rules/<rule set>/             CodeRuleSet, CR-n
   design-systems/<name>/             the design systems that the channels name, each as `design/ds/` of a product
 ```
 
-- A product names the rule sets it takes in `- product_spec_rule_sets:` of its `README.md`, a project in `- project_spec_rule_sets:` and `- code_rule_sets:`, by their names, separated by commas, e.g. `- code_rule_sets: security, go`, each a rule set of its kind ([LibrarySpecification-BR-2](metamodel/LibrarySpecification.md#libraryspecification-br-2-a-reference-names-a-rule-set-of-its-kind)); its own rules are a rule set in its folder, `spec-rules/` of a product or a project, and `code-rules/` of a project, its index titled by its kind and its ID, e.g. `# Code rule set: order-backend`
+- A product names the rule sets it takes in `- product_spec_rule_sets:` of its `_index.md`, a project in `- project_spec_rule_sets:` and `- code_rule_sets:`, by their names, separated by commas, e.g. `- code_rule_sets: security, go`, each a rule set of its kind ([LibrarySpecification-BR-2](metamodel/LibrarySpecification.md#libraryspecification-br-2-a-reference-names-a-rule-set-of-its-kind)); its own rules are a rule set in its folder, `spec-rules/` of a product or a project, and `code-rules/` of a project, its index titled by its kind and its ID, e.g. `# Code rule set: order-backend`
 - A rule is a heading, its ID, a series per rule set, and its statement, then its explanation, then its bullets ([AgentRule-BR-1](metamodel/AgentRule.md#agentrule-br-1-its-form), [AgentRule-BR-2](metamodel/AgentRule.md#agentrule-br-2-it-says-when-it-applies)):
 
   ```markdown
@@ -274,15 +274,15 @@ specs/library/
 
 ## Overview
 
-`.overview.md` is one page for readers, such as a CEO, who do not follow the files one by one. The checker writes it from the files with `--fix`, see [SKILL.md](SKILL.md#verify), and the root `README.md` links to it ([BR-18](rules/BR-18.md)). Its name starts with a dot: the checker reads no dot-file ([BR-12](rules/BR-12.md)), and a search with `rg` skips it, so that it finds each item in its own file only.
+`.overview.md` is one page for readers, such as a CEO, who do not follow the files one by one. The checker writes it from the files with `--fix`, see [SKILL.md](SKILL.md#verify), and the root `_index.md` links to it ([BR-18](rules/BR-18.md)). Its name starts with a dot: the checker reads no dot-file ([BR-12](rules/BR-12.md)), and a search with `rg` skips it, so that it finds each item in its own file only.
 
 The other files that the checker writes for readers are in a folder `.specshub/`, where they are needed, and the checker reads none of them either: the viewer of the pages of the anatomy, `anatomy.css` and `anatomy.js`, in the shared design system, `design/ds/.specshub/`, or `.specshub/` of the design system of the Library that the shells name, see [Design](#design).
 
-It holds the sections below. Each item is linked, the heading of each section links to the file it comes from, the first section of a folder opens with the sentence of its README, which defines what the folder holds, e.g. "A channel is a medium that the product provides, …", and a table sorted by context has the context in its first column:
+It holds the sections below. Each item is linked, the heading of each section links to the file it comes from, the first section of a folder opens with the sentence of its index, which defines what the folder holds, e.g. "A channel is a medium that the product provides, …", and a table sorted by context has the context in its first column:
 
 - The fields of the ProductSpecification
 - The goals and non-goals
-- The actors, as `actors/` groups them: those in no group, then a subsection per group of its README, with what it holds, then per subfolder, in the order of its `## Contents`, with the sentence of its README; each with a table of its Roles, with who they are, their needs, their channels, and the use cases they are the primary actor of and act in, and a table of its external systems, with what they are, the channels they call, and the use cases where they serve the product, where Roles use them, and where they call the product; then a diagram of the Roles that specialize another Role, with that Role
+- The actors, as `actors/` groups them: those in no group, then a subsection per group of its index, with what it holds, then per subfolder, in the order of its `## Contents`, with the sentence of its index; each with a table of its Roles, with who they are, their needs, their channels, and the use cases they are the primary actor of and act in, and a table of its external systems, with what they are, the channels they call, and the use cases where they serve the product, where Roles use them, and where they call the product; then a diagram of the Roles that specialize another Role, with that Role
 - The channels, as a table of their IDs, descriptions, and the actors of their channel grants
 - The variations, a table each: per variant, the variant it is within, its groups, the actors and the contexts scoped to it, when some are, the items scoped to it, and the extensions that name it, with those it gets from a group or from the variant it is within; then a table of its groups, with their variants, actors, contexts, items, and extensions
 - The contexts, as a table of their responsibility and use cases; the context map, from what each context exposes, in two graphs, with no arrow for the elements of the product: the exposed entities, and the Conformist value types, the candidates for the model of the product ([Model-BR-5](metamodel/Model.md#model-br-5-what-no-context-defines)), each arrow labeled with the two elements that the downstream links in the most files, then `+N` for the rest, and the arrows of mutually dependent contexts in red where the arrow back is in the same graph, and everywhere when no graph has both; for each foundation context, one that more than 4 other contexts link, two diagrams of its own, one per graph, which take its arrows out of the two graphs; to review, the mutually dependent contexts, each direction with the elements it uses and the items that link them ([Context-BR-10](metamodel/Context.md#context-br-10-mutually-dependent-contexts)); and the channels that the use cases of each context name
@@ -336,7 +336,7 @@ The [example](examples/shop/specs/products/ordering/.coverage.md) of the skill h
 
 ## Glossary
 
-`glossary.md`, optional, beside the root `README.md`, holds the important terms that the model does not define, for a reader who meets them in the prose or the sources ([Glossary](metamodel/Glossary.md)): a `##` per section, `## Product` first, then a context each, by its ID, and a `###` per [Term](metamodel/Term.md), which is no item. A term that a use case reads or writes is a ModelElement instead ([Term-BR-3](metamodel/Term.md#term-br-3-neither-data-nor-behaviour)). A term that a source defines in a glossary of its own, e.g. the terms of SpecsHub in the glossary of the skill, has as its entry the link of its heading there, alone, in a glossary of an ExternalSpec of the specification, whose `url` holds it, a folder of the same repository or a URL at a commit ([Term-BR-4](metamodel/Term.md#term-br-4-a-term-of-an-external-glossary)).
+`glossary.md`, optional, beside the root `_index.md`, holds the important terms that the model does not define, for a reader who meets them in the prose or the sources ([Glossary](metamodel/Glossary.md)): a `##` per section, `## Product` first, then a context each, by its ID, and a `###` per [Term](metamodel/Term.md), which is no item. A term that a use case reads or writes is a ModelElement instead ([Term-BR-3](metamodel/Term.md#term-br-3-neither-data-nor-behaviour)). A term that a source defines in a glossary of its own, e.g. the terms of SpecsHub in the glossary of the skill, has as its entry the link of its heading there, alone, in a glossary of an ExternalSpec of the specification, whose `url` holds it, a folder of the same repository or a URL at a commit ([Term-BR-4](metamodel/Term.md#term-br-4-a-term-of-an-external-glossary)).
 
 ```markdown
 # Glossary
@@ -364,25 +364,25 @@ Ordering before the guest is at the venue, to pick the order up when it is ready
 - An action is defined in a sentence with the link of its use case, never its steps
 - Prose writes a term plainly, and may link its heading, `[order ahead](glossary.md#order-ahead)`; the checker checks that the heading exists
 
-## README.md
+## _index.md
 
-Every `README.md` says what its folder holds, in a sentence right after its title ([BR-28](rules/BR-28.md)), lists the files and folders next to it, so that a reader can go down from the root to every file ([BR-17](rules/BR-17.md)), and holds only the sections below ([BR-15](rules/BR-15.md), [BR-19](rules/BR-19.md)). Its sections are named in words, capitalized, as the collections in the file of an item are. It takes one of two forms:
+Every `_index.md` says what its folder holds, in a sentence right after its title ([BR-28](rules/BR-28.md)), lists the files and folders next to it, so that a reader can go down from the root to every file ([BR-17](rules/BR-17.md)), and holds only the sections below ([BR-15](rules/BR-15.md), [BR-19](rules/BR-19.md)). Its sections are named in words, capitalized, as the collections in the file of an item are. It takes one of two forms:
 
 - **Content**: it holds items. The root holds the ProductSpecification, and a context folder its Context; their descriptions say what the folder holds
   - The `#` title of a context is its ID, the name of its folder, e.g. `# payments` ([Context-BR-1](metamodel/Context.md#context-br-1-its-title-is-its-folder)); its ModelElements are files in its `model/` folder, see [Model elements](#model-elements); after its `- status:`, `- exposes:` lists the elements that other contexts may link, e.g. `` - exposes: [`Location`], [`QRCode`] `` ([Context-BR-8](metamodel/Context.md#context-br-8-only-what-another-context-exposes))
-  - When files or folders sit next to it, such as the folders of the root, `model/`, `uc/`, and `verification/` of a context, or the subfolders of a folder of items, it lists them under `## Contents`, before its other `##` sections: one inline link each, labelled with the `#` title of its target, in the order of the tree above, then `: ` and the first sentence of what its target holds, e.g. `- [Channels](channels/README.md): a channel is a medium that the product provides, through which a person or another system reaches it, such as an app, a web page, or an API`. The checker writes this section with `--fix`
+  - When files or folders sit next to it, such as the folders of the root, `model/`, `uc/`, and `verification/` of a context, or the subfolders of a folder of items, it lists them under `## Contents`, before its other `##` sections: one inline link each, labelled with the `#` title of its target, in the order of the tree above, then `: ` and the first sentence of what its target holds, e.g. `- [Channels](channels/_index.md): a channel is a medium that the product provides, through which a person or another system reaches it, such as an app, a web page, or an API`. The checker writes this section with `--fix`
 - **Index**: it lists every item of its folder exactly once
   - Its title, e.g. `# Channels`, then a sentence that says what the folder holds, then an optional body. For a folder of a fixed type, such as `actors/`, `variations/`, or `uc/`, `check.py --fix` writes the sentence of the skill when there is none, e.g. "A channel is a medium that the product provides, through which a person or another system reaches it, such as an app, a web page, or an API."; it never overwrites one that is written, and replaces the sentence it wrote before, which said what the folder holds rather than defining it. A subfolder has no sentence of the skill: its author writes one, e.g. "The facts about the payment provider that the product relies on."
   - Its items in no group under `## Items` while it has no group, and `## Ungrouped` once it has one, after `## Contents`, if any; then its groups, see [Groups](#groups)
   - The folder of one type, `channels/`, `variations/`, `model/`, `knowledge/`, `journeys/`, and `uc/`: a table of items by ID, with their name and status, the primary actor of a use case, the type and definition of a ModelElement, and the variants and groups of a Variation
   - The folder of several types, `origins/`, `goals/`, `actors/`, `normative/`, and the `verification/` of the product: the same table, with a column Type, e.g. `Rule`, `Requirement`, `Access rule`; a `.feature` file is a row, its link and the name of its Feature, as in the `verification/` of a context
   - The checker writes these tables with `--fix`, in place of the sections per type that it wrote before
-  - The `#` title of the README of a subfolder names it in words, e.g. `# Payment provider` ([BR-25](rules/BR-25.md))
+  - The `#` title of the index of a subfolder names it in words, e.g. `# Payment provider` ([BR-25](rules/BR-25.md))
   - `contexts/`: one bullet per context, the link, then what the context is about, e.g. `` - [`payments`] Paying the bill of a table ``
 
 ## Groups
 
-A folder of items, a [Grouped](metamodel/Grouped.md), groups its items in its README.md, when the person asks ([Grouped-BR-2](metamodel/Grouped.md#grouped-br-2-groups-and-subfolders-when-the-person-asks)): a group is a header, its name, `: `, and what it holds ([Group-BR-2](metamodel/Group.md#group-br-2-a-group-says-what-it-holds)), a group within it a `###`, and a group within that a `####`, three levels at most ([Group-BR-1](metamodel/Group.md#group-br-1-three-levels)), each with the table of its items. The person places the row of each item, and `check.py --fix` writes its columns: the README, not the file of the item, says its group.
+A folder of items, a [Grouped](metamodel/Grouped.md), groups its items in its _index.md, when the person asks ([Grouped-BR-2](metamodel/Grouped.md#grouped-br-2-groups-and-subfolders-when-the-person-asks)): a group is a header, its name, `: `, and what it holds ([Group-BR-2](metamodel/Group.md#group-br-2-a-group-says-what-it-holds)), a group within it a `###`, and a group within that a `####`, three levels at most ([Group-BR-1](metamodel/Group.md#group-br-1-three-levels)), each with the table of its items. The person places the row of each item, and `check.py --fix` writes its columns: the index, not the file of the item, says its group.
 
 ```markdown
 # Rules and requirements
@@ -415,7 +415,7 @@ A business rule is a rule of the business that the product enforces, ...
 - To move an item, move its row; its file and its ID stay ([BR-26](rules/BR-26.md))
 - An agent reads an index with `check.py --index`: every folder of items with its groups, then the rows of one folder or group, a page at a time, see [What to read](SKILL.md#what-to-read); a folder may hold up to about 1000 items, the files that the page of a folder of GitHub lists, and the checker notes one that holds more
 - A group is shown by its name, and addressed by its path, its name in lowercase kebab-case, e.g. `normative/pos` for `## POS: …`, unique among the groups of its folder ([Group-BR-3](metamodel/Group.md#group-br-3-a-name-unique-as-a-path))
-- A subfolder is a Grouped of its own, with its README and its groups, listed under `## Contents`; a group comes first, and a subfolder only when the person asks ([BR-25](rules/BR-25.md)); a folder holds groups or subfolders, not both ([Grouped-BR-3](metamodel/Grouped.md#grouped-br-3-groups-or-subfolders-not-both))
+- A subfolder is a Grouped of its own, with its index and its groups, listed under `## Contents`; a group comes first, and a subfolder only when the person asks ([BR-25](rules/BR-25.md)); a folder holds groups or subfolders, not both ([Grouped-BR-3](metamodel/Grouped.md#grouped-br-3-groups-or-subfolders-not-both))
 
 ## Items
 
@@ -435,7 +435,7 @@ An item is a heading, an optional description, its fields, and an optional body;
   - `applies_when` follows `status` and `applies_in`, on a requirement, a business rule, a use case, or an extension: a condition on a field, or a sub-bullet each, which all hold, e.g. ``- applies_when: [`QRCode`].tips is `true` ``, see [Settings](#settings)
 - **Body**: free text after the fields, such as the reasons, the details, an example, or `// TODO` marks
 
-The file of an item, `normative/BR-3.md`, and the index of its folder, `normative/README.md`:
+The file of an item, `normative/BR-3.md`, and the index of its folder, `normative/_index.md`:
 
 ```markdown
 # BR-3: One payment per bill
@@ -558,7 +558,7 @@ Allergen information is shown for every article.
 
 ## Model elements
 
-The ModelElements of a context, or of the product, are its model: a file each in its `model/` folder, named by the ID of the element, with its definition as its description, then its type, its fields, its body, and its own rules. The `README.md` of `model/` indexes them, with their type and definition. Three files of `contexts/payments/model/`:
+The ModelElements of a context, or of the product, are its model: a file each in its `model/` folder, named by the ID of the element, with its definition as its description, then its type, its fields, its body, and its own rules. The `_index.md` of `model/` indexes them, with their type and definition. Three files of `contexts/payments/model/`:
 
 ```markdown
 # Bill
@@ -649,7 +649,7 @@ Where a bill is in its payment.
 The model of the product, `model/` at the root, holds the value types that two or more contexts use alike, and whose meaning none of them defines, see [Model](metamodel/Model.md). Its elements are written as those of a context, and on top: no Entity ([Model-BR-1](metamodel/Model.md#model-br-1-no-entity)), nothing of a context linked ([Model-BR-2](metamodel/Model.md#model-br-2-it-depends-on-no-context)), each linked by two or more contexts ([Model-BR-3](metamodel/Model.md#model-br-3-two-contexts-at-least)), and an ID that no context uses ([Model-BR-4](metamodel/Model.md#model-br-4-an-id-of-its-own)).
 
 - A context links an element of the product as any element, e.g. `` - price: [`Money`] ``
-- Every such element starts in `model/` itself, in no group; a group of its README, or a subfolder such as `model/money/`, groups them only when the person asks ([Grouped-BR-2](metamodel/Grouped.md#grouped-br-2-groups-and-subfolders-when-the-person-asks), [BR-25](rules/BR-25.md)), and the ID of an element depends neither on its group nor on its subfolder ([BR-26](rules/BR-26.md))
+- Every such element starts in `model/` itself, in no group; a group of its index, or a subfolder such as `model/money/`, groups them only when the person asks ([Grouped-BR-2](metamodel/Grouped.md#grouped-br-2-groups-and-subfolders-when-the-person-asks), [BR-25](rules/BR-25.md)), and the ID of an element depends neither on its group nor on its subfolder ([BR-26](rules/BR-26.md))
 
 ## Use cases
 
@@ -737,7 +737,7 @@ The bill shows each line with its tip.
 
 ## Variations
 
-A Variation is a file in `variations/`, named by its ID, e.g. `Market.md`, with its variants as sub-bullets, a region nested under its variant, and its groups. The `README.md` of `variations/` indexes them, with their variants and groups.
+A Variation is a file in `variations/`, named by its ID, e.g. `Market.md`, with its variants as sub-bullets, a region nested under its variant, and its groups. The `_index.md` of `variations/` indexes them, with their variants and groups.
 
 ```markdown
 # Market
@@ -818,38 +818,38 @@ Scenario: A declined payment can be retried
 
 ## Design
 
-How the product works, apart from what it does, is `design/`, after the folders of the PRD ([Design](metamodel/Design.md)), and the PRD links nothing of it ([Design-BR-1](metamodel/Design.md#design-br-1-the-prd-links-no-design)). It holds the design system that the channels share, `ds/`, and `channels/`, a folder per channel, named by the ID of a Channel of kind `ui` ([ChannelDesign-BR-1](metamodel/ChannelDesign.md#channeldesign-br-1-named-by-its-channel)), with its own design system, `ds/`, and its interaction contexts, `ic/` ([UIDesign](metamodel/UIDesign.md)); each Channel says its `kind`, `ui`, `api`, or `cli`, and only `ui` has a design yet. In a workspace, the shared design system may be one of the [Library](#library), which the shells name in `- ds:`, and the product then has no `ds/`, as the products of the example do with `shop` ([Shell-BR-4](metamodel/Shell.md#shell-br-4-it-names-a-design-system-of-the-library)). See the [example](examples/shop/specs/products/ordering/design/README.md).
+How the product works, apart from what it does, is `design/`, after the folders of the PRD ([Design](metamodel/Design.md)), and the PRD links nothing of it ([Design-BR-1](metamodel/Design.md#design-br-1-the-prd-links-no-design)). It holds the design system that the channels share, `ds/`, and `channels/`, a folder per channel, named by the ID of a Channel of kind `ui` ([ChannelDesign-BR-1](metamodel/ChannelDesign.md#channeldesign-br-1-named-by-its-channel)), with its own design system, `ds/`, and its interaction contexts, `ic/` ([UIDesign](metamodel/UIDesign.md)); each Channel says its `kind`, `ui`, `api`, or `cli`, and only `ui` has a design yet. In a workspace, the shared design system may be one of the [Library](#library), which the shells name in `- ds:`, and the product then has no `ds/`, as the products of the example do with `shop` ([Shell-BR-4](metamodel/Shell.md#shell-br-4-it-names-a-design-system-of-the-library)). See the [example](examples/shop/specs/products/ordering/design/_index.md).
 
 ```text
 design/
-  README.md                 what it holds, and `## Contents`
+  _index.md                 what it holds, and `## Contents`
   ds/                       the shared design system, unless the shells name one of the Library
-    README.md               the foundations as its body, after the sentence of what it holds, and `## Contents`
+    _index.md               the foundations as its body, after the sentence of what it holds, and `## Contents`
     assets.css              optional: the fonts and the images of its components, embedded as data URIs, or a font linked where it is published, and the names of the icons
     tokens.resolver.json    the Tokens, with a profile per channel of kind `ui`
     tokens.css              written by check.py --fix
     components.css          the styles of its components, by their tags, from the tokens only
     components.js           the custom elements of its components, a classic script
     components/
-      README.md             index of the Components
+      _index.md             index of the Components
       PrimaryButton.md      a DesignComponent that the channels share
     .specshub/              written by check.py --fix from the skill, and never read: anatomy.css and anatomy.js, the viewer that the pages link
   channels/
-    README.md               what it holds, and `## Contents`
+    _index.md               what it holds, and `## Contents`
     TableQR/
-      README.md             index: the navigation map, its design system, its interaction contexts, and the Shell
+      _index.md             index: the navigation map, its design system, its interaction contexts, and the Shell
       index.html            written by check.py --fix: the navigation map of the channel
       Shell.md              the Shell
       ds/                   the design system of the channel, optional
-        README.md           what it holds, and `## Contents`
+        _index.md           what it holds, and `## Contents`
         assets.css          optional, as in the shared one
         components.css      the styles of its components
         components.js       the custom elements of its components, which load after the shared ones
         components/
-          README.md         index of the Components
+          _index.md         index of the Components
           BillLines.md      a DesignComponent of the channel
       ic/
-        README.md           index of the interaction contexts, each with its anatomy
+        _index.md           index of the interaction contexts, each with its anatomy
         Bill.md             an InteractionContext
         Bill.html           written by check.py --fix: its anatomy
 ```

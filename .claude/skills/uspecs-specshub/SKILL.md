@@ -2,7 +2,7 @@
 name: uspecs-specshub
 description: Edit and apply specifications written in SpecsHub, a typed language for the specifications of products and of the software projects that implement them -- typed items in a fixed folder format, which a checker verifies. Use it when someone wants to create, change, check, read, or apply the specification of a product or of a software project.
 metadata:
-  specshub: "0.20"
+  specshub: "0.21"
 ---
 
 # SpecsHub
@@ -15,7 +15,7 @@ In short: SpecsHub is a typed language for the specifications of products and of
 
 Status: prototype. It has no tests and needs none; check a change by running the checker on the [example](examples/shop/README.md), a workspace, and on the specifications it touches.
 
-The skill writes version `specshub` of the specification format, in its frontmatter, and a specification names the version it is written in, in the frontmatter of its root `README.md` ([BR-29](rules/BR-29.md)). A change to the format raises the version, and gets a line in [CHANGELOG.md](CHANGELOG.md), with what a specification has to do; then every specification is migrated, and gets the new version.
+The skill writes version `specshub` of the specification format, in its frontmatter, and a specification names the version it is written in, in the frontmatter of its root `_index.md` ([BR-29](rules/BR-29.md)). A change to the format raises the version, and gets a line in [CHANGELOG.md](CHANGELOG.md), with what a specification has to do; then every specification is migrated, and gets the new version.
 
 ## What to read
 
@@ -39,7 +39,7 @@ Read what the task needs, when it needs it; never the whole skill first.
   ```
 
   The kinds: ProductSpecification, Stakeholder, ExternalSpec, ProductGoal, ProductNonGoal, Role, ExternalSystem, Channel, Variation, Context, ModelElement, UseCase, BusinessRule, ProductRequirement, Knowledge, Scenario, Feature, Review, Coverage, for `.coverage.md`, Glossary and Term, for `glossary.md`, and for the design, Design, DesignSystem, DesignComponent, Shell, and InteractionContext
-- For the map of a specification, every folder of items with its groups, each by its path, with its header and its count; then for the rows of a folder or of a group, one line per item, with its ID, type, status, file, and name, 100 a page, `--page 2` for the next; list the files of a folder so, never by a pattern of files, nor by reading its README.md whole ([Grouped](metamodel/Grouped.md)):
+- For the map of a specification, every folder of items with its groups, each by its path, with its header and its count; then for the rows of a folder or of a group, one line per item, with its ID, type, status, file, and name, 100 a page, `--page 2` for the next; list the files of a folder so, never by a pattern of files, nor by reading its _index.md whole ([Grouped](metamodel/Grouped.md)):
 
   ```bash
   uv run {skill}/scripts/check.py <folder> --index
@@ -58,7 +58,7 @@ Read what the task needs, when it needs it; never the whole skill first.
   uv run {skill}/scripts/check.py <folder> --show UC-1 BR-1
   ```
 
-- For the shape of a finished specification, the files of the kind you write in the [example](examples/shop/specs/products/ordering/README.md), a part of an ordering PRD 1.0: ordering on the open tab of a table and settling its bill, in two contexts and a Journey, with the payment methods of two markets as variants, and the design of its QR app, two interaction contexts on a design system
+- For the shape of a finished specification, the files of the kind you write in the [example](examples/shop/specs/products/ordering/_index.md), a part of an ordering PRD 1.0: ordering on the open tab of a table and settling its bill, in two contexts and a Journey, with the payment methods of two markets as variants, and the design of its QR app, two interaction contexts on a design system
 
 ## Verify
 
@@ -68,7 +68,7 @@ Run the checker after every change, with [uv](https://docs.astral.sh/uv/); `{ski
 uv run {skill}/scripts/check.py --fix <folder-of-the-specification>
 ```
 
-- `--fix` first writes the link definitions at the end of every Markdown file, the `## Contents` and `## Items` of each README.md that has them, and the sentence of the skill after the title of the README.md of a folder of a fixed type that says nothing of what it holds, then the files of the [design](format.md#design) that it writes, `tokens.css` and the pages of the anatomy, then the [overview](format.md#overview), `.overview.md`; without it, the checker only reports them when they are not up to date
+- `--fix` first writes the link definitions at the end of every Markdown file, the `## Contents` and `## Items` of each _index.md that has them, and the sentence of the skill after the title of the _index.md of a folder of a fixed type that says nothing of what it holds, then the files of the [design](format.md#design) that it writes, `tokens.css` and the pages of the anatomy, then the [overview](format.md#overview), `.overview.md`; without it, the checker only reports them when they are not up to date
 - `--approve` first sets every proposed item with no `// TODO` to `approved`, then fixes as `--fix` does; it keeps proposed, and says why, an item that would break [BR-5](rules/BR-5.md) with no VerificationCase downstream, and an item that references one it keeps, as [SpecificationItem-BR-13](metamodel/SpecificationItem.md#specificationitem-br-13-references-by-status) says; run it only when the person says that the items are agreed, e.g. when the product is as a converted specification says
 - Each line starts with `error:` or `todo:`, then the file and the line; an `error:` line then names the rule it breaks, with the prefix of the skill, e.g. `uspecs-specshub/ActionStep-BR-2`; `todo:` lines count the `// TODO` marks per item, and are not errors
 - The exit code is 0 without errors, 1 with errors, and 2 when the folder cannot be read
@@ -93,7 +93,7 @@ uv run {skill}/scripts/check.py <folder-of-the-specification> --reserve G UC 4
 
 ## Recognize a specification
 
-A folder whose `README.md` holds a ProductSpecification, next to the folders of the [format](format.md#files), such as `goals/`, `normative/` and `contexts/`.
+A folder whose `_index.md` holds a ProductSpecification, next to the folders of the [format](format.md#files), such as `goals/`, `normative/` and `contexts/`.
 
 ## Deliver
 

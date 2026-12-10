@@ -12,17 +12,23 @@ use regex::Regex;
 
 use crate::build::build;
 use crate::md::natural;
-use crate::model::{Container, Kind, Model, Problem, Stats};
+use crate::model::{is_index, Container, Kind, Model, Problem, Stats, INDEX, LEGACY_INDEX};
 use crate::parse::{parse, Parsed, Role};
 
 static LOWER_KEBAB: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$").expect("a valid pattern"));
 
 /// The entries of the root, `glossary.md` among them since 0.15: the terms that the model does not define, which are no items; and
 /// `knowledge/` since 0.17, in place of `constraints/`; `deliverables.md` and `spec-rules/`, the own rules of a product, since 0.20.
-const ROOT_ENTRIES: [&str; 16] = [
-    "README.md", "glossary.md", "origins", "goals", "actors", "channels", "variations", "model", "knowledge", "normative", "journeys", "contexts",
+const ROOT_ENTRIES: [&str; 17] = [
+    INDEX, LEGACY_INDEX, "glossary.md", "origins", "goals", "actors", "channels", "variations", "model", "knowledge", "normative", "journeys", "contexts",
     "verification", "design", "deliverables.md", "spec-rules",
 ];
+/// The index of a folder: `_index.md`, or `README.md` of before 0.21 when only it is there.
+fn index_in(folder: &Path) -> PathBuf {
+    let index = folder.join(INDEX);
+    if index.is_file() { index } else if folder.join(LEGACY_INDEX).is_file() { folder.join(LEGACY_INDEX) } else { index }
+}
+
 /// The files of the shared design system, `design/ds/`, beside its README.md and `components/`; a channel's own has them but the tokens.
 const DS_FILES: [&str; 5] = ["assets.css", "tokens.resolver.json", "tokens.css", "components.css", "components.js"];
 const CHANNEL_DS_FILES: [&str; 3] = ["assets.css", "components.css", "components.js"];
@@ -129,7 +135,7 @@ struct Walk {
 impl Walk {
     fn run(root: &Path) -> Walk {
         let mut walk = Walk { root: root.to_path_buf(), files: Vec::new(), problems: Vec::new() };
-        let readme = root.join("README.md");
+        let readme = index_in(root);
         if !readme.is_file() {
             walk.problem(root, "BR-19", "a specification has a README.md that holds its Product");
             return walk;
@@ -244,7 +250,7 @@ impl Walk {
     /// their own, see `subfolders`.
     fn item_folder(&mut self, folder: &Path, kind: Kind, container: Container) {
         for entry in self.entries(folder) {
-            if entry.name == "README.md" || entry.is_dir {
+            if is_index(&entry.name) || entry.is_dir {
                 continue;
             }
             if entry.has_extension("md") {
@@ -262,7 +268,7 @@ impl Walk {
         let prefixes: &[(&str, Kind)] = PREFIXED.iter().find(|(folder, _)| *folder == name).map_or(&[], |(_, prefixes)| prefixes);
         let typed = TYPED.iter().find(|(folder, _, _)| *folder == name);
         for entry in self.entries(folder) {
-            if entry.name == "README.md" || entry.is_dir {
+            if is_index(&entry.name) || entry.is_dir {
                 continue;
             }
             let prefix = entry.path.file_stem().map(|stem| stem.to_string_lossy().split('-').next().unwrap_or_default().to_string()).unwrap_or_default();
@@ -290,17 +296,17 @@ impl Walk {
     }
 
     fn index_as(&mut self, folder: &Path, role: Role) {
-        let readme = folder.join("README.md");
+        let readme = index_in(folder);
         if readme.is_file() {
             self.push(readme, role);
         } else {
-            self.problem(folder, "BR-11", "every folder has a README.md");
+            self.problem(folder, "BR-11", "every folder has an `_index.md`; `check.py --fix` renames a `README.md` of before 0.21");
         }
     }
 
     fn use_cases(&mut self, folder: &Path, context: Option<&str>) {
         for entry in self.entries(folder) {
-            if entry.name == "README.md" || entry.is_dir {
+            if is_index(&entry.name) || entry.is_dir {
                 continue;
             }
             if entry.has_extension("md") {
@@ -314,7 +320,7 @@ impl Walk {
 
     fn contexts(&mut self, folder: &Path) {
         for entry in self.entries(folder) {
-            if entry.name == "README.md" {
+            if is_index(&entry.name) {
                 continue;
             }
             if entry.is_dir {
@@ -327,15 +333,15 @@ impl Walk {
     }
 
     fn context(&mut self, folder: &Path, name: &str) {
-        let readme = folder.join("README.md");
+        let readme = index_in(folder);
         if !readme.is_file() {
-            self.problem(folder, "BR-11", "every folder has a README.md");
+            self.problem(folder, "BR-11", "every folder has an `_index.md`; `check.py --fix` renames a `README.md` of before 0.21");
             return;
         }
         self.push(readme, Role::Context { name: name.to_string() });
         for entry in self.entries(folder) {
             match (entry.name.as_str(), entry.is_dir) {
-                ("README.md", _) => {}
+                (INDEX | LEGACY_INDEX, _) => {}
                 ("model", true) => self.subfolders(&entry.path, &Load::Items(Kind::ModelElement, Container::Context(name.to_string()))),
                 ("uc", true) => self.subfolders(&entry.path, &Load::UseCases(Some(name.to_string()))),
                 ("verification", true) => self.subfolders(&entry.path, &Load::Features(name.to_string())),
@@ -351,7 +357,7 @@ impl Walk {
         let mut own = false;
         for entry in self.entries(folder) {
             match (entry.name.as_str(), entry.is_dir) {
-                ("README.md", _) => {}
+                (INDEX | LEGACY_INDEX, _) => {}
                 ("ds", true) => {
                     own = true;
                     self.design_system(&entry.path, None);
@@ -389,7 +395,7 @@ impl Walk {
         for entry in self.entries(folder) {
             if entry.name == "components" && entry.is_dir {
                 self.subfolders(&entry.path, &Load::Items(Kind::Component, container.clone()));
-            } else if entry.name != "README.md" && !(entry.is_file && files.contains(&entry.name.as_str())) {
+            } else if !is_index(&entry.name) && !(entry.is_file && files.contains(&entry.name.as_str())) {
                 self.problem(&entry.path, "BR-12", "a design system holds its README.md, its styles, its scripts, the shared one its tokens, and `components/`");
             }
         }
@@ -401,7 +407,7 @@ impl Walk {
         for entry in self.entries(folder) {
             if entry.is_dir {
                 self.channel_design(&entry.path, &entry.name);
-            } else if entry.name != "README.md" {
+            } else if !is_index(&entry.name) {
                 self.problem(&entry.path, "BR-12", "`channels/` of the design holds its README.md and a folder per channel");
             }
         }
@@ -414,7 +420,7 @@ impl Walk {
         let container = Container::Design(channel.to_string());
         for entry in self.entries(folder) {
             match (entry.name.as_str(), entry.is_dir) {
-                ("README.md", _) => {}
+                (INDEX | LEGACY_INDEX, _) => {}
                 ("Shell.md", false) => self.push(entry.path, Role::Item { kind: Kind::Shell, container: container.clone() }),
                 ("ds", true) => self.design_system(&entry.path, Some(channel)),
                 ("ic", true) => self.subfolders(&entry.path, &Load::InteractionContexts(channel.to_string())),
@@ -428,7 +434,7 @@ impl Walk {
     fn interaction_contexts(&mut self, folder: &Path, channel: &str) {
         let container = Container::Design(channel.to_string());
         for entry in self.entries(folder) {
-            if entry.name == "README.md" || entry.is_dir || entry.has_extension("html") {
+            if is_index(&entry.name) || entry.is_dir || entry.has_extension("html") {
                 continue;
             }
             if entry.has_extension("md") {
@@ -444,7 +450,7 @@ impl Walk {
         for entry in self.entries(folder) {
             if entry.has_extension("feature") {
                 self.push(entry.path, Role::Feature { product_level: false, context: Some(context.to_string()) });
-            } else if entry.name != "README.md" && !entry.is_dir {
+            } else if !is_index(&entry.name) && !entry.is_dir {
                 self.problem(&entry.path, "BR-12", "the `verification/` of a context holds its README.md, the `.feature` files of Scenarios, and its subfolders");
             }
         }

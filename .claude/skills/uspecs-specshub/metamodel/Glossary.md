@@ -1,6 +1,6 @@
 # Glossary
 
-The glossary of a specification, `glossary.md` beside its root `README.md`, optional: the important terms that its model does not define, such as a brand, a mode, a document, or an action, for a reader who meets them in its prose or its sources. It is no SpecificationItem, and its [Terms](Term.md) are no items: they have no ID, status, or upstreams, and prose writes a term plainly, with a Markdown link to its heading where that helps, e.g. `[order ahead](../../glossary.md#order-ahead)`. The sentence after its title is the one that `## Contents` of the root says of it.
+The glossary of a specification, `glossary.md` beside its root `_index.md`, optional: the important terms that its model does not define, such as a brand, a mode, a document, or an action, for a reader who meets them in its prose or its sources. It is no SpecificationItem, and its [Terms](Term.md) are no items: they have no ID, status, or upstreams, and prose writes a term plainly, with a Markdown link to its heading where that helps, e.g. `[order ahead](../../glossary.md#order-ahead)`. The sentence after its title is the one that `## Contents` of the root says of it.
 
 ## Fields
 

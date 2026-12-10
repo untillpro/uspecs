@@ -7,10 +7,11 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .format import INDEX
 from .md import Doc, Section, first_paragraph, parse_bullets, parse_doc, table
 from .project import KEBAB, Reporter
 
-README: str = "README.md"
+README: str = INDEX  # the index of the Library and of a rule set
 # The kinds of rule set: the folder of the Library that holds them, the prefix of their IDs, the title of their index, and the folder of
 # the own rule set of a product or a project
 KINDS: dict[str, tuple[str, str]] = {
@@ -83,7 +84,7 @@ def own_kind(folder_name: str, of_product: bool) -> str | None:
 
 
 def read_rule_set(folder: Path, kind: str, name: str, own: bool, report: Reporter) -> RuleSet:
-    """A rule set from its folder: its index, `README.md`, and a file per topic, each rule a `###` heading in it."""
+    """A rule set from its folder: its index, `_index.md`, and a file per topic, each rule a `###` heading in it."""
     rule_set = RuleSet(kind, name, folder, own)
     index: Path = folder / README
     if not index.is_file():

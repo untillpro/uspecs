@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .fix import Fixer
-from .format import GENERATED, LEGACY, MODEL_COMMON, MODEL_MAP, STATUS, TYPE_WORDS
+from .format import GENERATED, INDEX, LEGACY, MODEL_COMMON, MODEL_MAP, STATUS, TYPE_WORDS
 from .load import Group, Index, Item, field_value, group_path
 from .md import HEADING, Doc, feature_title, natural, table_cells
 from .model import SKILL_DIR
@@ -231,12 +231,12 @@ class Query:
         for item in items:
             if item.file not in self.lines:
                 self.lines[item.file] = item.file.read_text(encoding="utf-8").splitlines() if item.file.is_file() else []
-        # The sections that --fix writes are in the README.md files only; a use case has its own `## Requirements`, and an element its `## Rules`
+        # The sections that --fix writes are in the indexes only; a use case has its own `## Requirements`, and an element its `## Rules`
         for path, doc in self.docs.items():
             self.generated[path] = [
                 (section.line, self.section_end(doc, section.line, section.level))
                 for section in doc.sections
-                if path.name == "README.md" and section.level == 2 and section.title in GENERATED | LEGACY
+                if path.name == INDEX and section.level == 2 and section.title in GENERATED | LEGACY
             ]
         for item in items:
             self.spans.setdefault(item.file, []).append(Span(item, self.start_of(item), self.end_of(item)))

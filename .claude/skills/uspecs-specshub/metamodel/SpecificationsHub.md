@@ -47,5 +47,5 @@ The root of a project under the folder of `repos` names a repository of `repos.y
 A product links its deliverables, in its `deliverables.md`, and a deliverable its projects, in `built_from`; a project links no deliverable and no product, and a deliverable no product; a product links them from `deliverables.md` alone, see [ProductDeliverables-BR-2](ProductDeliverables.md#productdeliverables-br-2-the-prd-links-none-of-it).
 
 - checked_by: tool
-- violation: a project with a line `- implements: [ordering](../../products/ordering/README.md)`
+- violation: a project with a line `- implements: [ordering](../../products/ordering/_index.md)`
 - fix: the product lists the deliverable in its `deliverables.md`, and the deliverable lists the project in `built_from`

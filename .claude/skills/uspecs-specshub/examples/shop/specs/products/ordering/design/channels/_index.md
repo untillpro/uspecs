@@ -6,4 +6,4 @@ The example designs one channel, the QR app of the table, and two of its interac
 
 ## Contents
 
-- [TableQR](TableQR/README.md): the shell of this channel, its design system, and its interaction contexts, with its navigation map
+- [TableQR](TableQR/_index.md): the shell of this channel, its design system, and its interaction contexts, with its navigation map

@@ -4,4 +4,4 @@ A context is an area of the business with its own language, in which each term h
 
 - [`kitchen`] The orders that the kitchen prepares, from the moment they are placed until they are ready
 
-[`kitchen`]: kitchen/README.md
+[`kitchen`]: kitchen/_index.md

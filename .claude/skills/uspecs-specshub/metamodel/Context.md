@@ -22,10 +22,10 @@ Where the data of a context comes from, and where it goes, is said by its requir
 
 ### Context-BR-1: Its title is its folder
 
-The `#` title of a context is its ID, the name of its folder, e.g. `# payments` in `contexts/payments/README.md`.
+The `#` title of a context is its ID, the name of its folder, e.g. `# payments` in `contexts/payments/_index.md`.
 
 - checked_by: tool
-- violation: `# Payments` in `contexts/payments/README.md`
+- violation: `# Payments` in `contexts/payments/_index.md`
 - fix: `# payments`
 
 ### Context-BR-2: A noun for the area

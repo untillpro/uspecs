@@ -2,6 +2,10 @@
 
 The versions of the specification format, `specshub`, that the skill writes, the newest first, each with what a specification has to do. The minor is raised for a new form that no specification breaks, the major for a change that makes specifications fail, once the format is at 1.0; before it, `0.x` raises the minor for both, and makes no promise.
 
+## 0.21
+
+- The index of every folder of a specification is `_index.md`, in place of `README.md`, BR-11: of a product, of the Library and its rule sets and design systems, and of the own rules of a project; a `README.md` is the document of a repository or of its code; run `check.py --fix` on the root of the workspace, or of a product specification, which renames each `README.md` of their folders, by `git mv` when git tracks it, rewrites the links that name them in the Markdown files of the workspace, and raises `specshub` from 0.20 to 0.21 in `specshub.yml` and in the frontmatter of each product; GitHub no longer shows the index when a folder is opened
+
 ## 0.20
 
 - A specifications hub, a collection of specifications, the element SpecificationsHub, SpecificationsHub-BR-1 to -BR-3, held by a uspecs workspace: a repository with `.uspecs/specshub.yml`, which names the version of the format, `specshub: "0.20"`, and the paths of its specifications, `products` and `projects`, both required, `[]` for none, each a specification or a folder of them, by default `specs/products` and `specs/projects`; and `.uspecs/repos.yml`, its repositories, mounted in `.repos/`; `check.py` takes its root and checks every specification it names; nothing of a product specification changes; to make one a workspace, move it to `specs/products/<name>/` and write `specshub.yml`

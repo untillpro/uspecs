@@ -1,6 +1,6 @@
 # Group
 
-Items of a [Grouped](Grouped.md) under a header of its README.md: `## Name: description`, a `###` within one, or a `####` within a `###`. Its items are files of the folder of its Grouped, as those in no group are; the header and the rows of its table are all that make it, and `check.py --fix` writes the columns of the rows. It is generic, `Group<T>`, T the type of the items of its Grouped; it is neither a SpecificationItem nor traced.
+Items of a [Grouped](Grouped.md) under a header of its _index.md: `## Name: description`, a `###` within one, or a `####` within a `###`. Its items are files of the folder of its Grouped, as those in no group are; the header and the rows of its table are all that make it, and `check.py --fix` writes the columns of the rows. It is generic, `Group<T>`, T the type of the items of its Grouped; it is neither a SpecificationItem nor traced.
 
 ## Fields
 
@@ -15,7 +15,7 @@ Items of a [Grouped](Grouped.md) under a header of its README.md: `## Name: desc
 
 ### Group-BR-1: Three levels
 
-A group is a `##` header of the README, a `###` within one, or a `####` within a `###`, so that a large folder, e.g. of a thousand requirements, reads in three levels; no group is deeper, and a section that the checker writes, such as `## Ungrouped`, holds none.
+A group is a `##` header of the index, a `###` within one, or a `####` within a `###`, so that a large folder, e.g. of a thousand requirements, reads in three levels; no group is deeper, and a section that the checker writes, such as `## Ungrouped`, holds none.
 
 - checked_by: tool
 - violation: `##### Kitchen: the orders that reach the kitchen printers`, under `#### Orders`
@@ -34,5 +34,5 @@ The header of a group is its name, `: `, and what it holds, so that a reader, or
 A group is shown by its name as written, e.g. `POS`, and addressed by its path, its name in lowercase kebab-case, e.g. `pos`, the path it would have as a subfolder, as `normative/pos`; the paths of the groups of a folder, and of the groups within one group, are unique.
 
 - checked_by: tool
-- violation: `## Payment: …` and `## PAYMENT: …` in `normative/README.md`, both `payment`
+- violation: `## Payment: …` and `## PAYMENT: …` in `normative/_index.md`, both `payment`
 - fix: one group `## Payment: …` with the rows of both

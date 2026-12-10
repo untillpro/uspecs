@@ -11,5 +11,5 @@ The orders of a table that are not paid yet, kept in the [`POS`]. Its [`Bill`] i
 
 [`POS`]: ../../../actors/POS.md
 [`Bill`]: ../../payment/model/Bill.md
-[`payment`]: ../../payment/README.md
+[`payment`]: ../../payment/_index.md
 [`Order`]: Order.md
