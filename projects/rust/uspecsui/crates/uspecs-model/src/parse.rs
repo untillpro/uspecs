@@ -310,7 +310,7 @@ impl File<'_> {
                 format!("the root README.md starts with frontmatter that names the version of the format it is written in, `specshub: {SPECSHUB}`, between two `---` lines"),
             ),
             Some((version, Some(key))) if Some(key) > version_key(SPECSHUB) => {
-                self.problem(2, "BR-29", format!("specshub {version}, and uspecsui reads {SPECSHUB}; update uspecsui to read it"));
+                self.problem(2, "BR-29", format!("SpecsHub {version}, and uspecsui reads {SPECSHUB}; update uspecsui to read it"));
             }
             Some(_) => {}
         }

@@ -709,10 +709,6 @@ li.focus {
   gap: var(--space-1);
 }
 
-.upstream-mark {
-  color: var(--accent);
-}
-
 .sh-links .counts,
 table.counts {
   width: auto;

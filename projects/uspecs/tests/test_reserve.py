@@ -26,7 +26,7 @@ from pathlib import Path
 ROOT: Path = Path(__file__).resolve().parents[3]
 SKILL: Path = ROOT / ".claude" / "skills" / "uspecs-specshub"
 CHECK: Path = SKILL / "scripts" / "check.py"
-EXAMPLE: Path = SKILL / "examples" / "ordering"
+EXAMPLE: Path = SKILL / "examples" / "shop" / "specs" / "products" / "ordering"
 BRANCH: str = "_uspecs-ids"
 # The path of the specification in the repository, which names its counters on the branch
 SPEC: str = "products/ordering"

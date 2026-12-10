@@ -1,12 +1,12 @@
 # Industry
 
-Summaries of the published sources that [elements.md](../elements.md) and [rules.md](../rules.md) compare the model with: what each source defines, and how it structures a specification.
+Summaries of the published sources that [elements.md](../elements.md) and [rules.md](../rules.md) compare the MetaModel with: what each source defines, and how it structures a specification.
 
 Start with the [Glossary](glossary.md): how the sources define five terms, use case, requirement, goal, constraint, and business rule, with the nuances that cut across them, and the terms of the design.
 
-The sources, the most valuable to specshub first. The order is the judgement of the authors of the skill, of what specshub takes from each, not a ranking of the sources themselves:
+The sources, the most valuable to SpecsHub first. The order is the judgement of the authors of the skill, of what SpecsHub takes from each, not a ranking of the sources themselves:
 
-1. [Cockburn, Writing Effective Use Cases](cockburn-use-cases-2000.md), 2001, read in its pre-publication draft of 2000: a use case as a contract for the behaviour of a system, written as prose, as much as is needed; behind the use cases, paths, steps, and extensions of specshub
+1. [Cockburn, Writing Effective Use Cases](cockburn-use-cases-2000.md), 2001, read in its pre-publication draft of 2000: a use case as a contract for the behaviour of a system, written as prose, as much as is needed; behind the use cases, paths, steps, and extensions of SpecsHub
 2. [Wiegers and Beatty, Software Requirements](wiegers-requirements-2013.md), third edition, 2013: the few practices for requirements that prevent most failures of projects; behind its requirements and business rules, and close to its `// TODO` marks, his TBDs
 3. [SysML](sysml-concepts-2025.md), v1.7 of 2024 and v2.0 of 2025: the modeling language of the OMG for systems engineering; behind its links between items, and its verification
 4. [Adzic, Specification by Example](adzic-spec-by-example-2011.md), 2011: requirements turned into executable tests, from a goal to examples, and from examples to a specification; behind its Scenarios

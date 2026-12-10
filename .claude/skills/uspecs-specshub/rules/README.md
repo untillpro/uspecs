@@ -1,6 +1,6 @@
 # Rules
 
-The rules across the elements of the model, one per file. The rules of one element are in the file of that element, see [the model](../model/README.md#rules), which also says how a rule is written. `checked_by` says who checks a rule: `tool`, `check.py`; `agent`, by reading, in [Check](../guides/check.md); `when` says when to apply it. `check.py --skill --fix` writes this index.
+The rules across the elements of the MetaModel, one per file. The rules of one element are in the file of that element, see [the MetaModel](../metamodel/README.md#rules), which also says how a rule is written. `checked_by` says who checks a rule: `tool`, `check.py`; `agent`, by reading, in [Check](../guides/check.md); `when` says when to apply it. `check.py --skill --fix` writes this index.
 
 ## Rules
 

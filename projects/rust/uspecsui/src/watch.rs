@@ -81,7 +81,7 @@ fn log_read(model: &Model, first: bool) {
     let (items, problems) = (model.items.len(), model.problems.len());
     if first {
         let version = model.product.as_ref().and_then(|product| product.specshub.as_deref()).unwrap_or("none");
-        tracing::info!("read {name}: {files} files in {millis:.0} ms, {items} items, {problems} problems, specshub {version}");
+        tracing::info!("read {name}: {files} files in {millis:.0} ms, {items} items, {problems} problems, SpecsHub {version}");
     } else if parsed > 0 {
         tracing::info!("read {name} again: {parsed} files changed, in {millis:.0} ms, {items} items, {problems} problems");
     }

@@ -7,7 +7,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
 # The two drawings in the design system of the specification of uspecsui, as data URIs, which its pages draw; first, as it needs base64 only
-ds=../../../../specs/products/uspecsui/design/ds
+ds=../../../../specs/products/uspecs/design/ds
 {
   echo '/* The app icon, written by projects/rust/uspecsui/icons/build.sh from icon.svg and icon-small.svg */'
   echo ':root {'

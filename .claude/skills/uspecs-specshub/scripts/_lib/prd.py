@@ -1,4 +1,4 @@
-"""A specshub specification, with all it does: its loading, its fixes, its checks, and its overview."""
+"""A SpecsHub specification, with all it does: its loading, its fixes, its checks, and its overview."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from .overview import Overview
 
 
 class Prd(Overview):
-    """A specshub specification loaded from its folder, with its fixes, its checks, and its overview."""
+    """A SpecsHub specification loaded from its folder, with its fixes, its checks, and its overview."""
 
     def check(self) -> None:
         if not self.check_version():

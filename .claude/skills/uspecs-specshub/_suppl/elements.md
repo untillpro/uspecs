@@ -5,7 +5,7 @@
   - Differences with our approach
 - Caveats
 
-The elements are in [model/](../model/README.md) of the skill, a file per element, and this file follows them.
+The elements are in [metamodel/](../metamodel/README.md) of the skill, a file per element, and this file follows them.
 
 
 
@@ -202,7 +202,7 @@ The elements are in [model/](../model/README.md) of the skill, a file per elemen
 
 ### Caveats
 
-1. The only variation so far is the market. A plan or an edition, which the client chooses rather than where the product is sold, would loosen [Variation-BR-3](../model/Variation.md#variation-br-3-decided-outside-the-venue), and may need a type of its own
+1. The only variation so far is the market. A plan or an edition, which the client chooses rather than where the product is sold, would loosen [Variation-BR-3](../metamodel/Variation.md#variation-br-3-decided-outside-the-venue), and may need a type of its own
 2. "Variant" means a whole configured product in some product lines, e.g. "the Austrian variant of the product"; ours is one value of a Variation, as in the orthogonal variability model
 3. An item that holds everywhere but in some variants has no form of its own. Mitigation: the general behaviour is written for everywhere, and the items scoped to those variants, or the extensions that name them, restrict it
 
@@ -399,7 +399,7 @@ Neither gives a use case a structure. Adzic works with specifications with examp
 - **Requirement or not**
   - Ours: a use case is a Behavior, not a Requirement. A Requirement is a "shall" statement
   - Cockburn: use cases "really are requirements". The RUP tracks a use case as a requirement. Wiegers: a use case is a user requirement
-  - In content the model follows the school of Cockburn and the RUP, since the functional behaviour is in the steps. Only the name differs
+  - In content the MetaModel follows the school of Cockburn and the RUP, since the functional behaviour is in the steps. Only the name differs
 - **Primary actor**
   - Ours: a Role with a goal. An ExternalSystem or a Timer acts only in a step
   - Cockburn: the stakeholder who calls on the system to deliver a goal. Larman: "Be suspicious if no primary actors are external computer systems"
@@ -712,7 +712,7 @@ The design of the channels, in `design/`: the elements below, from the [sources 
 ### Differences with our approach
 
 - **What they type**
-  - Ours: the fields of the model itself, such as the ending of a path. The values of the product's own data, such as the states of an order, are ModelElements
+  - Ours: the fields of the MetaModel itself, such as the ending of a path. The values of the product's own data, such as the states of an order, are ModelElements
   - Larman: the terms of the product's own domain
 
 ### Caveats

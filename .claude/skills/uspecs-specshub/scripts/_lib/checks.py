@@ -80,12 +80,12 @@ class Checker(Fixer):
             self.error(self.product.file, 1, "BR-29", f"the root README.md starts with frontmatter that names the version of the format it is written in, `specshub: {SPECSHUB}`, between two `---` lines")
             return True
         if version_key(version) > version_key(SPECSHUB):
-            self.error(self.product.file, 2, "BR-29", f"specshub {version}, and the skill writes {SPECSHUB}; update the skill to check it")
+            self.error(self.product.file, 2, "BR-29", f"SpecsHub {version}, and the skill writes {SPECSHUB}; update the skill to check it")
             return False
         if version_key(version) < version_key(SPECSHUB):
             changes: list[str] = changes_since(version, CHANGELOG)
             self.notes.append(
-                f"{self.rel(self.product.file)}:2: specshub {version}, and the skill writes {SPECSHUB}; migrate it, and raise its version; the changes since {version}, from CHANGELOG.md:"
+                f"{self.rel(self.product.file)}:2: SpecsHub {version}, and the skill writes {SPECSHUB}; migrate it, and raise its version; the changes since {version}, from CHANGELOG.md:"
                 + "".join(f"\n  - {change}" for change in changes)
             )
         return True

@@ -1,0 +1,138 @@
+# UC-4: Open an item
+
+The analyst opens the page of an item, of a group, or of a product, in a tab of the editor.
+
+- upstreams:
+  - [G-1]
+  - [USPECSUI]
+    - part: README.md, The page of an item, The page of a product, and Tabs
+- status: approved
+- primary_actor: [`Analyst`]
+- channels: [`Window`]
+- precondition: The window is open on a specification
+- success_guarantee: The page shows in the active [`Tab`], and the [`Tree`] is open down to it
+- minimal_guarantee: Each page is in one [`Tab`] at most
+
+## main
+
+1. [`Analyst`] picks an [`Item`], a [`Group`], or a [`Product`]: a row of the tree, a link of a page, a crumb of the breadcrumbs, a line that the search found, or an [`OpenQuestion`] or a [`Problem`] in the panel
+2. System shows its page in the [`Tab`] that has it, or in the preview tab, which the next pick reuses, at its top, or at the mark or the match picked, makes a preview tab whose page is picked again a regular tab, and opens the [`Tree`] down to it ([Tab-BR-1], [UC-4-R1], [UC-4-R2], [UC-4-R3], [UC-4-R4], [UC-4-R7], [UC-4-R8])
+   - outcomes: [`Tab`], [`Tree`].open
+
+- ending: success
+
+## 1a. The analyst picks it with Ctrl
+
+1. System opens its page in a new regular [`Tab`], after the active one, unless a tab has it ([Tab-BR-1])
+   - outcomes: new [`Tab`] `Regular`
+
+- ending: success
+
+## 1b. The analyst names it with --open on the command line
+
+1. System opens its page in the [`Tab`] that has it, or in the active tab, at its top, over the page that the last run left ([Tab-BR-1])
+   - outcomes: [`Tab`]
+
+- ending: success
+
+## Requirements
+
+### UC-4-R1: The page of an item
+
+The page of an item shows its kind, its ID, its name, its status, its fields, and its body, with every link clickable; then its sections, each under a rule, its heading in capitals and its count, and folded by a click on its head: what its kind holds, such as the paths and the requirements of a use case, or the fields and the rules of an element, then its links, what links it, its open questions, and its problems; and, on a page of two sections or more, a bar of them over them, which stays over the page as it scrolls, with the icon Collapse all at its end. Its status, the verdict of a review, and how a path ends are each a word in a colour: approved, pass, and success green, proposed blue, deferred grey, as the item waits and is no warning, and rejected and fail red.
+
+- upstreams:
+  - [USPECSUI]
+    - part: README.md, The page of an item
+- status: approved
+
+The body of an item, what its file writes after its fields, up to its next item or `##`, shows right after its fields, under no heading of its own: its paragraphs, its lists, of bullets or numbered, its tables, its fenced code, as written, and its quotes, which the parser reads as it reads the rest of the file, with no Markdown renderer; its link definitions are not shown, as its links open their items, as everywhere on the page; its words in backticks are code; and each [`OpenQuestion`] in it is marked, an open question of the item, as `check.py` counts those in the lines of the item. The body of a lookup is its rows, the section Rows, after the section Fields.
+
+The sections of a page are those of these that it has, in this order: Fields, the fields of a model element; Rows, the rows of a lookup; Drawing, the drawing of an interaction context or of a component, its switches over it, and Parts, the parts of an interaction context; States, the states of an Entity, the values of the Enum of each of its lifecycles, each with the use cases whose steps set it, or the rule that computes the lifecycle, and those whose precondition needs it; Steps, the steps of a Scenario; Requirements, the requirements of a use case, Rules, the rules of an element, Entity grants, the entity grants of an access rule, or Channel grants, the channel grants of a channel; then Links and Linked by ([UC-4-R2]), Open questions, and Problems; a use case has its conditions and its paths first ([UC-4-R8]). The bar of a page of two sections or more comes after its body, a pill per section with its count, the section in view marked, and a click going to its section, unfolded, under the bar; and at its right end one toggle, an icon, its name its tooltip: Collapse all sections, which folds every section to its head, so that the page is a list of their heads, and Expand all sections, while every section is folded, which unfolds them all, what is folded inside a section as it was. A page of one section has no bar, as a bar of one goes nowhere. What is folded on a page stays folded while the window is open, and a pick of an open question or a problem in the panel, or of a line that the search found, unfolds the page it opens, so that what it opens at shows.
+
+The fields of a model element are a table of Field, Type, and Note: the identity of an Entity first, after a key, or `a generated ID; none stated` when its file states none; then each field, with how many values it holds after its type, and the inner fields of an inline ValueObject under it. The states of an Entity show each with the use cases that set it and those that need it. The requirements of a use case, the rules of an element, and the grants of an access rule are each a card in their section, on the page of what holds them: its ID, its name, its status, and, for a requirement of a use case, the steps and the paths of the use case that cite it, where it applies; its statement; its fields, its upstreams with their parts, where it holds, `applies_in`, and the actors, the scope, what it leaves out, and the operations of a grant; and its body, as the body of an item, from the file of what holds it.
+
+### UC-4-R2: What it links, and what links it
+
+The page of an item lists what it and its parts link, and what links them, in two tables of context, ID, and name, sorted by context, the items of the product first, then by ID; the first marks the upstreams, and the second names the steps that link.
+
+- upstreams:
+  - [USPECSUI]
+    - part: README.md, The page of an item
+- status: approved
+
+### UC-4-R3: The Product page
+
+The Product page shows the fields of the product, its items by kind, every problem, every open question, its star, and the version of the format it is written in, `SpecsHub 0.14`, marked when it is newer than uspecsui reads.
+
+- upstreams:
+  - [USPECSUI]
+    - part: README.md, The page of a product
+- status: approved
+
+### UC-4-R4: The page of a group
+
+The page of a collection, a topic, or a Context shows its title, the text of its index before its first `##`, its topics, each with the first sentence of what it holds and its number of items, then its items, each with its kind and its status.
+
+- upstreams:
+  - [USPECSUI]
+    - part: src/app.rs, collection_page
+- status: approved
+
+### UC-4-R5: A menu of the siblings of a crumb
+
+Each crumb of the breadcrumbs opens a menu of its siblings, as the breadcrumbs of VS Code have it.
+
+- upstreams:
+  - [Maxim]
+- status: proposed
+
+Each crumb opens its page now, as a link does; the menus come later.
+
+### UC-4-R6: The design of a product
+
+The page of an interaction context of the design shows its drawing, or each of its named drawings, drawn in a frame of its own by the design systems of the product, the shared one, then the one of its channel, with the profile of the channel, in each theme and layout that the shell of the channel names, laid out at the size its content needs and fitted to the width of the page, or zoomed from 25% to 200%, and drawn again as their files change; then its parts, each component with what it does there, the steps it serves, and the fields it shows. The page of a component draws it alone, as each drawing that places it writes it, a place each in a switch, or, when no drawing places it, inside the components that use it, in their places. A step of a use case names the interaction contexts that support it, a component its tag, and a channel of kind `ui` the folder of its design.
+
+- upstreams:
+  - [Maxim]
+- status: approved
+
+The drawing is drawn as the anatomy that `check.py --fix` writes draws it, and scaled down to the width of the page when it is wider; rather than that anatomy itself, which is stale until `check.py --fix` runs. The anatomy opens in a window of its own, where the parts of the drawing are named under the mouse, from a button; and the navigation map of a channel opens the same way, from the pages of its shell, of each of its interaction contexts, and of the folder of its design. A component alone has the width, the face, the colours, and the ground that it has where its drawing places it. Whether a page that `check.py --fix` writes is up to date is for `check.py` to say: it compares the page with what it writes, while the time of a file does not tell, as `--fix` writes a page only when it changes.
+
+### UC-4-R7: Inline links that open what they name
+
+An inline link, its text in brackets and its target in parentheses after them, as Markdown writes one, in the description, the fields, or the body of an item, or in the text of a group, opens what its target names, its path resolved from the file that holds it, as `check.py` resolves the links of a file: a term or a section of the glossary, the glossary at it; an item, a Feature, a folder, or the product, its page; and a page outside, the browser of the system.
+
+- upstreams:
+  - [Maxim]
+- status: approved
+
+A link to a term of the glossary, to `glossary.md#qr-code` from the root, is drawn as a term, dotted under it, and opens the glossary at the term, its row marked, its section open, and the search cleared, as an open question of a term does; a link to a section of it, to `glossary.md#payment`, opens it at the heading of the section, open; and a link to the glossary itself, at its top. A link to a page outside, `https://` or `http://`, and the url of an origin, open in the browser of the system, drawn in the accent with an icon after them, their URL as their tooltip; a URL of another scheme, such as `mailto:`, is not opened. A link to a `.feature` file opens the page of its Feature; to a folder, or to its `README.md`, the page of its group; to the file of an item, the page of the item, or of the one at the heading that its anchor names, such as a requirement of a use case; and to the `README.md` of the product, the Product page; each in the accent, with what it opens as its tooltip, and, with Ctrl, in a new regular [`Tab`], as a link of a page opens one. A link to a file that the model does not read, such as a stylesheet of the design or a page that `check.py --fix` writes, or to no file at all, is drawn as written, dotted under it, its path as its tooltip, and opens nothing. An inline link is no link of the item, as `check.py` counts none: what it names is not among what the item links, and the item is not among what links it.
+
+### UC-4-R8: The page of a use case
+
+The page of a use case has its paths first among its sections, before those of every page of an item ([UC-4-R1]): Conditions, its precondition and its guarantees, a section of their own and not fields of its head; then Paths, the section that a use case is about, its pill in bold in the bar, under a thick rule, its heading larger, both in the colour of the text, as colour on the page means a status or an ending only: its main path, a card with its label on a dark pill, and under each of its steps a chip of each extension that starts at it, its label and how it ends, coloured by it, a click going to its card, and the chips of the extensions of any step in its head; then the extensions, a card each, its rail coloured by how it ends, its head its label, its condition, the step where it starts, and its ending, and folded by a click on its head, the icon Collapse extensions, at the right end of the head of Paths, folding them all, and Expand extensions, when all are folded, unfolding them. Then its requirements, a card each, where it applies.
+
+- upstreams: [Maxim]
+- status: approved
+
+How a path ends is a word and a colour, as a status is: success green, fail red, and back grey, with the step it goes back to. A step of a path shows its number, its text, the interaction contexts that support it, and its outcomes, and its open questions are marked, as in the body of an item. A link to a step, as the card of a requirement shows the steps that cite it, goes to the step on the page of the use case, its path and Paths unfolded, under the bar, and marks it for a moment; with Ctrl, it opens the page of the step in a new regular [`Tab`]. A folded extension stays folded while the window is open, as a section does, and Collapse all sections and Expand all sections leave it as it is. The page of a path draws the path as its use case does, a card after its fields, a chip of an extension opening its page.
+
+[G-1]: ../../../goals/G-1.md
+[USPECSUI]: ../../../origins/USPECSUI.md
+[`Analyst`]: ../../../actors/Analyst.md
+[`Window`]: ../../../channels/Window.md
+[`Tab`]: ../model/Tab.md
+[`Tree`]: ../model/Tree.md
+[`Item`]: ../../hub/model/Item.md
+[`Group`]: ../../hub/model/Group.md
+[`OpenQuestion`]: ../../hub/model/OpenQuestion.md
+[`Problem`]: ../../hub/model/Problem.md
+[Tab-BR-1]: ../model/Tab.md#tab-br-1-one-tab-per-page
+[UC-4-R1]: #uc-4-r1-the-page-of-an-item
+[UC-4-R2]: #uc-4-r2-what-it-links-and-what-links-it
+[UC-4-R3]: #uc-4-r3-the-product-page
+[UC-4-R4]: #uc-4-r4-the-page-of-a-group
+[UC-4-R7]: #uc-4-r7-inline-links-that-open-what-they-name
+[UC-4-R8]: #uc-4-r8-the-page-of-a-use-case
+[Maxim]: ../../../origins/Maxim.md

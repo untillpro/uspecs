@@ -58,7 +58,7 @@ class PyrightReport(TypedDict):
 
 @dataclass
 class Rule:
-    """A rule of the skill: of one element, in its file in `model/`, or across elements, in `rules/`."""
+    """A rule of the skill: of one element, in its file in `metamodel/`, or across elements, in `rules/`."""
 
     id: str
     name: str
@@ -70,7 +70,7 @@ class Rule:
     @property
     def element(self) -> str | None:
         """The element whose file holds the rule, or None for a rule across elements."""
-        return self.file.stem if self.file.parent.name == "model" else None
+        return self.file.stem if self.file.parent.name == "metamodel" else None
 
 
 def registered_rules() -> set[str]:
@@ -100,7 +100,7 @@ def read_rule(doc: Doc, section: Section) -> Rule:
 def load_rules(skill: Path) -> list[Rule]:
     """The rules of the elements, in the order of their files, then the rules across elements."""
     rules: list[Rule] = []
-    for path in sorted((skill / "model").glob("*.md"), key=lambda path: natural(path.name)):
+    for path in sorted((skill / "metamodel").glob("*.md"), key=lambda path: natural(path.name)):
         if path.name == "README.md":
             continue
         doc: Doc = parse_doc(path)
@@ -123,7 +123,7 @@ def rules_index(rules: list[Rule]) -> str:
     lines: list[str] = [
         "# Rules",
         "",
-        "The rules across the elements of the model, one per file. The rules of one element are in the file of that element, see [the model](../model/README.md#rules),"
+        "The rules across the elements of the MetaModel, one per file. The rules of one element are in the file of that element, see [the MetaModel](../metamodel/README.md#rules),"
         " which also says how a rule is written. `checked_by` says who checks a rule: `tool`, `check.py`; `agent`, by reading, in [Check](../guides/check.md);"
         " `when` says when to apply it. `check.py --skill --fix` writes this index.",
         "",
@@ -135,8 +135,8 @@ def rules_index(rules: list[Rule]) -> str:
 
 
 def suppl_model(skill: Path) -> str:
-    """The text of `_suppl/model.md`, for people: the elements that others extend, and the class diagrams of the model, from its files and its Tracing."""
-    model: Path = skill / "model"
+    """The text of `_suppl/metamodel.md`, for people: the elements that others extend, and the class diagrams of the MetaModel, from its files and its Tracing."""
+    model: Path = skill / "metamodel"
     files: dict[str, Path] = {path.stem: path for path in sorted(model.glob("*.md")) if path.name not in ("README.md", ENUM_TYPES)}
     parents: dict[str, str] = {}
     sentences: dict[str, str] = {}
@@ -185,7 +185,7 @@ def suppl_model(skill: Path) -> str:
         return next((root for root, members in branches.items() if element in members), None)
 
     def collections(element: str) -> dict[str, tuple[str, str]]:
-        """The fields of an element, and of those it extends, that hold elements of the model in folders, sections or lists: the element held, and its mark."""
+        """The fields of an element, and of those it extends, that hold elements of the MetaModel in folders, sections or lists: the element held, and its mark."""
         chain: list[str] = [element]
         while chain[-1] in parents:
             chain.append(parents[chain[-1]])
@@ -200,7 +200,7 @@ def suppl_model(skill: Path) -> str:
         """The collections of an element, each a level deeper with its own, down to an element already above it."""
         found: list[str] = []
         for name, (held, mark) in collections(element).items():
-            line: str = f"{'  ' * depth}- {name}: [{held}](../model/{held}.md){mark}"
+            line: str = f"{'  ' * depth}- {name}: [{held}](../metamodel/{held}.md){mark}"
             if held in above:
                 found.append(f"{line}, nested")
                 continue
@@ -229,15 +229,15 @@ def suppl_model(skill: Path) -> str:
         noted += [sources.get(name, f"{name} derived") for name, _, _, mark in columns.get(element, []) if mark == "derived"]
         foundation += [f'  note for {element} "{", ".join(noted)}"'] if noted else []
     out: list[str] = [
-        "# The model, for people",
+        "# The MetaModel, for people",
         "",
-        "Written by `check.py --skill --fix` from the files of [the model](../model/README.md): the structure of a specification, what each element extends, the links of Tracing, and the fields that hold other elements. The agent reads the files of the model, not this page.",
+        "Written by `check.py --skill --fix` from the files of [the MetaModel](../metamodel/README.md): the structure of a specification, what each element extends, the links of Tracing, and the fields that hold other elements. The agent reads the files of the MetaModel, not this page.",
         "",
         "## Structure",
         "",
-        "The Product and what it holds, from the fields of the model written `folder`, `section` or `list`; an abstract element has its types in parentheses.",
+        "The Product and what it holds, from the fields of the MetaModel written `folder`, `section` or `list`; an abstract element has its types in parentheses.",
         "",
-        "- [Product](../model/Product.md)",
+        "- [Product](../metamodel/Product.md)",
         *structure("Product", 1, ["Product"]),
         "",
         "## Foundation",
@@ -249,11 +249,11 @@ def suppl_model(skill: Path) -> str:
         *foundation,
         "```",
         "",
-        *[f"- [{element}](../model/{element}.md): {sentences[element]}" for element in core],
+        *[f"- [{element}](../metamodel/{element}.md): {sentences[element]}" for element in core],
         "",
         "## Tracing",
         "",
-        f"A copy of the graph of [{rule.title.partition(':')[0]}](../model/{TRACING_RULE.name}#{rule.anchor}), the links allowed: an arrow joins the type of an upstream to the type of its item, and its label is the type of the link.",
+        f"A copy of the graph of [{rule.title.partition(':')[0]}](../metamodel/{TRACING_RULE.name}#{rule.anchor}), the links allowed: an arrow joins the type of an upstream to the type of its item, and its label is the type of the link.",
         "",
         "```mermaid",
         *graph.rstrip("\n").splitlines(),
@@ -278,7 +278,7 @@ def suppl_model(skill: Path) -> str:
     grouped: set[str] = {element_of.get(name, name) for name in [*tracing.parents, *subgraphs, *tops]}
 
     def entry(element: str, depth: int) -> str:
-        return f"{'  ' * depth}- [{element}](../model/{element}.md): {sentences[element]}"
+        return f"{'  ' * depth}- [{element}](../metamodel/{element}.md): {sentences[element]}"
 
     def nested(element: str, depth: int, root: str, listed: set[str], tops: set[str]) -> list[str]:
         """An element, then, a level deeper, what extends it, and its parts of the same branch that are not at the top of a group."""
@@ -351,10 +351,10 @@ def suppl_readmes(skill: Path) -> list[tuple[str, int, str]]:
 
 
 def skill_readmes(skill: Path) -> list[tuple[str, int, str]]:
-    """The README.md files of the skill, in `model/`, `rules/`, `examples/`, and `_suppl/` and its folders, that say nothing of what their folder holds
+    """The README.md files of the skill, in `metamodel/`, `rules/`, `examples/`, and `_suppl/` and its folders, that say nothing of what their folder holds
     in a sentence right after their title, as those of a specification do (BR-28); a specification in `examples/` is checked by check.py."""
     problems: list[tuple[str, int, str]] = []
-    folders: list[Path] = [skill / "model", skill / "rules", skill / "examples", skill / "_suppl", *sorted(path for path in (skill / "_suppl").rglob("*") if path.is_dir())]
+    folders: list[Path] = [skill / "metamodel", skill / "rules", skill / "examples", skill / "_suppl", *sorted(path for path in (skill / "_suppl").rglob("*") if path.is_dir())]
     for folder in folders:
         readme: Path = folder / "README.md"
         if readme.is_file() and not description(parse_doc(readme)):
@@ -472,7 +472,7 @@ def check_skill(skill: Path, fix: bool) -> tuple[list[Rule], list[tuple[str, int
     written: int = 0
     generated: list[tuple[Path, str]] = [
         (skill / "rules" / "README.md", rules_index([rule for rule in rules if rule.element is None])),
-        (skill / "_suppl" / "model.md", suppl_model(skill)),
+        (skill / "_suppl" / "metamodel.md", suppl_model(skill)),
     ]
     for path, text in generated:
         current: str = path.read_text(encoding="utf-8") if path.is_file() else ""

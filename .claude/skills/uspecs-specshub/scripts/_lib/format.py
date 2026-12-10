@@ -1,4 +1,4 @@
-"""The format of a specshub specification: its kinds, its folders and sections, its IDs, and the patterns of its lines."""
+"""The format of a SpecsHub specification: its kinds, its folders and sections, its IDs, and the patterns of its lines."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ CONTENTS_ORDER: list[str] = [
 OVERVIEW: str = ".overview.md"
 
 # The enum types, and the fields of each kind with their types, the required ones, and the derived ones, are read from
-# the model, see `load_model` in model.py: ENUMS, FIELDS, REQUIRED, and DERIVED
+# the MetaModel, see `load_model` in model.py: ENUMS, FIELDS, REQUIRED, and DERIVED
 # The kinds of TraceableItem that are statements or use cases, whose indexes show their status; every item has a status, see `status_of`
 STATUS: str = "status"
 # The statuses from the most decided: an item references items of its own status or of a more decided one (SpecificationItem-BR-13)
@@ -77,7 +77,7 @@ VERIFIED: frozenset[str] = frozenset({"ProductRequirement", "UCRequirement", "En
 # The operations of a request, which the lines of an AccessRule govern, read from the outcomes of the step of the System that answers it
 OPERATIONS: dict[str | None, str] = {None: "change", "new": "create", "deleted": "delete"}
 
-# The field in which a file says its type, the name of an element of the model, where its folder does not (BR-24)
+# The field in which a file says its type, the name of an element of the MetaModel, where its folder does not (BR-24)
 TYPE: str = "type"
 # The folders of the root whose items are of several kinds, told by their `type`: the abstract kind, and its types
 TYPED: dict[str, tuple[str, tuple[str, ...]]] = {"origins": ("Origin", ("Stakeholder", "ExternalSpec")), "actors": ("Actor", ("Role", "RoleGroup", "ExternalSystem"))}
@@ -116,10 +116,12 @@ MANY_ITEMS: int = 1000
 # The glossary of a specification, optional, beside its root README.md: the important terms that its model does not define, a `##` per section,
 # `Product` or the ID of a context, and a `###` per term, which are no items, see model/Glossary.md
 GLOSSARY: str = "glossary.md"
+# The ProductDeliverables of a product, its C2 view: what it runs on, beside its design
+DELIVERABLES: str = "deliverables.md"
 GLOSSARY_TITLE: str = "Glossary"
 GLOSSARY_PRODUCT: str = "Product"
 GLOSSARY_SENTENCE: str = "The important terms of the specification that its model does not define, by the context they belong to."
-ROOT_ENTRIES: frozenset[str] = frozenset(PREFIXED) | frozenset(TYPED) | {"README.md", GLOSSARY, "channels", "variations", "model", "journeys", "contexts", "design"}
+ROOT_ENTRIES: frozenset[str] = frozenset(PREFIXED) | frozenset(TYPED) | {"README.md", GLOSSARY, "channels", "variations", "model", "journeys", "contexts", "design", DELIVERABLES}
 # The design: `design/`, the design system that its channels share, `ds/`, with its files, and its `channels/`; in the folder of a channel of kind
 # `ui`, its Shell, its navigation map, its own design system `ds/`, and its interaction contexts in `ic/` with their pages, which --fix writes
 DESIGN_FOLDER: str = "design"
@@ -168,7 +170,7 @@ SHOWS: str = "; shows "
 # What a part shows: links to Entities or ValueObjects, each with a field after a dot, or two or more in parentheses after a dot
 SHOWN: re.Pattern[str] = re.compile(r"\[`([^`\]]+)`\]\.(?:([a-z][a-z0-9_]*)|\(([a-z][a-z0-9_]*(?:, [a-z][a-z0-9_]*)+)\))")
 SHOWN_LIST: re.Pattern[str] = re.compile(rf"{SHOWN.pattern}(?:, {SHOWN.pattern})*")
-# The section of the index of a folder of several kinds that lists each kind, in this order, its field in the model in words, capitalized
+# The section of the index of a folder of several kinds that lists each kind, in this order, its field in the MetaModel in words, capitalized
 SECTIONS: dict[str, str] = {
     "ProductGoal": "Goals",
     "ProductNonGoal": "Non-goals",
@@ -256,7 +258,7 @@ FIRST_LABEL: re.Pattern[str] = re.compile(r"\[(`[^`\]]+`)\]")
 # The links that a type starts with, one or several joined by `|`
 LEADING_LABELS: re.Pattern[str] = re.compile(r"\[`[^`\]]+`\](?: \| \[`[^`\]]+`\])*")
 TRANSITION: re.Pattern[str] = re.compile(r"([A-Z][A-Za-z0-9]*) -> ([A-Z][A-Za-z0-9]*)(?:: (.+))?")
-# The lifecycle of an Entity, `transitions of status`, with the field it moves, and the name of that field of Entity in the model
+# The lifecycle of an Entity, `transitions of status`, with the field it moves, and the name of that field of Entity in the MetaModel
 TRANSITIONS_OF: re.Pattern[str] = re.compile(r"transitions of ([a-z_]+)")
 LIFECYCLE: str = "transitions of <field>"
 # A field computed by a rule, `computed by [Order-BR-1]` in the words after its type, with the label of the rule
@@ -317,9 +319,10 @@ VARIANT: re.Pattern[str] = re.compile(r"([A-Z][A-Za-z0-9]*)(?:: (.+))?")
 GROUP: re.Pattern[str] = re.compile(r"([A-Z][A-Za-z0-9]*): ([A-Z][A-Za-z0-9]*(?:, [A-Z][A-Za-z0-9]*)*)")
 SCOPE: re.Pattern[str] = re.compile(r"\[`([^`\]]+)`\] (`[A-Za-z][A-Za-z0-9]*`(?:, `[A-Za-z][A-Za-z0-9]*`)*)")
 SCOPE_VALUE: re.Pattern[str] = re.compile(r"`([A-Za-z][A-Za-z0-9]*)`")
-# What `--model` prints for each kind of item to write: the elements of the model, with those they extend, and the parts of format.md, by their
+# What `--metamodel` prints for each kind of item to write: the elements of the MetaModel, with those they extend, and the parts of format.md, by their
 # headings; every kind gets SpecificationItem and the parts of every item
 MODEL_MAP: dict[str, tuple[list[str], list[str]]] = {
+    "Workspace": (["Workspace", "Specification"], ["Workspace"]),
     "Product": (["Product"], ["Files"]),
     "Stakeholder": (["Stakeholder"], ["Items"]),
     "ExternalSpec": (["ExternalSpec", "Upstream"], ["Items"]),
@@ -348,5 +351,10 @@ MODEL_MAP: dict[str, tuple[list[str], list[str]]] = {
     "Component": (["Component", "DesignItem", "DesignSystem", "Upstream"], ["Design"]),
     "Shell": (["Shell", "DesignItem", "UIDesign", "InteractionContext", "Upstream"], ["Design"]),
     "InteractionContext": (["InteractionContext", "Part", "DesignItem", "Shell", "Component", "Upstream"], ["Design"]),
+    "Deliverable": (["Deliverable", "ProductDeliverables"], ["Workspace", "Deliverables"]),
+    "ProductDeliverables": (["ProductDeliverables", "Deliverable"], ["Deliverables"]),
+    "ProjectSpecification": (["ProjectSpecification", "Subsystem", "Issue"], ["Workspace", "Project specification"]),
+    "Subsystem": (["Subsystem", "ProjectSpecification"], ["Project specification"]),
+    "Issue": (["Issue", "ProjectSpecification"], ["Project specification"]),
 }
 MODEL_COMMON: tuple[list[str], list[str]] = (["SpecificationItem", "Grouped", "Group"], ["README.md", "Links"])

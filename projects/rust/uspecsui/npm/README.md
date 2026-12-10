@@ -1,6 +1,6 @@
 # uspecsui
 
-A viewer of [uspecs](https://github.com/untillpro/uspecs) specifications, for the people who design systems. It reads the model of a specshub specification, not its files: the items by context and by type, and the page of each item, with what it links and what links it.
+A viewer of [uspecs](https://github.com/untillpro/uspecs) specifications, for the people who design systems. It reads the model of a SpecsHub specification, not its files: the items by context and by type, and the page of each item, with what it links and what links it.
 
 Windows only for now.
 
@@ -27,7 +27,7 @@ uspecsui path/to/spec
 - The search, in the same tree, over the product shown: by names, the ID or the name of an item, or by contents, its text, with the lines that match under it
 - The page of an item: its fields, with every link clickable; for an Entity, its states with the use cases that set them and those that need them; for a use case, its paths and steps; what it links, the upstreams marked, and what links it
 - The page of a product: the items by kind, every problem, and every open question, with the version of the format it is written in
-- specshub 0.15; a specification of a newer version opens with a notice that uspecsui is behind
+- SpecsHub 0.15; a specification of a newer version opens with a notice that uspecsui is behind
 - The design of a product: its design systems and its channels in the tree, and the drawing of each interaction context, drawn live by its design systems, in each theme and layout of its shell, with its parts; each component drawn alone, in each place that a drawing gives it; its anatomy and the navigation map of a channel, as check.py --fix writes them, each in a window of its own, from the pages of its interaction contexts and of its shell
 - Tabs, as a code editor has them: a click opens an item in the preview tab, which the next click reuses, and Ctrl+click in a new tab; Back and Forward go through one history for the window
 - The panel: the open questions and the problems of the product shown, of what the tree shows of it
@@ -38,7 +38,7 @@ uspecsui path/to/spec
 - The terminal is free once the window opens; a log, a file a day in `~/.local/state/uspecsui/logs`, shown in Output, a tab of the panel, with Copy for a report
 - The window opens as it was closed: its position and its size, the width of the tree and the height of the panel, and, for each specification, the tabs, the tree, and the panel; kept in `~/.local/state/uspecsui/state.json`
 
-What it does in full, with its use cases and its rules, is in its [specification](https://github.com/untillpro/uspecs/tree/main/specs/products/uspecsui).
+What it does in full, with its use cases and its rules, is in its [specification](https://github.com/untillpro/uspecs/tree/main/specs/products/uspecs).
 
 It needs Node.js, and WebView2, which Windows 11 has.
 

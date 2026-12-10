@@ -1,9 +1,9 @@
-/* uspecsui: tokens and workbench stylesheet. Its tokens are those of the design of its specification, specs/products/uspecsui/design, which scripts/tokens.mjs writes here; its rules are the app's.
+/* uspecsui: tokens and workbench stylesheet. Its tokens are those of the design of its specification, specs/products/uspecs/design, which scripts/tokens.mjs writes here; its rules are the app's.
    Two settings, on <html>:
      Look:       data-look="warm" for the warm look; absent for the code-editor look
      Appearance: data-theme="light" or "dark" to pin it; absent to follow the system (dark when it says nothing) */
 
-/* tokens: written by scripts/tokens.mjs from specs/products/uspecsui/design/ds/tokens.css; never edit them by hand */
+/* tokens: written by scripts/tokens.mjs from specs/products/uspecs/design/ds/tokens.css; never edit them by hand */
 /* code-editor look */
 :root {
   --chrome: #111317;

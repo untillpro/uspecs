@@ -5,7 +5,7 @@
   - Differences with our approach
 - Caveats
 
-The terms are in [model/README.md](../model/README.md) of the skill, and the rules across elements in its [rules/](../rules/README.md), and this file follows them. Sources not given a link here are in the notes under [industry/](industry/glossary.md).
+The terms are in [metamodel/README.md](../metamodel/README.md) and [glossary.md](../glossary.md) of the skill, and the rules across elements in its [rules/](../rules/README.md), and this file follows them. Sources not given a link here are in the notes under [industry/](industry/glossary.md).
 
 ## Terms
 
@@ -92,7 +92,7 @@ The terms are in [model/README.md](../model/README.md) of the skill, and the rul
 
 #### Caveats
 
-1. Verification is not validation. A use case can be verified, its Scenarios passing, and still not be what the customer needs. The model has no validation yet
+1. Verification is not validation. A use case can be verified, its Scenarios passing, and still not be what the customer needs. The MetaModel has no validation yet
 2. "Satisfies" is Wiegers' plain word here, not SysML's satisfy relationship, in which a design satisfies a requirement
 
 ### Verified

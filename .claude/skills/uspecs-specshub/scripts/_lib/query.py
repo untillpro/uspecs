@@ -1,4 +1,4 @@
-"""What the agent reads, in one call: the model and the format for the kinds of item it writes, the index of a specification, its folders of items
+"""What the agent reads, in one call: the MetaModel and the format for the kinds of item it writes, the index of a specification, its folders of items
 and their groups, and their rows a part at a time, the items that a search matches, and items
 with what they link and what links them."""
 
@@ -31,11 +31,11 @@ NOT_PARAGRAPH: re.Pattern[str] = re.compile(r"\s*(?:[-*]|\d+\.) |\||#|```")
 NAME_WIDTH: int = 80
 
 
-# --- the model and the format, for --model
+# --- the MetaModel and the format, for --metamodel
 
 
 def compact(line: str) -> str:
-    """A line of the model or the format as --model prints it: its links as their text, and a row of a table without the padding of its columns."""
+    """A line of the MetaModel or the format as --metamodel prints it: its links as their text, and a row of a table without the padding of its columns."""
     line = INLINE.sub(r"\1", line)
     if not line.lstrip().startswith("|"):
         return line
@@ -59,17 +59,17 @@ def outside_fences(lines: list[str]) -> list[bool]:
 
 
 def model_lines(element: str) -> list[str]:
-    path: Path = SKILL_DIR / "model" / f"{element}.md"
+    path: Path = SKILL_DIR / "metamodel" / f"{element}.md"
     return path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
 
 
 def parent_of(element: str) -> str | None:
-    """The element that an element of the model extends, if any."""
+    """The element that an element of the MetaModel extends, if any."""
     return next((match.group(1) for line in model_lines(element) if (match := EXTENDS.fullmatch(line))), None)
 
 
 def with_parents(element: str) -> list[str]:
-    """An element of the model, after the elements it extends, the most general first."""
+    """An element of the MetaModel, after the elements it extends, the most general first."""
     chain: list[str] = [element]
     while (parent := parent_of(chain[0])) is not None and parent not in chain:
         chain.insert(0, parent)
@@ -115,7 +115,7 @@ def rules_text(lines: list[str]) -> list[str]:
 
 
 def element_text(element: str) -> list[str]:
-    """An element of the model as --model prints it: its definition, its fields, and its rules, compact."""
+    """An element of the MetaModel as --metamodel prints it: its definition, its fields, and its rules, compact."""
     lines: list[str] = model_lines(element)
     rules_at: int = next((index for index, line in enumerate(lines) if line.strip() == "## Rules"), len(lines))
     out: list[str] = [f"## {element}", ""]
@@ -146,7 +146,7 @@ def format_headings() -> list[tuple[int, int, str]]:
 
 
 def format_part(title: str) -> list[str]:
-    """A part of format.md, by its heading, up to the next heading of its level or above, as --model prints it."""
+    """A part of format.md, by its heading, up to the next heading of its level or above, as --metamodel prints it."""
     lines: list[str] = format_lines()
     headings: list[tuple[int, int, str]] = format_headings()
     found: tuple[int, int, str] | None = next((heading for heading in headings if heading[2] == title), None)
@@ -173,7 +173,7 @@ def rules_index() -> list[str]:
 
 
 def model_text(kinds: list[str]) -> tuple[str, list[str]]:
-    """What --model prints for kinds of item, and the kinds it does not know."""
+    """What --metamodel prints for kinds of item, and the kinds it does not know."""
     unknown: list[str] = [kind for kind in kinds if kind not in MODEL_MAP]
     elements: list[str] = []
     parts: list[str] = []
@@ -193,12 +193,12 @@ def model_text(kinds: list[str]) -> tuple[str, list[str]]:
 
 
 def map_problems(skill: Path) -> list[tuple[str, int, str]]:
-    """The elements and the parts of format.md that the map of --model names, and that do not exist."""
+    """The elements and the parts of format.md that the map of --metamodel names, and that do not exist."""
     problems: list[tuple[str, int, str]] = []
     titles: set[str] = {title for _, _, title in format_headings()}
     for kind, (names, parts) in [("every kind", MODEL_COMMON), *MODEL_MAP.items()]:
         for name in names:
-            if not (skill / "model" / f"{name}.md").is_file():
+            if not (skill / "metamodel" / f"{name}.md").is_file():
                 problems.append(("scripts/_lib/format.py", 0, f"MODEL_MAP gives {kind} the element {name}, which has no file in model/"))
         for title in parts:
             if title not in titles:

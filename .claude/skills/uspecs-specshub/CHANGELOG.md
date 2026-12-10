@@ -2,6 +2,13 @@
 
 The versions of the specification format, `specshub`, that the skill writes, the newest first, each with what a specification has to do. The minor is raised for a new form that no specification breaks, the major for a change that makes specifications fail, once the format is at 1.0; before it, `0.x` raises the minor for both, and makes no promise.
 
+## 0.20
+
+- A uspecs workspace, Workspace-BR-1 to -BR-3: a repository with `.uspecs/specshub.yml`, which names the version of the format, `specshub: "0.20"`, and the paths of its specifications, `products` and `projects`, both required, `[]` for none, each a specification or a folder of them, by default `specs/products` and `specs/projects`; and `.uspecs/repos.yml`, its repositories, mounted in `.repos/`; `check.py` takes its root and checks every specification it names; nothing of a product specification changes; to make one a workspace, move it to `specs/products/<name>/` and write `specshub.yml`
+- The specification of a software project, ProjectSpecification-BR-1 to -BR-4, with its Subsystems, Subsystem-BR-1 to -BR-3, and its Issues, Issue-BR-1: `specs/projects/<ID>/<ID>.md`, with its root, a path from the root of the workspace, its scope, its components, its subsystems, its flows, its issues, and what it exposes and uses; a file of a repository is in one project at most; `check.py --repos` lists the repositories, and the folders of one that no project covers
+- Deliverables, Deliverable-BR-1 and -BR-2, and what a product runs on, ProductDeliverables-BR-1 and -BR-2: `deliverables` of `specshub.yml`, required, by default `specs/deliverables`, a file per deliverable, with its `kind`, how it is `delivered`, and the projects it is `built_from`; `deliverables.md` at the root of a product, its C2 view, with its flows and its deliverables, which no other file of the product links; each level links the one under it alone, Workspace-BR-4; add `deliverables: []` to `specshub.yml` of a workspace with none
+- The model of SpecsHub is the MetaModel, its folder `metamodel/` in place of `model/`, and `check.py --metamodel` in place of `--model`, which stays as an alias; nothing of a specification changes
+
 ## 0.19
 
 - A condition has one form everywhere, UseCase-BR-15: `is`, with values joined by `or`, `is not`, `has` and `has no` for a field of several values, and `all of`, `any of`, or `none of` before a path through a collection; nothing written in the form of 0.18 changes; read the conditions written in words, e.g. "does not have the permission", and write those on a field in the form

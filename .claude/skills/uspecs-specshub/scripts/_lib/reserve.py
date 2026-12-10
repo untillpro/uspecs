@@ -1,7 +1,7 @@
 """The reservation of the next numbers of series of numbered items in a product specification, unique across every branch and every person.
 
 A numbered item is one whose ID is the prefix of its type, any segments, and a number, e.g. `UC-12` or `R-POS-1`; a series is the numbered items
-whose IDs differ only in their number, named by the rest of the ID, e.g. `UC` or `R-POS`, see the glossary of the model. The counters are files on
+whose IDs differ only in their number, named by the rest of the ID, e.g. `UC` or `R-POS`, see the glossary of the skill. The counters are files on
 the branch `_uspecs-ids` of the remote, one per product specification and series, named by the path of the specification and the series, e.g.
 `products/ordering/UC`, each holding the last number reserved; a missing file counts as 0. The first number is the highest of the counter and of
 the numbers of the series in the checkout, plus one. A reservation is a commit on that branch, pushed only while the branch is where it was
@@ -34,7 +34,7 @@ REMOTE: str = "origin"
 ATTEMPTS: int = 20
 # The failures in the repository itself that a reservation retries before it gives up, see LocalRace
 LOCAL_ATTEMPTS: int = 5
-# A series: a prefix of the model, then segments in uppercase kebab-case that start with a letter, e.g. `UC`, `R-POS`; a segment of digits would
+# A series: a prefix of the MetaModel, then segments in uppercase kebab-case that start with a letter, e.g. `UC`, `R-POS`; a segment of digits would
 # read as the number of an ID
 SERIES: re.Pattern[str] = re.compile(rf"(?:{'|'.join(PREFIXES.values())})(?:-[A-Z][A-Z0-9]*)*")
 # A count of numbers to reserve, 1 or more

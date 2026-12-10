@@ -571,9 +571,9 @@ pub(super) fn home(model: &Model, state: State, gone: Option<&str>) -> Element {
                     if let Some(version) = specshub {
                         span { "·" }
                         if newer {
-                            span { class: "version newer", title: "uspecsui reads specshub {SPECSHUB}, and may miss what is new", "specshub {version}" }
+                            span { class: "version newer", title: "uspecsui reads SpecsHub {SPECSHUB}, and may miss what is new", "SpecsHub {version}" }
                         } else {
-                            span { class: "version", title: "The version of the format it is written in", "specshub {version}" }
+                            span { class: "version", title: "The version of the format it is written in", "SpecsHub {version}" }
                         }
                     }
                     span { class: "file", "{root}" }
@@ -1060,8 +1060,10 @@ pub(super) fn link_order(model: &Model, index: usize) -> (String, bool, Vec<(i12
     (context, model.items[index].kind != Kind::Context, natural(&model.items[index].qid))
 }
 
-/// What the item and its parts link, each with whether it is an upstream, in the order of the tables of links.
-pub(super) fn link_targets(model: &Model, own: &[usize]) -> Vec<(usize, bool)> {
+/// What the item and its parts link, split as the glossary of the skill splits them: its upstreams, the items it traces to, and the
+/// items it names with no link of Tracing, e.g. its actor or an Entity; an item that is both is an upstream. Each in the order of the
+/// tables of links.
+pub(super) fn link_targets(model: &Model, own: &[usize]) -> (Vec<usize>, Vec<usize>) {
     let mut targets: BTreeMap<usize, bool> = BTreeMap::new();
     for &part in own {
         for &link in &model.links_out[part] {
@@ -1071,62 +1073,74 @@ pub(super) fn link_targets(model: &Model, own: &[usize]) -> Vec<(usize, bool)> {
             }
         }
     }
-    let mut rows: Vec<(usize, bool)> = targets.into_iter().collect();
-    rows.sort_by_cached_key(|&(target, _)| link_order(model, target));
-    rows
+    let (mut upstream, mut names): (Vec<_>, Vec<_>) = targets.into_iter().partition(|&(_, up)| up);
+    upstream.sort_by_cached_key(|&(target, _)| link_order(model, target));
+    names.sort_by_cached_key(|&(target, _)| link_order(model, target));
+    (upstream.into_iter().map(|(target, _)| target).collect(), names.into_iter().map(|(target, _)| target).collect())
 }
 
-/// The table of what an item links: the context, the ID, the name, and whether it is an upstream.
-pub(super) fn links_table(model: &Model, state: State, rows: Vec<(usize, bool)>) -> Element {
+/// The table of what an item links, its upstreams or the items it names: the context, the ID, and the name.
+pub(super) fn links_table(model: &Model, state: State, rows: Vec<usize>) -> Element {
     rsx! {
         table { class: "sh-links",
-            tr { th { "Context" } th { "ID" } th { "Name" } th { "Upstream" } }
-            for (target, upstream) in rows {
-                {link_row(model, state, target, Some(upstream), &[])}
+            tr { th { "Context" } th { "ID" } th { "Name" } }
+            for target in rows {
+                {link_row(model, state, target, None)}
             }
         }
     }
 }
 
-/// What links the item or its parts, by the items that hold the links, each with the parts of it that link, in the order of the
-/// tables of links.
-pub(super) fn link_sources(model: &Model, index: usize, own: &[usize]) -> Vec<(usize, Vec<usize>)> {
-    let mut sources: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+/// The rows of a table of what links an item: the item that holds the links, and the parts of it that link.
+pub(super) type LinkSources = Vec<(usize, Vec<usize>)>;
+
+/// What links the item or its parts, by the items that hold the links, each with the parts of it that link, split as
+/// [`link_targets`] splits them: its downstreams, the items that trace to it, and the items that name it with no link of Tracing;
+/// an item that does both is a downstream. Each in the order of the tables of links.
+pub(super) fn link_sources(model: &Model, index: usize, own: &[usize]) -> (LinkSources, LinkSources) {
+    let mut sources: BTreeMap<usize, (bool, Vec<usize>)> = BTreeMap::new();
     for &part in own {
         for &link in &model.links_in[part] {
-            let from = model.links[link].from;
+            let link = &model.links[link];
+            let from = link.from;
             let top = model.top(from);
             if top == index {
                 continue;
             }
-            let via = sources.entry(top).or_default();
+            let (downstream, via) = sources.entry(top).or_default();
+            *downstream |= link.upstream;
             if from != top && !via.contains(&from) {
                 via.push(from);
             }
         }
     }
-    let mut rows: Vec<(usize, Vec<usize>)> = sources.into_iter().collect();
-    rows.sort_by_cached_key(|(top, _)| link_order(model, *top));
-    for (_, via) in rows.iter_mut() {
-        via.sort_unstable();
-    }
-    rows
+    let (downstream, named_by): (Vec<_>, Vec<_>) = sources.into_iter().partition(|(_, (down, _))| *down);
+    let rows = |rows: Vec<(usize, (bool, Vec<usize>))>| -> LinkSources {
+        let mut rows: LinkSources = rows.into_iter().map(|(top, (_, mut via))| {
+            via.sort_unstable();
+            (top, via)
+        }).collect();
+        rows.sort_by_cached_key(|(top, _)| link_order(model, *top));
+        rows
+    };
+    (rows(downstream), rows(named_by))
 }
 
-/// The table of what links an item: the context, the ID, the name, and the steps that link.
-pub(super) fn linked_by_table(model: &Model, state: State, rows: Vec<(usize, Vec<usize>)>) -> Element {
+/// The table of what links an item, its downstreams or the items that name it: the context, the ID, the name, and the steps that
+/// link.
+pub(super) fn linked_by_table(model: &Model, state: State, rows: LinkSources) -> Element {
     rsx! {
         table { class: "sh-links",
             tr { th { "Context" } th { "ID" } th { "Name" } th { "Steps" } }
             for (top, via) in rows {
-                {link_row(model, state, top, None, &via)}
+                {link_row(model, state, top, Some(&via))}
             }
         }
     }
 }
 
-/// A row of a table of links: the context, the ID, the name, then whether it is an upstream, or the steps that link.
-pub(super) fn link_row(model: &Model, state: State, index: usize, upstream: Option<bool>, steps: &[usize]) -> Element {
+/// A row of a table of links: the context, the ID, the name, and, in a table of what links an item, the steps that link.
+pub(super) fn link_row(model: &Model, state: State, index: usize, steps: Option<&[usize]>) -> Element {
     let key = model.items[index].qid.clone();
     let name = model.items[index].name.clone().unwrap_or_default();
     let context = context_of(model, index);
@@ -1135,17 +1149,13 @@ pub(super) fn link_row(model: &Model, state: State, index: usize, upstream: Opti
             td { if let Some(context) = context { {chip(model, state, context)} } }
             td { {chip(model, state, index)} }
             td { class: "nm", "{name}" }
-            td {
-                match upstream {
-                    Some(true) => rsx! { span { class: "upstream-mark", "yes" } },
-                    Some(false) => rsx! {},
-                    None => rsx! {
-                        span { class: "via",
-                            for &step in steps {
-                                {part_chip(model, state, step)}
-                            }
+            if let Some(steps) = steps {
+                td {
+                    span { class: "via",
+                        for &step in steps {
+                            {part_chip(model, state, step)}
                         }
-                    },
+                    }
                 }
             }
         }

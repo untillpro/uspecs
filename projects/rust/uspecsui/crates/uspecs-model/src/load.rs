@@ -19,9 +19,9 @@ static LOWER_KEBAB: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[a-z][a-z0-
 
 /// The entries of the root, `glossary.md` among them since 0.15: the terms that the model does not define, which are no items; and
 /// `knowledge/` since 0.17, in place of `constraints/`.
-const ROOT_ENTRIES: [&str; 14] = [
+const ROOT_ENTRIES: [&str; 15] = [
     "README.md", "glossary.md", "origins", "goals", "actors", "channels", "variations", "model", "knowledge", "normative", "journeys", "contexts",
-    "verification", "design",
+    "verification", "design", "deliverables.md",
 ];
 /// The files of the shared design system, `design/ds/`, beside its README.md and `components/`; a channel's own has them but the tokens.
 const DS_FILES: [&str; 5] = ["assets.css", "tokens.resolver.json", "tokens.css", "components.css", "components.js"];
@@ -137,7 +137,7 @@ impl Walk {
         walk.push(readme, Role::Product);
         for entry in walk.entries(root) {
             if !ROOT_ENTRIES.contains(&entry.name.as_str()) {
-                walk.problem(&entry.path, "BR-12", "not part of the format of a specshub specification");
+                walk.problem(&entry.path, "BR-12", "not part of the format of a SpecsHub specification");
             }
         }
         for name in ["goals", "knowledge", "normative", "verification", "origins", "actors"] {

@@ -1,0 +1,5 @@
+# The specifications of uspecs, in SpecsHub, see the skill uspecs-specshub
+specshub: "0.20"
+products: [specs/products]
+deliverables: [specs/deliverables]
+projects: [specs/projects]

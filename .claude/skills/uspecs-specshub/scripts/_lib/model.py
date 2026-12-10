@@ -1,4 +1,4 @@
-"""The model of the skill: the Tracing graph, and the enum types and the fields of each kind, read from the files of `model/`."""
+"""The MetaModel of the skill: the Tracing graph, and the enum types and the fields of each kind, read from the files of `metamodel/`."""
 
 from __future__ import annotations
 
@@ -10,9 +10,9 @@ from .md import Doc, Section, parse_doc, table_cells
 
 SKILL_DIR: Path = Path(__file__).resolve().parent.parent.parent
 # The file of the rule whose graph is Tracing
-TRACING_RULE: Path = SKILL_DIR / "model" / "TraceableItem.md"
+TRACING_RULE: Path = SKILL_DIR / "metamodel" / "TraceableItem.md"
 ENUM_TYPES: str = "EnumTypes.md"
-# The kind of item that check.py gives an element of the model, when the two names differ
+# The kind of item that check.py gives an element of the MetaModel, when the two names differ
 KIND_OF_ELEMENT: dict[str, str] = {"UseCase": "UC"}
 # The structures that a field holds, written as sub-bullets or links, and how check.py checks them
 STRUCTURES: dict[str, str] = {
@@ -56,7 +56,7 @@ def tracing_graph(rule_file: Path) -> str:
 
 
 def load_tracing(rule_file: Path) -> Tracing:
-    """Read the kinds and the arrows of the Tracing graph of the model."""
+    """Read the kinds and the arrows of the Tracing graph of the MetaModel."""
     parents: dict[str, str] = {}
     arrows: list[tuple[str, str, str]] = []
     stack: list[str] = []
@@ -91,7 +91,7 @@ class FieldRow:
 
 @dataclass
 class Model:
-    """What check.py reads from the model: the enum types, and the fields of each kind of item."""
+    """What check.py reads from the MetaModel: the enum types, and the fields of each kind of item."""
 
     enums: dict[str, frozenset[str]]
     fields: dict[str, dict[str, str]]
@@ -176,7 +176,7 @@ def changes_since(version: str, changelog: Path) -> list[str]:
 
 
 # The fields of each kind and their types: text, enum:<Enum>, ref:<Kind|Kind>, refs:<Kind|Kind>, owner, or a structure
-MODEL: Model = load_model(SKILL_DIR / "model")
+MODEL: Model = load_model(SKILL_DIR / "metamodel")
 # The version of the specification format that the skill writes, `specshub` in the frontmatter of SKILL.md, and its changelog
 SPECSHUB: str = parse_doc(SKILL_DIR / "SKILL.md").frontmatter.get("specshub", "")
 CHANGELOG: Path = SKILL_DIR / "CHANGELOG.md"

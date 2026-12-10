@@ -1,5 +1,5 @@
 // Writes the tokens of the stylesheet of the app, src/uspecsui.css, from those of the design of its specification, the tokens.css that
-// check.py --fix writes from specs/products/uspecsui/design/ds/tokens.resolver.json: the base, the code-editor look in dark, in :root, then
+// check.py --fix writes from specs/products/uspecs/design/ds/tokens.resolver.json: the base, the code-editor look in dark, in :root, then
 // each theme as the app sets it on <html>, its look in data-look, and its appearance in data-theme, or prefers-color-scheme while it follows
 // the system. Run it after the tokens change, then check.py --fix.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-// The specification is at the root of the repository, three folders up: specs/products/uspecsui
+// The specification is at the root of the repository, three folders up: specs/products/uspecs
 const source = join(root, "..", "..", "..", "specs", "products", "uspecsui", "design", "ds", "tokens.css");
 const target = join(root, "src", "uspecsui.css");
 const START = "/* tokens: written by scripts/tokens.mjs";
@@ -29,7 +29,7 @@ const block = (selector, values, scheme, indent = "") =>
   [`${indent}${selector} {`, ...values.map(([token, value]) => `${indent}  ${token}: ${value};`), `${indent}  color-scheme: ${scheme};`, `${indent}}`].join("\n");
 const system = (selector, values) => `@media (prefers-color-scheme: light) {\n${block(selector, values, "light", "  ")}\n}`;
 const css = [
-  `${START} from specs/products/uspecsui/design/ds/tokens.css; never edit them by hand */`,
+  `${START} from specs/products/uspecs/design/ds/tokens.css; never edit them by hand */`,
   "/* code-editor look */",
   block(":root", [...base], "dark"),
   system(':root:not([data-theme="dark"])', resolved("light")),

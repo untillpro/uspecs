@@ -68,7 +68,7 @@ pub(super) const SECTIONS_SCRIPT: &str = r#"(function () {
 })();"#;
 
 impl State {
-    /// Folds or unfolds a section or a path of a page, by its key, `shop:UC-3#sec-links`.
+    /// Folds or unfolds a section or a path of a page, by its key, `shop:UC-3#sec-upstream`.
     pub(super) fn set_folded(mut self, key: &str, folded: bool) {
         if self.sections.peek().contains(key) != folded {
             let mut sections = self.sections.write();
@@ -184,14 +184,20 @@ pub(super) fn item_sections(model: &Model, state: State, index: usize) -> Elemen
         };
         sections.push(Section::plain(id, heading, requirements.len(), body));
     }
-    // What it links, and what links it
-    let targets = link_targets(model, &own);
-    if !targets.is_empty() {
-        sections.push(Section::plain("sec-links", "Links", targets.len(), links_table(model, state, targets)));
+    // What it traces to and what traces to it, then what it names and what names it, with no link of Tracing
+    let (upstream, names) = link_targets(model, &own);
+    let (downstream, named_by) = link_sources(model, index, &own);
+    if !upstream.is_empty() {
+        sections.push(Section::plain("sec-upstream", "Upstream", upstream.len(), links_table(model, state, upstream)));
     }
-    let sources = link_sources(model, index, &own);
-    if !sources.is_empty() {
-        sections.push(Section::plain("sec-linked-by", "Linked by", sources.len(), linked_by_table(model, state, sources)));
+    if !downstream.is_empty() {
+        sections.push(Section::plain("sec-downstream", "Downstream", downstream.len(), linked_by_table(model, state, downstream)));
+    }
+    if !names.is_empty() {
+        sections.push(Section::plain("sec-names", "Names", names.len(), links_table(model, state, names)));
+    }
+    if !named_by.is_empty() {
+        sections.push(Section::plain("sec-named-by", "Named by", named_by.len(), linked_by_table(model, state, named_by)));
     }
     // The marks of the item and of its parts, the one last clicked in the panel marked
     let focus = state.todo_focus.read().clone();

@@ -1,0 +1,50 @@
+# Workspace
+
+The specification of a uspecs workspace: a repository with `.uspecs/` at its root, where people and agents work on products and on the software projects that implement them. `.uspecs/` holds two files alone, `specshub.yml` and `repos.yml`; the specifications sit in folders of their own, by default `specs/products/`, `specs/deliverables/`, and `specs/projects/`; the code repositories of `repos.yml` are mounted in the folder that `repos` names, each at `<repos>/<name>`, which git ignores. `check.py` takes the root of the workspace in place of the folder of one product, and checks every specification of it, see [format.md](../format.md#workspace).
+
+- extends: [Specification](Specification.md)
+
+## Fields
+
+| Field                                        | Written | Meaning                                                                                                                                                      |
+| -------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `specshub`                                   | yaml    | The version of the format that the workspace is written in, `specshub: "0.20"`, in `specshub.yml`, as the frontmatter of a product names it, [BR-29](../rules/BR-29.md) |
+| `products: Product*`                         | yaml    | `products:` of `specshub.yml`, a list of paths from the root of the workspace, required, `[]` for none: each a product specification, or a folder whose subfolders are product specifications, e.g. `specs/products` |
+| `projects: ProjectSpecification*`            | yaml    | `projects:` of `specshub.yml`, in the same form, required: each a project specification, or a folder of them, e.g. `specs/projects`                           |
+| `deliverables: Deliverable*`                 | yaml    | `deliverables:` of `specshub.yml`, in the same form, required: each a deliverable, a file, or a folder of them, e.g. `specs/deliverables`                     |
+| `repos` (optional)                           | yaml    | `repos:` of `specshub.yml`, the folder where the repositories are mounted, `.repos` by default                                                               |
+| `repositories: Repository*`                  | yaml    | `repos:` of `repos.yml`, a list, each with `name`, the folder it is mounted in, `url`, and `default_branch`; `repos.yml` may be left out when it lists none   |
+
+## Rules
+
+### Workspace-BR-1: Its files
+
+`.uspecs/` holds `specshub.yml`, and `repos.yml` when the workspace has repositories, and nothing else; `specshub.yml` has `specshub`, `products`, `deliverables`, and `projects`, and `repos` at most, and `repos.yml` a list `repos`, each with `name`, `url`, and `default_branch`, its name once.
+
+- checked_by: tool
+- violation: a `specshub.yml` with no `projects:`; a repository with no `default_branch`
+- fix: `projects: []`, or the folder of the projects; its `default_branch`, e.g. `main`
+
+### Workspace-BR-2: Each path names specifications
+
+Each path of `products`, `deliverables`, and `projects` is a specification of that kind, or a folder that holds at least one; a specification is reached once, by its folder or by its own path.
+
+- checked_by: tool
+- violation: `products: [specs/product]`, a folder that does not exist; `specs/products` and `specs/products/shop` both
+- fix: `specs/products`; one of the two
+
+### Workspace-BR-3: A root under the mounted repositories names one
+
+The root of a project under the folder of `repos` names a repository of `repos.yml` as the folder right under it, e.g. `.repos/shop/apps/backend/` names `shop`.
+
+- checked_by: tool
+- violation: `- root: .repos/shp/`, where `repos.yml` lists `shop`
+- fix: `- root: .repos/shop/`
+
+### Workspace-BR-4: Each level links the one under it alone
+
+A product links its deliverables, in its `deliverables.md`, and a deliverable its projects, in `built_from`; a project links no deliverable and no product, and a deliverable no product; a product links them from `deliverables.md` alone, see [ProductDeliverables-BR-2](ProductDeliverables.md#productdeliverables-br-2-the-prd-links-none-of-it).
+
+- checked_by: tool
+- violation: a project with a line `- implements: [ordering](../../products/ordering/README.md)`
+- fix: the product lists the deliverable in its `deliverables.md`, and the deliverable lists the project in `built_from`

@@ -16,7 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       CHECK: .claude/skills/uspecs-specshub/scripts/check.py
-      EXAMPLE: .claude/skills/uspecs-specshub/examples/ordering
+      EXAMPLE: .claude/skills/uspecs-specshub/examples/shop
+      EXAMPLE_PRODUCT: .claude/skills/uspecs-specshub/examples/shop/specs/products/ordering
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.1 # it has no major tag
@@ -28,7 +29,7 @@ jobs:
       - name: The specifications of the repository
         run: |
           uv run "$CHECK" "$EXAMPLE"
-          for spec in specs/products/*/; do uv run "$CHECK" "$spec"; done
+          uv run "$CHECK" .
 
       # check.py --reserve, against bare remotes of its own in temporary folders; it pushes nothing to GitHub
       - name: The tests of the skill
@@ -37,6 +38,6 @@ jobs:
       - name: The parser of uspecsui against the checker
         working-directory: projects/rust/uspecsui
         run: |
-          specs="$GITHUB_WORKSPACE/$EXAMPLE"
+          specs="$GITHUB_WORKSPACE/$EXAMPLE_PRODUCT"
           for spec in "$GITHUB_WORKSPACE"/specs/products/*/; do specs="$specs;$spec"; done
           USPECS_SPECSHUB_CHECK="$GITHUB_WORKSPACE/$CHECK" USPECS_SPECSHUB_SPECS="$specs" cargo test -p uspecs-model -- --nocapture

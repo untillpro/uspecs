@@ -1,0 +1,41 @@
+# uspecs3
+
+The plugin uspecs3 of Claude Code, with every skill it publishes: for now `uspecs-specshub`, the MetaModel of SpecsHub, its format and rules, the procedures of the agent, and the checker; with the tests of the skill.
+
+- root: `./`
+- stack: Python, Markdown
+- owner: Maxim
+
+## Scope
+
+```gitignore
+/.claude/
+/.claude-plugin/
+/projects/uspecs/
+```
+
+## Requires
+
+- uv: runs `check.py` and the tests, the version of Python in the header of each script
+- Pyright: run by `check.py --skill` through `uvx`, its settings in `scripts/pyrightconfig.json`
+
+## Commands
+
+- check: `uv run .claude/skills/uspecs-specshub/scripts/check.py --skill`
+- test: `uv run projects/uspecs/tests/test_reserve.py`
+- example: `uv run .claude/skills/uspecs-specshub/scripts/check.py .claude/skills/uspecs-specshub/examples/shop`
+
+## Components
+
+- MetaModel, `.claude/skills/uspecs-specshub/metamodel/`, `.claude/skills/uspecs-specshub/rules/`: the types of SpecsHub, each a file with its fields and its rules, and the rules across them
+- Format, `.claude/skills/uspecs-specshub/format.md`: how a specification is written in files
+- Procedures, `.claude/skills/uspecs-specshub/SKILL.md`, `.claude/skills/uspecs-specshub/guides/`: what the agent does to create, change, and check a specification
+- Checker, `.claude/skills/uspecs-specshub/scripts/`: `check.py` and its modules; every check names the rule it checks
+- Example, `.claude/skills/uspecs-specshub/examples/`: a workspace that every change is checked on
+- Plugin, `.claude/.claude-plugin/`, `.claude-plugin/`: the manifest of the plugin and of the marketplace
+- Tests, `projects/uspecs/tests/`: `--reserve` against bare remotes of their own
+
+## Exposes
+
+- check.py, CLI, `.claude/skills/uspecs-specshub/scripts/check.py`: checks a specification or a workspace, for agents, the CI, and the parity test of uspecsui
+- uspecs-specshub, a skill, `.claude/skills/uspecs-specshub/SKILL.md`: edits and applies specifications in SpecsHub

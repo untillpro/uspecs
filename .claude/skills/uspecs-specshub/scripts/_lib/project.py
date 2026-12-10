@@ -1,0 +1,486 @@
+"""The specification of a software project: its files, its subsystems, its issues, its scope, and the checks of its rules."""
+
+from __future__ import annotations
+
+import os
+import re
+import subprocess
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from .md import Bullet, Doc, Section, first_paragraph, parse_bullets, parse_doc, prose
+
+KEBAB: re.Pattern[str] = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+# The sections of a project, in their order, and those of a subsystem file
+PROJECT_SECTIONS: list[str] = ["Scope", "Requires", "Commands", "Components", "Subsystems", "Flows", "Issues", "Exposes", "Uses"]
+SUBSYSTEM_SECTIONS: list[str] = ["Components", "Subsystems", "Flows"]
+PROJECT_BULLETS: list[str] = ["root", "stack", "owner", "docs"]
+PROJECT_REQUIRED: frozenset[str] = frozenset({"root", "stack", "owner"})
+ISSUE_BULLETS: list[str] = ["path", "subsystem", "consequence"]
+ISSUE_REQUIRED: frozenset[str] = frozenset({"path", "consequence"})
+# A line of components, subsystems, or uses: its name, linked or not, its paths in backticks, `(external)`, then what it is
+ENTRY: re.Pattern[str] = re.compile(r"(?P<head>\[[^\]]+\]\([^)\s]+\)|[^,:`\[\]]+?)(?P<paths>(?:, `[^`]+`)*)(?P<external> \(external\))?: (?P<what>.+)")
+LINK: re.Pattern[str] = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
+FIELD: re.Pattern[str] = re.compile(r"([a-z_]+): ?(.*)")
+TODO_MARK: re.Pattern[str] = re.compile(r"// TODO\([^)]+\): \S.*")
+GLOB_CHARS: re.Pattern[str] = re.compile(r"[*?\[]")
+# A node of a flowchart: its ID, then its shape and label, then its class
+NODE: re.Pattern[str] = re.compile(r"(\w+)\s*(\[\(\"[^\"]*\"\)\]|\[\[\"[^\"]*\"\]\]|\(\[\"[^\"]*\"\]\)|\[\"[^\"]*\"\])?(?::::(\w+))?")
+EDGE: re.Pattern[str] = re.compile(r"\s*-->(?:\|([^|]*)\|)?\s*")
+MAX_LABEL_ITEMS: int = 3
+
+
+class Reporter:
+    """What collects the errors of the rules of the skill, the paths of their files from a root, and the notes."""
+
+    def __init__(self, root: Path) -> None:
+        self.root: Path = root
+        self.errors: list[tuple[str, int, str, str]] = []
+        self.notes: list[str] = []
+
+    def rel(self, path: Path) -> str:
+        try:
+            return path.resolve().relative_to(self.root.resolve()).as_posix()
+        except ValueError:
+            return path.as_posix()
+
+    def error(self, path: Path, line: int, rule: str, message: str) -> None:
+        """Report a violation of a rule of the skill, named by its ID, e.g. `ProjectSpecification-BR-1`."""
+        self.errors.append((self.rel(path), line, rule, message))
+
+
+@dataclass
+class Entry:
+    """A line of `## Components`, `## Subsystems`, or `## Uses`: a name, linked or not, its paths, and what it is."""
+
+    name: str
+    link: str | None
+    paths: list[str]
+    external: bool
+    what: str
+    line: int
+
+
+@dataclass
+class Part:
+    """A file of a project: the project itself, or a subsystem with a file of its own."""
+
+    file: Path
+    doc: Doc
+    title: str
+    description: str
+    bullets: dict[str, Bullet]
+    sections: dict[str, Section]
+    components: list[Entry] = field(default_factory=lambda: [])
+    subsystems: list[Entry] = field(default_factory=lambda: [])
+    parent: Part | None = None
+
+
+@dataclass
+class Issue:
+    """A file of `issues/`, with its bullets."""
+
+    file: Path
+    doc: Doc
+    bullets: dict[str, Bullet]
+
+
+def backticked(text: str) -> list[str]:
+    return re.findall(r"`([^`]+)`", text)
+
+
+def pattern_regex(pattern: str) -> tuple[re.Pattern[str], bool]:
+    """A pattern in the syntax of `.gitignore`, without its `!`, as a regex over paths relative to the root, and whether it matches folders only."""
+    folder_only: bool = pattern.endswith("/")
+    body: str = pattern.rstrip("/")
+    anchored: bool = body.startswith("/") or "/" in body
+    body = body.lstrip("/")
+    out: str = ""
+    index: int = 0
+    while index < len(body):
+        if body.startswith("**/", index):
+            out += "(?:.*/)?"
+            index += 3
+        elif body.startswith("**", index):
+            out += ".*"
+            index += 2
+        elif body[index] == "*":
+            out += "[^/]*"
+            index += 1
+        elif body[index] == "?":
+            out += "[^/]"
+            index += 1
+        else:
+            out += re.escape(body[index])
+            index += 1
+    return re.compile(("" if anchored else "(?:.*/)?") + out), folder_only
+
+
+@dataclass
+class Scope:
+    """The patterns of `## Scope`: a pattern selects, `!` leaves out, the last that matches decides; with no pattern that selects, the whole root, less those left out."""
+
+    patterns: list[tuple[bool, re.Pattern[str], bool]]
+
+    @staticmethod
+    def parse(lines: list[str]) -> Scope:
+        patterns: list[tuple[bool, re.Pattern[str], bool]] = []
+        for raw in lines:
+            text: str = raw.strip()
+            if not text or text.startswith("#"):
+                continue
+            negated: bool = text.startswith("!")
+            regex, folder_only = pattern_regex(text[1:] if negated else text)
+            patterns.append((negated, regex, folder_only))
+        return Scope(patterns)
+
+    def holds(self, rel: str, is_dir: bool = False) -> bool:
+        """Whether a path relative to the root, a file or a folder, is in the scope."""
+        rel = rel.strip("/")
+        if not rel:
+            return True
+        parts: list[str] = rel.split("/")
+        prefixes: list[tuple[str, bool]] = [("/".join(parts[: count + 1]), count + 1 < len(parts) or is_dir) for count in range(len(parts))]
+        inside: bool = not any(not negated for negated, _, _ in self.patterns)
+        for negated, regex, folder_only in self.patterns:
+            if any(regex.fullmatch(prefix) and (folder or not folder_only) for prefix, folder in prefixes):
+                inside = not negated
+        return inside
+
+
+def list_files(folder: Path) -> list[str]:
+    """The files under a folder, relative to it, as git lists them, tracked or not, but ignored; by a walk when it is in no repository."""
+    try:
+        result: subprocess.CompletedProcess[bytes] = subprocess.run(
+            ["git", "-C", str(folder), "ls-files", "--cached", "--others", "--exclude-standard", "-z"], capture_output=True, check=True
+        )
+        return sorted({name for name in result.stdout.decode("utf-8").split("\0") if name and (folder / name).is_file()})
+    except (OSError, subprocess.CalledProcessError):
+        found: list[str] = []
+        for current, dirs, files in os.walk(folder):
+            dirs[:] = [name for name in dirs if not name.startswith(".")]
+            found += [(Path(current) / name).relative_to(folder).as_posix() for name in files]
+        return sorted(found)
+
+
+def label_items(label: str) -> int:
+    """How many items the label of an edge names, `...` aside."""
+    return len([item for item in (part.strip() for part in label.split(",")) if item and item != "..."])
+
+
+def flowchart(lines: list[str], start: int, end: int) -> tuple[dict[str, tuple[str, str, str | None]], list[tuple[int, str]]]:
+    """The nodes of the Mermaid flowcharts of lines[start:end], each by its ID with its label, its shape, and its class; and the labels of the edges, with their lines."""
+    nodes: dict[str, tuple[str, str, str | None]] = {}
+    labels: list[tuple[int, str]] = []
+    inside: bool = False
+    for index in range(start, end):
+        line: str = lines[index].strip()
+        if line.startswith("```"):
+            inside = line.startswith("```mermaid")
+            continue
+        if not inside or not line or line.startswith(("flowchart", "graph", "classDef", "%%", "class ")):
+            continue
+        for position, piece in enumerate(EDGE.split(line)):
+            if position % 2:
+                labels.append((index + 1, piece or ""))
+                continue
+            node = NODE.fullmatch(piece.strip())
+            if node is None:
+                continue
+            shape: str = node.group(2) or ""
+            label: str = re.sub(r"^[\[\(]+\"|\"[\]\)]+$", "", shape) if shape else node.group(1)
+            if node.group(1) not in nodes or shape:
+                nodes[node.group(1)] = (label, shape, node.group(3))
+    return nodes, labels
+
+
+class Project:
+    """The specification of a software project, `<ID>/<ID>.md` with `subsystems/` and `issues/`, loaded from its folder."""
+
+    def __init__(self, folder: Path, workspace_root: Path, report: Reporter) -> None:
+        self.folder: Path = folder
+        self.id: str = folder.name
+        self.file: Path = folder / f"{folder.name}.md"
+        self.workspace_root: Path = workspace_root
+        self.report: Reporter = report
+        self.parts: list[Part] = []
+        self.issues: list[Issue] = []
+        self.uses: list[Entry] = []
+        self.exposes: list[str] = []
+        self.root_rel: str | None = None
+        self.root_line: int = 1
+        self.scope: Scope = Scope([])
+        self.files: list[str] | None = None
+
+    @property
+    def main(self) -> Part:
+        return self.parts[0]
+
+    @property
+    def root(self) -> Path | None:
+        return None if self.root_rel is None else self.workspace_root / self.root_rel
+
+    def error(self, path: Path, line: int, rule: str, message: str) -> None:
+        self.report.error(path, line, rule, message)
+
+    # --- loading
+
+    def read_part(self, file: Path, sections: list[str], bullets: list[str], required: frozenset[str]) -> Part:
+        doc: Doc = parse_doc(file)
+        title_section: Section | None = doc.sections[0] if doc.sections and doc.sections[0].level == 1 else None
+        if title_section is None:
+            self.error(file, 1, "ProjectSpecification-BR-1", "a file of a project starts with its title, `# <name>`")
+            return Part(file, doc, "", "", {}, {})
+        description, index = first_paragraph(doc, title_section.start, title_section.end)
+        if not description:
+            self.error(file, title_section.line, "ProjectSpecification-BR-1", "its description follows its title: what it is for, or what it does, in a sentence or two")
+        while index < title_section.end and not doc.lines[index].strip():
+            index += 1
+        found: dict[str, Bullet] = {}
+        if index < title_section.end and doc.lines[index].startswith("- "):
+            listed, _ = parse_bullets(doc.lines, index, title_section.end)
+            for bullet in listed:
+                match = FIELD.fullmatch(bullet.text)
+                if match is None or match.group(1) not in bullets:
+                    self.error(file, bullet.line, "ProjectSpecification-BR-1", f"a bullet of its head is one of {', '.join(bullets)}: {bullet.text}")
+                    continue
+                if match.group(1) in found:
+                    self.error(file, bullet.line, "ProjectSpecification-BR-1", f"`{match.group(1)}` twice")
+                found[match.group(1)] = bullet
+        for name in [name for name in bullets if name in required and name not in found]:
+            self.error(file, title_section.line, "ProjectSpecification-BR-1", f"no `- {name}:`")
+        titles: dict[str, Section] = {}
+        last: int = -1
+        for section in doc.sections[1:]:
+            if section.level != 2:
+                continue
+            if section.title not in sections:
+                self.error(file, section.line, "ProjectSpecification-BR-1", f"`## {section.title}` is no section of it; its sections: {', '.join(sections)}")
+                continue
+            position: int = sections.index(section.title)
+            if position <= last:
+                self.error(file, section.line, "ProjectSpecification-BR-1", f"`## {section.title}` is out of the order {', '.join(sections)}")
+            last = max(last, position)
+            titles[section.title] = section
+        part = Part(file, doc, title_section.title, description, found, titles)
+        part.components = self.entries(part, "Components", True)
+        part.subsystems = self.entries(part, "Subsystems", True)
+        return part
+
+    def entries(self, part: Part, title: str, with_paths: bool) -> list[Entry]:
+        """The lines of a section of components, subsystems, or uses."""
+        section: Section | None = part.sections.get(title)
+        if section is None:
+            return []
+        result: list[Entry] = []
+        for index, line in prose(part.doc.lines[section.start : section.end]):
+            if not line.startswith("- "):
+                continue
+            number: int = section.start + index + 1
+            match = ENTRY.fullmatch(line[2:].strip())
+            paths: list[str] = backticked(match.group("paths")) if match else []
+            if match is None or (with_paths and not paths) or (not with_paths and paths):
+                form: str = "``- Name, `path`: what it does``" if with_paths else "`- [project](../project/project.md): what it uses`, or `- Name (external): what it uses`"
+                self.error(part.file, number, "ProjectSpecification-BR-1", f"a line of `## {title}` is {form}: {line}")
+                continue
+            head: str = match.group("head").strip()
+            link = LINK.fullmatch(head)
+            result.append(Entry(link.group(1) if link else head, link.group(2) if link else None, paths, bool(match.group("external")), match.group("what"), number))
+        return result
+
+    def load(self) -> None:
+        main: Part = self.read_part(self.file, PROJECT_SECTIONS, PROJECT_BULLETS, PROJECT_REQUIRED)
+        self.parts.append(main)
+        if "Components" not in main.sections and main.title:
+            self.error(self.file, 1, "ProjectSpecification-BR-1", "no `## Components`, the components of its root")
+        if root := main.bullets.get("root"):
+            self.root_line = root.line
+            field_match = FIELD.fullmatch(root.text)
+            value: str = field_match.group(2) if field_match else ""
+            paths: list[str] = backticked(value)
+            if len(paths) != 1 or not paths[0].endswith("/") or paths[0].startswith(("/", "../")) or ".." in paths[0].split("/"):
+                self.error(self.file, root.line, "ProjectSpecification-BR-1", f"`root` is a folder, a path from the root of the workspace in backticks, ending in `/`: {value}")
+            else:
+                self.root_rel = paths[0]
+        if scope := main.sections.get("Scope"):
+            lines: list[str] = main.doc.lines[scope.start : scope.end]
+            fenced: list[str] = []
+            inside: bool = False
+            for line in lines:
+                if line.lstrip().startswith("```"):
+                    inside = not inside
+                elif inside:
+                    fenced.append(line)
+            self.scope = Scope.parse(fenced)
+        self.uses = self.entries(main, "Uses", False)
+        if exposes := main.sections.get("Exposes"):
+            self.exposes = [line[2:] for _, line in prose(main.doc.lines[exposes.start : exposes.end]) if line.startswith("- ")]
+        # The subsystems with a file of their own, from the root down
+        queue: list[Part] = [main]
+        seen: set[Path] = {self.file.resolve()}
+        while queue:
+            part: Part = queue.pop(0)
+            for entry in part.subsystems:
+                if entry.link is None:
+                    continue
+                target: Path = (part.file.parent / entry.link.split("#")[0]).resolve()
+                if target in seen or not target.is_file() or target.parent != (self.folder / "subsystems").resolve():
+                    continue
+                seen.add(target)
+                child: Part = self.read_part(target, SUBSYSTEM_SECTIONS, ["path"], frozenset({"path"}))
+                child.parent = part
+                self.parts.append(child)
+                queue.append(child)
+        if issues_section := main.sections.get("Issues"):
+            for index, line in prose(main.doc.lines[issues_section.start : issues_section.end]):
+                if not line.startswith("- "):
+                    continue
+                link = LINK.match(line[2:])
+                target = (self.folder / link.group(2)).resolve() if link else self.folder
+                if link is None or target.parent != (self.folder / "issues").resolve():
+                    self.error(self.file, issues_section.start + index + 1, "ProjectSpecification-BR-1", f"a line of `## Issues` starts with the title of an issue, linked to its file in `issues/`: {line}")
+                elif target.is_file():
+                    self.issues.append(self.read_issue(target))
+
+    def read_issue(self, file: Path) -> Issue:
+        doc: Doc = parse_doc(file)
+        title: Section | None = doc.sections[0] if doc.sections and doc.sections[0].level == 1 else None
+        if title is None:
+            self.error(file, 1, "ProjectSpecification-BR-1", "an issue starts with its title, `# <what is wrong>`")
+            return Issue(file, doc, {})
+        index: int = title.start
+        while index < title.end and not doc.lines[index].strip():
+            index += 1
+        if index >= title.end or not TODO_MARK.fullmatch(doc.lines[index].strip()):
+            self.error(file, index + 1 if index < title.end else title.line, "Issue-BR-1", "the body of an issue starts with `// TODO(<who>): <what would fix it>`")
+        else:
+            index += 1
+        marks: int = sum(line.count("// TODO") for _, line in prose(doc.lines))
+        if marks > 1:
+            self.error(file, title.line, "Issue-BR-1", f"an issue carries one `// TODO`, and this one {marks}")
+        while index < title.end and not doc.lines[index].strip():
+            index += 1
+        found: dict[str, Bullet] = {}
+        if index < title.end and doc.lines[index].startswith("- "):
+            listed, _ = parse_bullets(doc.lines, index, title.end)
+            for bullet in listed:
+                match = FIELD.fullmatch(bullet.text)
+                if match is None or match.group(1) not in ISSUE_BULLETS:
+                    self.error(file, bullet.line, "Issue-BR-1", f"a bullet of an issue is one of {', '.join(ISSUE_BULLETS)}: {bullet.text}")
+                else:
+                    found[match.group(1)] = bullet
+        for name in [name for name in ISSUE_BULLETS if name in ISSUE_REQUIRED and name not in found]:
+            self.error(file, title.line, "Issue-BR-1", f"no `- {name}:`")
+        return Issue(file, doc, found)
+
+    # --- checks
+
+    def check(self, projects: dict[Path, Project]) -> None:
+        self.check_files()
+        self.check_links()
+        self.check_flows()
+        self.check_uses(projects)
+
+    def check_files(self) -> None:
+        """Its file is `<ID>/<ID>.md` in kebab-case, titled by its ID, and every file of its folder is linked: a subsystem by its parent, an issue by `## Issues`."""
+        if not KEBAB.fullmatch(self.id):
+            self.error(self.file, 1, "ProjectSpecification-BR-1", f"the ID of a project is in kebab-case, e.g. `order-backend`: {self.id}")
+        if self.main.title and self.main.title != self.id:
+            self.error(self.file, 1, "ProjectSpecification-BR-1", f"its title is its ID, `# {self.id}`, the name of its folder and of its file")
+        linked: set[Path] = {part.file.resolve() for part in self.parts} | {issue.file.resolve() for issue in self.issues}
+        for path in sorted(self.folder.iterdir()):
+            if path.name.startswith("."):
+                continue
+            if path.is_dir() and path.name in ("subsystems", "issues"):
+                for inner in sorted(path.iterdir()):
+                    if inner.suffix != ".md" or not KEBAB.fullmatch(inner.stem):
+                        self.error(inner, 1, "ProjectSpecification-BR-1", f"`{path.name}/` holds files `<ID>.md`, the ID in kebab-case")
+                    elif inner.resolve() not in linked:
+                        whose: str = "the `## Subsystems` of its parent" if path.name == "subsystems" else "`## Issues` of the project"
+                        self.error(inner, 1, "ProjectSpecification-BR-1", f"no line of {whose} links it")
+            elif path.resolve() != self.file.resolve():
+                self.error(path, 1, "ProjectSpecification-BR-1", f"the folder of a project holds `{self.id}.md`, `subsystems/`, and `issues/` alone")
+
+    def check_links(self) -> None:
+        docs: list[Doc] = [part.doc for part in self.parts] + [issue.doc for issue in self.issues]
+        for doc in docs:
+            for target, line in doc.links:
+                if re.match(r"[a-z]+:", target) or target.startswith("#"):
+                    continue
+                if not (doc.path.parent / target.split("#")[0]).exists():
+                    self.error(doc.path, line, "ProjectSpecification-BR-1", f"{target} names no file")
+
+    def check_flows(self) -> None:
+        """The nodes of each diagram are defined above it, and the labels of its edges name three items at most."""
+        uses: set[str] = {entry.name for entry in self.uses}
+        for part in self.parts:
+            section: Section | None = part.sections.get("Flows")
+            if section is None:
+                continue
+            own: set[str] = {entry.name for entry in part.components + part.subsystems}
+            parent: set[str] = {entry.name for entry in part.parent.components + part.parent.subsystems} if part.parent else set()
+            nodes, labels = flowchart(part.doc.lines, section.start, section.end)
+            for line_no, label in labels:
+                if label_items(label) > MAX_LABEL_ITEMS:
+                    self.error(part.file, line_no, "Subsystem-BR-2", f"a label of an edge names {MAX_LABEL_ITEMS} items at most, then `...`: {label}")
+            named: set[str] = set()
+            for node_id, (label, shape, cls) in nodes.items():
+                names: list[str] = [name.strip() for name in label.split(",")]
+                named.update(names)
+                if cls == "technology" or shape.startswith("(["):
+                    continue
+                unknown: list[str] = [name for name in names if name not in own | parent | uses]
+                if unknown:
+                    self.error(part.file, section.line, "Subsystem-BR-2", f"the node {node_id} names {', '.join(unknown)}, which is no component or subsystem of the file or of its parent, and no project or system of `## Uses`; or mark it `:::technology`, or draw an actor `([...])`")
+            if nodes:
+                for name in sorted(own - named):
+                    self.error(part.file, section.line, "Subsystem-BR-2", f"{name} is a component or a subsystem of the file, and no node of its diagram")
+
+    def check_uses(self, projects: dict[Path, Project]) -> None:
+        """Each linked use is a project of the workspace; an unlinked one is marked `(external)`."""
+        for entry in self.uses:
+            if entry.link is None:
+                if not entry.external:
+                    self.error(self.file, entry.line, "ProjectSpecification-BR-4", f"{entry.name} is no project of the workspace: link it, or mark it `(external)`")
+                continue
+            target: Path = (self.file.parent / entry.link.split("#")[0]).resolve()
+            if target not in projects:
+                self.error(self.file, entry.line, "ProjectSpecification-BR-4", f"{entry.link} names no project of the workspace")
+
+    def code_paths(self) -> list[tuple[Path, int, str]]:
+        """The paths that its files give, from its root: of components, of subsystems, and of issues, with where each is written."""
+        found: list[tuple[Path, int, str]] = []
+        for part in self.parts:
+            for entry in part.components + part.subsystems:
+                found += [(part.file, entry.line, path) for path in entry.paths]
+            if bullet := part.bullets.get("path"):
+                found += [(part.file, bullet.line, path) for path in backticked(bullet.text)]
+        for issue in self.issues:
+            if bullet := issue.bullets.get("path"):
+                found += [(issue.file, bullet.line, path) for path in backticked(bullet.text)]
+        return found
+
+    def check_paths(self) -> None:
+        """Each path exists and is in its scope; when its code is there."""
+        root: Path | None = self.root
+        if root is None or not root.is_dir():
+            return
+        for file, line, path in self.code_paths():
+            rel: str = path.strip("/")
+            if GLOB_CHARS.search(rel):
+                exists: bool = any(True for _ in root.glob(rel))
+            else:
+                exists = (root / rel).exists()
+            if not exists:
+                self.error(file, line, "ProjectSpecification-BR-3", f"`{path}` names nothing under the root of {self.id}, `{self.root_rel}`")
+            elif not GLOB_CHARS.search(rel) and not self.scope.holds(rel, (root / rel).is_dir()):
+                self.error(file, line, "ProjectSpecification-BR-3", f"`{path}` is out of the scope of {self.id}")
+
+    def scoped_files(self) -> list[Path]:
+        """The files of its code in its scope, absolute; none when the code is not there."""
+        root: Path | None = self.root
+        if root is None or not root.is_dir():
+            return []
+        if self.files is None:
+            self.files = [rel for rel in list_files(root) if self.scope.holds(rel)]
+        return [(root / rel).resolve() for rel in self.files]

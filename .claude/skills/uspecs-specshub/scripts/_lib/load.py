@@ -191,7 +191,7 @@ def todo_texts(lines: list[str]) -> list[str]:
 
 
 class Loader:
-    """A specshub specification loaded from its folder."""
+    """A SpecsHub specification loaded from its folder."""
 
     def __init__(self, root: Path, tracing: Tracing) -> None:
         self.root: Path = root
@@ -264,7 +264,7 @@ class Loader:
         self.readmes.append((root_doc, None))
         for entry in self.entries(self.root):
             if entry.name not in ROOT_ENTRIES:
-                self.error(entry, 0, "BR-12", "not part of the format of a specshub specification")
+                self.error(entry, 0, "BR-12", "not part of the format of a SpecsHub specification")
         for name in [*PREFIXED, *TYPED]:
             if (self.root / name).is_dir():
                 self.load_subfolders(self.root / name, partial(self.load_kinds_folder, name=name))

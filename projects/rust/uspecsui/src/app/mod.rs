@@ -831,7 +831,7 @@ pub fn App() -> Element {
                 });
                 if let Some(model) = newer {
                     let (product, version) = (product_title(model), version(model).unwrap_or_default());
-                    tracing::warn!("{product} is written in specshub {version}; uspecsui reads {SPECSHUB}, and may miss what is new");
+                    tracing::warn!("{product} is written in SpecsHub {version}; uspecsui reads {SPECSHUB}, and may miss what is new");
                     notice.set(Some(Notice::Format { product, version }));
                 }
                 hub.set(Some(next));

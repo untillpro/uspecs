@@ -1,4 +1,4 @@
-//! Reads a specshub specification into a model, with no UI: its items, their fields, and the links between them both ways.
+//! Reads a SpecsHub specification into a model, with no UI: its items, their fields, and the links between them both ways.
 //!
 //! The reading mirrors the loader of `check.py` of the uspecs-specshub skill, line by line, so that both find the same items.
 

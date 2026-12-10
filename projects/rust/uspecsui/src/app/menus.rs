@@ -561,7 +561,7 @@ pub(super) fn Notification() -> Element {
                     Notice::Failed(why) => rsx! { div { "npm could not be reached: {why}" } },
                     Notice::Remote(why) => rsx! { div { "Open on Remote: {why}" } },
                     Notice::Format { product, version } => rsx! {
-                        div { "{product} is written in specshub {version}; uspecsui reads {SPECSHUB}, and may miss what is new." }
+                        div { "{product} is written in SpecsHub {version}; uspecsui reads {SPECSHUB}, and may miss what is new." }
                         div { class: "sub",
                             span { class: "sh-mono", "{UPDATE_COMMAND}" }
                             " updates uspecsui."

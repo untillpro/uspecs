@@ -2,16 +2,18 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""Check a specshub specification against the model and the format of the uspecs-specshub skill.
+"""Check a SpecsHub specification against the MetaModel and the format of the uspecs-specshub skill.
 
 With --fix, it first rewrites the link definitions at the end of every Markdown file of the specification. With --approve, it first approves every
 proposed item with no `// TODO`, but those that reference an item that stays less decided, prints those it kept and why, then fixes as --fix does.
 Every error names the rule of the skill it breaks. With --skill, it checks the rules of the skill against
-its checks instead, and the links of its Markdown files, runs Pyright on scripts/, and with --fix writes the index of the rules across the elements and _suppl/model.md.
-With --model, it prints what the model and the format say of kinds of item, compact; with --index, the folders of items of a specification and
+its checks instead, and the links of its Markdown files, runs Pyright on scripts/, and with --fix writes the index of the rules across the elements and _suppl/metamodel.md.
+With --metamodel, it prints what the MetaModel and the format say of kinds of item, compact; with --index, the folders of items of a specification and
 their groups, or the rows of one, a page at a time; with --find or --show, the items of a specification that a search matches, or items with what
 they link and what links them; these change nothing. With --reserve, it reserves the next numbers of series of
 numbered items in a specification, unique across every branch and every person, on the branch _uspecs-ids of its remote, and prints the IDs.
+Given the root of a uspecs workspace, the folder with .uspecs/specshub.yml, it checks the workspace and every specification it names, products
+and projects; with --repos, it lists the repositories of the workspace, or the folders of one that no project covers.
 """
 
 from __future__ import annotations
@@ -27,18 +29,21 @@ from _lib.prd import Prd
 from _lib.query import Query, model_text
 from _lib.reserve import BRANCH, REMOTE, ReserveError, parse_requests, reserve
 from _lib.skill import check_skill
+from _lib.deliverables import ProductFacts
+from _lib.workspace import Workspace
 
 
 def main() -> int:
     for stream in (sys.stdout, sys.stderr):
         if isinstance(stream, io.TextIOWrapper):
             stream.reconfigure(encoding="utf-8")
-    parser = argparse.ArgumentParser(description="Check a specshub specification against the model and the format of the uspecs-specshub skill.")
-    parser.add_argument("prd", nargs="?", help="the folder of the specification, the one with the README.md of its Product")
+    parser = argparse.ArgumentParser(description="Check a SpecsHub specification against the MetaModel and the format of the uspecs-specshub skill.")
+    parser.add_argument("prd", nargs="?", help="the folder of the specification, the one with the README.md of its Product, or the root of a uspecs workspace, the one with .uspecs/")
+    parser.add_argument("--repos", nargs="?", const="", metavar="NAME", help="with the root of a workspace, list its repositories, its own first, `.`; with a name, or `.`, the folders of that repository that no project covers")
     parser.add_argument("--fix", action="store_true", help="first rewrite the link definitions at the end of every Markdown file; with --skill, write the index of the rules across the elements and _suppl/model.md")
     parser.add_argument("--approve", action="store_true", help="first set every proposed item with no // TODO to approved, keeping proposed those that reference an item that stays less decided, and say why; then fix as --fix does")
     parser.add_argument("--skill", action="store_true", help="check the rules of the skill against check.py, and the links of its Markdown files, and run Pyright on scripts/, instead of a specification")
-    parser.add_argument("--model", nargs="+", metavar="KIND", help="print what the model and the format say of the kinds of item to write, compact, e.g. UseCase")
+    parser.add_argument("--metamodel", "--model", dest="metamodel", nargs="+", metavar="KIND", help="print what the MetaModel and the format say of the kinds of item to write, compact, e.g. UseCase")
     parser.add_argument("--show", nargs="+", metavar="ID", help="print the items of the specification, each with what it links and what links it")
     parser.add_argument("--find", metavar="WORDS", help="print the items of the specification whose text has the words, case aside, one line each")
     parser.add_argument("--index", nargs="?", const="", metavar="PATH", help="print every folder of items with its groups and counts; with a path, e.g. normative/pos, the rows of that folder or group, one line per item")
@@ -47,8 +52,8 @@ def main() -> int:
     parser.add_argument("--remote", help=f"with --reserve, the remote whose branch {BRANCH} holds the counters, {REMOTE} by default")
     args = parser.parse_args()
     fix: bool = bool(args.fix)
-    if args.model:
-        text, unknown = model_text([str(kind) for kind in args.model])
+    if args.metamodel:
+        text, unknown = model_text([str(kind) for kind in args.metamodel])
         if unknown:
             print(f"error: no kind {', '.join(unknown)}; the kinds: {', '.join(MODEL_MAP)}", file=sys.stderr)
             return 1
@@ -77,6 +82,12 @@ def main() -> int:
     if not root.is_dir():
         print(f"error: {root} is not a folder", file=sys.stderr)
         return 2
+    if Workspace.holds(root):
+        if requests or args.index is not None or args.find or args.show:
+            parser.error("--reserve, --index, --find, and --show take the folder of one product of the workspace")
+        return check_workspace(root, fix, bool(args.approve), args.repos)
+    if args.repos is not None:
+        parser.error("--repos takes the root of a workspace, the folder with .uspecs/")
     if requests and not (root / "README.md").is_file():
         print(f"error: {root} has no README.md, the one that holds the Product of a specification", file=sys.stderr)
         return 2
@@ -114,9 +125,19 @@ def main() -> int:
         for name in missing:
             print(f"error: {name} names no item", file=sys.stderr)
         return 1 if missing else 0
-    if args.approve:
+    prd = check_product(prd, tracing, fix, bool(args.approve), "")
+    for path, line_no, rule, message in sorted(prd.errors):
+        print(f"error: {path}:{line_no}: uspecs-specshub/{rule}: {message}")
+    print(f"{len(prd.items)} items, {len(prd.errors)} errors")
+    return 1 if prd.errors else 0
+
+
+def check_product(prd: Prd, tracing: Tracing, fix: bool, approve: bool, prefix: str) -> Prd:
+    """Approve, fix, and check a loaded product specification; print what it did, its notes, and its open questions, their paths after a prefix."""
+    root: Path = prd.root
+    if approve:
         approved, kept = prd.approve()
-        print(f"approved: {approved} item(s)")
+        print(f"approved: {approved} item(s)" + (f" of {prefix.rstrip('/')}" if prefix else ""))
         for qid, why in sorted(kept.items()):
             print(f"kept proposed: {qid}: {why}")
         prd = Prd(root, tracing)
@@ -124,22 +145,58 @@ def main() -> int:
         fix = True
     if fix:
         changed: int = prd.fix()
-        print(f"fixed: link definitions and contents in {changed} file(s)")
+        print(f"fixed: link definitions and contents in {changed} file(s)" + (f" of {prefix.rstrip('/')}" if prefix else ""))
         prd = Prd(root, tracing)
         prd.load()
         if pages := prd.write_design():
             print(f"fixed: {pages} file(s) of the design that check.py writes, its tokens.css and its pages")
         if prd.write_overview():
-            print(f"fixed: {OVERVIEW}")
+            print(f"fixed: {prefix}{OVERVIEW}")
     prd.check()
     for note in prd.notes:
-        print(f"note: {note}")
+        print(f"note: {prefix}{note}")
     for line in prd.report_todos():
-        print(line)
-    for path, line_no, rule, message in sorted(prd.errors):
+        print(line.replace("todo: ", f"todo: {prefix}", 1))
+    return prd
+
+
+def check_workspace(root: Path, fix: bool, approve: bool, repos: str | None) -> int:
+    """Check a uspecs workspace and every specification it names; or, with --repos, list its repositories."""
+    workspace = Workspace(root)
+    workspace.load()
+    if repos is not None:
+        text, found = workspace.repos_text(repos or None)
+        if not found:
+            print(f"error: {repos} is no repository of the workspace; --repos alone lists them", file=sys.stderr)
+            return 1
+        print(text, end="")
+        return 0
+    errors: list[tuple[str, int, str, str]] = []
+    items: int = 0
+    facts: list[ProductFacts] = []
+    if workspace.supported:
+        tracing: Tracing = load_tracing(TRACING_RULE)
+        for folder in workspace.products:
+            prefix: str = workspace.rel(folder) + "/"
+            prd = Prd(folder, tracing)
+            prd.load()
+            prd = check_product(prd, tracing, fix, approve, prefix)
+            items += len(prd.items)
+            facts.append(ProductFacts(
+                folder,
+                {item.id for item in prd.of_kind("Role", "RoleGroup")},
+                {item.id for item in prd.of_kind("ExternalSystem")},
+                [(doc.path, line, target) for doc in prd.docs for target, line in doc.links],
+            ))
+            errors += [(prefix + path, line_no, rule, message) for path, line_no, rule, message in prd.errors]
+    workspace.check(facts)
+    for note in workspace.notes:
+        print(f"note: {note}")
+    errors += workspace.errors
+    for path, line_no, rule, message in sorted(errors):
         print(f"error: {path}:{line_no}: uspecs-specshub/{rule}: {message}")
-    print(f"{len(prd.items)} items, {len(prd.errors)} errors")
-    return 1 if prd.errors else 0
+    print(f"{len(workspace.products)} products, {items} items, {len(workspace.deliverables)} deliverables, {len(workspace.projects)} projects, {len(errors)} errors")
+    return 1 if errors else 0
 
 
 if __name__ == "__main__":
