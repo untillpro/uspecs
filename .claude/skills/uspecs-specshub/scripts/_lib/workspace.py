@@ -97,6 +97,22 @@ class Repository:
     line: int
 
 
+def library_of(folder: Path) -> Path | None:
+    """The folder of the Library of the workspace that holds a folder, from `library:` of its `specshub.yml`; None when it has none."""
+    for root in [folder, *folder.parents]:
+        config: Path = root / USPECS / SPECSHUB_YML
+        if not config.is_file():
+            continue
+        try:
+            value: tuple[YamlValue, int] | None = parse_yaml(config.read_text(encoding="utf-8")).get("library")
+        except YamlError:
+            return None
+        if value is None or not isinstance(value[0], str) or not value[0]:
+            return None
+        return root / value[0].strip("/")
+    return None
+
+
 def is_product(folder: Path) -> bool:
     readme: Path = folder / "README.md"
     return readme.is_file() and "specshub" in parse_doc(readme).frontmatter

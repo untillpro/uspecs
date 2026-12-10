@@ -1,6 +1,6 @@
 # DesignSystem
 
-The [Components](Component.md) that the channels of kind `ui` draw, with their styles and their scripts. There is one shared by all channels, `design/ds/`, beside `design/channels/`, with the foundations, the [Tokens](Token.md), and the components that the channels share; and one per channel that has components of its own, `design/channels/<Channel>/ds/`, e.g. `design/channels/TableQR/ds/`. A page of an interaction context loads both, the shared one first, then the viewer that names each part under the mouse, in `.specshub/` of the shared one, `anatomy.css` and `anatomy.js`, which `check.py --fix` writes from the skill and never reads; `.specshub/` is no part of the design system, see [the format](../format.md#overview). It is neither a SpecificationItem nor traced; its components are items. The `README.md` of the shared one holds its foundations as its body, after the sentence of what it holds: its colour, its type, its space, its shape, and its icons, and the profile of each channel, what its values are for, e.g. touch and dense, or read from afar.
+The [Components](Component.md) that the channels of kind `ui` draw, with their styles and their scripts. There is one shared by all channels, `design/ds/`, beside `design/channels/`, or one of the [Library](LibrarySpecification.md) of the workspace, `design-systems/<name>/`, which the shells name, `- ds: <name>`, in its place, [Shell-BR-4](Shell.md#shell-br-4-it-names-a-design-system-of-the-library), with the foundations, the [Tokens](Token.md), and the components that the channels share; and one per channel that has components of its own, `design/channels/<Channel>/ds/`, e.g. `design/channels/TableQR/ds/`. A page of an interaction context loads both, the shared one first, then the viewer that names each part under the mouse, in `.specshub/` of the shared one, `anatomy.css` and `anatomy.js`, which `check.py --fix` writes from the skill and never reads; `.specshub/` is no part of the design system, see [the format](../format.md#overview). It is neither a SpecificationItem nor traced; its components are items. The `README.md` of the shared one holds its foundations as its body, after the sentence of what it holds: its colour, its type, its space, its shape, and its icons, and the profile of each channel, what its values are for, e.g. touch and dense, or read from afar.
 
 A profile is the set of values of the tokens for one channel of kind `ui`, named by the ID of the channel; the pages of the channel take them, see [Token](Token.md). A theme, such as a dark one, and a layout, by the kind of device or by a range of widths, such as a phone, are sets of values too, which the shells name, see [Shell](Shell.md). The tokens are in the shared design system only: a page takes one set, and a profile holds the values of a channel.
 
@@ -47,3 +47,11 @@ Each `--icon-<name>` of `assets.css` is the code point of a glyph in hexadecimal
 - checked_by: tool, partly
 - violation: `--icon-plus: "\e938";`; `<tqr-tip-chooser icon="heart">`, and no `--icon-heart`; a code point in a drawing, `glyphs="e938"`
 - fix: `--icon-plus: e938;`; `--icon-heart` in `TableQR/ds/assets.css`, or an icon that it has; `icon="plus"`
+
+### DesignSystem-BR-5: One of the Library links no product
+
+A design system of the [Library](LibrarySpecification.md), `design-systems/<name>/`, which the shells of several products name, links no item of a product, from its `README.md` or its components: no upstream, no channel, no use case; what a product needs of it is in the channel design of the product.
+
+- checked_by: tool
+- violation: `- upstreams: [ProductManagement]` in a component of `library/design-systems/shop/`, linking an origin of `ordering`
+- fix: the upstream removed, or the component moved into the own `ds/` of the channel that needs it

@@ -50,6 +50,7 @@
     "profile": {
       "description": "The values of each channel of kind ui",
       "contexts": {
+        "KitchenScreen": [{ "size": { "screen": { "$value": { "value": 1024, "unit": "px" } } } }],
         "TableQR": [{}]
       },
       "default": "TableQR"

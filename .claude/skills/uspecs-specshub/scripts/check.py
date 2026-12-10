@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import io
+import posixpath
 import sys
 from pathlib import Path
 
@@ -243,13 +244,14 @@ def check_workspace(root: Path, fix: bool, approve: bool, repos: str | None) -> 
                 {item.id for item in prd.of_kind("ExternalSystem")},
                 [(doc.path, line, target) for doc in prd.docs for target, line in doc.links],
             ))
-            errors += [(prefix + path, line_no, rule, message) for path, line_no, rule, message in prd.errors]
+            # A file of the Library is reported from the workspace, `specs/library/...`, once, though each product that names it reports it
+            errors += [(posixpath.normpath(prefix + path), line_no, rule, message) for path, line_no, rule, message in prd.errors]
     if indexes := workspace.check(facts, fix):
         print(f"fixed: the rules of {indexes} index(es) of collections of rules")
     for note in workspace.notes:
         print(f"note: {note}")
-    errors += workspace.errors
-    for path, line_no, rule, message in sorted(errors):
+    errors = sorted({*errors, *workspace.errors})
+    for path, line_no, rule, message in errors:
         print(f"error: {path}:{line_no}: uspecs-specshub/{rule}: {message}")
     print(f"{len(workspace.products)} products, {items} items, {len(workspace.deliverables)} deliverables, {len(workspace.projects)} projects, {len(errors)} errors")
     return 1 if errors else 0

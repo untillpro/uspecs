@@ -1,0 +1,7 @@
+# Channels
+
+The design of each channel of the product, a folder named by the channel.
+
+## Contents
+
+- [KitchenScreen](KitchenScreen/README.md): the shell of this channel, its design system, and its interaction contexts, with its navigation map

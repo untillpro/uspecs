@@ -24,6 +24,10 @@
   --font-strong: 600;
 }
 
+[data-profile="KitchenScreen"] {
+  --size-screen: 1024px;
+}
+
 [data-theme="dark"] {
   --color-ground: #23221f;
   --color-sheet: #2b2a26;

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 from collections import Counter
 from collections.abc import Callable
@@ -217,6 +218,9 @@ class Loader:
         self.design_system: Item | None = None
         # The design systems of the channels, `<Channel>/ds/`, each contained by the design of its channel
         self.channel_systems: list[Item] = []
+        # True when the shared design system is one of the Library of the workspace, which the shells name, `- ds: <name>`, in place of `design/ds/`
+        self.library_system: bool = False
+        self.library_folder: Path | None = None
         # The glossary, `glossary.md`, if any, and its terms, which are no items
         self.glossary: Doc | None = None
         self.terms: list[Term] = []
@@ -227,7 +231,8 @@ class Loader:
         try:
             return path.relative_to(self.root).as_posix()
         except ValueError:
-            return path.as_posix()
+            # A file of the Library of the workspace, outside the specification, by its path from it
+            return Path(os.path.relpath(path, self.root)).as_posix()
 
     def error(self, path: Path, line: int, rule: str, message: str) -> None:
         """Report a violation of a rule of the skill, named by its ID, e.g. `ActionStep-BR-2`."""
@@ -481,9 +486,15 @@ class Loader:
             self.error(doc.path, title.line, "AccessRule-BR-1", f"an AccessRule holds `## {ENTITY_GRANTS}`, with a `###` entity grant each")
         return item
 
+    def in_specification(self, path: Path) -> Path:
+        """A path as the specification has it: one in the design system of the Library that the shells name, as in `design/ds/`."""
+        if self.library_folder is not None and path.is_relative_to(self.library_folder):
+            return self.root / DESIGN_FOLDER / DS / path.relative_to(self.library_folder)
+        return path
+
     def default_description(self, folder: Path) -> str | None:
         """The sentence of the skill for the README.md of a folder of a fixed kind, of the root, of a context, or of the design; none for a subfolder (BR-28)."""
-        parts: tuple[str, ...] = folder.relative_to(self.root).parts
+        parts: tuple[str, ...] = self.in_specification(folder).relative_to(self.root).parts
         if len(parts) == 1:
             return DESCRIPTIONS.get(parts[0])
         if len(parts) == 3 and parts[0] == "contexts":
@@ -544,6 +555,32 @@ class Loader:
                 self.load_channel_designs(entry)
             elif entry.name != "README.md":
                 self.error(entry, 0, "BR-12", f"`{DESIGN_FOLDER}/` holds its README.md, `{DS}/`, and `{CHANNELS}/`")
+        self.load_library_system()
+
+    def load_library_system(self) -> None:
+        """The design system of the Library that the shells name, `- ds: <name>`, as the shared one, when the product has no `design/ds/` (Shell-BR-4)."""
+        named: list[tuple[Item, str]] = [(shell, value) for shell in self.items if shell.kind == SHELL and (value := field_value(shell, "ds")) is not None]
+        if not named:
+            return
+        shell, name = named[0]
+        line: int = shell.fields["ds"].line
+        if self.design_system is not None:
+            self.error(shell.file, line, "Shell-BR-4", f"`ds` names a design system of the Library, and the product has its own, `{DESIGN_FOLDER}/{DS}/`; remove one")
+            return
+        for other, other_name in named[1:]:
+            if other_name != name:
+                self.error(other.file, other.fields["ds"].line, "Shell-BR-4", f"the channels of a product draw with one design system; {shell.qid} names `{name}`, and this one `{other_name}`")
+        from .workspace import library_of
+
+        library: Path | None = library_of(self.root)
+        folder: Path | None = library / "design-systems" / name if library is not None else None
+        if folder is None or not (folder / "README.md").is_file():
+            where: str = "`design-systems/` of the Library" if library is not None else "the Library, and the product is in no workspace with `library:`"
+            self.error(shell.file, line, "Shell-BR-4", f"`{name}` names no design system of {where}")
+            return
+        self.library_system = True
+        self.library_folder = folder
+        self.load_design_system(folder)
 
     def load_channel_designs(self, folder: Path) -> None:
         """`design/channels/`: its README.md, and a folder per channel."""

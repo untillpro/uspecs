@@ -158,6 +158,7 @@ class Designer(Checker):
     def check_design(self) -> None:
         components: dict[str, Item] = self.components()
         self.check_unlinked_design()
+        self.check_library_system()
         self.check_components(components)
         self.check_prefixes()
         for design in self.ui_designs:
@@ -172,11 +173,23 @@ class Designer(Checker):
         # The tokens are read, and their errors reported, as tokens.css is written
         self.check_generated_design()
 
+    def check_library_system(self) -> None:
+        """A design system of the Library serves several products, so its files link no item of one of them (DesignSystem-BR-5)."""
+        library: Path | None = self.library_folder
+        if library is None:
+            return
+        for doc in self.docs:
+            if not doc.path.is_relative_to(library):
+                continue
+            for label, line in doc.labels:
+                if (target := self.resolve(label)) is not None and not target.file.is_relative_to(library):
+                    self.error(doc.path, line, "DesignSystem-BR-5", f"[{label}] is an item of {self.root.name}; a design system of the Library links no item of a product, as several name it")
+
     def check_unlinked_design(self) -> None:
         """No item outside `design/` links a DesignItem (Design-BR-1)."""
         design_folder: Path = self.root / DESIGN_FOLDER
         for doc in self.docs:
-            if design_folder in doc.path.parents:
+            if design_folder in self.in_specification(doc.path).parents:
                 continue
             for label, line in doc.labels:
                 if (target := self.resolve(label)) is not None and target.kind in DESIGN:
@@ -484,7 +497,8 @@ class Designer(Checker):
         if root.get("version") != FORMAT_VERSION:
             self.error(path, 1, "Token-BR-1", f"`version` of a resolver document is `{FORMAT_VERSION}`")
         expected: dict[str, list[str]] = self.expected_contexts()
-        order: list[dict[str, str]] = [{"$ref": f"#/sets/{BASE}"}, *({"$ref": f"#/modifiers/{modifier}"} for modifier in MODIFIERS if modifier in expected)]
+        present: dict[str, object] = (as_dict(root.get("modifiers")) or {}) if self.library_system else {}
+        order: list[dict[str, str]] = [{"$ref": f"#/sets/{BASE}"}, *({"$ref": f"#/modifiers/{modifier}"} for modifier in MODIFIERS if modifier in expected or modifier in present)]
         if root.get("resolutionOrder") != order:
             self.error(path, 1, "Token-BR-1", "`resolutionOrder` is the set `base`, then the modifiers `profile`, `theme`, and `layout` that there are: " + json.dumps(order))
         sets: dict[str, object] = as_dict(root.get("sets")) or {}
@@ -499,13 +513,23 @@ class Designer(Checker):
                 continue
             self.walk_tokens(path, group, (), None, tokens)
         modifiers: dict[str, object] = as_dict(root.get("modifiers")) or {}
+        # A design system of the Library serves the channels of several products: it holds their profiles, themes, and layouts, and this product
+        # needs only its own among them
+        shared: bool = self.library_system
         for name in sorted(set(modifiers) - set(expected)):
+            if shared and name in MODIFIERS:
+                continue
             why: str = "which no shell names" if name in MODIFIERS else f"the modifiers are {', '.join(f'`{modifier}`' for modifier in MODIFIERS)}"
             self.error(path, 1, "Token-BR-1", f"the modifier `{name}` is not of the tokens: {why}")
         values: dict[str, dict[str, dict[tuple[str, ...], object]]] = {}
-        for modifier, names in expected.items():
+        # A design system of the Library is written whole, every modifier of its tokens, so that each product that names it writes the same tokens.css
+        walked: dict[str, list[str]] = {**{name: [] for name in MODIFIERS if name in modifiers}, **expected} if shared else expected
+        for modifier, names in walked.items():
             contexts: dict[str, object] = as_dict((as_dict(modifiers.get(modifier)) or {}).get("contexts")) or {}
-            if sorted(contexts) != names:
+            if shared and set(names) - set(contexts) and modifier in expected:
+                what = "channel of kind `ui`" if modifier == PROFILE else f"{modifier} that a shell names"
+                self.error(path, 1, "Token-BR-1", f"the modifier `{modifier}` of this design system of the Library has a context per {what} of each product that names it; it has none for {', '.join(sorted(set(names) - set(contexts)))}")
+            elif not shared and sorted(contexts) != names:
                 what: str = "channel of kind `ui`" if modifier == PROFILE else f"{modifier} that a shell names"
                 self.error(path, 1, "Token-BR-1", f"the modifier `{modifier}` has a context per {what}: {', '.join(names) or 'none'}")
             values[modifier] = {}

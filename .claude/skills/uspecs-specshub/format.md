@@ -240,7 +240,7 @@ specs/library/
       <topic>.md            # <topic>, then a ### heading per rule
   project-spec-rules/<collection>/   ProjectSpecRules, PJSR-n
   code-rules/<collection>/           CodeRules, CR-n
-  design-systems/<name>/             the design systems that the channels name
+  design-systems/<name>/             the design systems that the channels name, each as `design/ds/` of a product
 ```
 
 - A product names the collections it takes in `- product_spec_rules:` of its `README.md`, a project in `- project_spec_rules:` and `- code_rules:`, by their names, separated by commas, e.g. `- code_rules: security, go`, each a collection of its kind ([LibrarySpecification-BR-2](metamodel/LibrarySpecification.md#libraryspecification-br-2-a-reference-names-a-collection-of-its-kind)); its own rules are a collection in its folder, `spec-rules/` of a product or a project, and `code-rules/` of a project, its index titled by its kind and its ID, e.g. `# Code rules: order-backend`
@@ -257,6 +257,7 @@ specs/library/
   - fix: the token read from the secrets of the CI, and revoked
   ```
 
+- A design system of the Library is the shared design system of each product whose shells name it in `- ds: <name>`, in place of its `design/ds/`, see [Design](#design) and [Shell-BR-4](metamodel/Shell.md#shell-br-4-it-names-a-design-system-of-the-library); its tokens have a profile per channel of kind `ui` of each such product, and the themes and the layouts their shells name, and it links no item of a product, its components with no upstreams of one ([DesignSystem-BR-5](metamodel/DesignSystem.md#designsystem-br-5-one-of-the-library-links-no-product)); `check.py --fix` writes its `tokens.css` whole, the same for each product
 - `check.py <product or project> --rules` prints the approved rules that hold for it, a line each, its own collections first; `--rules <path> security/CR-1 ...` prints those rules in full, and an ID that does not hold, or is not approved, is an error
 - `check.py <collection> --reserve CR` reserves the next number of a collection, after the highest that its files hold; `check.py --fix` of the workspace writes `## Rules` of the index of every collection ([RuleCollection-BR-1](metamodel/RuleCollection.md#rulecollection-br-1-its-files))
 
@@ -264,7 +265,7 @@ specs/library/
 
 `.overview.md` is one page for readers, such as a CEO, who do not follow the files one by one. The checker writes it from the files with `--fix`, see [SKILL.md](SKILL.md#verify), and the root `README.md` links to it ([BR-18](rules/BR-18.md)). Its name starts with a dot: the checker reads no dot-file ([BR-12](rules/BR-12.md)), and a search with `rg` skips it, so that it finds each item in its own file only.
 
-The other files that the checker writes for readers are in a folder `.specshub/`, where they are needed, and the checker reads none of them either: the viewer of the pages of the anatomy, `anatomy.css` and `anatomy.js`, in the shared design system, `design/ds/.specshub/`, see [Design](#design).
+The other files that the checker writes for readers are in a folder `.specshub/`, where they are needed, and the checker reads none of them either: the viewer of the pages of the anatomy, `anatomy.css` and `anatomy.js`, in the shared design system, `design/ds/.specshub/`, or `.specshub/` of the design system of the Library that the shells name, see [Design](#design).
 
 It holds the sections below. Each item is linked, the heading of each section links to the file it comes from, the first section of a folder opens with the sentence of its README, which defines what the folder holds, e.g. "A channel is a medium that the product provides, …", and a table sorted by context has the context in its first column:
 
@@ -806,12 +807,12 @@ Scenario: A declined payment can be retried
 
 ## Design
 
-How the product works, apart from what it does, is `design/`, after the folders of the PRD ([Design](metamodel/Design.md)), and the PRD links nothing of it ([Design-BR-1](metamodel/Design.md#design-br-1-the-prd-links-no-design)). It holds the design system that the channels share, `ds/`, and `channels/`, a folder per channel, named by the ID of a Channel of kind `ui` ([ChannelDesign-BR-1](metamodel/ChannelDesign.md#channeldesign-br-1-named-by-its-channel)), with its own design system, `ds/`, and its interaction contexts, `ic/` ([UIDesign](metamodel/UIDesign.md)); each Channel says its `kind`, `ui`, `api`, or `cli`, and only `ui` has a design yet. See the [example](examples/shop/specs/products/ordering/design/README.md).
+How the product works, apart from what it does, is `design/`, after the folders of the PRD ([Design](metamodel/Design.md)), and the PRD links nothing of it ([Design-BR-1](metamodel/Design.md#design-br-1-the-prd-links-no-design)). It holds the design system that the channels share, `ds/`, and `channels/`, a folder per channel, named by the ID of a Channel of kind `ui` ([ChannelDesign-BR-1](metamodel/ChannelDesign.md#channeldesign-br-1-named-by-its-channel)), with its own design system, `ds/`, and its interaction contexts, `ic/` ([UIDesign](metamodel/UIDesign.md)); each Channel says its `kind`, `ui`, `api`, or `cli`, and only `ui` has a design yet. In a workspace, the shared design system may be one of the [Library](#library), which the shells name in `- ds:`, and the product then has no `ds/`, as the products of the example do with `shop` ([Shell-BR-4](metamodel/Shell.md#shell-br-4-it-names-a-design-system-of-the-library)). See the [example](examples/shop/specs/products/ordering/design/README.md).
 
 ```text
 design/
   README.md                 what it holds, and `## Contents`
-  ds/                       the shared design system
+  ds/                       the shared design system, unless the shells name one of the Library
     README.md               the foundations as its body, after the sentence of what it holds, and `## Contents`
     assets.css              optional: the fonts and the images of its components, embedded as data URIs, or a font linked where it is published, and the names of the icons
     tokens.resolver.json    the Tokens, with a profile per channel of kind `ui`

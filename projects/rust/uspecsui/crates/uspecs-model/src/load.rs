@@ -175,8 +175,17 @@ impl Walk {
         walk
     }
 
+    /// The path of a file from the root; one outside it, of the Library, with `..` up to the folder that holds both, as `check.py` writes it.
     fn rel(&self, path: &Path) -> String {
-        path.strip_prefix(&self.root).unwrap_or(path).components().map(|part| part.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/")
+        if let Ok(inside) = path.strip_prefix(&self.root) {
+            return inside.components().map(|part| part.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/");
+        }
+        let Some(common) = self.root.ancestors().find(|folder| path.starts_with(folder)) else {
+            return path.to_string_lossy().replace('\\', "/");
+        };
+        let up = self.root.strip_prefix(common).map_or(0, |rest| rest.components().count());
+        let down = path.strip_prefix(common).unwrap_or(path).components().map(|part| part.as_os_str().to_string_lossy().into_owned());
+        std::iter::repeat_n("..".to_string(), up).chain(down).collect::<Vec<_>>().join("/")
     }
 
     fn problem(&mut self, path: &Path, rule: &str, message: &str) {
@@ -335,17 +344,40 @@ impl Walk {
         }
     }
 
-    /// `design/`: its README.md, the design system that the channels share, `ds/`, and `channels/`, a folder per channel of kind `ui`.
+    /// `design/`: its README.md, the design system that the channels share, `ds/`, and `channels/`, a folder per channel of kind `ui`; with
+    /// no `ds/`, the shared design system is the one of the Library that the shells name, since 0.20.
     fn design(&mut self, folder: &Path) {
         self.index(folder);
+        let mut own = false;
         for entry in self.entries(folder) {
             match (entry.name.as_str(), entry.is_dir) {
                 ("README.md", _) => {}
-                ("ds", true) => self.design_system(&entry.path, None),
+                ("ds", true) => {
+                    own = true;
+                    self.design_system(&entry.path, None);
+                }
                 ("channels", true) => self.channel_designs(&entry.path),
                 _ => self.problem(&entry.path, "BR-12", "`design/` holds its README.md, `ds/`, and `channels/`"),
             }
         }
+        if !own && let Some(library) = self.library_design_system(folder) {
+            self.design_system(&library, None);
+        }
+    }
+
+    /// The folder of the design system of the Library that the first shell names in `- ds:`, `design-systems/<name>` of the folder that
+    /// `library:` of `.uspecs/specshub.yml` names; None when no shell names one, or there is no such folder, which `check.py` tells (Shell-BR-4).
+    fn library_design_system(&self, design: &Path) -> Option<PathBuf> {
+        let channels = design.join("channels");
+        let name = self.entries(&channels).into_iter().filter(|entry| entry.is_dir).find_map(|entry| {
+            let text = fs::read_to_string(entry.path.join("Shell.md")).ok()?;
+            text.lines().find_map(|line| line.strip_prefix("- ds:").map(|value| value.trim().to_string())).filter(|value| !value.is_empty())
+        })?;
+        let workspace = design.ancestors().find(|folder| folder.join(".uspecs").join("specshub.yml").is_file())?;
+        let config = fs::read_to_string(workspace.join(".uspecs").join("specshub.yml")).ok()?;
+        let library = config.lines().find_map(|line| line.strip_prefix("library:").map(|value| value.trim().trim_matches(['"', '\'']).to_string()))?;
+        let folder = workspace.join(library).join("design-systems").join(name);
+        folder.is_dir().then_some(folder)
     }
 
     /// A design system: its README.md, its files, and `components/`, a file per Component; the shared one, its components qualified by
