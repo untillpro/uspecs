@@ -103,7 +103,7 @@ def read_rule_set(folder: Path, kind: str, name: str, own: bool, report: Reporte
             continue
         for rule in read_topic(path, rule_set, report):
             if rule.id in seen:
-                report.error(path, rule.line, "LibraryRule-BR-1", f"{rule.id} twice in the rule set {name}, at {report.rel(seen[rule.id].file)}:{seen[rule.id].line}; reserve its number with `--reserve {rule_set.prefix}`")
+                report.error(path, rule.line, "AgentRule-BR-1", f"{rule.id} twice in the rule set {name}, at {report.rel(seen[rule.id].file)}:{seen[rule.id].line}; reserve its number with `--reserve {rule_set.prefix}`")
                 continue
             seen[rule.id] = rule
             rule_set.rules.append(rule)
@@ -134,7 +134,7 @@ def read_topic(path: Path, rule_set: RuleSet, report: Reporter) -> list[Rule]:
 def read_rule(doc: Doc, section: Section, rule_set: RuleSet, report: Reporter) -> Rule | None:
     match = HEADING.fullmatch(section.title)
     if match is None or match.group(1) != rule_set.prefix:
-        report.error(doc.path, section.line, "LibraryRule-BR-1", f"a rule of {rule_set.title.lower()} is `### {rule_set.prefix}-<n>: <statement>`: {section.title}")
+        report.error(doc.path, section.line, "AgentRule-BR-1", f"a rule of {rule_set.title.lower()} is `### {rule_set.prefix}-<n>: <statement>`: {section.title}")
         return None
     end: int = section.end
     rule = Rule(f"{match.group(1)}-{match.group(2)}", match.group(3), doc.path, section.line, doc.lines[section.line - 1 : end])
@@ -146,28 +146,28 @@ def read_rule(doc: Doc, section: Section, rule_set: RuleSet, report: Reporter) -
             break
         index += 1
     if bullets_at is None:
-        report.error(doc.path, section.line, "LibraryRule-BR-1", f"{rule.id} has its bullets {', '.join(RULE_BULLETS)}, in that order")
+        report.error(doc.path, section.line, "AgentRule-BR-1", f"{rule.id} has its bullets {', '.join(RULE_BULLETS)}, in that order")
         return rule
     bullets, after = parse_bullets(doc.lines, bullets_at, end)
     order: list[str] = []
     for bullet in bullets:
         found = BULLET_FIELD.fullmatch(bullet.text)
         if found is None or found.group(1) not in RULE_BULLETS or found.group(1) in rule.fields:
-            report.error(doc.path, bullet.line, "LibraryRule-BR-1", f"a bullet of {rule.id} is one of {', '.join(RULE_BULLETS)}, each once: {bullet.text}")
+            report.error(doc.path, bullet.line, "AgentRule-BR-1", f"a bullet of {rule.id} is one of {', '.join(RULE_BULLETS)}, each once: {bullet.text}")
             continue
         rule.fields[found.group(1)] = found.group(2).strip()
         order.append(found.group(1))
     missing: list[str] = [name for name in RULE_BULLETS if not rule.fields.get(name)]
     if missing:
-        report.error(doc.path, section.line, "LibraryRule-BR-1", f"{rule.id} has no {', '.join(missing)}")
+        report.error(doc.path, section.line, "AgentRule-BR-1", f"{rule.id} has no {', '.join(missing)}")
     elif order != RULE_BULLETS:
-        report.error(doc.path, section.line, "LibraryRule-BR-1", f"the bullets of {rule.id} are {', '.join(RULE_BULLETS)}, in that order")
+        report.error(doc.path, section.line, "AgentRule-BR-1", f"the bullets of {rule.id} are {', '.join(RULE_BULLETS)}, in that order")
     if rule.status and rule.status not in STATUSES:
-        report.error(doc.path, section.line, "LibraryRule-BR-1", f"the status of {rule.id} is one of {', '.join(STATUSES)}: {rule.status}")
+        report.error(doc.path, section.line, "AgentRule-BR-1", f"the status of {rule.id} is one of {', '.join(STATUSES)}: {rule.status}")
     if rule.when and rule.when.lower().rstrip(".") in VAGUE_WHEN:
-        report.error(doc.path, section.line, "LibraryRule-BR-2", f"the `when` of {rule.id} names the work that makes it matter, e.g. `adding a call of the backend`: {rule.when}")
+        report.error(doc.path, section.line, "AgentRule-BR-2", f"the `when` of {rule.id} names the work that makes it matter, e.g. `adding a call of the backend`: {rule.when}")
     if any(line.strip() for line in doc.lines[after:end]):
-        report.error(doc.path, section.line, "LibraryRule-BR-1", f"{rule.id} ends with its bullets; its explanation goes before them")
+        report.error(doc.path, section.line, "AgentRule-BR-1", f"{rule.id} ends with its bullets; its explanation goes before them")
     return rule
 
 

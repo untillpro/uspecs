@@ -240,7 +240,7 @@ A project specification is the index of a software project for whoever develops 
 
 ## Library
 
-The Library is what the products and the projects of a workspace share, each taking what it names, at the folder that `library:` of `specshub.yml` names, see [LibrarySpecification](metamodel/LibrarySpecification.md), [RuleSet](metamodel/RuleSet.md), and [LibraryRule](metamodel/LibraryRule.md):
+The Library is what the products and the projects of a workspace share, each taking what it names, at the folder that `library:` of `specshub.yml` names, see [LibrarySpecification](metamodel/LibrarySpecification.md), [RuleSet](metamodel/RuleSet.md), and [AgentRule](metamodel/AgentRule.md):
 
 ```text
 specs/library/
@@ -255,7 +255,7 @@ specs/library/
 ```
 
 - A product names the rule sets it takes in `- product_spec_rule_sets:` of its `README.md`, a project in `- project_spec_rule_sets:` and `- code_rule_sets:`, by their names, separated by commas, e.g. `- code_rule_sets: security, go`, each a rule set of its kind ([LibrarySpecification-BR-2](metamodel/LibrarySpecification.md#libraryspecification-br-2-a-reference-names-a-rule-set-of-its-kind)); its own rules are a rule set in its folder, `spec-rules/` of a product or a project, and `code-rules/` of a project, its index titled by its kind and its ID, e.g. `# Code rule set: order-backend`
-- A rule is a heading, its ID, a series per rule set, and its statement, then its explanation, then its bullets ([LibraryRule-BR-1](metamodel/LibraryRule.md#libraryrule-br-1-its-form), [LibraryRule-BR-2](metamodel/LibraryRule.md#libraryrule-br-2-it-says-when-it-applies)):
+- A rule is a heading, its ID, a series per rule set, and its statement, then its explanation, then its bullets ([AgentRule-BR-1](metamodel/AgentRule.md#agentrule-br-1-its-form), [AgentRule-BR-2](metamodel/AgentRule.md#agentrule-br-2-it-says-when-it-applies)):
 
   ```markdown
   ### CR-1: No secret is in a repository

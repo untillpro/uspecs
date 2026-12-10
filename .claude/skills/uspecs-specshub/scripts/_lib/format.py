@@ -359,9 +359,9 @@ MODEL_MAP: dict[str, tuple[list[str], list[str]]] = {
     "Subsystem": (["Subsystem", "ProjectSpecification"], ["Project specification"]),
     "Issue": (["Issue", "ProjectSpecification"], ["Project specification"]),
     "LibrarySpecification": (["LibrarySpecification", "RuleSet", "Specification"], ["Library"]),
-    "RuleSet": (["RuleSet", "LibraryRule", "LibrarySpecification"], ["Library"]),
-    "ProductSpecRule": (["ProductSpecRule", "LibraryRule", "RuleSet"], ["Library"]),
-    "ProjectSpecRule": (["ProjectSpecRule", "LibraryRule", "RuleSet"], ["Library"]),
-    "CodeRule": (["CodeRule", "LibraryRule", "RuleSet"], ["Library"]),
+    "RuleSet": (["RuleSet", "AgentRule", "LibrarySpecification"], ["Library"]),
+    "ProductSpecRule": (["ProductSpecRule", "AgentRule", "RuleSet"], ["Library"]),
+    "ProjectSpecRule": (["ProjectSpecRule", "AgentRule", "RuleSet"], ["Library"]),
+    "CodeRule": (["CodeRule", "AgentRule", "RuleSet"], ["Library"]),
 }
 MODEL_COMMON: tuple[list[str], list[str]] = (["SpecificationItem", "Grouped", "Group"], ["README.md", "Links"])

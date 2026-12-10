@@ -24,6 +24,10 @@ What the products and the projects of a specifications hub share, each taking on
 
 A folder of rules of one kind, which a product or a project takes whole by naming it: a ProductSpecRuleSet, a ProjectSpecRuleSet, or a CodeRuleSet, of the Library, or the own one of a product or a project, in its folder ([RuleSet](metamodel/RuleSet.md)).
 
+### Agent rule
+
+A rule for agents that a specifications hub adds, about a specification or about code, which an agent applies when it writes and checks when it reads, as no tool does: a ProductSpecRule, a ProjectSpecRule, or a CodeRule, each in a rule set ([AgentRule](metamodel/AgentRule.md)); not a rule of the format, and not a business rule of a product.
+
 ### Deliverable
 
 What is delivered and runs, or is installed, as a container of C4 is, e.g. a server app, a web app, or a library released on its own: a product runs on deliverables, and a deliverable is built from projects and names no product, so several products can run on one ([Deliverable](metamodel/Deliverable.md)). A file of the hub, not a specification.

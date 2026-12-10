@@ -26,7 +26,7 @@ classDiagram
     description?
     status: ItemStatus
   }
-  class LibraryRule {
+  class AgentRule {
     id
     statement
     explanation?
@@ -52,8 +52,8 @@ classDiagram
     applies_in?
     applies_when?
   }
+  SpecificationItem <|-- AgentRule
   SpecificationItem <|-- LanguageItem
-  SpecificationItem <|-- LibraryRule
   SpecificationItem <|-- TraceableItem
   LanguageItem <|-- Actor
   LanguageItem <|-- ModelElement
@@ -71,8 +71,8 @@ classDiagram
 ```
 
 - [SpecificationItem](../metamodel/SpecificationItem.md): An item of the product specification.
+- [AgentRule](../metamodel/AgentRule.md): A rule for agents, which a specifications hub adds to the format of SpecsHub and to the code, and which an agent applies when it writes and checks when it reads, as no tool does: a ProductSpecRule, a ProjectSpecRule, or a CodeRule.
 - [LanguageItem](../metamodel/LanguageItem.md): A SpecificationItem of the ubiquitous language, which TraceableItems name, but which has no links of its own: an Actor, a ModelElement, a Context, a Channel, or a Variation.
-- [LibraryRule](../metamodel/LibraryRule.md): A rule that a workspace adds to the format of SpecsHub and to the code, which an agent applies when it writes and checks when it reads: a ProductSpecRule, a ProjectSpecRule, or a CodeRule.
 - [TraceableItem](../metamodel/TraceableItem.md): A SpecificationItem that takes part in links, e.g. a ProductRequirement or a Path.
 - [Actor](../metamodel/Actor.md): Someone or something that acts in a step of a use case.
 - [ModelElement](../metamodel/ModelElement.md): A term of the language of a context, or of the Model of the product: what use cases act on.
@@ -328,15 +328,15 @@ Grouped:
 ## Other
 
 - [BuiltInTypes](../metamodel/BuiltInTypes.md): The types that the type of an Attribute, or the `format` of a simple type, starts with (Attribute-BR-2, SimpleType-BR-1).
-- [CodeRule](../metamodel/CodeRule.md): A LibraryRule about the code of a project, `CR-n`, which an agent applies when it writes the code and checks when it reads it: what no check of the project catches.
+- [CodeRule](../metamodel/CodeRule.md): A AgentRule about the code of a project, `CR-n`, which an agent applies when it writes the code and checks when it reads it: what no check of the project catches.
 - [DesignSystem](../metamodel/DesignSystem.md): The Components that the channels of kind `ui` draw, with their styles and their scripts.
 - [Feature](../metamodel/Feature.md): A Gherkin `.feature` file: its `Feature:` line, and its Scenarios.
 - [Grouped](../metamodel/Grouped.md): Items of a type, in a folder: its items are files of the folder, its groups are headers of its README.md, and its subfolders are Grouped of their own.
 - [Model](../metamodel/Model.md): The ModelElements that two or more contexts use alike, e.g. `Money`.
 - [Normative](../metamodel/Normative.md): The items that state what the product must do: the BusinessRules, the ProductRequirements and the UCRequirements, the AccessRules with their entity grants, and the channel grants of the channels.
 - [Product](../metamodel/Product.md): The root of the product specification, held by its root `README.md`.
-- [ProductSpecRule](../metamodel/ProductSpecRule.md): A LibraryRule about the specification of a product, `PSR-n`, which an agent applies when it writes a product specification and checks when it reads one, e.g. who a `// TODO` names.
-- [ProjectSpecRule](../metamodel/ProjectSpecRule.md): A LibraryRule about the specification of a project, `PJSR-n`, which an agent applies when it writes a project specification and checks when it reads one, e.g. how a project that builds an app of a platform names what it exposes.
+- [ProductSpecRule](../metamodel/ProductSpecRule.md): A AgentRule about the specification of a product, `PSR-n`, which an agent applies when it writes a product specification and checks when it reads one, e.g. who a `// TODO` names.
+- [ProjectSpecRule](../metamodel/ProjectSpecRule.md): A AgentRule about the specification of a project, `PJSR-n`, which an agent applies when it writes a project specification and checks when it reads one, e.g. how a project that builds an app of a platform names what it exposes.
 - [Specification](../metamodel/Specification.md): A list of SpecificationItems and of Specifications.
 - [SpecificationsHub](../metamodel/SpecificationsHub.md): A collection of specifications: the products, the deliverables they run on, and the projects that build them; a specification of specifications, which links each level to the one under it alone.
 - [Token](../metamodel/Token.md): A named value of the design, such as a colour, a size, or a font, which the styles of the components take in place of a value of their own: a design token, "the single source of truth to name and store a design decision", as the Design Tokens Community Group of the W3C defines it.

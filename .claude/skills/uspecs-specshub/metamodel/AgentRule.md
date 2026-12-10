@@ -1,6 +1,6 @@
-# LibraryRule
+# AgentRule
 
-A rule that a workspace adds to the format of SpecsHub and to the code, which an agent applies when it writes and checks when it reads: a [ProductSpecRule](ProductSpecRule.md), a [ProjectSpecRule](ProjectSpecRule.md), or a [CodeRule](CodeRule.md). It is abstract. It is a heading of a file of a [RuleSet](RuleSet.md), `### <PREFIX>-<n>: <statement>`, its statement a sentence, then its explanation, then its bullets; a SpecificationItem, with a status and no tracing, in the form of the rules of the MetaModel, as `Order-BR-2` is, with no `checked_by`, as an agent checks every rule of a workspace. Its number is unique in its rule set, a series per rule set, e.g. `CR` of `library/code-rules/security`; a new one takes it from `check.py <rule set> --reserve <PREFIX>`, as two branches that add to two files of a collection would write the same ID with no conflict of git. Only an approved rule holds: `check.py --rules` lists the approved rules alone.
+A rule for agents, which a specifications hub adds to the format of SpecsHub and to the code, and which an agent applies when it writes and checks when it reads, as no tool does: a [ProductSpecRule](ProductSpecRule.md), a [ProjectSpecRule](ProjectSpecRule.md), or a [CodeRule](CodeRule.md). It is abstract. Not a rule of the format, `BR-n` or `<Element>-BR-n`, which says how a specification is written, and not a [BusinessRule](BusinessRule.md) of a product, which says how its business works. It is a heading of a file of a [RuleSet](RuleSet.md), `### <PREFIX>-<n>: <statement>`, its statement a sentence, then its explanation, then its bullets; a SpecificationItem, with a status and no tracing, in the form of the rules of the MetaModel, as `Order-BR-2` is, with no `checked_by`, as an agent checks every rule of a workspace. Its number is unique in its rule set, a series per rule set, e.g. `CR` of `library/code-rules/security`; a new one takes it from `check.py <rule set> --reserve <PREFIX>`, as two branches that add to two files of a collection would write the same ID with no conflict of git. Only an approved rule holds: `check.py --rules` lists the approved rules alone.
 
 - extends: [SpecificationItem](SpecificationItem.md)
 
@@ -17,7 +17,7 @@ A rule that a workspace adds to the format of SpecsHub and to the code, which an
 
 ## Rules
 
-### LibraryRule-BR-1: Its form
+### AgentRule-BR-1: Its form
 
 A rule is `### <PREFIX>-<n>: <statement>`, the prefix of its rule set, its number once in the rule set; then its explanation, if any; then its bullets `status`, `when`, `violation`, and `fix`, each once, in that order, and nothing after them.
 
@@ -25,7 +25,7 @@ A rule is `### <PREFIX>-<n>: <statement>`, the prefix of its rule set, its numbe
 - violation: `### CR-3 No secret`; `CR-1` twice in `security`; a rule with no `- fix:`
 - fix: `### CR-3: No secret is in a repository`; `--reserve CR`; its `- fix:`
 
-### LibraryRule-BR-2: It says when it applies
+### AgentRule-BR-2: It says when it applies
 
 The `when` of a rule names the work that makes it matter, as an agent picks the rules it fetches by it, never all work.
 
@@ -33,7 +33,7 @@ The `when` of a rule names the work that makes it matter, as an agent picks the 
 - violation: `- when: always`
 - fix: `- when: adding a call of the backend`
 
-### LibraryRule-BR-3: It says what nothing else does
+### AgentRule-BR-3: It says what nothing else does
 
 A ProductSpecRule or a ProjectSpecRule says what the format leaves open, never what it says already, nor against it; a CodeRule says what no check of `## Checks` of the project catches, and one that a check covers in part says only what the check misses.
 
@@ -41,7 +41,7 @@ A ProductSpecRule or a ProjectSpecRule says what the format leaves open, never w
 - violation: "PSR-2: Every use case has an ID", which the format requires; "CR-1: The code passes golangci-lint", which a check of the project runs
 - fix: the rule removed
 
-### LibraryRule-BR-4: It is not repeated
+### AgentRule-BR-4: It is not repeated
 
 A rule of a rule set that a product or a project takes is not written again in its own rule set, which says only what it adds.
 

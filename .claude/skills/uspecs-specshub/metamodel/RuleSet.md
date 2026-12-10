@@ -8,7 +8,7 @@ A folder of rules of one kind, a ProductSpecRuleSet of [ProductSpecRules](Produc
 | ------------------------- | ------- | ----------------------------------------------------------------------------------------------------------- |
 | `name`                    | title   | The name of its folder in the Library, or the ID of the product or the project that owns it                  |
 | `description`             | description | What its rules are about                                                                                |
-| `rules: LibraryRule+`     | files   | A file per topic, `<topic>.md` in kebab-case, each with its rules                                           |
+| `rules: AgentRule+`     | files   | A file per topic, `<topic>.md` in kebab-case, each with its rules                                           |
 | `index` (derived)         | section | `## Rules` of its index, the last section, a row per rule, which `check.py --fix` writes                    |
 
 ## Rules
