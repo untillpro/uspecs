@@ -11,7 +11,7 @@ A source that items rest on, outside the specification, see [Sources](../guides/
 | `kind: ExternalSpecKind` | bullet  | `regulation`, `standard`, `document`, or `other`                              |
 | `version` (optional)     | bullet  | The edition that the specification relies on, e.g. `1169/2011`, `2.1`, `1.0`; of a repository, its short commit, see [ExternalSpec-BR-3](#externalspec-br-3-a-repository-at-its-commit) |
 | `issuer` (optional)      | bullet  | Who publishes it, e.g. "European Union", "W3C", "a payment provider"                       |
-| `url` (optional)         | bullet  | Where to read it; of a repository, its tree at the full commit                |
+| `url` (optional)         | bullet  | Where to read it; of a repository, its tree at the full commit; of a source in the same repository, a relative path from the root of the specification, e.g. `../../../.claude/skills/uspecs-specshub` |
 
 A requirement with two upstreams, one of them a part of an ExternalSpec:
 

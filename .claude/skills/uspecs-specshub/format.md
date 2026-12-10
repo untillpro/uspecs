@@ -325,7 +325,7 @@ The [example](examples/shop/specs/products/ordering/.coverage.md) of the skill h
 
 ## Glossary
 
-`glossary.md`, optional, beside the root `README.md`, holds the important terms that the model does not define, for a reader who meets them in the prose or the sources ([Glossary](metamodel/Glossary.md)): a `##` per section, `## Product` first, then a context each, by its ID, and a `###` per [Term](metamodel/Term.md), which is no item. A term that a use case reads or writes is a ModelElement instead ([Term-BR-3](metamodel/Term.md#term-br-3-neither-data-nor-behaviour)).
+`glossary.md`, optional, beside the root `README.md`, holds the important terms that the model does not define, for a reader who meets them in the prose or the sources ([Glossary](metamodel/Glossary.md)): a `##` per section, `## Product` first, then a context each, by its ID, and a `###` per [Term](metamodel/Term.md), which is no item. A term that a use case reads or writes is a ModelElement instead ([Term-BR-3](metamodel/Term.md#term-br-3-neither-data-nor-behaviour)). A term that a source defines in a glossary of its own, e.g. the terms of SpecsHub in the glossary of the skill, has as its entry the link of its heading there, alone, in a glossary of an ExternalSpec of the specification, whose `url` holds it, a folder of the same repository or a URL at a commit ([Term-BR-4](metamodel/Term.md#term-br-4-a-term-of-an-external-glossary)).
 
 ```markdown
 # Glossary

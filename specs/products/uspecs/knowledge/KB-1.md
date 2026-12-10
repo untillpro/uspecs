@@ -5,6 +5,9 @@ A specification names its format and the version of it that it is written in, `s
 - upstreams:
   - [USPECSUI]
     - part: README.md, The page of a product; crates/uspecs-model/src/parse.rs
+  - [SPECSHUB]
+    - part: format.md, Files
 - status: approved
 
 [USPECSUI]: ../origins/USPECSUI.md
+[SPECSHUB]: ../origins/SPECSHUB.md

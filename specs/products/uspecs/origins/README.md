@@ -7,7 +7,9 @@ Who or what the items of the product come from: its Specs, the READMEs of uspecs
 | ID         | Type        | Name                       |
 | ---------- | ----------- | -------------------------- |
 | [Maxim]    | Stakeholder |                            |
+| [SPECSHUB] | Spec        | The skill uspecs-specshub  |
 | [USPECSUI] | Spec        | The repository of uspecsui |
 
 [Maxim]: Maxim.md
+[SPECSHUB]: SPECSHUB.md
 [USPECSUI]: USPECSUI.md

@@ -13,6 +13,7 @@ uspecs, the system of the specifications of products and of the software project
 ## Contents
 
 - [Overview](.overview.md): the whole specification on one page, written from its files
+- [Glossary](glossary.md): the important terms of the specification that its model does not define, by the context they belong to
 - [Origins](origins/README.md): who or what the items of the product come from: its Specs, the READMEs of uspecsui and of its package, checked against its code, then its code, for what only the code says, such as a limit; and its Stakeholder, for what is decided and not built yet
 - [Goals and non-goals](goals/README.md): A goal is an outcome that the product commits to, and a non-goal one that it does not
 - [Actors](actors/README.md): an actor is someone or something that acts in the use cases of the product: a Role, which people play, or an external system

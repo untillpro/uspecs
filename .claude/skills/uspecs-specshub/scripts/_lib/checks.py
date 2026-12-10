@@ -12,13 +12,17 @@ from typing import TypeGuard
 from .fix import Fixer
 from .format import (
     ACTORS, ALL, APPLIES_IN, APPLIES_WHEN, ATTRIBUTE, CHANNEL_ACTORS, CHANNEL_GRANTS, WHEN, BUILT_IN, CELL_ANY, CELL_QUANTIFIED, CELL_VALUES, COMPUTED_BY, CONDITION, CONTENTS, DECIDED, DESIGN, ELEMENT_TYPES,
-    ENTITY_REF, ENTITY_REFS, EXPOSES, FIRST_LABEL, FIRST_ROW, GENERATED, GROUP, ITEMS, GLOSSARY_PRODUCT, GLOSSARY_TITLE, LANGUAGE, LEADING_LABELS, LEGACY, LIFECYCLE, LOWER_KEBAB, MAX_CASES,
+    ENTITY_REF, ENTITY_REFS, EXPOSES, FIRST_LABEL, FIRST_ROW, GENERATED, GROUP, ITEMS, GLOSSARY, GLOSSARY_PRODUCT, GLOSSARY_TITLE, LANGUAGE, LEADING_LABELS, LEGACY, LIFECYCLE, LOWER_KEBAB, MAX_CASES,
     NAME_REQUIRED, OPERATIONS, ORIGINS, PASCAL, PLAIN_WORD, PREFIXES, RENAMED_FIELDS, ROLES, SCOPE, SCOPE_VALUE, STATED, STATE_FIELDS, STATE_WORD, STATUS, SYSTEM, TABLE_HEAD,
     TRACEABLE, TRANSITION, TRANSITIONS_OF, TYPE, UC_PARTS, UPPER_KEBAB, UPSTREAMS, VARIANT, VERIFIED, WHO,
 )
 from .load import Field, Item, OutcomeRef, field_value, groups_of, variants_of
-from .md import LABEL, LINK_LIST, Bullet, Doc, Section, table_cells
+from .md import LABEL, LINK_LIST, Bullet, Doc, Section, parse_doc, table_cells
 from .model import CHANGELOG, DERIVED, ENUMS, FIELDS, REQUIRED, SPECSHUB, changes_since, version_key
+
+
+# The entry of a term that is a link alone, `[Deliverable](../skill/glossary.md#deliverable)`
+EXTERNAL_ENTRY: re.Pattern[str] = re.compile(r"\[[^\]]+\]\(([^)\s]+)\)")
 
 
 def glossary_key(name: str) -> str:
@@ -518,7 +522,8 @@ class Checker(Fixer):
                 self.error(doc.path, term.line, "Term-BR-1", f"the term {term.name} is in the section `{term.section}` twice")
             seen.add((term.section, key))
             if not any(line.strip() for line in term.body):
-                self.error(doc.path, term.line, "Term-BR-1", f"the term {term.name} has an entry: its definition, the link of the item it names otherwise, or a `// TODO`")
+                self.error(doc.path, term.line, "Term-BR-1", f"the term {term.name} has an entry: its definition, the link of the item it names otherwise, the link of its heading in an external glossary, or a `// TODO`")
+            self.check_external_term(doc, term.name, term.line, term.body)
             item: Item | None = defined.get(key) or defined.get(key.removesuffix("s"))
             if item is not None:
                 self.error(doc.path, term.line, "Term-BR-2", f"the term {term.name} names [`{item.qid}`], which the model defines; the glossary holds the terms that the model does not define")
@@ -527,6 +532,34 @@ class Checker(Fixer):
                 answers: Item | None = self.resolve(who.group(1)) if who is not None else None
                 if answers is None or answers.kind != "Stakeholder":
                     self.error(doc.path, term.line, "BR-23", f"a `// TODO` names the Stakeholder who answers it, as `// TODO([Stakeholder]): question?`; the term {term.name} has `// TODO: {text[:50]}`")
+
+    def check_external_term(self, doc: Doc, name: str, line: int, body: list[str]) -> None:
+        """A term whose entry is a link alone to a file outside the specification, or a URL, links the heading of the term in a glossary of an
+        ExternalSpec of the specification: under its `url`, a folder of the same repository, the file `glossary.md` there and its heading, or
+        a URL at its commit (Term-BR-4)."""
+        entry: list[str] = [text.strip() for text in body if text.strip()]
+        found: re.Match[str] | None = EXTERNAL_ENTRY.fullmatch(entry[0]) if len(entry) == 1 else None
+        if found is None:
+            return
+        target: str = found.group(1)
+        url: bool = re.match(r"[a-z]+:", target) is not None
+        file, _, anchor = target.partition("#")
+        resolved: Path | None = None if url else (doc.path.parent / file).resolve()
+        if resolved is not None and resolved.is_relative_to(self.root.resolve()):
+            return
+        specs: list[str] = [value for spec in self.of_kind("ExternalSpec") if (value := field_value(spec, "url")) is not None]
+        if url:
+            owner: str | None = next((value for value in specs if target.startswith(value.rstrip("/") + "/")), None)
+        else:
+            owner = next((value for value in specs if not re.match(r"[a-z]+:", value) and resolved is not None
+                          and resolved.is_relative_to((self.root / value).resolve())), None)
+        if owner is None:
+            self.error(doc.path, line, "Term-BR-4", f"the term {name} links {target}, which is in no ExternalSpec of the specification; its `url` is the folder or the URL at a commit that holds the glossary")
+            return
+        if Path(file).name != GLOSSARY or not anchor:
+            self.error(doc.path, line, "Term-BR-4", f"the term {name} links a heading of a glossary, `{GLOSSARY}#<term>`; {target} is not one")
+        elif resolved is not None and (not resolved.is_file() or anchor not in {section.anchor for section in parse_doc(resolved).sections}):
+            self.error(doc.path, line, "Term-BR-4", f"the term {name} links {target}, which names no heading of that glossary")
 
     def check_todo_who(self, item: Item) -> None:
         for text in item.todos:
