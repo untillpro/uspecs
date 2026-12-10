@@ -827,3 +827,289 @@
     draw();
   }));
 })();
+
+// SpecTree with the hub whole: a tree with `hub`, the name of the hub, is drawn by this, not by `win-spec-tree` above: the line of the hub, its name, and
+// Collapse all, then its rows, `depth | kind | id | name | end | open`: a row `section` a head of the hub, `s` a kind of the Library, `v` or `>`
+// a group open or closed, `fv` or `f>` the topic of a rule set, its text alone, muted, with no icon, open or closed, and an item with `v` or `>` as its sixth cell, such as a product, one that opens; `closed` names the sections drawn
+// closed, and `selected` the row of the page open, by its ID, or by its kind and its ID when two share it; a click on a section, a group, or a
+// product folds it, and Collapse all closes every row under the sections, the kinds of the Library aside; the kind tiles get their realm by kind
+(function () {
+  var ICON = {
+    'spec-hub': '<path d="M8 2.2 14 5.2 8 8.2 2 5.2Z"/><path d="M2 8.2l6 3 6-3"/><path d="M2 11.2l6 3 6-3"/>',
+    twisty: '<path d="M6 4l4 4-4 4"/>',
+    'twisty-open': '<path d="M4 6l4 4 4-4"/>',
+    folder: '<path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1Z"/>',
+    file: '<path d="M4 2h5l3 3v8.5a.5.5 0 0 1-.5.5h-7a.5.5 0 0 1-.5-.5Z"/><path d="M9 2v3h3"/>',
+    link: '<path d="M6.5 9.5 13 3M8.5 3H13v4.5"/><path d="M11 9.5v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h3"/>',
+    'collapse-all': '<path d="M4.5 4.5V3a1 1 0 0 1 1-1H13a1 1 0 0 1 1 1v7.5a1 1 0 0 1-1 1h-1.5"/><rect x="2" y="4.5" width="9.5" height="9.5" rx="1"/><path d="M4.5 9.25h4.5"/>'
+  };
+  var REALM = { PRJ: 'project', CMP: 'project', CR: 'code', PSR: 'code', PJSR: 'code', RS: 'code' };
+
+  function icon(name) {
+    return '<svg class="i" viewBox="0 0 16 16" aria-hidden="true">' + (ICON[name] || '') + '</svg>';
+  }
+  function escape(text) {
+    return String(text || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
+  }
+  function cells(text) {
+    return String(text || '').split(';').map(function (row) { return row.trim(); }).filter(Boolean).map(function (row) {
+      return row.split('|').map(function (cell) { return cell.trim(); });
+    });
+  }
+
+  function draw(tree) {
+    var selected = tree.getAttribute('selected') || '';
+    var match = tree.getAttribute('match') || '';
+    var closed = (tree.getAttribute('closed') || '').split(';').map(function (name) { return name.trim(); });
+    function marked(text) {
+      var safe = escape(text);
+      return match ? safe.split(escape(match)).join('<mark>' + escape(match) + '</mark>') : safe;
+    }
+    function twisty(open) {
+      return icon(open ? 'twisty-open' : 'twisty');
+    }
+    var collapse = 'Collapse all: every row under the sections of the hub closed';
+    var html = '<div class="row hub" data-depth="-1">' + icon('spec-hub') + '<span>Specification Hub</span><span class="hub-name">' + escape(tree.getAttribute('hub')) +
+      '</span><span class="end"><span class="collapse" role="button" title="' + collapse + '" aria-label="' + collapse + '">' + icon('collapse-all') + '</span></span></div>';
+    var project = '';
+    cells(tree.getAttribute('rows')).forEach(function (row) {
+      var depth = Number(row[0]) || 0, kind = row[1] || '', id = row[2] || '', name = row[3] || '', end = row[4] || '', open = row[5] || '';
+      if (kind === 'PRJ') {
+        project = id;
+      }
+      var pad = '<span class="indent" style="--depth: ' + depth + '"></span>';
+      var tail = /^\d+$/.test(end) ? '<span class="count">' + end + '</span>' : end ? '<span class="dot ' + escape(end) + '"></span>' : '';
+      if (kind === 'section') {
+        var shown = closed.indexOf(id) < 0;
+        html += '<div class="row products section" data-depth="0" data-open="' + shown + '">' + twisty(shown) + '<span class="label">' + escape(id) +
+          '</span><span class="end"><span class="count">' + escape(end) + '</span></span></div>';
+      } else if (kind === 'fv' || kind === 'f>') {
+        html += '<div class="row group topic" data-depth="' + depth + '" data-open="' + (kind === 'fv') + '">' + pad + twisty(kind === 'fv') +
+          '<span>' + marked(id) + '</span><span class="end">' + tail + '</span></div>';
+      } else if (kind === 'v' || kind === '>' || kind === 's') {
+        html += '<div class="row group" data-depth="' + depth + '" data-open="' + (kind !== '>') + '"' + (kind === 's' ? ' data-kind-of-library' : '') + '>' + pad + twisty(kind !== '>') + icon('folder') +
+          '<span>' + marked(id) + '</span><span class="end">' + tail + '</span></div>';
+      } else if (kind === 'pv' || kind === 'p>') {
+        html += '<div class="row group part' + ('part ' + project + ' ' + id === selected ? ' selected' : '') + '" data-depth="' + depth + '" data-open="' + (kind === 'pv') + '">' + pad + twisty(kind === 'pv') +
+          '<span>' + marked(id) + '</span><span class="name">' + escape(name) + '</span><span class="end">' + tail + '</span></div>';
+      } else if (kind === 'dv' || kind === 'd>') {
+        html += '<div class="row group dir" data-depth="' + depth + '" data-open="' + (kind === 'dv') + '">' + pad + twisty(kind === 'dv') + icon('folder') +
+          '<span>' + marked(id) + '</span><span class="end"></span></div>';
+      } else if (kind === 'file') {
+        html += '<div class="row item file" data-depth="' + depth + '">' + pad + icon('file') + '<span>' + marked(id) + '</span><span class="end"></span></div>';
+      } else if (kind === 'ln') {
+        var target = end, faint = /^RS-p/.test(target);
+        html += '<div class="row item link' + (faint ? ' empty' : '') + '" data-depth="' + depth + '" data-target="' + escape(target) + '" title="Opens ' + escape(id) +
+          ' in the Library">' + pad + icon('link') + '<win-kind-tile kind="RS"></win-kind-tile><span class="id">' + marked(id) + '</span><span class="name">' + escape(name) +
+          '</span><span class="end"></span></div>';
+      } else if (kind === 'RS-psr' || kind === 'RS-pjsr') {
+        html += '<div class="row item empty' + (kind + ' ' + id === selected ? ' selected' : '') + '" data-depth="' + depth + '" data-key="' + escape(kind + ' ' + id) + '">' + pad + '<win-kind-tile kind="RS"></win-kind-tile><span class="id">' +
+          escape(id) + '</span><span class="name">' + escape(name) + '</span><span class="end"></span></div>';
+      } else {
+        var opens = open === 'v' || open === '>';
+        var counts = (row[6] || '').split('/'), marks = '';
+        if (counts[0] && counts[0] !== '0') {
+          marks += '<span class="mark q" data-scope="' + escape(id) + '" data-tab="Open questions" title="The open questions of ' + escape(id) + ' in the panel">?' + escape(counts[0]) + '</span>';
+        }
+        if (counts[1] && counts[1] !== '0') {
+          marks += '<span class="mark p" data-scope="' + escape(id) + '" data-tab="Problems" title="The problems of ' + escape(id) + ' in the panel">!' + escape(counts[1]) + '</span>';
+        }
+        tail = marks + tail;
+        html += '<div class="row item' + (id === selected || kind + ' ' + id === selected ? ' selected' : '') + '" data-depth="' + depth + '" data-key="' + escape(kind + ' ' + id) + '"' + (opens ? ' data-open="' + (open === 'v') + '"' : '') + '>' + pad +
+          (opens ? twisty(open === 'v') : '') + '<win-kind-tile kind="' + escape(kind) + '"></win-kind-tile><span class="id">' + marked(id) + '</span><span class="name">' + marked(name) +
+          '</span><span class="end">' + tail + '</span></div>';
+      }
+    });
+    tree.innerHTML = html;
+    show(tree);
+    tree.addEventListener('click', function (event) {
+      if (event.target.closest('.collapse')) {
+        Array.prototype.forEach.call(tree.querySelectorAll('.row[data-open]'), function (row) {
+          set(row, row.getAttribute('data-depth') === '0' || row.hasAttribute('data-kind-of-library'));
+        });
+        show(tree);
+        return;
+      }
+      var mark = event.target.closest('.mark');
+      if (mark) {
+        scope(panelOf(tree.closest('win-frame')), mark.getAttribute('data-scope'), mark.getAttribute('data-tab'));
+        return;
+      }
+      var link = event.target.closest('.row.link');
+      if (link) {
+        jump(tree, link.getAttribute('data-target'));
+        return;
+      }
+      var component = event.target.closest('.row.item');
+      if (component && /^CMP /.test(component.getAttribute('data-key') || '')) {
+        line(tree, component);
+        return;
+      }
+      var row = event.target.closest('.row[data-open]');
+      if (row) {
+        set(row, row.getAttribute('data-open') !== 'true');
+        show(tree);
+      }
+    });
+  }
+
+  function set(row, open) {
+    row.setAttribute('data-open', String(open));
+    var svg = row.querySelector(':scope > svg.i');
+    if (svg) {
+      svg.innerHTML = ICON[open ? 'twisty-open' : 'twisty'];
+    }
+  }
+
+  // A link of the Rules of a project: the rule set it names selected where it lives, in the Library, every row above it opened
+  function jump(tree, key) {
+    var rows = Array.prototype.slice.call(tree.querySelectorAll('.row'));
+    var at = rows.findIndex(function (row) { return row.getAttribute('data-key') === key; });
+    if (at < 0) {
+      return;
+    }
+    rows.forEach(function (row) { row.classList.remove('selected'); });
+    rows[at].classList.add('selected');
+    var depth = Number(rows[at].getAttribute('data-depth'));
+    for (var i = at - 1; i >= 0 && depth > 0; i--) {
+      var above = Number(rows[i].getAttribute('data-depth'));
+      if (above < depth) {
+        set(rows[i], true);
+        depth = above;
+      }
+    }
+    show(tree);
+    rows[at].scrollIntoView({ block: 'nearest' });
+  }
+
+  // A component is a line of `## Components`, never a file: its row selected, and its line on the page of the architecture marked and scrolled to
+  function line(tree, row) {
+    Array.prototype.forEach.call(tree.querySelectorAll('.row.selected'), function (other) { other.classList.remove('selected'); });
+    row.classList.add('selected');
+    var name = row.getAttribute('data-key').slice(4) + ',';
+    var frame = tree.closest('win-frame') || document;
+    Array.prototype.forEach.call(frame.querySelectorAll('win-page-section li'), function (item) {
+      var hit = item.textContent.trim().indexOf(name) === 0;
+      item.classList.toggle('hit', hit);
+      if (hit) {
+        item.scrollIntoView({ block: 'nearest' });
+      }
+    });
+  }
+
+  // Each row shown unless a section, a group, or a product above it, of a lower depth, is closed
+  function show(tree) {
+    var closedAt = null;
+    Array.prototype.forEach.call(tree.querySelectorAll('.row'), function (row) {
+      var depth = Number(row.getAttribute('data-depth'));
+      if (closedAt !== null && depth > closedAt) {
+        row.hidden = true;
+        return;
+      }
+      closedAt = null;
+      row.hidden = false;
+      if (row.getAttribute('data-open') === 'false') {
+        closedAt = depth;
+      }
+    });
+  }
+
+  function realms() {
+    Array.prototype.forEach.call(document.querySelectorAll('win-kind-tile'), function (tile) {
+      var realm = REALM[tile.getAttribute('kind')];
+      if (realm) {
+        tile.setAttribute('realm', realm);
+      }
+    });
+  }
+
+
+  // The panel of the hub, whatever the tree shows: its lines of each tab kept whole in `data-problems` and `data-questions`, each starting
+  // with its specification, `uspecs › ...`; the filter of each tab, `data-filter-problems` and `data-filter-questions`, a text that the
+  // analyst types, or that a count of a row of the tree writes, `uspecs › `: a name and `›` take the lines of that specification alone, as
+  // they start, and the text after it, or a text with no `›`, the lines that hold it, case aside
+  function panelOf(frame) {
+    return frame ? frame.querySelector('win-panel[data-problems]') : null;
+  }
+  function key(tab) {
+    return tab === 'Problems' ? 'problems' : 'questions';
+  }
+  function matches(line, filter) {
+    var at = filter.indexOf('›');
+    var spec = at < 0 ? '' : filter.slice(0, at).trim();
+    var rest = (at < 0 ? filter : filter.slice(at + 1)).trim().toLowerCase();
+    return (!spec || line.indexOf(spec + ' › ') === 0) && (!rest || line.toLowerCase().indexOf(rest) >= 0);
+  }
+  function apply(panel) {
+    var tab = panel.getAttribute('tab');
+    var all = cells(panel.getAttribute('data-' + key(tab)));
+    var filter = panel.getAttribute('data-filter-' + key(tab)) || '';
+    var shown = 0;
+    Array.prototype.forEach.call(panel.querySelectorAll('.lines .line'), function (line, index) {
+      var hit = matches((all[index] || []).join(' '), filter);
+      line.hidden = !hit;
+      shown += hit ? 1 : 0;
+    });
+    var count = panel.querySelector('.head .tab.on .count');
+    if (count) {
+      count.textContent = filter ? shown + ' of ' + all.length : String(all.length);
+    }
+  }
+  function render(panel, tab) {
+    panel.setAttribute('tab', tab);
+    panel.setAttribute('lines', panel.getAttribute('data-' + key(tab)));
+    delete panel.dataset.drawn;
+    var parent = panel.parentNode, next = panel.nextSibling;
+    parent.removeChild(panel);
+    parent.insertBefore(panel, next);
+    var bar = panel.querySelector('.bar');
+    if (bar) {
+      Array.prototype.forEach.call(bar.querySelectorAll('.box'), function (box) { box.remove(); });
+      var input = document.createElement('input');
+      input.className = 'filter';
+      input.placeholder = 'Filter, e.g. uspecs › BR-11';
+      input.value = panel.getAttribute('data-filter-' + key(tab)) || '';
+      input.addEventListener('input', function () {
+        panel.setAttribute('data-filter-' + key(tab), input.value);
+        apply(panel);
+      });
+      bar.appendChild(input);
+    }
+    apply(panel);
+  }
+  // A count of a row: its tab, with the name of the row and `› ` in its filter
+  function scope(panel, name, tab) {
+    if (!panel) {
+      return;
+    }
+    panel.setAttribute('data-filter-' + key(tab), name + ' › ');
+    render(panel, tab);
+    var input = panel.querySelector('input.filter');
+    if (input) {
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    }
+  }
+  function panels() {
+    Array.prototype.forEach.call(document.querySelectorAll('win-panel[data-problems]'), function (panel) {
+      render(panel, panel.getAttribute('tab') || 'Problems');
+      panel.addEventListener('click', function (event) {
+        var tab = event.target.closest('.head .tab');
+        if (tab && tab.textContent.indexOf('Output') < 0) {
+          render(panel, tab.textContent.indexOf('Problems') === 0 ? 'Problems' : 'Open questions');
+        }
+      });
+    });
+  }
+
+  function start() {
+    Array.prototype.forEach.call(document.querySelectorAll('win-spec-tree[hub]'), draw);
+    realms();
+    panels();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
+  }
+})();

@@ -1695,3 +1695,149 @@ win-glossary .none {
   margin: 0;
   color: var(--text-muted);
 }
+
+/* SpecTree with the hub whole: the line of the hub with its name and Collapse all; the sections of the hub, each a head in caps that folds; a product a row
+   that opens to its collections; the realm `code` for the rules of the Library */
+win-spec-tree .row.hub .hub-name {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+win-spec-tree .row.hub .end {
+  display: flex;
+  align-items: center;
+}
+win-spec-tree .row.section .label {
+  text-transform: uppercase;
+  letter-spacing: var(--size-caps-tracking);
+}
+win-spec-tree .row.section,
+win-spec-tree .row.group,
+win-spec-tree .row.item[data-open] {
+  cursor: pointer;
+}
+win-spec-tree .row[hidden] {
+  display: none;
+}
+win-page-section[heading="Rules"] td:nth-child(-n+2) {
+  white-space: nowrap;
+}
+win-spec-tree .row.topic {
+  color: var(--text-muted);
+}
+win-spec-tree .row.item.empty .id,
+win-spec-tree .row.item.empty .name {
+  color: var(--text-faint);
+  font-style: italic;
+}
+win-spec-tree .row.item.empty win-kind-tile {
+  opacity: .55;
+}
+win-spec-tree .row.part .name,
+win-spec-tree .row.link .name {
+  color: var(--text-muted);
+  margin-left: var(--space-1-5);
+}
+win-page-section li.hit {
+  background: var(--accent-weak, rgba(0, 0, 0, .06));
+  border-radius: var(--radius-xs);
+}
+win-spec-tree .row.link,
+win-spec-tree .row.dir {
+  cursor: pointer;
+}
+win-spec-tree .row.link > svg.i {
+  color: var(--text-muted);
+}
+win-spec-tree .row.file > svg.i,
+win-spec-tree .row.dir > svg.i:last-of-type {
+  color: var(--text-faint);
+}
+win-page-section svg.flows {
+  display: block;
+  width: 100%;
+  max-width: var(--size-page-window-w);
+  margin: var(--space-1) 0 var(--space-2);
+  font: var(--font-size-small) var(--font-sans);
+}
+win-page-section svg.flows .node rect {
+  fill: var(--surface, #fff);
+  stroke: var(--text-muted);
+}
+win-page-section svg.flows .node.neighbour rect {
+  stroke-dasharray: 4 3;
+}
+win-page-section svg.flows .node text {
+  fill: var(--text);
+  text-anchor: middle;
+}
+win-page-section svg.flows .edge path {
+  fill: none;
+  stroke: var(--text-faint);
+  marker-end: url(#arrow);
+}
+win-page-section svg.flows marker path {
+  fill: var(--text-faint);
+}
+win-page-section svg.flows .edge text {
+  fill: var(--text-muted);
+  font-size: var(--font-size-caps);
+}
+win-spec-tree .mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-0-5);
+  margin-left: var(--space-1);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-lg);
+  font-size: var(--font-size-caps);
+  font-weight: 600;
+  line-height: var(--size-icon);
+  cursor: pointer;
+}
+win-spec-tree .mark.q {
+  background: var(--accent-weak, rgba(60, 110, 220, .12));
+  color: var(--accent, #3c6edc);
+}
+win-spec-tree .mark.p {
+  background: var(--danger-weak, rgba(210, 60, 50, .12));
+  color: var(--danger, #d23c32);
+}
+win-panel .scope {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  margin-right: var(--space-2);
+  padding: var(--size-line) var(--space-1) var(--size-line) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--neutral-weak);
+  font-size: var(--font-size-small);
+}
+win-panel .scope .x {
+  cursor: pointer;
+  color: var(--text-muted);
+  padding: 0 var(--space-1);
+}
+win-panel input.filter {
+  width: var(--size-menu-w);
+  margin-left: var(--space-2);
+  padding: var(--space-0-5) var(--space-2);
+  border: var(--size-line) solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--canvas, #fff);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--font-size-small);
+}
+win-panel input.filter:not(:placeholder-shown) {
+  border-color: var(--accent);
+}
+win-panel .line[hidden] {
+  display: none;
+}
+win-panel .head .tab {
+  cursor: pointer;
+}
+win-kind-tile[realm="code"] {
+  background: var(--neutral-weak);
+  color: var(--code);
+}
