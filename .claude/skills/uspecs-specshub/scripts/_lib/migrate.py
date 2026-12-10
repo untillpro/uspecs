@@ -1,5 +1,5 @@
 """The migration that the checker runs before it loads a specification: the index of each folder renamed to the name of the index of the hub, `_index.md`
-unless `index:` of `.uspecs/specshub.yml` names `README.md` (BR-11), with the links that name them, and the version raised from 0.20."""
+unless `index:` of `.uspecs/specshub.yml` names `README.md` (BR-11), with the links that name them, the version raised from 0.20, and the rules of each file of a rule set put under `## Rules`."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ import subprocess
 from pathlib import Path
 
 from .format import INDEX_NAMES, index_name
+from .library import RULES_SECTION, rule_set_at
 
 # A link of Markdown, inline, `[label](target)`, or a definition, `[label]: target`
 LINK_TARGET: re.Pattern[str] = re.compile(r"(\]\(|\]: )([^)\s]+)")
@@ -93,12 +94,48 @@ def raise_version(files: list[Path], version: str) -> int:
     return changed
 
 
-def migrate(root: Path, folders: list[Path], skip: set[Path], config: Path | None, version: str) -> tuple[int, int, int]:
-    """Rename the indexes of the folders of the specifications, rewrite the links under the root that name them, and raise the version in the
-    indexes renamed and in `specshub.yml`; how many indexes, files of links, and versions it changed."""
+def add_rules_sections(folders: list[Path]) -> int:
+    """Put the rules of each file of a rule set under `## Rules`, inserted before its first `###` heading when it has no `##` section, as RuleSet-BR-1
+    has them since 0.21; the number of files changed."""
+    changed: int = 0
+    for top in folders:
+        if not top.is_dir():
+            continue
+        for current, dirs, files in os.walk(top):
+            dirs[:] = sorted(name for name in dirs if not name.startswith("."))
+            folder: Path = Path(current)
+            if rule_set_at(folder) is None:
+                continue
+            for name in sorted(files):
+                if not name.endswith(".md") or name == index_name():
+                    continue
+                path: Path = folder / name
+                lines: list[str] = path.read_text(encoding="utf-8").split("\n")
+                fenced: bool = False
+                first: int | None = None
+                for number, line in enumerate(lines):
+                    if line.startswith("```"):
+                        fenced = not fenced
+                    elif not fenced and line.startswith("## "):
+                        first = None
+                        break
+                    elif not fenced and line.startswith("### ") and first is None:
+                        first = number
+                if first is None:
+                    continue
+                lines[first:first] = [f"## {RULES_SECTION}", ""]
+                path.write_text("\n".join(lines), encoding="utf-8", newline="\n")
+                changed += 1
+    return changed
+
+
+def migrate(root: Path, folders: list[Path], skip: set[Path], config: Path | None, version: str) -> tuple[int, int, int, int]:
+    """Rename the indexes of the folders of the specifications, rewrite the links under the root that name them, raise the version in the
+    indexes renamed and in `specshub.yml`, and put the rules of the files of rule sets under `## Rules`; how many indexes, files of links, versions,
+    and files of rules it changed."""
     renamed: dict[Path, Path] = rename_indexes(folders)
     links: int = rewrite_links(root, skip, renamed) if renamed else 0
     # The frontmatter of the root index of a product names the version, wherever under the folders the product is
     indexes: list[Path] = [Path(current) / index_name() for top in folders if top.is_dir() for current, _, files in os.walk(top) if index_name() in files and "/." not in Path(current).as_posix()]
     versions: int = raise_version([*([config] if config else []), *indexes], version)
-    return len(renamed), links, versions
+    return len(renamed), links, versions, add_rules_sections(folders)

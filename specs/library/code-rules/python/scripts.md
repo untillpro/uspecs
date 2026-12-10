@@ -1,5 +1,7 @@
 # Scripts
 
+## Rules
+
 ### CR-1: A script with a main declares its metadata
 
 A script that has a `main` function starts with the metadata of PEP 723, `requires-python` and its `dependencies`, an empty list when it has none, so that `uv run <script>` runs it with no setup.

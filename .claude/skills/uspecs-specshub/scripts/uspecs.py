@@ -314,9 +314,11 @@ def migrate_indexes(root: Path) -> None:
                     folders.append(root / path.strip("/"))
         repos: YamlValue = keys["repos"][0] if "repos" in keys else DEFAULT_REPOS
         skip = {(root / (repos if isinstance(repos, str) else DEFAULT_REPOS).strip("/")).resolve()}
-    indexes, links, versions = migrate(root, folders, skip, config, SPECSHUB)
+    indexes, links, versions, rules = migrate(root, folders, skip, config, SPECSHUB)
     if indexes or versions:
         print(f"fixed: {indexes} index(es) renamed to {index_name()}, the links in {links} file(s), the version raised to {SPECSHUB} in {versions} file(s)")
+    if rules:
+        print(f"fixed: the rules of {rules} file(s) of rule sets put under `## Rules`")
 
 
 def run_workspace(root: Path, names: list[str], base: str | None) -> int:

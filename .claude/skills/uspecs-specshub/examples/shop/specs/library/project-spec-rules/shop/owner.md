@@ -1,5 +1,7 @@
 # Who owns a project
 
+## Rules
+
 ### PJSR-1: The owner of a project is a team
 
 A project outlives the people who work on it, so its owner is the team that answers for it, never a person.

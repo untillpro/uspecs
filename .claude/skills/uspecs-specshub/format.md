@@ -250,16 +250,20 @@ specs/library/
   product-spec-rules/
     <rule set>/             ProductSpecRuleSet, PSR-n
       _index.md             # Product specification rule set: <rule set>, and ## Rules, written by the checker
-      <topic>.md            # <topic>, then a ### heading per rule
+      <topic>.md            # <topic>, then ## Rules, and a ### heading per rule under it
   project-spec-rules/<rule set>/     ProjectSpecRuleSet, PJSR-n
   code-rules/<rule set>/             CodeRuleSet, CR-n
   design-systems/<name>/             the design systems that the channels name, each as `design/ds/` of a product
 ```
 
 - A product names the rule sets it takes in `- product_spec_rule_sets:` of its `_index.md`, a project in `- project_spec_rule_sets:` and `- code_rule_sets:`, by their names, separated by commas, e.g. `- code_rule_sets: security, go`, each a rule set of its kind ([LibrarySpecification-BR-2](metamodel/LibrarySpecification.md#libraryspecification-br-2-a-reference-names-a-rule-set-of-its-kind)); its own rules are a rule set in its folder, `spec-rules/` of a product or a project, and `code-rules/` of a project, its index titled by its kind and its ID, e.g. `# Code rule set: order-backend`
-- A rule is a heading, its ID, a series per rule set, and its statement, then its explanation, then its bullets ([AgentRule-BR-1](metamodel/AgentRule.md#agentrule-br-1-its-form), [AgentRule-BR-2](metamodel/AgentRule.md#agentrule-br-2-it-says-when-it-applies)):
+- A rule is a heading under `## Rules` of the file of its topic, its ID, a series per rule set, and its statement, then its explanation, then its bullets ([AgentRule-BR-1](metamodel/AgentRule.md#agentrule-br-1-its-form), [AgentRule-BR-2](metamodel/AgentRule.md#agentrule-br-2-it-says-when-it-applies)):
 
   ```markdown
+  # Secrets
+
+  ## Rules
+
   ### CR-1: No secret is in a repository
 
   A secret comes from the environment, or from the secrets of the CI; one committed by mistake is revoked, not only removed.

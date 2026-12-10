@@ -1,5 +1,7 @@
 # Types
 
+## Rules
+
 ### CR-3: An untyped value is annotated where it enters typed code
 
 Where a value of an unknown type enters typed code, such as the result of `json.loads`, `yaml.safe_load`, or a call of a library without types, its variable or its function has an explicit annotation, so that Pyright infers no Unknown type.

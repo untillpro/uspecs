@@ -19,7 +19,7 @@ A rule for agents, which a specifications hub adds to the format of SpecsHub and
 
 ### AgentRule-BR-1: Its form
 
-A rule is `### <PREFIX>-<n>: <statement>`, the prefix of its rule set, its number once in the rule set; then its explanation, if any; then its bullets `status`, `when`, `violation`, and `fix`, each once, in that order, and nothing after them.
+A rule is `### <PREFIX>-<n>: <statement>`, under `## Rules` of the file of its topic, the prefix of its rule set, its number once in the rule set; then its explanation, if any; then its bullets `status`, `when`, `violation`, and `fix`, each once, in that order, and nothing after them.
 
 - checked_by: tool
 - violation: `### CR-3 No secret`; `CR-1` twice in `security`; a rule with no `- fix:`

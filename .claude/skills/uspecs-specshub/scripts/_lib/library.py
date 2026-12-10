@@ -83,7 +83,7 @@ def own_kind(folder_name: str, of_product: bool) -> str | None:
 
 
 def read_rule_set(folder: Path, kind: str, name: str, own: bool, report: Reporter) -> RuleSet:
-    """A rule set from its folder: its index, `_index.md`, and a file per topic, each rule a `###` heading in it."""
+    """A rule set from its folder: its index, `_index.md`, and a file per topic, each rule a `###` heading under its `## Rules`."""
     rule_set = RuleSet(kind, name, folder, own)
     index: Path = folder / index_name()
     if not index.is_file():
@@ -112,22 +112,28 @@ def read_rule_set(folder: Path, kind: str, name: str, own: bool, report: Reporte
 
 
 def read_topic(path: Path, rule_set: RuleSet, report: Reporter) -> list[Rule]:
-    """The rules of a file of a rule set: after its title and what its topic is, a `### <PREFIX>-n: <statement>` each."""
+    """The rules of a file of a rule set: after its title and what its topic is, `## Rules`, then a `### <PREFIX>-n: <statement>` each."""
     doc: Doc = parse_doc(path)
     if not doc.sections or doc.sections[0].level != 1 or not doc.sections[0].title:
         report.error(path, 1, "RuleSet-BR-1", "a file of a rule set starts with its title, `# <topic>`")
     rules: list[Rule] = []
+    under_rules: bool = False
     for section in doc.sections[1:]:
         if section.level == 2:
-            report.error(path, section.line, "RuleSet-BR-1", f"a file of a rule set holds its rules, each a `###` heading, and no `##` section: {section.title}")
+            if section.title == RULES_SECTION and not under_rules:
+                under_rules = True
+            else:
+                report.error(path, section.line, "RuleSet-BR-1", f"a file of a rule set has one `##` section, `## {RULES_SECTION}`, which holds its rules: {section.title}")
             continue
         if section.level != 3:
             continue
+        if not under_rules:
+            report.error(path, section.line, "RuleSet-BR-1", f"the rules of a file of a rule set are under `## {RULES_SECTION}`; run `{FIX_COMMAND}`: {section.title}")
         rule: Rule | None = read_rule(doc, section, rule_set, report)
         if rule is not None:
             rules.append(rule)
     if not rules:
-        report.error(path, 1, "RuleSet-BR-1", f"a file of a rule set holds one rule at least, `### {rule_set.prefix}-1: <statement>`")
+        report.error(path, 1, "RuleSet-BR-1", f"a file of a rule set holds one rule at least, under `## {RULES_SECTION}`, `### {rule_set.prefix}-1: <statement>`")
     return rules
 
 
