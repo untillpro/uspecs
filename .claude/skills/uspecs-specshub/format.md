@@ -85,7 +85,7 @@ A specification is a folder, the Product. Every collection written `folder` in [
 
 ## Workspace
 
-A uspecs workspace is a repository with `.uspecs/` at its root ([Workspace](metamodel/Workspace.md)): the specifications of its products and of its projects, the code repositories it works on, mounted in it, and the code of its own, if any. `check.py` takes its root, checks `.uspecs/`, then every specification it names, and prints the errors by their paths from the root. See the [example](examples/shop/README.md).
+A specifications hub is a collection of specifications, its products, the deliverables they run on, and the projects that build them ([SpecificationsHub](metamodel/SpecificationsHub.md)); a uspecs workspace is the repository that holds one, with `.uspecs/` at its root: its specifications, the code repositories it works on, mounted in it, and the code of its own, if any. `check.py` takes its root, checks `.uspecs/`, then every specification it names, and prints the errors by their paths from the root. See the [example](examples/shop/README.md).
 
 ```text
 <workspace>/
@@ -103,7 +103,7 @@ A uspecs workspace is a repository with `.uspecs/` at its root ([Workspace](meta
     <repository>/
 ```
 
-- `specshub.yml` has `specshub`, the version of the format, as the root `README.md` of a product names it ([BR-29](rules/BR-29.md)), and `products`, `deliverables`, and `projects`, each required, each a list of paths from the root of the workspace, `[]` for none; a path is a specification, or a folder whose subfolders are specifications of that kind; `repos`, the folder where the repositories are mounted, is `.repos` unless it says otherwise ([Workspace-BR-1](metamodel/Workspace.md#workspace-br-1-its-files), [Workspace-BR-2](metamodel/Workspace.md#workspace-br-2-each-path-names-specifications)):
+- `specshub.yml` has `specshub`, the version of the format, as the root `README.md` of a product names it ([BR-29](rules/BR-29.md)), and `products`, `deliverables`, and `projects`, each required, each a list of paths from the root of the workspace, `[]` for none; a path is a specification, or a folder whose subfolders are specifications of that kind; `repos`, the folder where the repositories are mounted, is `.repos` unless it says otherwise ([SpecificationsHub-BR-1](metamodel/SpecificationsHub.md#specificationshub-br-1-its-files), [SpecificationsHub-BR-2](metamodel/SpecificationsHub.md#specificationshub-br-2-each-path-names-specifications)):
 
   ```yaml
   specshub: "0.20"
@@ -112,7 +112,7 @@ A uspecs workspace is a repository with `.uspecs/` at its root ([Workspace](meta
   projects: [specs/projects, specs/tools/linter]
   ```
 
-- `repos.yml` lists the repositories, a name each, the folder it is mounted in, with its `url` and its `default_branch`; the root of a project under `.repos/` names one of them right under it ([Workspace-BR-3](metamodel/Workspace.md#workspace-br-3-a-root-under-the-mounted-repositories-names-one)):
+- `repos.yml` lists the repositories, a name each, the folder it is mounted in, with its `url` and its `default_branch`; the root of a project under `.repos/` names one of them right under it ([SpecificationsHub-BR-3](metamodel/SpecificationsHub.md#specificationshub-br-3-a-root-under-the-mounted-repositories-names-one)):
 
   ```yaml
   repos:
@@ -123,7 +123,7 @@ A uspecs workspace is a repository with `.uspecs/` at its root ([Workspace](meta
 
 - `check.py <workspace> --repos` lists the repositories, the workspace's own first, `.`, whether each is mounted, and the projects in it; `--repos <name>`, or `--repos .`, the folders and files of that repository that no project covers
 - The checks of a project that read its code, its paths and its scope, run when the code is there; a repository that is not mounted is a note
-- Each level links the one under it alone: a product its deliverables, in its `deliverables.md`, a deliverable its projects, in `built_from`; a project links no deliverable and no product, a deliverable no product ([Workspace-BR-4](metamodel/Workspace.md#workspace-br-4-each-level-links-the-one-under-it-alone))
+- Each level links the one under it alone: a product its deliverables, in its `deliverables.md`, a deliverable its projects, in `built_from`; a project links no deliverable and no product, a deliverable no product ([SpecificationsHub-BR-4](metamodel/SpecificationsHub.md#specificationshub-br-4-each-level-links-the-one-under-it-alone))
 
 ## Deliverables
 

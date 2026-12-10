@@ -322,7 +322,7 @@ SCOPE_VALUE: re.Pattern[str] = re.compile(r"`([A-Za-z][A-Za-z0-9]*)`")
 # What `--metamodel` prints for each kind of item to write: the elements of the MetaModel, with those they extend, and the parts of format.md, by their
 # headings; every kind gets SpecificationItem and the parts of every item
 MODEL_MAP: dict[str, tuple[list[str], list[str]]] = {
-    "Workspace": (["Workspace", "Specification"], ["Workspace"]),
+    "SpecificationsHub": (["SpecificationsHub", "Specification"], ["Workspace"]),
     "Product": (["Product"], ["Files"]),
     "Stakeholder": (["Stakeholder"], ["Items"]),
     "ExternalSpec": (["ExternalSpec", "Upstream"], ["Items"]),

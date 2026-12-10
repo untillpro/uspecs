@@ -131,26 +131,26 @@ class Workspace(Reporter):
     def load(self) -> None:
         for path in sorted((self.root / USPECS).iterdir()):
             if path.name not in (SPECSHUB_YML, REPOS_YML):
-                self.error(path, 1, "Workspace-BR-1", f"`{USPECS}/` holds `{SPECSHUB_YML}` and `{REPOS_YML}` alone")
+                self.error(path, 1, "SpecificationsHub-BR-1", f"`{USPECS}/` holds `{SPECSHUB_YML}` and `{REPOS_YML}` alone")
         try:
             config: dict[str, tuple[YamlValue, int]] = parse_yaml(self.config.read_text(encoding="utf-8"))
         except YamlError as problem:
-            self.error(self.config, problem.line, "Workspace-BR-1", str(problem))
+            self.error(self.config, problem.line, "SpecificationsHub-BR-1", str(problem))
             return
         for key, (_, line) in config.items():
             if key not in WORKSPACE_KEYS:
-                self.error(self.config, line, "Workspace-BR-1", f"`{key}` is no key of {SPECSHUB_YML}; its keys: {', '.join(WORKSPACE_KEYS)}")
+                self.error(self.config, line, "SpecificationsHub-BR-1", f"`{key}` is no key of {SPECSHUB_YML}; its keys: {', '.join(WORKSPACE_KEYS)}")
         for key in WORKSPACE_REQUIRED:
             if key not in config:
                 example: str = f'`specshub: "{SPECSHUB}"`' if key == "specshub" else f"`{key}: [specs/{key}]`, or `{key}: []` for none"
-                self.error(self.config, 1, "Workspace-BR-1", f"no `{key}:`, e.g. {example}")
+                self.error(self.config, 1, "SpecificationsHub-BR-1", f"no `{key}:`, e.g. {example}")
         if not self.check_version(config.get("specshub")):
             self.supported = False
             return
         if "repos" in config:
             repos, line = config["repos"]
             if not isinstance(repos, str) or not repos or repos.startswith(("/", "..")):
-                self.error(self.config, line, "Workspace-BR-1", "`repos` is a folder, a path from the root of the workspace")
+                self.error(self.config, line, "SpecificationsHub-BR-1", "`repos` is a folder, a path from the root of the workspace")
             else:
                 self.repos = repos.strip("/")
         self.load_repositories()
@@ -184,33 +184,33 @@ class Workspace(Reporter):
         try:
             config: dict[str, tuple[YamlValue, int]] = parse_yaml(self.repos_file.read_text(encoding="utf-8"))
         except YamlError as problem:
-            self.error(self.repos_file, problem.line, "Workspace-BR-1", str(problem))
+            self.error(self.repos_file, problem.line, "SpecificationsHub-BR-1", str(problem))
             return
         for key, (_, line) in config.items():
             if key != "repos":
-                self.error(self.repos_file, line, "Workspace-BR-1", f"`{key}` is no key of {REPOS_YML}; it has `repos` alone")
+                self.error(self.repos_file, line, "SpecificationsHub-BR-1", f"`{key}` is no key of {REPOS_YML}; it has `repos` alone")
         if "repos" not in config:
-            self.error(self.repos_file, 1, "Workspace-BR-1", f"no `repos:`, the list of the repositories; or no {REPOS_YML}")
+            self.error(self.repos_file, 1, "SpecificationsHub-BR-1", f"no `repos:`, the list of the repositories; or no {REPOS_YML}")
             return
         entries, line = config["repos"]
         if isinstance(entries, str):
-            self.error(self.repos_file, line, "Workspace-BR-1", "`repos` is a list")
+            self.error(self.repos_file, line, "SpecificationsHub-BR-1", "`repos` is a list")
             return
         seen: set[str] = set()
         for position, entry in enumerate(entries):
             at: int = line + 1 + position
             if not isinstance(entry, dict):
-                self.error(self.repos_file, at, "Workspace-BR-1", f"a repository has {', '.join(REPOSITORY_KEYS)}: {entry}")
+                self.error(self.repos_file, at, "SpecificationsHub-BR-1", f"a repository has {', '.join(REPOSITORY_KEYS)}: {entry}")
                 continue
             for key in entry:
                 if key not in REPOSITORY_KEYS:
-                    self.error(self.repos_file, at, "Workspace-BR-1", f"`{key}` is no key of a repository; its keys: {', '.join(REPOSITORY_KEYS)}")
+                    self.error(self.repos_file, at, "SpecificationsHub-BR-1", f"`{key}` is no key of a repository; its keys: {', '.join(REPOSITORY_KEYS)}")
             missing: list[str] = [key for key in REPOSITORY_KEYS if not entry.get(key)]
             if missing:
-                self.error(self.repos_file, at, "Workspace-BR-1", f"a repository with no {', '.join(missing)}")
+                self.error(self.repos_file, at, "SpecificationsHub-BR-1", f"a repository with no {', '.join(missing)}")
                 continue
             if entry["name"] in seen or "/" in entry["name"]:
-                self.error(self.repos_file, at, "Workspace-BR-1", f"`{entry['name']}`: the name of a repository is a folder, once")
+                self.error(self.repos_file, at, "SpecificationsHub-BR-1", f"`{entry['name']}`: the name of a repository is a folder, once")
                 continue
             seen.add(entry["name"])
             self.repositories.append(Repository(entry["name"], entry["url"], entry["default_branch"], at))
@@ -221,25 +221,25 @@ class Workspace(Reporter):
             return []
         paths, line = config[key]
         if isinstance(paths, str):
-            self.error(self.config, line, "Workspace-BR-1", f"`{key}` is a list of paths, `[]` for none")
+            self.error(self.config, line, "SpecificationsHub-BR-1", f"`{key}` is a list of paths, `[]` for none")
             return []
         check = is_product if key == "products" else is_project if key == "projects" else is_deliverable
         found: list[Path] = []
         for path in paths:
             if not isinstance(path, str) or not path:
-                self.error(self.config, line, "Workspace-BR-1", f"`{key}` is a list of paths")
+                self.error(self.config, line, "SpecificationsHub-BR-1", f"`{key}` is a list of paths")
                 continue
             folder: Path = self.root / path.strip("/")
             kind: str = key.rstrip("s")
             if not folder.is_dir() and not (key == "deliverables" and check(folder)):
-                self.error(self.config, line, "Workspace-BR-2", f"`{path}` of `{key}` is no folder" + (", and no deliverable" if key == "deliverables" else ""))
+                self.error(self.config, line, "SpecificationsHub-BR-2", f"`{path}` of `{key}` is no folder" + (", and no deliverable" if key == "deliverables" else ""))
                 continue
             named: list[Path] = [folder] if check(folder) else [sub for sub in sorted(folder.iterdir()) if check(sub)]
             if not named:
-                self.error(self.config, line, "Workspace-BR-2", f"`{path}` of `{key}` is no {kind} specification, and holds none")
+                self.error(self.config, line, "SpecificationsHub-BR-2", f"`{path}` of `{key}` is no {kind} specification, and holds none")
             for spec in named:
                 if spec.resolve() in {other.resolve() for other in found}:
-                    self.error(self.config, line, "Workspace-BR-2", f"`{self.rel(spec)}` is reached twice by `{key}`")
+                    self.error(self.config, line, "SpecificationsHub-BR-2", f"`{self.rel(spec)}` is reached twice by `{key}`")
                 else:
                     found.append(spec)
         return found
@@ -267,7 +267,7 @@ class Workspace(Reporter):
             if "/".join(parts[: len(self.repos.split("/"))]) == self.repos:
                 rest: list[str] = parts[len(self.repos.split("/")) :]
                 if not rest or rest[0] not in names:
-                    self.error(project.file, project.root_line, "Workspace-BR-3", f"`{project.root_rel}` is under `{self.repos}/`, and names no repository of {REPOS_YML}" + (f"; its repositories: {', '.join(sorted(names))}" if names else ""))
+                    self.error(project.file, project.root_line, "SpecificationsHub-BR-3", f"`{project.root_rel}` is under `{self.repos}/`, and names no repository of {REPOS_YML}" + (f"; its repositories: {', '.join(sorted(names))}" if names else ""))
                     continue
                 if not (project.root or self.root).is_dir():
                     self.notes.append(f"{self.rel(project.file)}:{project.root_line}: the code of {project.id} is not there, `{project.root_rel}`; mount {rest[0]} to check its paths")
@@ -296,7 +296,7 @@ class Workspace(Reporter):
                     continue
                 resolved: Path = (file.parent / target.split("#")[0]).resolve()
                 if any(resolved == level or level in resolved.parents for level in above):
-                    self.error(file, line, "Workspace-BR-4", f"{target}: {message}; the level above links it")
+                    self.error(file, line, "SpecificationsHub-BR-4", f"{target}: {message}; the level above links it")
 
     def check_overlaps(self) -> None:
         """A file of a repository is in the scope of one project at most."""

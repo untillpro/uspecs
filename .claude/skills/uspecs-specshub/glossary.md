@@ -2,19 +2,27 @@
 
 The top-level words of SpecsHub, for a reader of the skill and of a specification; the elements, their fields, and their rules are in [the MetaModel](metamodel/README.md).
 
-## SpecsHub
+## Specifications Hub
 
 ### SpecsHub
 
-A typed language for the specifications of products and of the software projects that implement them: every item follows the template of its type, and a checker verifies it ([SKILL.md](SKILL.md)).
+The typed language of a specifications hub, for the specifications of products and of the software projects that implement them: every item follows the template of its type, and a checker verifies it ([SKILL.md](SKILL.md)).
 
 ### Specification
 
-A list of [SpecificationItems](metamodel/SpecificationItem.md) and of specifications: a product specification is a folder whose `README.md` holds a [Product](metamodel/Product.md), with its items in the folders of the format ([Recognize a specification](SKILL.md#recognize-a-specification)).
+A list of [SpecificationItems](metamodel/SpecificationItem.md) and of specifications, of one of its kinds ([Specification](metamodel/Specification.md)): a product specification, a folder whose `README.md` holds a [Product](metamodel/Product.md), with its items in the folders of the format ([Recognize a specification](SKILL.md#recognize-a-specification)); a project specification, a [ProjectSpecification](metamodel/ProjectSpecification.md); and a specifications hub, which holds the others.
+
+### Specifications hub
+
+A collection of specifications: the products, the deliverables they run on, the projects that build them, and what they share, at the paths that `.uspecs/specshub.yml` gives; a specification of specifications, which links each level to the one under it alone ([SpecificationsHub](metamodel/SpecificationsHub.md)).
+
+### Deliverable
+
+What is delivered and runs, or is installed, as a container of C4 is, e.g. a server app, a web app, or a library released on its own: a product runs on deliverables, and a deliverable is built from projects and names no product, so several products can run on one ([Deliverable](metamodel/Deliverable.md)). A file of the hub, not a specification.
 
 ### uspecs workspace
 
-A repository with `.uspecs/` at its root, where people and agents work on products and on the software projects that implement them: its specifications, the specifications of products and of projects and what they share, at the paths that `.uspecs/specshub.yml` gives; the code repositories of `.uspecs/repos.yml`, mounted in it; and what is tracked of them, such as their issues. Its root is a specification of specifications.
+The repository that holds a specifications hub, with `.uspecs/` at its root, where people and agents work on products and on the software projects that implement them: the hub; the code repositories of `.uspecs/repos.yml`, mounted in it; and what is tracked of them, such as their issues.
 
 ### MetaModel
 
