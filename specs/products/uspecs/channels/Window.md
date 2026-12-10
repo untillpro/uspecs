@@ -1,6 +1,6 @@
 # Window
 
-The window of uspecsui on the desktop, one for the app: the tree of the product shown on the left, the pages of its items in tabs on the right, and the panel under them.
+The window of uspecsui on the desktop, one for the app: the tree of the hub on the left, the pages of what it holds in tabs on the right, and the panel under them.
 
 - status: approved
 - kind: ui

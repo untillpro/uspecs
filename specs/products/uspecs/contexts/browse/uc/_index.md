@@ -7,9 +7,9 @@ The use cases of this context, each with what can go wrong.
 | ID      | Name                        | Primary actor | Status   |
 | ------- | --------------------------- | ------------- | -------- |
 | [UC-4]  | Open an item                | [`Analyst`]   | approved |
-| [UC-5]  | Search the product shown    | [`Analyst`]   | approved |
+| [UC-5]  | Search the hub              | [`Analyst`]   | approved |
 | [UC-6]  | Go back or forward          | [`Analyst`]   | approved |
-| [UC-7]  | Switch the product shown    | [`Analyst`]   | approved |
+| [UC-7]  | Switch the product shown    | [`Analyst`]   | rejected |
 | [UC-8]  | Close a tab                 | [`Analyst`]   | approved |
 | [UC-17] | Open a page on its remote   | [`Analyst`]   | proposed |
 | [UC-18] | Arrange the tabs            | [`Analyst`]   | proposed |

@@ -1,6 +1,6 @@
 # UC-4: Open an item
 
-The analyst opens the page of an item, of a group, or of a product, in a tab of the editor.
+The analyst opens the page of an item, of a group, or of a product, or of the Library, a rule set, a rule, a deliverable, a project, or a part of a project, in a tab of the editor.
 
 - upstreams:
   - [G-1]
@@ -15,8 +15,8 @@ The analyst opens the page of an item, of a group, or of a product, in a tab of 
 
 ## main
 
-1. [`Analyst`] picks an [`Item`], a [`Group`], or a [`Product`]: a row of the tree, a link of a page, a crumb of the breadcrumbs, a line that the search found, or an [`OpenQuestion`] or a [`Problem`] in the panel
-2. System shows its page in the [`Tab`] that has it, or in the preview tab, which the next pick reuses, at its top, or at the mark or the match picked, makes a preview tab whose page is picked again a regular tab, and opens the [`Tree`] down to it ([Tab-BR-1], [UC-4-R1], [UC-4-R2], [UC-4-R3], [UC-4-R4], [UC-4-R7], [UC-4-R8])
+1. [`Analyst`] picks an [`Item`], a [`Group`], or a [`Product`], or the [`Library`], a [`RuleSet`], a rule of it, a [`Deliverable`], a [`Project`], or its Scope, its Architecture, or its Rules: a row of the tree, a link of a page, a crumb of the breadcrumbs, a line that the search found, or an [`OpenQuestion`] or a [`Problem`] in the panel
+2. System shows its page in the [`Tab`] that has it, or in the preview tab, which the next pick reuses, at its top, or at the mark or the match picked, makes a preview tab whose page is picked again a regular tab, and opens the [`Tree`] down to it ([Tab-BR-1], [UC-4-R1], [UC-4-R2], [UC-4-R3], [UC-4-R4], [UC-4-R7], [UC-4-R8], [UC-4-R9], [UC-4-R10], [UC-4-R11])
    - outcomes: [`Tab`], [`Tree`].open
 
 - ending: success
@@ -31,6 +31,27 @@ The analyst opens the page of an item, of a group, or of a product, in a tab of 
 ## 1b. The analyst names it with --open on the command line
 
 1. System opens its page in the [`Tab`] that has it, or in the active tab, at its top, over the page that the last run left ([Tab-BR-1])
+   - outcomes: [`Tab`]
+
+- ending: success
+
+## 1c. The analyst picks a link of the Rules of a project
+
+1. System selects the [`RuleSet`] that the link names in the Library, opens the [`Tree`] down to it, and shows its page in the preview [`Tab`] ([Project-BR-1], [UC-4-R9])
+   - outcomes: [`Tab`], [`Tree`].open
+
+- ending: success
+
+## 1d. The analyst picks a component of the Architecture of a project
+
+1. System shows the page of the Architecture of the [`Project`] in the preview [`Tab`], scrolled to the line of the component, which it marks, as a component has no page of its own ([UC-4-R11])
+   - outcomes: [`Tab`]
+
+- ending: success
+
+## 1e. The analyst picks the placeholder of an empty default of the Library
+
+1. System shows the page of the placeholder in the preview [`Tab`], with the kind of rule set, the folder it would be, that it holds for every product or every project of its kind, and that its first rule makes it ([Library-BR-1], [UC-4-R9])
    - outcomes: [`Tab`]
 
 - ending: success
@@ -118,6 +139,34 @@ The page of a use case has its paths first among its sections, before those of e
 
 How a path ends is a word and a colour, as a status is: success green, fail red, and back grey, with the step it goes back to. A step of a path shows its number, its text, the interaction contexts that support it, and its outcomes, and its open questions are marked, as in the body of an item. A link to a step, as the card of a requirement shows the steps that cite it, goes to the step on the page of the use case, its path and Paths unfolded, under the bar, and marks it for a moment; with Ctrl, it opens the page of the step in a new regular [`Tab`]. A folded extension stays folded while the window is open, as a section does, and Collapse all sections and Expand all sections leave it as it is. The page of a path draws the path as its use case does, a card after its fields, a chip of an extension opening its page.
 
+### UC-4-R9: The pages of the Library, a rule set, and a rule
+
+The page of the Library shows its folder, then a table of its design systems, with the profiles of each and the shells that name it, and a table of its rule sets, with the kind, the count of rules, and what each applies to, `all products` or `all projects` for a `default`. The page of a rule set shows its kind, its folder, what it applies to, and its rules by topic, a card each; that of a placeholder, what it would hold, and that its first rule makes it, with no rules. The page of a rule shows its rule set as its chip, the Library or the project it is of, its ID, its statement, and its status, its When and what it applies to as its fields, and its Violation and its Fix as its body.
+
+- upstreams:
+  - [Maxim]
+- status: approved
+
+The breadcrumbs of a rule start at the hub, then its place, then the kind, the rule set, and the topic, e.g. `uspecs › Library › Code rule sets › python › Scripts › CR-2`.
+
+### UC-4-R10: The page of a project
+
+The page of a project shows its root, its stack, its owner, the rule sets it names, and the deliverables built from it as its fields, then its sections, Scope, its root and its patterns, as a `.gitignore` reads them, Architecture, its components, its subsystems, and its flows, and Rules, the links to the rule sets of the Library that hold for it, each with its count of rules, then its own rules; and its sections of what it requires, its commands, its checks, what it exposes, and what it uses, as its file has them.
+
+- upstreams:
+  - [Maxim]
+- status: approved
+
+### UC-4-R11: The page of the Architecture of a project
+
+The page of the Architecture of a project, or of a subsystem of it, shows its components, a line each, its name, its paths, and what it does; its subsystems, each linking its page once it has a file; its flows, the diagram of its `## Flows` drawn, its nodes its components, its subsystems, and its neighbours, a neighbour drawn dashed; and what the project uses.
+
+- upstreams:
+  - [Maxim]
+- status: approved
+
+A component has no page: a pick of it in the tree, or of its node in the diagram, marks its line on this page and scrolls to it.
+
 [G-1]: ../../../goals/G-1.md
 [USPECSUI]: ../../../origins/USPECSUI.md
 [`Analyst`]: ../../../actors/Analyst.md
@@ -126,6 +175,11 @@ How a path ends is a word and a colour, as a status is: success green, fail red,
 [`Tree`]: ../model/Tree.md
 [`Item`]: ../../hub/model/Item.md
 [`Group`]: ../../hub/model/Group.md
+[`Product`]: ../../hub/model/Product.md
+[`Library`]: ../../hub/model/Library.md
+[`RuleSet`]: ../../hub/model/RuleSet.md
+[`Deliverable`]: ../../hub/model/Deliverable.md
+[`Project`]: ../../hub/model/Project.md
 [`OpenQuestion`]: ../../hub/model/OpenQuestion.md
 [`Problem`]: ../../hub/model/Problem.md
 [Tab-BR-1]: ../model/Tab.md#tab-br-1-one-tab-per-page
@@ -135,4 +189,9 @@ How a path ends is a word and a colour, as a status is: success green, fail red,
 [UC-4-R4]: #uc-4-r4-the-page-of-a-group
 [UC-4-R7]: #uc-4-r7-inline-links-that-open-what-they-name
 [UC-4-R8]: #uc-4-r8-the-page-of-a-use-case
+[UC-4-R9]: #uc-4-r9-the-pages-of-the-library-a-rule-set-and-a-rule
+[UC-4-R10]: #uc-4-r10-the-page-of-a-project
+[UC-4-R11]: #uc-4-r11-the-page-of-the-architecture-of-a-project
+[Project-BR-1]: ../../hub/model/Project.md#project-br-1-a-link-names-the-rule-set-by-its-path
+[Library-BR-1]: ../../hub/model/Library.md#library-br-1-its-kinds-and-their-defaults-always
 [Maxim]: ../../../origins/Maxim.md

@@ -1,6 +1,6 @@
-# UC-5: Search the product shown
+# UC-5: Search the hub
 
-The analyst finds the items of the product shown by their names or by their text, in place in the tree.
+The analyst finds what the hub holds by its names or by its text, in place in the tree: the items of every product, and the deliverables, the projects, the rule sets, the rules, and the design systems.
 
 - upstreams:
   - [G-1]
@@ -10,20 +10,20 @@ The analyst finds the items of the product shown by their names or by their text
 - primary_actor: [`Analyst`]
 - channels: [`Window`]
 - precondition: The window is open on a specification
-- success_guarantee: The [`Tree`] shows the [`Item`]s of the product shown that match, in place
+- success_guarantee: The [`Tree`] shows what matches in every section of the hub, in place
 - minimal_guarantee: The text of the search is kept as typed
 
 ## main
 
 1. [`Analyst`] types a text in the search of the tree, by Names
-2. System shows in the [`Tree`] only the [`Item`]s whose ID or name holds it, in place, with the groups that lead to them open, a [`Group`] that matches whole, and how many rows match ([R-5])
+2. System shows in the [`Tree`] only the [`Item`]s whose ID or name holds it, and the deliverables, projects, rule sets, rules, and design systems whose name or ID holds it, in place, with the sections and the groups that lead to them open, a section with nothing found not shown, a [`Group`] that matches whole, and how many rows match ([R-5])
    - outcomes: [`Tree`].search
 
 - ending: success
 
 ## 1a. The analyst searches by Contents
 
-1. System shows in the [`Tree`] the [`Item`]s whose text holds it, case aside, their descriptions, fields, steps, and rules, each with its lines that match under it, and how many matches in how many items, e.g. `8 in 4 items`
+1. System shows in the [`Tree`] the [`Item`]s and the rules whose text holds it, case aside, their descriptions, fields, steps, and rules, each with its lines that match under it, and how many matches in how many items, e.g. `8 in 4 items`
    - outcomes: [`Tree`].search
 
 - ending: success

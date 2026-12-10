@@ -14,7 +14,7 @@ A tab of the editor, which shows a page: the Product page of a product, the page
 - transitions of mode:
   - Preview -> Regular: its page is picked again, or the tab is double-clicked
 
-A preview tab, its title in italic, is reused by the next pick; a regular tab stays. The product shown in the tree is the product of the active tab.
+A preview tab, its title in italic, is reused by the next pick; a regular tab stays.
 
 ## Rules
 

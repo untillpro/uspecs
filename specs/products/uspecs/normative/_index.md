@@ -11,7 +11,7 @@ A business rule is a rule of the business that the product enforces, and a requi
 | [R-2]  | Requirement | The window as it was closed              | approved |
 | [R-3]  | Requirement | A log of the last 7 days                 | approved |
 | [R-4]  | Requirement | The terminal free once the window opens  | approved |
-| [R-5]  | Requirement | The tree of the product shown            | approved |
+| [R-5]  | Requirement | The tree of the hub                      | approved |
 | [R-6]  | Requirement | Voice input                              | proposed |
 | [R-7]  | Requirement | Terminals and agents end with the app    | proposed |
 

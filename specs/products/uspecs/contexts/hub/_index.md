@@ -3,7 +3,7 @@
 The specifications that a window opens: a spec hub, a folder of products, each read into its model, and read again as its files change.
 
 - status: approved
-- exposes: [`Product`], [`Item`], [`Group`], [`Problem`], [`OpenQuestion`], [`Term`]
+- exposes: [`Product`], [`Item`], [`Group`], [`Problem`], [`OpenQuestion`], [`Term`], [`Library`], [`RuleSet`], [`Deliverable`], [`Project`]
 
 ## Contents
 
@@ -17,3 +17,7 @@ The specifications that a window opens: a spec hub, a folder of products, each r
 [`Problem`]: model/Problem.md
 [`OpenQuestion`]: model/OpenQuestion.md
 [`Term`]: model/Term.md
+[`Library`]: model/Library.md
+[`RuleSet`]: model/RuleSet.md
+[`Deliverable`]: model/Deliverable.md
+[`Project`]: model/Project.md

@@ -11,19 +11,19 @@ The analyst stars an item, or a group, to keep it at hand.
 - channels: [`Window`]
 - precondition: The window is open on a specification
 - success_guarantee: [`Starred`] holds the item or the group, or no longer holds it
-- minimal_guarantee: The stars of the other products stay
+- minimal_guarantee: The other stars of the hub stay
 
 ## main
 
-1. [`Analyst`] stars an [`Item`], a [`Group`], or a [`Product`], by the star of its row, of the head of its group, or of its page
+1. [`Analyst`] stars an [`Item`], a [`Group`], a [`Product`], a deliverable, a project, a rule set, or a rule, by the star of its row, of the head of its group, or of its page; a placeholder of the Library has no star
 2. System adds it to [`Starred`], or takes it out when it is starred
-   - outcomes: [`Starred`].(items, groups)
+   - outcomes: [`Starred`].(items, groups, others)
 
 - ending: success
 
 ## 1a. The analyst turns Starred only on, or off
 
-1. System shows in the tree only what is [`Starred`], a group whole, with the groups that hold it, open; or the whole tree again
+1. System shows in the tree only what is [`Starred`], in every section of the hub, a group whole, with the sections and the groups that hold it, open; or the whole tree again
    - outcomes: [`Starred`].only
 
 - ending: success

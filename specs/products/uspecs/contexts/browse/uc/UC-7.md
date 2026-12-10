@@ -4,7 +4,7 @@
   - [G-1]
   - [USPECSUI]
     - part: README.md, The tree starts with the row Specification Hub
-- status: approved
+- status: rejected
 - primary_actor: [`Analyst`]
 - channels: [`Window`]
 - precondition: The hub has two products or more
@@ -18,6 +18,8 @@
    - outcomes: [`Tab`]
 
 - ending: success
+
+The tree shows the hub whole, a row per product under the section Products, so that no product is shown alone and no switch is needed: pick the product, [UC-4](UC-4.md).
 
 [G-1]: ../../../goals/G-1.md
 [USPECSUI]: ../../../origins/USPECSUI.md

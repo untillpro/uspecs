@@ -1,21 +1,21 @@
 # Tree
 
-The tree of the product shown, in the side bar, for the specification open: which of its groups are open, its search, and the page last left in each product.
+The tree of the hub, in the side bar, for the specification open: its sections, which of its rows are open, and its search.
 
 - status: approved
 - type: Entity
 - identity: one per specification open
 - fields:
-  - open*: [`Group`], the groups that are open
+  - closed*: one of `Products`, `Library`, `Deliverables`, `Projects`, the sections folded
+  - open*: [`Product`] | [`Group`] | [`RuleSet`] | [`Project`], the rows that are open, with the topics of a rule set, and the parts of a project, its Scope, its folders, its Architecture, and its Rules
   - search: what it searches, the same whichever workset is shown
     - by: one of `Names`, `Contents`; `Names` at first
     - names: string(255), the text of Names, which filters the tree
     - contents: string(255), the text of Contents
-  - left*: the page last left in each product, which a switch to the product opens
-    - product: [`Product`]
-    - page: [`Product`] | [`Item`] | [`Group`]
-    - scroll: decimal, in pixels of the page
 
-[`Group`]: ../../hub/model/Group.md
+The page last left in each product is gone with the switch of the product shown, [UC-7](../uc/UC-7.md): the tree shows the hub whole.
+
 [`Product`]: ../../hub/model/Product.md
-[`Item`]: ../../hub/model/Item.md
+[`Group`]: ../../hub/model/Group.md
+[`RuleSet`]: ../../hub/model/RuleSet.md
+[`Project`]: ../../hub/model/Project.md

@@ -72,3 +72,31 @@ Feature: Open an item
     And a click on the head of Fields folds it, and a click on Links in the bar goes to Links, under the bar, which stays over the page
     And the icon Collapse all sections folds every section to its head and becomes Expand all sections, which unfolds them all
     And the page of R-1 shows its body, then Links, a section under a rule, and no bar
+
+  @SC-46 @approved @UC-4-1c @UC-4-R10
+  Scenario: A link of the Rules of a project opens the rule set in the Library
+    Given the project ordering-backend of the workspace shop, which takes code-rules/default of the Library and has its own rule CR-1 in payments.md
+    When the analyst opens ordering-backend in the tree
+    Then it opens to Scope, Architecture, and Rules, its count 1, and its page shows its root, its stack, and its owner, and the sections Scope, Architecture, and Rules
+    And Rules shows a link code-rules/default, then the topic Payments, and under it CR-1
+    And a click on code-rules/default selects default under Code rule sets of the Library, opens the rows above it, and shows its page in the preview tab
+
+  @SC-47 @approved @UC-4-1d @UC-4-R11
+  Scenario: A component opens the Architecture of its project at its line
+    Given a project with the components Model, App, and Hub, and a diagram of its flows
+    When the analyst picks Hub under Architecture of the project in the tree
+    Then the preview tab shows the page of its Architecture, its components a line each, its flows drawn, and scrolls to the line of Hub, which it marks
+
+  @SC-48 @approved @UC-4-1e @UC-4-R9
+  Scenario: The placeholder of an empty default says what it would hold
+    Given the workspace shop, whose Library has no folder product-spec-rules/default
+    When the analyst picks default under Product specification rule sets
+    Then the preview tab shows its page: Product specification rule set, specs/library/product-spec-rules/default not yet, all products, no rules, and that its first rule makes it
+    And the search does not find it, and it has no star
+
+  @SC-49 @approved @UC-4-main @UC-4-R9
+  Scenario: The page of a rule names its rule set and what it applies to
+    Given the rule CR-1 of the code rule set default of the Library of shop, which holds for every project
+    When the analyst picks CR-1 under default, under its topic
+    Then its page shows the chip of its rule set, default, and the Library, its ID, its statement, and its status, its When and Applies to as its fields, and its Violation and its Fix
+    And the breadcrumbs read shop, Library, Code rule sets, default, its topic, CR-1
