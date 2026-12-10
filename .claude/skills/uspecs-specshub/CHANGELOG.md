@@ -5,6 +5,7 @@ The versions of the specification format, `specshub`, that the skill writes, the
 ## 0.21
 
 - The index of every folder of a specification is `_index.md`, in place of `README.md`, BR-11: of a product, of the Library and its rule sets and design systems, and of the own rules of a project; a `README.md` is the document of a repository or of its code; run `check.py --fix` on the root of the workspace, or of a product specification, which renames each `README.md` of their folders, by `git mv` when git tracks it, rewrites the links that name them in the Markdown files of the workspace, and raises `specshub` from 0.20 to 0.21 in `specshub.yml` and in the frontmatter of each product; GitHub no longer shows the index when a folder is opened
+- The name of the index, BR-11: `index:` of `specshub.yml`, optional, `_index.md` by default, or `README.md` for a hub that wants GitHub to show the index of a folder; `check.py` and uspecsui read it from the `specshub.yml` of the hub that holds the specification; `check.py --fix` renames the index of every folder to it, with the links; nothing of a specification changes; to keep `README.md`, add `index: README.md` to `specshub.yml` before `check.py --fix`
 
 ## 0.20
 

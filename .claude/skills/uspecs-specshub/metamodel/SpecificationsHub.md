@@ -14,13 +14,14 @@ A collection of specifications: the products, the deliverables they run on, and 
 | `deliverables: Deliverable*`                 | yaml    | `deliverables:` of `specshub.yml`, in the same form, required: each a deliverable, a file, or a folder of them, e.g. `specs/deliverables`                     |
 | `library: LibrarySpecification` (optional) | yaml | `library:` of `specshub.yml`, one folder from the root of the workspace, e.g. `specs/library`: what its products and projects share, see [LibrarySpecification](LibrarySpecification.md) |
 | `repos` (optional)                           | yaml    | `repos:` of `specshub.yml`, the folder where the repositories are mounted, `.repos` by default                                                               |
+| `index` (optional)                           | yaml    | `index:` of `specshub.yml`, the name of the index of every folder of its specifications, `_index.md` by default, or `README.md`, which GitHub shows when a folder is opened, see [BR-11](../rules/BR-11.md) |
 | `repositories: Repository*`                  | yaml    | `repos:` of `repos.yml`, a list, each with `name`, the folder it is mounted in, `url`, and `default_branch`; `repos.yml` may be left out when it lists none   |
 
 ## Rules
 
 ### SpecificationsHub-BR-1: Its files
 
-`.uspecs/` holds `specshub.yml`, and `repos.yml` when the workspace has repositories, and nothing else; `specshub.yml` has `specshub`, `products`, `deliverables`, and `projects`, and `library` and `repos` at most, and `repos.yml` a list `repos`, each with `name`, `url`, and `default_branch`, its name once.
+`.uspecs/` holds `specshub.yml`, and `repos.yml` when the workspace has repositories, and nothing else; `specshub.yml` has `specshub`, `products`, `deliverables`, and `projects`, and `library`, `repos`, and `index` at most, `index` `_index.md` or `README.md`, and `repos.yml` a list `repos`, each with `name`, `url`, and `default_branch`, its name once.
 
 - checked_by: tool
 - violation: a `specshub.yml` with no `projects:`; a repository with no `default_branch`

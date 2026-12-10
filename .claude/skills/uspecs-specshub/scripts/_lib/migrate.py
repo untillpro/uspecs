@@ -1,5 +1,5 @@
-"""The migration that `--fix` runs before it loads a specification: the `README.md` of each folder renamed to `_index.md`, as 0.21 has it (BR-11), with the
-links that name them, and the version raised from 0.20."""
+"""The migration that `--fix` runs before it loads a specification: the index of each folder renamed to the name of the index of the hub, `_index.md`
+unless `index:` of `.uspecs/specshub.yml` names `README.md` (BR-11), with the links that name them, and the version raised from 0.20."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from .format import INDEX, LEGACY_INDEX
+from .format import INDEX_NAMES, index_name
 
 # A link of Markdown, inline, `[label](target)`, or a definition, `[label]: target`
 LINK_TARGET: re.Pattern[str] = re.compile(r"(\]\(|\]: )([^)\s]+)")
@@ -27,7 +27,10 @@ def tracked(path: Path) -> bool:
 
 
 def rename_indexes(folders: list[Path]) -> dict[Path, Path]:
-    """Rename the `README.md` of each folder under the folders, hidden ones aside, to `_index.md`; the renamed files, old to new."""
+    """Rename the index of each folder under the folders, hidden ones aside, named as the hub does not name it, to the name it does; the renamed
+    files, old to new."""
+    target: str = index_name()
+    others: list[str] = [name for name in INDEX_NAMES if name != target]
     renamed: dict[Path, Path] = {}
     for top in folders:
         if not top.is_dir():
@@ -35,12 +38,13 @@ def rename_indexes(folders: list[Path]) -> dict[Path, Path]:
         for current, dirs, files in os.walk(top):
             dirs[:] = sorted(name for name in dirs if not name.startswith("."))
             folder: Path = Path(current)
-            if LEGACY_INDEX not in files or INDEX in files:
+            source: str | None = next((name for name in others if name in files), None)
+            if source is None or target in files:
                 continue
-            old: Path = folder / LEGACY_INDEX
-            new: Path = folder / INDEX
+            old: Path = folder / source
+            new: Path = folder / target
             if tracked(old):
-                subprocess.run(["git", "-C", str(folder), "mv", LEGACY_INDEX, INDEX], capture_output=True, check=True)
+                subprocess.run(["git", "-C", str(folder), "mv", source, target], capture_output=True, check=True)
             else:
                 old.rename(new)
             renamed[old.resolve()] = new.resolve()
@@ -60,11 +64,12 @@ def rewrite_links(root: Path, skip: set[Path], renamed: dict[Path, Path]) -> int
             def replace(match: re.Match[str]) -> str:
                 target: str = match.group(2)
                 file, _, anchor = target.partition("#")
-                if not file.endswith(LEGACY_INDEX) or re.match(r"[a-z][a-z0-9+.-]*:", file):
+                if re.match(r"[a-z][a-z0-9+.-]*:", file):
                     return match.group(0)
-                if (path.parent / file).resolve() not in renamed:
+                new_file: Path | None = renamed.get((path.parent / file).resolve())
+                if new_file is None:
                     return match.group(0)
-                return match.group(1) + file[: -len(LEGACY_INDEX)] + INDEX + (f"#{anchor}" if anchor else "")
+                return match.group(1) + file[: -len(Path(file).name)] + new_file.name + (f"#{anchor}" if anchor else "")
 
             text: str = path.read_text(encoding="utf-8")
             new: str = LINK_TARGET.sub(replace, text)
@@ -92,8 +97,8 @@ def migrate(root: Path, folders: list[Path], skip: set[Path], config: Path | Non
     """Rename the indexes of the folders of the specifications, rewrite the links under the root that name them, and raise the version in the
     indexes renamed and in `specshub.yml`; how many indexes, files of links, and versions it changed."""
     renamed: dict[Path, Path] = rename_indexes(folders)
-    if not renamed:
-        return 0, 0, 0
-    links: int = rewrite_links(root, skip, renamed)
-    versions: int = raise_version([*([config] if config else []), *renamed.values()], version)
+    links: int = rewrite_links(root, skip, renamed) if renamed else 0
+    # The frontmatter of the root index of a product names the version, wherever under the folders the product is
+    indexes: list[Path] = [Path(current) / index_name() for top in folders if top.is_dir() for current, _, files in os.walk(top) if index_name() in files and "/." not in Path(current).as_posix()]
+    versions: int = raise_version([*([config] if config else []), *indexes], version)
     return len(renamed), links, versions

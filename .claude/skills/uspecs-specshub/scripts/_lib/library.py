@@ -7,11 +7,10 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .format import INDEX
+from .format import index_name
 from .md import Doc, Section, first_paragraph, parse_bullets, parse_doc, table
 from .project import KEBAB, Reporter
 
-README: str = INDEX  # the index of the Library and of a rule set
 # The kinds of rule set: the folder of the Library that holds them, the prefix of their IDs, the title of their index, and the folder of
 # the own rule set of a product or a project
 KINDS: dict[str, tuple[str, str]] = {
@@ -23,7 +22,7 @@ OWN_FOLDERS: list[str] = ["spec-rules", "code-rules"]
 # The field of a product or a project that names the rule sets of a kind it takes
 REFERENCE_FIELDS: dict[str, str] = {"product_spec_rule_sets": "product-spec-rules", "project_spec_rule_sets": "project-spec-rules", "code_rule_sets": "code-rules"}
 # What the Library holds besides the kinds of rule set: the design systems that the channels name
-LIBRARY_ENTRIES: frozenset[str] = frozenset({README, *KINDS, "design-systems"})
+LIBRARY_ENTRIES: frozenset[str] = frozenset({*KINDS, "design-systems"})
 RULE_BULLETS: list[str] = ["status", "when", "violation", "fix"]
 STATUSES: list[str] = ["proposed", "approved", "deferred", "rejected"]
 # A `when` that names no work, so that an agent could not pick the rule by it
@@ -86,9 +85,9 @@ def own_kind(folder_name: str, of_product: bool) -> str | None:
 def read_rule_set(folder: Path, kind: str, name: str, own: bool, report: Reporter) -> RuleSet:
     """A rule set from its folder: its index, `_index.md`, and a file per topic, each rule a `###` heading in it."""
     rule_set = RuleSet(kind, name, folder, own)
-    index: Path = folder / README
+    index: Path = folder / index_name()
     if not index.is_file():
-        report.error(folder, 1, "RuleSet-BR-1", f"a rule set has its index, `{README}`, titled `# {rule_set.title}`")
+        report.error(folder, 1, "RuleSet-BR-1", f"a rule set has its index, `{index_name()}`, titled `# {rule_set.title}`")
     else:
         doc: Doc = parse_doc(index)
         if not doc.sections or doc.sections[0].level != 1 or doc.sections[0].title != rule_set.title:
@@ -97,7 +96,7 @@ def read_rule_set(folder: Path, kind: str, name: str, own: bool, report: Reporte
             report.error(index, doc.sections[0].line, "RuleSet-BR-1", "its description follows its title: what the rules of the rule set are about")
     seen: dict[str, Rule] = {}
     for path in sorted(folder.iterdir()):
-        if path.name == README or path.name.startswith("."):
+        if path.name == index_name() or path.name.startswith("."):
             continue
         if path.is_dir() or path.suffix != ".md" or not KEBAB.fullmatch(path.stem):
             report.error(path, 1, "RuleSet-BR-1", "a rule set holds its index and a file per topic, `<topic>.md` in kebab-case, alone")
@@ -180,7 +179,7 @@ def index_lines(rule_set: RuleSet) -> list[str]:
 
 def write_index(rule_set: RuleSet) -> bool:
     """Write `## Rules` of the index of a rule set, the last section, from its rules; True when it changed."""
-    index: Path = rule_set.folder / README
+    index: Path = rule_set.folder / index_name()
     if not index.is_file():
         return False
     text: str = index.read_text(encoding="utf-8")
@@ -197,7 +196,7 @@ def write_index(rule_set: RuleSet) -> bool:
 
 
 def index_current(rule_set: RuleSet) -> bool:
-    index: Path = rule_set.folder / README
+    index: Path = rule_set.folder / index_name()
     if not index.is_file():
         return True
     lines: list[str] = index.read_text(encoding="utf-8").splitlines()
@@ -217,9 +216,9 @@ class Library:
         self.rule_sets: dict[tuple[str, str], RuleSet] = {}
 
     def load(self) -> None:
-        readme: Path = self.folder / README
+        readme: Path = self.folder / index_name()
         if not readme.is_file():
-            self.report.error(self.folder, 1, "LibrarySpecification-BR-1", f"the Library has its index, `{README}`, titled `# Library`")
+            self.report.error(self.folder, 1, "LibrarySpecification-BR-1", f"the Library has its index, `{index_name()}`, titled `# Library`")
         else:
             doc: Doc = parse_doc(readme)
             if not doc.sections or doc.sections[0].level != 1 or doc.sections[0].title != "Library":
@@ -229,8 +228,8 @@ class Library:
         for path in sorted(self.folder.iterdir()):
             if path.name.startswith("."):
                 continue
-            if path.name not in LIBRARY_ENTRIES or (path.name != README and not path.is_dir()):
-                self.report.error(path, 1, "LibrarySpecification-BR-1", f"the Library holds `{README}` and the folders {', '.join(f'`{name}/`' for name in sorted(LIBRARY_ENTRIES - {README}))} alone")
+            if path.name != index_name() and (path.name not in LIBRARY_ENTRIES or not path.is_dir()):
+                self.report.error(path, 1, "LibrarySpecification-BR-1", f"the Library holds `{index_name()}` and the folders {', '.join(f'`{name}/`' for name in sorted(LIBRARY_ENTRIES))} alone")
                 continue
             if path.name not in KINDS:
                 continue
@@ -302,7 +301,7 @@ def check_indexes(rule_sets: list[RuleSet], fix: bool, report: Reporter) -> int:
         if fix and write_index(rule_set):
             written += 1
         elif not index_current(rule_set):
-            report.error(rule_set.folder / README, 1, "RuleSet-BR-1", f"`## {RULES_SECTION}` of the index is not up to date, the last section, a row per rule; run with --fix")
+            report.error(rule_set.folder / index_name(), 1, "RuleSet-BR-1", f"`## {RULES_SECTION}` of the index is not up to date, the last section, a row per rule; run with --fix")
     return written
 
 
@@ -362,9 +361,9 @@ def parse_series(tokens: list[str], prefix: str) -> list[tuple[str, int]]:
 def rule_set_at(folder: Path) -> tuple[str, str, bool] | None:
     """The kind and name of the rule set whose folder this is, and whether it is the own one of a product or a project; None when it is none."""
     parent: Path = folder.parent
-    if parent.name in KINDS and (parent.parent / README).is_file() and parse_doc(parent.parent / README).sections[:1] and parse_doc(parent.parent / README).sections[0].title == "Library":
+    if parent.name in KINDS and (parent.parent / index_name()).is_file() and parse_doc(parent.parent / index_name()).sections[:1] and parse_doc(parent.parent / index_name()).sections[0].title == "Library":
         return parent.name, folder.name, False
-    of_product: bool = (parent / README).is_file() and "specshub" in parse_doc(parent / README).frontmatter
+    of_product: bool = (parent / index_name()).is_file() and "specshub" in parse_doc(parent / index_name()).frontmatter
     of_project: bool = (parent / f"{parent.name}.md").is_file()
     if of_product or of_project:
         kind: str | None = own_kind(folder.name, of_product)

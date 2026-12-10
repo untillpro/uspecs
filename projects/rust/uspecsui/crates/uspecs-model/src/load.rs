@@ -23,10 +23,21 @@ const ROOT_ENTRIES: [&str; 17] = [
     INDEX, LEGACY_INDEX, "glossary.md", "origins", "goals", "actors", "channels", "variations", "model", "knowledge", "normative", "journeys", "contexts",
     "verification", "design", "deliverables.md", "spec-rules",
 ];
-/// The index of a folder: `_index.md`, or `README.md` of before 0.21 when only it is there.
-fn index_in(folder: &Path) -> PathBuf {
-    let index = folder.join(INDEX);
-    if index.is_file() { index } else if folder.join(LEGACY_INDEX).is_file() { folder.join(LEGACY_INDEX) } else { index }
+/// The index of a folder: the one that the hub names, `first`, or the other one, `README.md` of before 0.21 or `_index.md` of a hub that
+/// names `README.md`, when only it is there.
+fn index_in(folder: &Path, first: &'static str) -> PathBuf {
+    let index = folder.join(first);
+    let other = if first == INDEX { LEGACY_INDEX } else { INDEX };
+    if index.is_file() { index } else if folder.join(other).is_file() { folder.join(other) } else { index }
+}
+
+/// The name of the index of every folder, from `index:` of `.uspecs/specshub.yml` of the hub that holds a folder: `README.md` when it names
+/// it, `_index.md` otherwise, as `check.py` has it.
+fn hub_index(folder: &Path) -> &'static str {
+    let named = folder.ancestors().find_map(|hub| fs::read_to_string(hub.join(".uspecs").join("specshub.yml")).ok()).and_then(|config| {
+        config.lines().find_map(|line| line.strip_prefix("index:").map(|value| value.trim().trim_matches(['"', '\'']).to_string()))
+    });
+    if named.as_deref() == Some(LEGACY_INDEX) { LEGACY_INDEX } else { INDEX }
 }
 
 /// The files of the shared design system, `design/ds/`, beside its README.md and `components/`; a channel's own has them but the tokens.
@@ -128,14 +139,16 @@ enum Load {
 /// The files of a specification in the order the loader of `check.py` reads them, each with its role, and what is not in the format.
 struct Walk {
     root: PathBuf,
+    /// The name of the index of every folder, see `hub_index`
+    index: &'static str,
     files: Vec<WalkFile>,
     problems: Vec<Problem>,
 }
 
 impl Walk {
     fn run(root: &Path) -> Walk {
-        let mut walk = Walk { root: root.to_path_buf(), files: Vec::new(), problems: Vec::new() };
-        let readme = index_in(root);
+        let mut walk = Walk { root: root.to_path_buf(), index: hub_index(root), files: Vec::new(), problems: Vec::new() };
+        let readme = index_in(root, walk.index);
         if !readme.is_file() {
             walk.problem(root, "BR-19", "a specification has a README.md that holds its Product");
             return walk;
@@ -296,7 +309,7 @@ impl Walk {
     }
 
     fn index_as(&mut self, folder: &Path, role: Role) {
-        let readme = index_in(folder);
+        let readme = index_in(folder, self.index);
         if readme.is_file() {
             self.push(readme, role);
         } else {
@@ -333,7 +346,7 @@ impl Walk {
     }
 
     fn context(&mut self, folder: &Path, name: &str) {
-        let readme = index_in(folder);
+        let readme = index_in(folder, self.index);
         if !readme.is_file() {
             self.problem(folder, "BR-11", "every folder has an `_index.md`; `check.py --fix` renames a `README.md` of before 0.21");
             return;

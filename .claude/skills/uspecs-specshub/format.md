@@ -105,7 +105,7 @@ A specifications hub is a collection of specifications, its products, the delive
     <repository>/
 ```
 
-- `specshub.yml` has `specshub`, the version of the format, as the root `_index.md` of a product names it ([BR-29](rules/BR-29.md)), and `products`, `deliverables`, and `projects`, each required, each a list of paths from the root of the workspace, `[]` for none; a path is a specification, or a folder whose subfolders are specifications of that kind; `repos`, the folder where the repositories are mounted, is `.repos` unless it says otherwise ([SpecificationsHub-BR-1](metamodel/SpecificationsHub.md#specificationshub-br-1-its-files), [SpecificationsHub-BR-2](metamodel/SpecificationsHub.md#specificationshub-br-2-each-path-names-specifications)):
+- `specshub.yml` has `specshub`, the version of the format, as the root `_index.md` of a product names it ([BR-29](rules/BR-29.md)), and `products`, `deliverables`, and `projects`, each required, each a list of paths from the root of the workspace, `[]` for none; a path is a specification, or a folder whose subfolders are specifications of that kind; `repos`, the folder where the repositories are mounted, is `.repos` unless it says otherwise, and `index`, the name of the index of every folder, `_index.md` unless it names `README.md` ([BR-11](rules/BR-11.md)) ([SpecificationsHub-BR-1](metamodel/SpecificationsHub.md#specificationshub-br-1-its-files), [SpecificationsHub-BR-2](metamodel/SpecificationsHub.md#specificationshub-br-2-each-path-names-specifications)):
 
   ```yaml
   specshub: "0.20"
@@ -366,7 +366,7 @@ Ordering before the guest is at the venue, to pick the order up when it is ready
 
 ## _index.md
 
-Every `_index.md` says what its folder holds, in a sentence right after its title ([BR-28](rules/BR-28.md)), lists the files and folders next to it, so that a reader can go down from the root to every file ([BR-17](rules/BR-17.md)), and holds only the sections below ([BR-15](rules/BR-15.md), [BR-19](rules/BR-19.md)). Its sections are named in words, capitalized, as the collections in the file of an item are. It takes one of two forms:
+The index of a folder is `_index.md`, or `README.md` in a hub whose `specshub.yml` names it in `index:` ([BR-11](rules/BR-11.md)). Every `_index.md` says what its folder holds, in a sentence right after its title ([BR-28](rules/BR-28.md)), lists the files and folders next to it, so that a reader can go down from the root to every file ([BR-17](rules/BR-17.md)), and holds only the sections below ([BR-15](rules/BR-15.md), [BR-19](rules/BR-19.md)). Its sections are named in words, capitalized, as the collections in the file of an item are. It takes one of two forms:
 
 - **Content**: it holds items. The root holds the ProductSpecification, and a context folder its Context; their descriptions say what the folder holds
   - The `#` title of a context is its ID, the name of its folder, e.g. `# payments` ([Context-BR-1](metamodel/Context.md#context-br-1-its-title-is-its-folder)); its ModelElements are files in its `model/` folder, see [Model elements](#model-elements); after its `- status:`, `- exposes:` lists the elements that other contexts may link, e.g. `` - exposes: [`Location`], [`QRCode`] `` ([Context-BR-8](metamodel/Context.md#context-br-8-only-what-another-context-exposes))

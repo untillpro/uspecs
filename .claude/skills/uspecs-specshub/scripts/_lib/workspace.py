@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import TypeAlias
 from pathlib import Path
 
-from .format import INDEX
+from .format import INDEX_NAMES, index_name
 from .md import parse_doc
 from .deliverables import Deliverable, ProductFacts, check_deliverable, check_prd_links, check_product_deliverables, read_deliverable
 from .model import CHANGELOG, ENUMS, SPECSHUB, changes_since, version_key
@@ -18,7 +18,7 @@ USPECS: str = ".uspecs"
 SPECSHUB_YML: str = "specshub.yml"
 REPOS_YML: str = "repos.yml"
 DEFAULT_REPOS: str = ".repos"
-WORKSPACE_KEYS: list[str] = ["specshub", "products", "deliverables", "projects", "library", "repos"]
+WORKSPACE_KEYS: list[str] = ["specshub", "products", "deliverables", "projects", "library", "repos", "index"]
 WORKSPACE_REQUIRED: list[str] = ["specshub", "products", "deliverables", "projects"]
 REPOSITORY_KEYS: list[str] = ["name", "url", "default_branch"]
 
@@ -114,13 +114,28 @@ def library_of(folder: Path) -> Path | None:
     return None
 
 
+def index_of(folder: Path) -> str | None:
+    """The name of the index of every folder of the hub that holds a folder, from `index:` of its `specshub.yml`; None when it names none, or
+    none of `_index.md` and `README.md`, which `Workspace.load` reports."""
+    for root in [folder, *folder.parents]:
+        config: Path = root / USPECS / SPECSHUB_YML
+        if not config.is_file():
+            continue
+        try:
+            value: tuple[YamlValue, int] | None = parse_yaml(config.read_text(encoding="utf-8")).get("index")
+        except YamlError:
+            return None
+        return value[0] if value is not None and isinstance(value[0], str) and value[0] in INDEX_NAMES else None
+    return None
+
+
 def is_product(folder: Path) -> bool:
-    readme: Path = folder / INDEX
+    readme: Path = folder / index_name()
     return readme.is_file() and "specshub" in parse_doc(readme).frontmatter
 
 
 def is_deliverable(path: Path) -> bool:
-    return path.is_file() and path.suffix == ".md" and path.name != INDEX
+    return path.is_file() and path.suffix == ".md" and path.name != index_name()
 
 
 def is_project(folder: Path) -> bool:
@@ -173,6 +188,10 @@ class Workspace(Reporter):
                 self.error(self.config, line, "SpecificationsHub-BR-1", "`repos` is a folder, a path from the root of the workspace")
             else:
                 self.repos = repos.strip("/")
+        if "index" in config:
+            name, line = config["index"]
+            if not isinstance(name, str) or name not in INDEX_NAMES:
+                self.error(self.config, line, "SpecificationsHub-BR-1", f"`index` names the index of every folder of the specifications: {' or '.join(f'`{n}`' for n in INDEX_NAMES)}")
         self.load_repositories()
         self.products = self.specifications(config, "products")
         kinds: frozenset[str] = ENUMS.get("DeliverableKind", frozenset())
@@ -191,7 +210,7 @@ class Workspace(Reporter):
             else:
                 self.library = Library(library_folder, self)
                 self.library.load()
-        self.takers = [read_taker(folder.name, folder / INDEX, folder, True, self) for folder in self.products]
+        self.takers = [read_taker(folder.name, folder / index_name(), folder, True, self) for folder in self.products]
         self.takers += [read_taker(project.id, project.file, project.folder, False, self) for project in self.projects]
 
     def taker(self, folder: Path) -> Taker | None:

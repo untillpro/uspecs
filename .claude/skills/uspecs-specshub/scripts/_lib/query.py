@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .fix import Fixer
-from .format import GENERATED, INDEX, LEGACY, MODEL_COMMON, MODEL_MAP, STATUS, TYPE_WORDS
+from .format import GENERATED, index_name, LEGACY, MODEL_COMMON, MODEL_MAP, STATUS, TYPE_WORDS
 from .load import Group, Index, Item, field_value, group_path
 from .md import HEADING, Doc, feature_title, natural, table_cells
 from .model import SKILL_DIR
@@ -236,7 +236,7 @@ class Query:
             self.generated[path] = [
                 (section.line, self.section_end(doc, section.line, section.level))
                 for section in doc.sections
-                if path.name == INDEX and section.level == 2 and section.title in GENERATED | LEGACY
+                if path.name == index_name() and section.level == 2 and section.title in GENERATED | LEGACY
             ]
         for item in items:
             self.spans.setdefault(item.file, []).append(Span(item, self.start_of(item), self.end_of(item)))

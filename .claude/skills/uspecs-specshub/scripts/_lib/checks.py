@@ -71,17 +71,17 @@ class Checker(Fixer):
     """The checks of a specification."""
 
     def check_version(self) -> bool:
-        """The version of the format that the root _index.md names in its frontmatter, `specshub`, against the one the skill writes (BR-29); False
+        """The version of the format that the root index names in its frontmatter, `specshub`, against the one the skill writes (BR-29); False
         when the specification is newer than the skill, which then checks nothing more."""
         for doc in self.docs:
             if doc.frontmatter and (self.product is None or doc.path != self.product.file):
-                self.error(doc.path, 1, "BR-29", "only the root _index.md has frontmatter")
+                self.error(doc.path, 1, "BR-29", "only the root index has frontmatter")
         if self.product is None:
             return True
         root: Doc | None = next((doc for doc in self.docs if doc.path == self.product.file), None)
         version: str | None = root.frontmatter.get("specshub") if root is not None else None
         if version is None or not re.fullmatch(r"\d+\.\d+", version):
-            self.error(self.product.file, 1, "BR-29", f"the root _index.md starts with frontmatter that names the version of the format it is written in, `specshub: {SPECSHUB}`, between two `---` lines")
+            self.error(self.product.file, 1, "BR-29", f"the root index starts with frontmatter that names the version of the format it is written in, `specshub: {SPECSHUB}`, between two `---` lines")
             return True
         if version_key(version) > version_key(SPECSHUB):
             self.error(self.product.file, 2, "BR-29", f"SpecsHub {version}, and the skill writes {SPECSHUB}; update the skill to check it")

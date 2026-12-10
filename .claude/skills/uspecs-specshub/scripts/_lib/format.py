@@ -17,9 +17,31 @@ UNGROUPED: str = "Ungrouped"
 # The sections named after a collection field of an item in the same file: the UCRequirements of a use case, and the own rules of
 # a ModelElement, a `###` item each
 REQUIREMENTS: str = "Requirements"
-# The index of every folder of a specification, since 0.21; `README.md` before it, which --fix renames
-INDEX: str = "_index.md"
+# The index of every folder of a specification: `_index.md` since 0.21, or the name that `index:` of `.uspecs/specshub.yml` gives; `README.md`
+# before 0.21. --fix renames the one of them that is not the index of the hub to it
+DEFAULT_INDEX: str = "_index.md"
 LEGACY_INDEX: str = "README.md"
+INDEX_NAMES: tuple[str, str] = (DEFAULT_INDEX, LEGACY_INDEX)
+_index: list[str] = [DEFAULT_INDEX]
+
+
+def index_name() -> str:
+    """The name of the index of every folder of the specifications checked, `_index.md` unless the hub names another, see `set_index`."""
+    return _index[0]
+
+
+def set_index(name: str) -> None:
+    """Name the index of every folder, as `index:` of `.uspecs/specshub.yml` of the hub does, before anything is loaded."""
+    _index[0] = name
+
+
+def index_missing() -> str:
+    """The message of BR-11 for a folder with no index, with the hint of --fix when the folder may hold the other name."""
+    others: list[str] = [name for name in INDEX_NAMES if name != index_name()]
+    return f"every folder has an `{index_name()}`, its index" + (f"; `check.py --fix` renames a `{others[0]}` to it" if others else "")
+
+
+
 RULES: str = "Rules"
 # The section of the entity grants of an AccessRule, and that of the channel grants of a Channel, a `###` item each; `## Grants`, before 0.19
 ENTITY_GRANTS: str = "Entity grants"
@@ -126,7 +148,7 @@ SPEC_RULES: str = "spec-rules"
 GLOSSARY_TITLE: str = "Glossary"
 GLOSSARY_PRODUCT: str = "Product"
 GLOSSARY_SENTENCE: str = "The important terms of the specification that its model does not define, by the context they belong to."
-ROOT_ENTRIES: frozenset[str] = frozenset(PREFIXED) | frozenset(TYPED) | {INDEX, GLOSSARY, "channels", "variations", "model", "journeys", "contexts", "design", DELIVERABLES, SPEC_RULES}
+ROOT_ENTRIES: frozenset[str] = frozenset(PREFIXED) | frozenset(TYPED) | {GLOSSARY, "channels", "variations", "model", "journeys", "contexts", "design", DELIVERABLES, SPEC_RULES}
 # The design: `design/`, the design system that its channels share, `ds/`, with its files, and its `channels/`; in the folder of a channel of kind
 # `ui`, its Shell, its navigation map, its own design system `ds/`, and its interaction contexts in `ic/` with their pages, which --fix writes
 DESIGN_FOLDER: str = "design"

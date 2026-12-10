@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 
 from .format import (
-    INDEX,
+    index_name,
     CHANNEL_DS_FILES, CONTENTS, CONTENTS_ORDER, DESIGN, DS_FILES, GENERATED, GLOSSARY, GLOSSARY_SENTENCE, GLOSSARY_TITLE, ITEMS, LEGACY, LEGACY_DESCRIPTIONS, NAMED, NAVIGATION, NAVIGATION_SENTENCE, OVERVIEW, OVERVIEW_SENTENCE,
     RENAMED_FIELDS, SECTIONS, SHELL, STATUS, STATUS_KINDS, TOKENS, TOKENS_CSS, TRACEABLE, TYPE, TYPE_WORDS, UNGROUPED,
 )
@@ -99,7 +99,7 @@ class Fixer(Loader):
         if any(design.file.parent == folder for design in self.ui_designs) and any(item.kind == SHELL and item.file.parent == folder for item in self.items):
             result.append(("Navigation map", NAVIGATION, NAVIGATION_SENTENCE))
         for entry in entries:
-            result.append((readme_title(entry / INDEX) or entry.name, f"{entry.name}/_index.md", self.readme_description(entry / INDEX)))
+            result.append((readme_title(entry / index_name()) or entry.name, f"{entry.name}/{index_name()}", self.readme_description(entry / index_name())))
         return result
 
     def contents_section(self, doc: Doc) -> Section | None:
@@ -242,7 +242,7 @@ class Fixer(Loader):
         for doc, default in self.readmes:
             if not description(doc):
                 fix: str = "run with --fix, which writes the sentence of the skill" if default else "write one that says what its folder holds"
-                self.error(doc.path, 1, "BR-28", f"this _index.md says nothing of what its folder holds in a sentence right after its title; {fix}")
+                self.error(doc.path, 1, "BR-28", f"this index says nothing of what its folder holds in a sentence right after its title; {fix}")
 
     def renamed(self, doc: Doc, lines: list[str]) -> list[str]:
         """The lines of the file of an item with the fields its element renamed under their new names, e.g. the `roles` of a Channel as `actors`."""
