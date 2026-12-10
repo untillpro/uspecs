@@ -18,6 +18,7 @@ pub(super) fn PageView() -> Element {
     let local = match &page {
         Page::Product(_) => "",
         Page::Item(key) | Page::Collection(key) => hub::split(key).1,
+        Page::Hub(key) => return hub_page(&hub, state, key),
     };
     let Some(model) = shown_product(&hub, &page).cloned() else {
         return rsx! { p { class: "status", "No product in this folder." } };
@@ -33,6 +34,7 @@ pub(super) fn PageView() -> Element {
         },
         Page::Collection(_) if local == GLOSSARY && model.glossary.is_some() => rsx! { GlossaryPage { product: name_of(&model) } },
         Page::Collection(_) => collection_page(&model, state, local),
+        Page::Hub(_) => rsx! {},
     }
 }
 

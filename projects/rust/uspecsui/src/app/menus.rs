@@ -191,6 +191,11 @@ pub(super) fn remote_target(hub: &Hub, page: &Page) -> Option<crate::remote::Tar
     use crate::remote::Target;
     match page {
         Page::Product(name) => Some(Target::Folder(hub.product(name)?.root.clone())),
+        Page::Hub(key) => {
+            let workspace = hub.workspace.as_ref()?;
+            let (path, line) = hub_file(workspace, key)?;
+            Some(Target::File { path: workspace.root.join(path), line })
+        }
         Page::Item(key) => {
             let (model, index) = hub.item(key)?;
             let item = &model.items[index];

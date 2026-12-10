@@ -110,8 +110,8 @@ pub(super) fn go_to(id: &str, section: &str, flash: bool) {
 /// A section of the page of an item: its id on the page, its heading, its count, whether it is the section that the page is about, Paths
 /// on the page of a use case, its action, and what it holds.
 pub(super) struct Section {
-    pub(super) id: &'static str,
-    pub(super) heading: &'static str,
+    pub(super) id: String,
+    pub(super) heading: String,
     pub(super) count: usize,
     pub(super) emphasis: bool,
     pub(super) action: Option<Element>,
@@ -120,8 +120,8 @@ pub(super) struct Section {
 
 impl Section {
     /// A section with no action, which the page is not about.
-    fn plain(id: &'static str, heading: &'static str, count: usize, body: Element) -> Self {
-        Section { id, heading, count, emphasis: false, action: None, body }
+    pub(super) fn plain(id: impl Into<String>, heading: impl Into<String>, count: usize, body: Element) -> Self {
+        Section { id: id.into(), heading: heading.into(), count, emphasis: false, action: None, body }
     }
 }
 
@@ -216,26 +216,31 @@ pub(super) fn item_sections(model: &Model, state: State, index: usize) -> Elemen
         // `problems`, as a problem picked in the panel scrolls to it
         sections.push(Section::plain("problems", "Problems", problems.len(), problems_list(model, state, &problems)));
     }
-    let bar: Vec<(&'static str, &'static str, usize, bool)> = sections.iter().map(|section| (section.id, section.heading, section.count, section.emphasis)).collect();
-    let keys: Vec<String> = sections.iter().map(|section| fold_key(&page, section.id)).collect();
+    sections_view(state, &page, sections)
+}
+
+/// Sections of a page, by the key of the page: the bar of them, on a page of two or more, then each.
+pub(super) fn sections_view(state: State, page: &str, sections: Vec<Section>) -> Element {
+    let bar: Vec<(String, String, usize, bool)> = sections.iter().map(|section| (section.id.clone(), section.heading.clone(), section.count, section.emphasis)).collect();
+    let keys: Vec<String> = sections.iter().map(|section| fold_key(page, &section.id)).collect();
     rsx! {
         if bar.len() > 1 {
             nav { class: "sh-secbar", "aria-label": "Sections",
                 for (id, heading, count, emphasis) in bar {
-                    {bar_link(state, &page, id, heading, count, emphasis)}
+                    {bar_link(state, page, id, heading, count, emphasis)}
                 }
                 {sections_toggle(state, keys)}
             }
         }
         for section in sections {
-            {section_view(state, &page, section)}
+            {section_view(state, page, section)}
         }
     }
 }
 
 /// A section in the bar: its name and its count, the one that the page is about in bold; a click opens the section and goes to it.
-fn bar_link(state: State, page: &str, id: &'static str, heading: &'static str, count: usize, emphasis: bool) -> Element {
-    let fold = fold_key(page, id);
+fn bar_link(state: State, page: &str, id: String, heading: String, count: usize, emphasis: bool) -> Element {
+    let fold = fold_key(page, &id);
     rsx! {
         a {
             key: "{id}",
@@ -244,7 +249,7 @@ fn bar_link(state: State, page: &str, id: &'static str, heading: &'static str, c
             title: "Go to {heading}",
             onclick: move |_| {
                 state.set_folded(&fold, false);
-                go_to(id, id, false);
+                go_to(&id, &id, false);
             },
             "{heading}"
             span { class: "n", "{count}" }
@@ -279,7 +284,7 @@ fn sections_toggle(state: State, keys: Vec<String>) -> Element {
 /// A section of the page: a rule over it, its head, a twisty, its heading, its count, and its action, which a click folds, or Enter or
 /// Space on its twisty; then, open, what it holds.
 fn section_view(state: State, page: &str, section: Section) -> Element {
-    let fold = fold_key(page, section.id);
+    let fold = fold_key(page, &section.id);
     let folded = state.sections.read().contains(&fold);
     let keyed = fold.clone();
     let class = format!("sh-psec{}{}", if section.emphasis { " emphasis" } else { "" }, if folded { " folded" } else { "" });

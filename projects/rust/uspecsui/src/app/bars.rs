@@ -126,7 +126,7 @@ pub(super) fn HistoryMenu() -> Element {
             let (mark, label, title) = tab_label(&hub, &entry.page);
             // A page whose product went is named by its key
             let label = if label.is_empty() {
-                let (Page::Product(key) | Page::Item(key) | Page::Collection(key)) = &entry.page;
+                let (Page::Product(key) | Page::Item(key) | Page::Collection(key) | Page::Hub(key)) = &entry.page;
                 key.clone()
             } else {
                 label
@@ -176,7 +176,10 @@ pub(super) fn Header() -> Element {
         ),
         None => "Reading...".to_string(),
     };
-    let (todos, problems) = shown.map_or((0, 0), |model| (model.todo_count(), model.problems.len()));
+    // The counts of the panel are of the hub whole, as the panel lists every product
+    let (todos, problems) = hub.as_ref().map_or((0, 0), |hub| {
+        (hub.products.iter().map(|model| model.todo_count()).sum(), hub.products.iter().map(|model| model.problems.len()).sum())
+    });
     let mut panel = state.panel;
     let open = *panel.read();
     let todo_class = if open == Some(Tab::Todo) { "sh-btn sm on" } else { "sh-btn sm" };

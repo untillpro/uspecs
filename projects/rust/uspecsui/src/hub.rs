@@ -7,12 +7,15 @@ use std::sync::Arc;
 
 use uspecs_model::Model;
 
+use crate::workspace::{self, Workspace};
+
 /// The collections of a product, one of which, with a README, makes a folder a product.
 const COLLECTIONS: [&str; 10] = ["origins", "goals", "actors", "channels", "model", "knowledge", "normative", "journeys", "contexts", "verification"];
 
-/// Whether a folder is a SpecsHub product: a README, and one of the collections of a product at least.
+/// Whether a folder is a SpecsHub product: its index, `_index.md`, or a README, as a format before 0.20 has it, and one of the
+/// collections of a product at least.
 pub fn is_product(folder: &Path) -> bool {
-    folder.join("README.md").is_file() && COLLECTIONS.iter().any(|collection| folder.join(collection).is_dir())
+    (folder.join("_index.md").is_file() || folder.join("README.md").is_file()) && COLLECTIONS.iter().any(|collection| folder.join(collection).is_dir())
 }
 
 /// The subfolders of a folder that are products, in the order of their names.
@@ -30,6 +33,10 @@ const HOMES: [&str; 2] = ["products", "specs/products"];
 /// The folder whose products a window shows, for the folder it was opened on: that folder, when it is a product or holds products; else
 /// the first of its `products/` and `specs/products/` that holds them.
 pub fn home(folder: &Path) -> PathBuf {
+    // A folder in a workspace opens the workspace whole, its products, its Library, its deliverables, and its projects
+    if let Some(root) = workspace::root_of(folder) {
+        return root;
+    }
     if !is_product(folder) && product_folders(folder).is_empty() {
         let mut unders = HOMES.iter().map(|home| folder.join(home.split('/').collect::<PathBuf>()));
         if let Some(under) = unders.find(|under| !product_folders(under).is_empty()) {
@@ -42,6 +49,14 @@ pub fn home(folder: &Path) -> PathBuf {
 /// The products of a home: the home itself when it is a product, or when it holds none, as any folder opened before; else its
 /// subfolders that are products.
 pub fn products(home: &Path) -> Vec<PathBuf> {
+    if let Some(config) = workspace::config_of(home) {
+        let mut found = Vec::new();
+        for folder in &config.products {
+            let folder = home.join(folder);
+            if is_product(&folder) { found.push(folder) } else { found.extend(product_folders(&folder)) }
+        }
+        return found;
+    }
     if is_product(home) {
         return vec![home.to_path_buf()];
     }
@@ -53,6 +68,8 @@ pub fn products(home: &Path) -> Vec<PathBuf> {
 #[derive(Debug)]
 pub struct Hub {
     pub products: Vec<Arc<Model>>,
+    /// The workspace, when the hub is one: its Library, its deliverables, and its projects.
+    pub workspace: Option<Arc<Workspace>>,
 }
 
 impl Hub {

@@ -383,14 +383,13 @@ pub(super) fn visible(view: &View, group: &Group, within: Within) -> (usize, boo
 #[component]
 pub(super) fn Browser() -> Element {
     let state = use_context::<State>();
-    let controls = use_context::<Controls>();
     let Some(hub) = (*state.hub.read()).clone() else {
         return rsx! { p { class: "status", "Reading..." } };
     };
     let page = state.page.read().clone();
-    let Some(model) = shown_product(&hub, &page).cloned() else {
+    if hub.products.is_empty() && hub.workspace.is_none() {
         return rsx! { p { class: "status", "No product in this folder." } };
-    };
+    }
     let stars = state.stars.read().clone();
     let star_groups = state.star_groups.read().clone();
     let starred_only = *state.starred_only.read();
@@ -402,68 +401,85 @@ pub(super) fn Browser() -> Element {
     let filter = tree_filter(state);
     let expanded = state.expanded.read().clone();
     let folded = state.folded.read().clone();
-    // The tree: the row that names the hub, then the heading Products, neither a level, which names the product shown in its switch;
-    // under it, the collections of that product, which has no row of its own
-    let name = name_of(&model);
-    let title = product_title(&model);
-    let group = product_group(&model);
-    let badges = badges(&model);
-    let view = View {
-        model: &model,
-        product: &name,
+    // Every product of the hub, each a row of its own under Products, its collections under it
+    let models: Vec<Arc<Model>> = hub.products.clone();
+    let names: Vec<String> = models.iter().map(|model| name_of(model)).collect();
+    let groups: Vec<Group> = models.iter().map(|model| product_group(model)).collect();
+    let all_badges: Vec<Badges> = models.iter().map(|model| badges(model)).collect();
+    let views: Vec<View> = (0..models.len())
+        .map(|at| View {
+            model: &models[at],
+            product: &names[at],
+            state,
+            filter: &filter,
+            page: &page,
+            expanded: &expanded,
+            folded: &folded,
+            badges: &all_badges[at],
+            stars: &stars,
+            star_groups: &star_groups,
+        })
+        .collect();
+    let filtering = filter.active();
+    // The sections of the workspace show what matches the text of Names, and nothing with Starred only or a workset shown, as they
+    // hold nothing to star
+    let listing = filter.starred.is_some() || filter.workset.is_some();
+    let hub_view = hub.workspace.as_ref().filter(|_| !listing).map(|workspace| HubView {
+        workspace,
         state,
-        filter: &filter,
         page: &page,
         expanded: &expanded,
-        folded: &folded,
-        badges: &badges,
-        stars: &stars,
-        star_groups: &star_groups,
-    };
-    let filtering = filter.active();
+        text: if by == SearchBy::Names { filter.text.clone() } else { String::new() },
+    });
     // The count at the end of the box: the rows that match, by names; the matches and the items, by contents
-    let (rows, shown) = visible(&view, &group, Within::default());
+    let mut rows = 0;
+    let mut shown = false;
+    for (view, group) in views.iter().zip(&groups) {
+        let (more, any) = visible(view, group, Within::default());
+        rows += more;
+        shown |= any;
+    }
+    let hub_rows = hub_view.as_ref().map_or(0, HubView::matches);
+    shown |= hub_rows > 0;
     let count = match by {
-        SearchBy::Names => format!("{rows}"),
+        SearchBy::Names => format!("{}", rows + hub_rows),
         SearchBy::Contents => {
-            let matches: usize = filter.found.get(&name).map_or(0, |found| found.values().map(|found| found.matches(&filter.text)).sum());
+            let matches: usize = filter.found.values().map(|found| found.values().map(|found| found.matches(&filter.text)).sum::<usize>()).sum();
             format!("{matches} in {rows} items")
         }
     };
-    let heading_count = if filtering { rows } else { total(&group) };
-    let within = filter.inner(&group, Within::default());
-    let placeholder = if by == SearchBy::Names { "Find items by ID or name" } else { "Search the text of the items" };
+    let placeholder = if by == SearchBy::Names { "Find items and rules by ID or name" } else { "Search the text of the items" };
     let mut search_by = state.search_by;
-    // Collapse all, at the end of the line Products, as VS Code has Collapse Folders on the line of the root of its tree: the collections
-    // of the product shown, closed; the groups open in the other products, and every filter, as they are; a click on it does that alone,
-    // as the switch of the product beside it is a button of its own
-    let collapse_all = {
-        let name = name.clone();
-        move |_| {
-            let mut open = state.expanded;
-            open.write().retain(|key| hub::split(key).0 != name);
-        }
+    // Collapse all, on the row of the hub: every row closed but the sections and the kinds of the Library, which keep how they are
+    let collapse_all = move |_| {
+        let mut open = state.expanded;
+        open.write().retain(|key| key.starts_with(CLOSED));
     };
-    // The glossary, last under the product, while no filter is on, as it holds no items
-    let glossary = (!filtering).then(|| glossary_row(&model, state, &page)).flatten();
     let mut only = state.starred_only;
     let only_class = if starred_only { "toggle level star-only on" } else { "toggle level star-only" };
     let empty = filtering && !shown;
     let nothing_starred = stars.is_empty() && star_groups.is_empty();
     let empty_set = shown_set.as_ref().filter(|set| set.items.is_empty() && set.groups.is_empty()).map(|set| set.name.clone());
-    // A workset may hold items of several products; one with none of the product shown says so
-    let of_product = |key: &String| *key == product_key(&name) || hub::split(key).0 == name;
-    let elsewhere = shown_set.as_ref().filter(|set| !set.items.iter().chain(&set.groups).any(of_product)).map(|set| set.name.clone());
-    // The switch names the product shown; with several, its menu lists every product of the hub
-    let several = hub.products.len() > 1;
-    let menu_at = *controls.products.read();
-    let choices: Vec<Element> = match menu_at {
-        Some(_) => hub.products.iter().map(|other| product_choice(state, controls, other, name_of(other) == name)).collect(),
-        None => Vec::new(),
-    };
-    let mut products_menu = controls.products;
     // The folder icons, muted, or coloured by their realm, as an icon theme colours the types of files
     let tree_class = if state.settings.read().folder_icons == FolderIcons::Realm { "sh-tree tint" } else { "sh-tree" };
+    let hub_name = hub.workspace.as_ref().map_or_else(
+        || crate::ROOT.get().and_then(|root| root.file_name()).map_or_else(String::new, |name| name.to_string_lossy().into_owned()),
+        |workspace| workspace.name.clone(),
+    );
+    let products_open = (filtering || !is_shut(&expanded, &section_key("Products"))) && !models.is_empty();
+    let product_rows: Vec<Element> = if products_open { views.iter().zip(&groups).map(|(view, group)| product_row(view, group)).collect() } else { Vec::new() };
+    let hub_sections: Vec<Element> = match (&hub_view, hub.workspace.as_ref()) {
+        (Some(view), Some(workspace)) => {
+            let mut found = Vec::new();
+            if let Some(library) = &workspace.library {
+                found.push(library_section(view, library));
+            }
+            found.push(deliverables_section(view));
+            found.push(projects_section(view));
+            found
+        }
+        _ => Vec::new(),
+    };
     rsx! {
         div { class: "tree-bar",
             button {
@@ -502,65 +518,117 @@ pub(super) fn Browser() -> Element {
             }
         }
         div { class: "{tree_class}",
-            // The hub, named until its config names it; then Products, with the switch of the product shown and its count
+            // The hub: its name, and Collapse all
             div { class: "sh-row hub", style: "padding-left: 4px",
                 span { class: "fi", {icon("spec-hub")} }
                 span { class: "nm", "Specification Hub" }
-            }
-            div { class: "sh-row root", style: "padding-left: 4px",
-                span { class: "tw" }
-                span { class: "nm pri", "Products" }
-                button {
-                    class: "sh-switch",
-                    disabled: !several,
-                    title: if several { "The product shown; a click lists every product of the hub" } else { "The product shown, the one of the hub" },
-                    onclick: move |event| {
-                        event.stop_propagation();
-                        let open = products_menu.peek().is_some();
-                        controls.close_menus();
-                        if !open {
-                            // The menu opens under the switch
-                            let (client, inside) = (event.client_coordinates(), event.element_coordinates());
-                            products_menu.set(Some((client.x - inside.x, client.y - inside.y + 22.0)));
-                        }
-                    },
-                    span { class: "sh-kind product", "PRD" }
-                    span { class: "name", "{title}" }
-                    if several { span { class: "chev", {icon("twisty-open")} } }
-                }
+                span { class: "hub-name", "{hub_name}" }
                 span { class: "end",
-                    span { class: "sh-count", "{heading_count}" }
                     button {
                         class: "sh-iconbtn collapse",
-                        title: "Collapse all: the collections of the product, closed",
-                        aria_label: "Collapse all: the collections of the product, closed",
+                        title: "Collapse all: every row closed, but the sections and the kinds of the Library",
+                        aria_label: "Collapse all",
                         onclick: collapse_all,
                         {icon("collapse-all")}
                     }
-                }
-            }
-            if let Some((x, y)) = menu_at {
-                div { class: "sh-menu sh-products", role: "menu", style: "left: {x}px; top: {y}px", onclick: move |event| event.stop_propagation(),
-                    {choices.into_iter()}
                 }
             }
             if empty {
                 p { class: "sh-empty",
                     if let Some(set) = empty_set {
                         "{set} holds nothing yet: open an item, and right click {set} to add it."
-                    } else if let Some(set) = elsewhere {
-                        "{set} holds nothing of {title}."
                     } else if starred_only && nothing_starred {
                         "Nothing is starred yet: the star of a row, or of a group, stars it."
                     } else {
-                        "No item matches."
+                        "Nothing matches."
                     }
                 }
             }
-            for child in group.children.iter() {
-                {group_view(&view, child, 1, within)}
+            if !models.is_empty() && (!filtering || rows > 0) {
+                div { class: "group",
+                    {section_head(state, "Products", models.len(), products_open, None, false, rsx! {})}
+                    {product_rows.into_iter()}
+                }
             }
-            if let Some(glossary) = glossary { {glossary} }
+            {hub_sections.into_iter()}
+        }
+    }
+}
+
+/// A product, a row of its own under Products: its tile, its title, its count, and its star; open, its collections, then its glossary;
+/// a click opens its Product page.
+pub(super) fn product_row(view: &View, group: &Group) -> Element {
+    let state = view.state;
+    let model = view.model;
+    let filtering = view.filter.active();
+    let (count, shown) = if filtering { visible(view, group, Within::default()) } else { (total(group), true) };
+    if !shown {
+        return rsx! {};
+    }
+    let key = group.key.clone();
+    let toggle = key.clone();
+    let open = filtering || view.expanded.contains(&key);
+    let within = view.filter.inner(group, Within::default());
+    let target = Page::Product(view.product.to_string());
+    let selected = if *view.page == target { " sel" } else { "" };
+    let title = product_title(model);
+    let starred = view.star_groups.contains(&key);
+    let twisty = if open { "twisty-open" } else { "twisty" };
+    let glossary = (open && !filtering).then(|| glossary_row(model, state, view.page)).flatten();
+    let controls = consume_context::<Controls>();
+    let pointed = target.clone();
+    let (todos, problems) = (model.todo_count(), model.problems.len());
+    let (todo_product, problem_product) = (view.product.to_string(), view.product.to_string());
+    rsx! {
+        div { key: "{key}", class: "group",
+            div {
+                class: "sh-row cat product{selected}",
+                style: "padding-left: 16px",
+                onclick: move |event| state.click(&event, target.clone()),
+                oncontextmenu: move |event| row_context(controls, event, pointed.clone()),
+                span {
+                    class: "tw",
+                    onclick: move |event| {
+                        event.stop_propagation();
+                        state.toggle(&toggle);
+                    },
+                    {icon(twisty)}
+                }
+                span { class: "sh-kind product", title: "Product", "PRD" }
+                span { class: "nm pri", "{title}" }
+                span { class: "end",
+                    if todos > 0 {
+                        span {
+                            class: "sh-count warning mark",
+                            title: "{todos} open questions: a click lists them in the panel",
+                            onclick: move |event| {
+                                event.stop_propagation();
+                                show_in_panel(state, Tab::Todo, &todo_product);
+                            },
+                            "?{todos}"
+                        }
+                    }
+                    if problems > 0 {
+                        span {
+                            class: "sh-count danger mark",
+                            title: "{problems} problems: a click lists them in the panel",
+                            onclick: move |event| {
+                                event.stop_propagation();
+                                show_in_panel(state, Tab::Problems, &problem_product);
+                            },
+                            "!{problems}"
+                        }
+                    }
+                    span { class: "sh-count", "{count}" }
+                    {star_button(state, Star::Group(key.clone()), &title, starred)}
+                }
+            }
+            if open {
+                for child in group.children.iter() {
+                    {group_view(view, child, 2, within)}
+                }
+                if let Some(glossary) = glossary { {glossary} }
+            }
         }
     }
 }
@@ -579,7 +647,7 @@ pub(super) fn glossary_row(model: &Model, state: State, page: &Page) -> Option<E
         div { key: "{GLOSSARY}", class: "group",
             div {
                 class: "sh-row cat glossary{selected}",
-                style: "padding-left: 16px",
+                style: "padding-left: 28px",
                 title: "The important terms of the specification that its model does not define, by the context they belong to",
                 onclick: move |event| state.click(&event, target.clone()),
                 oncontextmenu: move |event| row_context(controls, event, pointed.clone()),
@@ -605,31 +673,6 @@ pub(super) fn glossary_tile() -> Element {
 /// The title of a product, as its README gives it, or the name of its folder.
 pub(super) fn product_title(model: &Model) -> String {
     model.product.as_ref().map_or_else(|| name_of(model), |product| product.title.clone())
-}
-
-/// A product in the menu of the switch: a check on the one shown, its tile, its title, and its count; a click on another shows it.
-pub(super) fn product_choice(state: State, controls: Controls, model: &Model, on: bool) -> Element {
-    let name = name_of(model);
-    let title = product_title(model);
-    let count = total(&product_group(model));
-    rsx! {
-        div {
-            key: "{name}",
-            class: "mi",
-            role: "menuitemradio",
-            "aria-checked": "{on}",
-            onclick: move |_| {
-                controls.close_menus();
-                if !on {
-                    state.switch(&name);
-                }
-            },
-            span { class: "check", if on { {icon("check")} } }
-            span { class: "sh-kind product", "PRD" }
-            span { "{title}" }
-            span { class: "sh-count", "{count}" }
-        }
-    }
 }
 
 /// A group: its head, with its star, an arrow that opens or closes it, and its title, which opens its page; when open, its groups,

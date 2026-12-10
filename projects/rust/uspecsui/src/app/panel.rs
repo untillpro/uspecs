@@ -19,15 +19,13 @@ pub(super) fn Panel() -> Element {
     let Some(hub) = (*state.hub.read()).clone() else {
         return rsx! {};
     };
-    let page = state.page.read().clone();
-    let Some(model) = shown_product(&hub, &page).cloned() else {
-        return rsx! {};
-    };
-    // Those of the product shown, of the items that the tree shows, as its filter leaves it; of every item, when nothing filters it
-    let tree = tree_items(&model, &tree_filter(state));
+    // Those of every product of the hub, of the items that the tree shows, as its filter leaves it; of every item, when nothing
+    // filters it
+    let filter = tree_filter(state);
+    let products: Vec<(Arc<Model>, Option<HashSet<usize>>)> = hub.products.iter().map(|model| (model.clone(), tree_items(model, &filter))).collect();
     let content = match tab {
-        Tab::Todo => todo_panel(&model, state, tree.as_ref()),
-        Tab::Problems => problems_panel(&model, state, tree.as_ref()),
+        Tab::Todo => todo_panel(&products, state),
+        Tab::Problems => problems_panel(&products, state),
         Tab::Output => rsx! {},
     };
     rsx! {
@@ -290,28 +288,33 @@ pub(super) fn todo_haystack(model: &Model, row: &TodoRow) -> String {
 
 /// The open questions of the product shown, of the items that the tree shows, and of the terms of the glossary while the tree shows its
 /// row, as nothing filters it; filtered by who answers them and by a text; its count says how many of all it shows.
-pub(super) fn todo_panel(model: &Model, state: State, tree: Option<&HashSet<usize>>) -> Element {
-    let all = todo_rows(model);
-    let total = all.len();
-    let rows: Vec<TodoRow> = all
-        .into_iter()
-        .filter(|row| match row.holder {
-            Holder::Item { top, .. } => tree.is_none_or(|items| items.contains(&top)),
-            Holder::Term(_) => tree.is_none(),
-        })
-        .collect();
+pub(super) fn todo_panel(products: &[(Arc<Model>, Option<HashSet<usize>>)], state: State) -> Element {
+    let mut total = 0;
+    let mut rows: Vec<(usize, TodoRow)> = Vec::new();
+    for (at, (model, tree)) in products.iter().enumerate() {
+        let all = todo_rows(model);
+        total += all.len();
+        rows.extend(
+            all.into_iter()
+                .filter(|row| match row.holder {
+                    Holder::Item { top, .. } => tree.as_ref().is_none_or(|items| items.contains(&top)),
+                    Holder::Term(_) => tree.is_none(),
+                })
+                .map(|row| (at, row)),
+        );
+    }
     let mut whos: BTreeMap<String, usize> = BTreeMap::new();
-    for row in &rows {
+    for (_, row) in &rows {
         *whos.entry(row.todo.who.clone().unwrap_or_default()).or_default() += 1;
     }
     let whos: Vec<(String, usize)> = whos.into_iter().collect();
     let who = state.todo_who.read().clone();
     let text = state.todo_text.read().clone();
     let needle = text.to_lowercase();
-    let shown: Vec<&TodoRow> = rows
+    let shown: Vec<&(usize, TodoRow)> = rows
         .iter()
-        .filter(|row| who.as_deref().is_none_or(|who| row.todo.who.as_deref().unwrap_or_default() == who))
-        .filter(|row| needle.is_empty() || todo_haystack(model, row).contains(&needle))
+        .filter(|(_, row)| who.as_deref().is_none_or(|who| row.todo.who.as_deref().unwrap_or_default() == who))
+        .filter(|(at, row)| spec_matches(&name_of(&products[*at].0), &todo_haystack(&products[*at].0, row), &needle))
         .collect();
     let shown_count = shown.len();
     let all_class = if who.is_none() { "toggle on" } else { "toggle" };
@@ -329,7 +332,7 @@ pub(super) fn todo_panel(model: &Model, state: State, tree: Option<&HashSet<usiz
             input {
                 class: "filter",
                 r#type: "search",
-                placeholder: "Filter the questions, the answers, the items",
+                placeholder: "Filter, e.g. shop › payment",
                 value: "{text}",
                 oninput: move |event| text_signal.set(event.value()),
             }
@@ -343,8 +346,8 @@ pub(super) fn todo_panel(model: &Model, state: State, tree: Option<&HashSet<usiz
                     th { "Question" }
                     th { "Proposed" }
                 }
-                for row in shown {
-                    {todo_row(model, state, row)}
+                for (at, row) in shown {
+                    {todo_row(&products[*at].0, state, row)}
                 }
             }
         }
@@ -389,7 +392,7 @@ pub(super) fn todo_row(model: &Model, state: State, row: &TodoRow) -> Element {
     };
     let n = row.n;
     let key = format!("{holder}#{n}");
-    let place = row.place.1.clone();
+    let place = format!("{} › {}", name_of(model), row.place.1);
     let who = row.todo.who.clone().unwrap_or_default();
     let question = plain(model, &row.todo.question);
     let proposed = row.todo.proposed.as_deref().map(|text| plain(model, text)).unwrap_or_default();
@@ -417,19 +420,21 @@ pub(super) fn todo_row(model: &Model, state: State, row: &TodoRow) -> Element {
 
 /// The problems of the product shown: of the items that the tree shows, and, when nothing filters the tree, those of no item too;
 /// filtered by a text; its count says how many of all it shows.
-pub(super) fn problems_panel(model: &Model, state: State, tree: Option<&HashSet<usize>>) -> Element {
+pub(super) fn problems_panel(products: &[(Arc<Model>, Option<HashSet<usize>>)], state: State) -> Element {
     let text = state.problem_text.read().clone();
     let needle = text.to_lowercase();
-    let total = model.problems.len();
-    let shown: Vec<usize> = (0..total)
-        .filter(|&position| {
+    let total: usize = products.iter().map(|(model, _)| model.problems.len()).sum();
+    let mut shown: Vec<(usize, usize)> = Vec::new();
+    for (at, (model, tree)) in products.iter().enumerate() {
+        let name = name_of(model);
+        shown.extend((0..model.problems.len()).filter(|&position| {
             let problem = &model.problems[position];
             let owner = model.problem_items[position].map(|owner| model.top(owner));
-            let in_tree = tree.is_none_or(|items| owner.is_some_and(|owner| items.contains(&owner)));
+            let in_tree = tree.as_ref().is_none_or(|items| owner.is_some_and(|owner| items.contains(&owner)));
             let qid = owner.map(|owner| model.items[owner].qid.as_str()).unwrap_or_default();
-            in_tree && (needle.is_empty() || format!("{}:{} {} {} {qid}", problem.file, problem.line, problem.rule, problem.message).to_lowercase().contains(&needle))
-        })
-        .collect();
+            in_tree && spec_matches(&name, &format!("{}:{} {} {} {qid}", problem.file, problem.line, problem.rule, problem.message).to_lowercase(), &needle)
+        }).map(|position| (at, position)));
+    }
     let shown_count = shown.len();
     let mut text_signal = state.problem_text;
     rsx! {
@@ -440,7 +445,7 @@ pub(super) fn problems_panel(model: &Model, state: State, tree: Option<&HashSet<
             input {
                 class: "filter",
                 r#type: "search",
-                placeholder: "Filter the files, the rules, the messages",
+                placeholder: "Filter, e.g. shop › BR-11",
                 value: "{text}",
                 oninput: move |event| text_signal.set(event.value()),
             }
@@ -454,8 +459,8 @@ pub(super) fn problems_panel(model: &Model, state: State, tree: Option<&HashSet<
                     th { "Message" }
                     th { "Item" }
                 }
-                for position in shown {
-                    {problem_row(model, state, position)}
+                for (at, position) in shown {
+                    {problem_row(&products[at].0, state, position)}
                 }
             }
         }
@@ -465,7 +470,7 @@ pub(super) fn problems_panel(model: &Model, state: State, tree: Option<&HashSet<
 /// A row of the problems; a click opens the page of the item that holds it, at its problems.
 pub(super) fn problem_row(model: &Model, state: State, position: usize) -> Element {
     let problem = &model.problems[position];
-    let place = format!("{}:{}", problem.file, problem.line);
+    let place = format!("{} › {}:{}", name_of(model), problem.file, problem.line);
     let rule = problem.rule.clone();
     let message = problem.message.clone();
     let owner = model.problem_items[position].map(|owner| model.top(owner));
@@ -487,5 +492,41 @@ pub(super) fn problem_row(model: &Model, state: State, position: usize) -> Eleme
             td { "{message}" }
             td { class: "mono", "{item}" }
         }
+    }
+}
+
+/// Whether a line of a product, in lower case, matches the filter of the panel, in lower case: a filter `shop › BR-11` names the
+/// product before `›`, and the rest is a text of the line; a filter with no `›` is a text of the line of any product.
+pub(super) fn spec_matches(product: &str, haystack: &str, filter: &str) -> bool {
+    let (spec, rest) = match filter.split_once('›') {
+        Some((spec, rest)) => (spec.trim(), rest.trim()),
+        None => ("", filter.trim()),
+    };
+    (spec.is_empty() || spec == product.to_lowercase()) && (rest.is_empty() || haystack.contains(rest))
+}
+
+/// Opens the panel on a tab, its filter naming a product, as a click on a count of a row of the tree does.
+pub(super) fn show_in_panel(state: State, tab: Tab, product: &str) {
+    let filter = format!("{product} › ");
+    let (mut text, mut panel) = (if tab == Tab::Todo { state.todo_text } else { state.problem_text }, state.panel);
+    text.set(filter);
+    if tab == Tab::Todo {
+        let mut who = state.todo_who;
+        who.set(None);
+    }
+    panel.set(Some(tab));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn panel_filter() {
+        assert!(spec_matches("shop", "uc-3.md:4 br-11 the outcome", "shop › br-11"));
+        assert!(!spec_matches("crm", "uc-3.md:4 br-11 the outcome", "shop › br-11"));
+        assert!(spec_matches("crm", "uc-3.md:4 br-11 the outcome", "br-11"));
+        assert!(spec_matches("shop", "anything", "shop › "));
+        assert!(spec_matches("shop", "anything", ""));
     }
 }

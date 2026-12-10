@@ -26,8 +26,8 @@ The viewer of the specifications, a desktop app in Rust with Dioxus, and its npm
 ## Components
 
 - Model, `crates/uspecs-model/`: reads a specification into its model, its items and their links; `tests/parity.rs` checks it against `uspecs.py`
-- App, `src/app/`: the window, its tree, tabs, pages, panel, menus, and worksets
-- Hub, `src/hub.rs`, `src/watch.rs`: the products of a folder, read off the UI thread, and read again when their files change
+- App, `src/app/`: the window, its tree of the hub, tabs, pages, panel, menus, and worksets
+- Hub, `src/hub.rs`, `src/watch.rs`, `src/workspace.rs`: the products of a folder, or of the workspace it is in, with its Library, its deliverables, and its projects, read off the UI thread, and read again when their files change
 - State, `src/state.rs`, `src/settings.rs`: what the app keeps between runs, and what the person chooses
 - Launcher, `npm/`, `scripts/`: the npm package, its launcher, and the staging of its app
 - Installer, `install/`: installs the alpha on Windows and on macOS

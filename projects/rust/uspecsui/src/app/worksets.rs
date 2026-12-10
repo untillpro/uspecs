@@ -67,7 +67,7 @@ pub(super) fn open_entry(hub: &Hub, page: &Page) -> Option<(bool, String, String
         // The glossary is no group of the tree, which a workset could show
         Page::Collection(key) if hub::split(key).1 == GLOSSARY => None,
         Page::Collection(key) => Some((true, key.clone(), hub::split(key).1.to_string())),
-        Page::Product(_) => None,
+        Page::Product(_) | Page::Hub(_) => None,
     }
 }
 

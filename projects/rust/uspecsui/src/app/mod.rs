@@ -24,11 +24,14 @@ use crate::hub::{self, key_of, name_of, Hub};
 use crate::icons::{folder_icon, icon, large_icon};
 use crate::settings::{self, Appearance, FolderIcons, Look, Settings};
 use crate::state::{self, Place};
+use crate::workspace::{self as ws, Workspace};
 
 mod bars;
 mod body;
 mod drawing;
 mod glossary;
+mod hubpages;
+mod hubtree;
 mod links;
 mod menus;
 mod pages;
@@ -44,6 +47,8 @@ use bars::*;
 use body::*;
 use drawing::*;
 use glossary::*;
+use hubpages::*;
+use hubtree::*;
 use links::*;
 use menus::*;
 use pages::*;
@@ -67,6 +72,8 @@ pub enum Page {
     Product(String),
     Item(String),
     Collection(String),
+    /// A page of the workspace, by its place in it, e.g. `library/code-rules/python#CR-2` or `project/uspecs3/architecture`.
+    Hub(String),
 }
 
 impl Default for Page {
@@ -85,6 +92,7 @@ impl<'de> Deserialize<'de> for Page {
             Product(String),
             Item(String),
             Collection(String),
+            Hub(String),
         }
         #[derive(Deserialize)]
         #[serde(untagged)]
@@ -97,6 +105,7 @@ impl<'de> Deserialize<'de> for Page {
             Either::Now(Kept::Product(name)) => Page::Product(name),
             Either::Now(Kept::Item(key)) => Page::Item(key),
             Either::Now(Kept::Collection(key)) => Page::Collection(key),
+            Either::Now(Kept::Hub(key)) => Page::Hub(key),
         })
     }
 }
@@ -527,22 +536,6 @@ impl State {
         self.page.set(page);
     }
 
-    /// Shows another product: the tab last active in it; else the page last left in it, at its scroll position, while it is there,
-    /// or its Product page, in the preview tab.
-    fn switch(self, product: &str) {
-        let tab = self.tabs.peek().iter().filter(|tab| product_of(&tab.page) == product).max_by_key(|tab| tab.used).map(|tab| tab.page.clone());
-        if let Some(page) = tab {
-            self.open_as(page, 0.0, Opening::Show);
-            return;
-        }
-        let left = self.left.peek().get(product).cloned();
-        let there = |left: &state::Left| self.hub.peek().as_ref().is_some_and(|hub| exists(hub, &left.page));
-        match left.filter(there) {
-            Some(left) => self.open_as(left.page, left.scroll, Opening::Show),
-            None => self.open_as(Page::Product(product.to_string()), 0.0, Opening::Show),
-        }
-    }
-
     fn go_back(self) {
         self.go(Direction::Back, 1);
     }
@@ -666,7 +659,9 @@ pub fn App() -> Element {
         tabs.sort_by_key(|tab| !tab.pinned);
         active = tabs.iter().position(|tab| tab.page == shown).unwrap_or(0);
         if let Some(key) = &opened {
-            let page = Page::Item(hub::qualify(key, &first));
+            // A page of the workspace by its place, e.g. `library/code-rules/python#CR-2` or `project/uspecsui`; else an item of a product
+            let hub_page = ["library", "deliverable/", "project/"].iter().any(|start| key.starts_with(start));
+            let page = if hub_page { Page::Hub(key.clone()) } else { Page::Item(hub::qualify(key, &first)) };
             match tabs.iter().position(|tab| tab.page == page) {
                 Some(at) => active = at,
                 None => tabs[active].page = page,
@@ -895,11 +890,18 @@ pub fn App() -> Element {
             scroll_page_to(top);
         }
         let mut expanded = state.expanded;
-        let missing: Vec<String> = reveal(&hub, &page).into_iter().filter(|key| !expanded.peek().contains(key)).collect();
-        if !missing.is_empty() {
-            expanded.write().extend(missing);
+        // The groups down to it open, and the sections and the kinds of the Library down to it, closed by a key of their own, too
+        let shown = reveal(&hub, &page);
+        let missing: Vec<String> = shown.iter().filter(|key| !expanded.peek().contains(*key)).cloned().collect();
+        let closed: Vec<String> = shown.iter().map(|key| format!("{CLOSED}{key}")).filter(|key| expanded.peek().contains(key)).collect();
+        if !missing.is_empty() || !closed.is_empty() {
+            let mut expanded = expanded.write();
+            expanded.extend(missing);
+            for key in closed {
+                expanded.remove(&key);
+            }
         }
-        let _ = document::eval("setTimeout(() => document.querySelector('.browser .selected')?.scrollIntoView({ block: 'nearest' }), 60);");
+        let _ = document::eval("setTimeout(() => document.querySelector('.browser .sh-row.sel')?.scrollIntoView({ block: 'nearest' }), 60);");
     });
     // The sizes that the sashes set, as the page reads them: the panel takes a third of the editor area until its sash is dragged
     let sizes = *state.layout.read();
@@ -999,10 +1001,11 @@ fn reveal(hub: &Hub, page: &Page) -> Vec<String> {
             Some((model, path)) => (model, path.to_string()),
             None => return Vec::new(),
         },
-        Page::Product(_) => return Vec::new(),
+        Page::Product(name) => return vec![section_key("Products"), product_key(name)],
+        Page::Hub(key) => return hub_reveal(hub, key),
     };
     let name = name_of(model);
-    let mut keys = Vec::new();
+    let mut keys = vec![section_key("Products"), product_key(&name)];
     let mut prefix = String::new();
     for part in path.split('/').filter(|part| !part.is_empty()) {
         if !prefix.is_empty() {
@@ -1025,6 +1028,7 @@ fn product_of(page: &Page) -> &str {
     match page {
         Page::Product(name) => name,
         Page::Item(key) | Page::Collection(key) => hub::split(key).0,
+        Page::Hub(_) => "",
     }
 }
 
@@ -1033,6 +1037,7 @@ fn exists(hub: &Hub, page: &Page) -> bool {
     match page {
         Page::Product(name) => hub.product(name).is_some(),
         Page::Item(key) => hub.item(key).is_some(),
+        Page::Hub(key) => hub.workspace.as_ref().is_some_and(|workspace| workspace.place(key).is_some()),
         Page::Collection(key) => {
             hub.resolve(key).is_some_and(|(model, path)| (path == GLOSSARY && model.glossary.is_some()) || find_group(&groups(model), path).is_some())
         }
@@ -1063,6 +1068,7 @@ fn qualify_status(status: &mut state::Status, first: &str) {
         Page::Item(key) => Page::Item(hub::qualify(key, first)),
         Page::Collection(key) => Page::Collection(hub::qualify(key, first)),
         Page::Product(name) => Page::Product(name.clone()),
+        Page::Hub(key) => Page::Hub(key.clone()),
     };
 }
 

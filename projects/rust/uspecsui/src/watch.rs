@@ -11,6 +11,7 @@ use tokio::sync::mpsc::UnboundedSender;
 use uspecs_model::{Loader, Model};
 
 use crate::hub::{self, Hub};
+use crate::workspace;
 
 /// A burst of changes, such as a checkout or an agent writing many files, is read once it has been quiet this long.
 const QUIET: Duration = Duration::from_millis(50);
@@ -71,7 +72,8 @@ fn read(home: &Path, loaders: &mut Vec<Loader>) -> Arc<Hub> {
         })
         .collect();
     *loaders = kept.into_iter().map(|(loader, _)| loader).collect();
-    Arc::new(Hub { products })
+    let workspace = workspace::read_workspace(home).map(Arc::new);
+    Arc::new(Hub { products, workspace })
 }
 
 /// A line of the log for a read of a product: the first, with the version of its format; a read again, only when files changed.
@@ -87,10 +89,20 @@ fn log_read(model: &Model, first: bool) {
     }
 }
 
-/// A change to a file that the loader reads: not a read, and nothing under a name that starts with a dot, such as `.git` or `.overview.md`.
+/// A change to a file that the loader reads: not a read, and nothing under a name that starts with a dot, such as `.git` or `.overview.md`;
+/// in a workspace, only in the folders its config names, or the config itself, so that a build of its code reads nothing again.
 fn is_relevant(root: &Path, event: &notify::Event) -> bool {
+    let folders: Option<Vec<PathBuf>> = workspace::config_of(root).map(|config| {
+        let mut folders: Vec<PathBuf> = config.products.iter().chain(&config.deliverables).chain(&config.projects).map(|folder| root.join(folder)).collect();
+        folders.extend(config.library.iter().map(|folder| root.join(folder)));
+        folders
+    });
     !matches!(event.kind, EventKind::Access(_))
         && event.paths.iter().any(|path| {
-            path.strip_prefix(root).is_ok_and(|rel| !rel.components().any(|part| part.as_os_str().to_string_lossy().starts_with('.')))
+            if path.ends_with(workspace::CONFIG) {
+                return true;
+            }
+            let within = folders.as_ref().is_none_or(|folders| folders.iter().any(|folder| path.starts_with(folder)));
+            within && path.strip_prefix(root).is_ok_and(|rel| !rel.components().any(|part| part.as_os_str().to_string_lossy().starts_with('.')))
         })
 }
