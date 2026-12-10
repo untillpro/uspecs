@@ -35,10 +35,10 @@ The `when` of a rule names the work that makes it matter, as an agent picks the 
 
 ### LibraryRule-BR-3: It says what nothing else does
 
-A ProductSpecRule or a ProjectSpecRule says what the format leaves open, never what it says already, nor against it; a CodeRule says what no check of the project catches, and one that a check covers in part says only what the check misses.
+A ProductSpecRule or a ProjectSpecRule says what the format leaves open, never what it says already, nor against it; a CodeRule says what no check of `## Checks` of the project catches, and one that a check covers in part says only what the check misses.
 
 - checked_by: agent
-- violation: "PSR-2: Every use case has an ID", which the format requires; "CR-1: The code passes golangci-lint", which a command of the project runs
+- violation: "PSR-2: Every use case has an ID", which the format requires; "CR-1: The code passes golangci-lint", which a check of the project runs
 - fix: the rule removed
 
 ### LibraryRule-BR-4: It is not repeated

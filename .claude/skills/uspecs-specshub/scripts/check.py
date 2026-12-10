@@ -13,7 +13,8 @@ their groups, or the rows of one, a page at a time; with --find or --show, the i
 they link and what links them; these change nothing. With --reserve, it reserves the next numbers of series of
 numbered items in a specification, unique across every branch and every person, on the branch _uspecs-ids of its remote, and prints the IDs.
 Given the root of a uspecs workspace, the folder with .uspecs/specshub.yml, it checks the workspace and every specification it names, products
-and projects; with --repos, it lists the repositories of the workspace, or the folders of one that no project covers.
+and projects; with --repos, it lists the repositories of the workspace, or the folders of one that no project covers; with --run, it runs the
+`## Checks` of the projects that the files changed since the default branch touch.
 """
 
 from __future__ import annotations
@@ -33,6 +34,7 @@ from _lib.skill import check_skill
 from _lib.deliverables import ProductFacts
 from _lib.library import KINDS, check_takers, rule_set_at, fetch, overview, parse_series, read_rule_set
 from _lib.project import Reporter
+from _lib.run import BASE_ENV, run_checks
 from _lib.workspace import Workspace
 
 
@@ -54,6 +56,8 @@ def main() -> int:
     parser.add_argument("--reserve", nargs="+", metavar="SERIES", help=f"reserve the next numbers of the series of numbered items, each followed by a count, 1 when omitted, e.g. G UC 4, on the branch {BRANCH} of the remote, and print the IDs")
     parser.add_argument("--rules", nargs="*", metavar="ID", help="with the folder of a product or a project of a workspace, the overview of the approved rules that hold for it, a line each; with IDs, e.g. security/CR-1, those rules in full")
     parser.add_argument("--remote", help=f"with --reserve, the remote whose branch {BRANCH} holds the counters, {REMOTE} by default")
+    parser.add_argument("--run", nargs="*", metavar="PROJECT", help="with the root of a workspace, run the checks of the projects that the files changed since the default branch touch, in order, stopping at the first that fails; with projects, all their checks")
+    parser.add_argument("--base", metavar="REF", help=f"with --run, the reference of git to diff against, in place of the default branch of each repository, e.g. HEAD for the uncommitted changes alone; or {BASE_ENV}")
     args = parser.parse_args()
     fix: bool = bool(args.fix)
     if args.metamodel:
@@ -92,6 +96,12 @@ def main() -> int:
         return reserve_rules(root, rule_set, str(args.remote or REMOTE), requests)
     if args.rules is not None:
         return print_rules(root, [str(rule) for rule in args.rules])
+    if args.base is not None and args.run is None:
+        parser.error("--base goes with --run")
+    if args.run is not None:
+        if not Workspace.holds(root):
+            parser.error("--run takes the root of a workspace, the folder with .uspecs/")
+        return run_workspace(root, [str(name) for name in args.run], args.base)
     if Workspace.holds(root):
         if requests or args.index is not None or args.find or args.show:
             parser.error("--reserve, --index, --find, and --show take the folder of one product of the workspace")
@@ -214,6 +224,16 @@ def reserve_rules(folder: Path, rule_set: tuple[str, str, bool], remote: str, re
         return 1
     print("\n".join(ids))
     return 0
+
+
+def run_workspace(root: Path, names: list[str], base: str | None) -> int:
+    """Run the checks of the projects of a workspace that the changes touch, or of those named; a project that does not load runs nothing."""
+    workspace = Workspace(root)
+    workspace.load()
+    code: int = 1 if workspace.errors else run_checks(workspace, names, base)
+    for path, line_no, rule, message in sorted(workspace.errors):
+        print(f"error: {path}:{line_no}: uspecs-specshub/{rule}: {message}")
+    return code
 
 
 def check_workspace(root: Path, fix: bool, approve: bool, repos: str | None) -> int:

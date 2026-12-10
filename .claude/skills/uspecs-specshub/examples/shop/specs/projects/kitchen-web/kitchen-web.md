@@ -10,7 +10,7 @@ The web app of the kitchen screen: it polls the queue of the tickets from the or
 
 ## Requires
 
-- Node.js: builds it, its version in `package.json`
+- Node.js, `npm`: builds it, its version in `package.json`
 
 ## Commands
 

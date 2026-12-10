@@ -12,7 +12,7 @@ from .md import Bullet, Doc, Section, first_paragraph, parse_bullets, parse_doc,
 
 KEBAB: re.Pattern[str] = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 # The sections of a project, in their order, and those of a subsystem file
-PROJECT_SECTIONS: list[str] = ["Scope", "Requires", "Commands", "Components", "Subsystems", "Flows", "Issues", "Exposes", "Uses"]
+PROJECT_SECTIONS: list[str] = ["Scope", "Requires", "Commands", "Checks", "Components", "Subsystems", "Flows", "Issues", "Exposes", "Uses"]
 SUBSYSTEM_SECTIONS: list[str] = ["Components", "Subsystems", "Flows"]
 PROJECT_BULLETS: list[str] = ["root", "stack", "owner", "docs", "project_spec_rule_sets", "code_rule_sets"]
 PROJECT_REQUIRED: frozenset[str] = frozenset({"root", "stack", "owner"})
@@ -28,6 +28,10 @@ GLOB_CHARS: re.Pattern[str] = re.compile(r"[*?\[]")
 NODE: re.Pattern[str] = re.compile(r"(\w+)\s*(\[\(\"[^\"]*\"\)\]|\[\[\"[^\"]*\"\]\]|\(\[\"[^\"]*\"\]\)|\[\"[^\"]*\"\])?(?::::(\w+))?")
 EDGE: re.Pattern[str] = re.compile(r"\s*-->(?:\|([^|]*)\|)?\s*")
 MAX_LABEL_ITEMS: int = 3
+# A line of `## Requires`: the tool, the command that `--run` looks for, then what it is for
+TOOL: re.Pattern[str] = re.compile(r"(?P<name>[^,:`]+?)(?:, `(?P<command>[^`\s]+)`)?: (?P<what>.+)")
+# A line of `## Checks`: the command, what it covers, then its config file and the patterns of the files that trigger it
+CHECK: re.Pattern[str] = re.compile(r"`(?P<command>[^`]+)`: (?P<what>.+?)(?:; config `(?P<config>[^`]+)`)?(?:; on (?P<on>`[^`]+`(?:, `[^`]+`)*))?")
 
 
 class Reporter:
@@ -74,6 +78,30 @@ class Part:
     components: list[Entry] = field(default_factory=lambda: [])
     subsystems: list[Entry] = field(default_factory=lambda: [])
     parent: Part | None = None
+
+
+@dataclass
+class Tool:
+    """A line of `## Requires`: a tool, and the command that `--run` finds on the PATH before it runs the checks, when one is named."""
+
+    name: str
+    command: str | None
+    line: int
+
+
+@dataclass
+class Check:
+    """A line of `## Checks`: a command run from the root, what it covers, its config file, and the patterns of the files that trigger it, none for any."""
+
+    command: str
+    what: str
+    config: str | None
+    on: Scope | None
+    line: int
+
+    def triggered(self, changed: list[str]) -> bool:
+        """Whether a file changed, by its path from the root of the project, triggers the check."""
+        return bool(changed) and (self.on is None or any(self.on.holds(rel) for rel in changed))
 
 
 @dataclass
@@ -207,6 +235,8 @@ class Project:
         self.issues: list[Issue] = []
         self.uses: list[Entry] = []
         self.exposes: list[str] = []
+        self.tools: list[Tool] = []
+        self.checks: list[Check] = []
         self.root_rel: str | None = None
         self.root_line: int = 1
         self.scope: Scope = Scope([])
@@ -313,6 +343,8 @@ class Project:
                     fenced.append(line)
             self.scope = Scope.parse(fenced)
         self.uses = self.entries(main, "Uses", False)
+        self.tools = self.read_tools(main)
+        self.checks = self.read_checks(main)
         if exposes := main.sections.get("Exposes"):
             self.exposes = [line[2:] for _, line in prose(main.doc.lines[exposes.start : exposes.end]) if line.startswith("- ")]
         # The subsystems with a file of their own, from the root down
@@ -341,6 +373,34 @@ class Project:
                     self.error(self.file, issues_section.start + index + 1, "ProjectSpecification-BR-1", f"a line of `## Issues` starts with the title of an issue, linked to its file in `issues/`: {line}")
                 elif target.is_file():
                     self.issues.append(self.read_issue(target))
+
+    def bullet_lines(self, part: Part, title: str) -> list[tuple[int, str]]:
+        """The bullets of a section of the main file, with their lines."""
+        section: Section | None = part.sections.get(title)
+        if section is None:
+            return []
+        return [(section.start + index + 1, line[2:].strip()) for index, line in prose(part.doc.lines[section.start : section.end]) if line.startswith("- ")]
+
+    def read_tools(self, part: Part) -> list[Tool]:
+        tools: list[Tool] = []
+        for number, text in self.bullet_lines(part, "Requires"):
+            match = TOOL.fullmatch(text)
+            if match is None:
+                self.error(part.file, number, "ProjectSpecification-BR-1", f"a line of `## Requires` is ``- Tool: what it is for, where its version is pinned``, or ``- Tool, `command`: ...`` for a tool that its checks run: {text}")
+                continue
+            tools.append(Tool(match.group("name").strip(), match.group("command"), number))
+        return tools
+
+    def read_checks(self, part: Part) -> list[Check]:
+        checks: list[Check] = []
+        for number, text in self.bullet_lines(part, "Checks"):
+            match = CHECK.fullmatch(text)
+            if match is None:
+                self.error(part.file, number, "ProjectSpecification-BR-1", f"a line of `## Checks` is ``- `command`: what it covers``, then optionally ``; config `file` `` and ``; on `pattern`, ...``: {text}")
+                continue
+            on: Scope | None = Scope.parse(backticked(match.group("on"))) if match.group("on") else None
+            checks.append(Check(match.group("command"), match.group("what"), match.group("config"), on, number))
+        return checks
 
     def read_issue(self, file: Path) -> Issue:
         doc: Doc = parse_doc(file)
@@ -457,6 +517,7 @@ class Project:
                 found += [(part.file, entry.line, path) for path in entry.paths]
             if bullet := part.bullets.get("path"):
                 found += [(part.file, bullet.line, path) for path in backticked(bullet.text)]
+        found += [(self.file, check.line, check.config) for check in self.checks if check.config]
         for issue in self.issues:
             if bullet := issue.bullets.get("path"):
                 found += [(issue.file, bullet.line, path) for path in backticked(bullet.text)]

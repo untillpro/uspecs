@@ -18,13 +18,17 @@ The tools that generate its fixtures are no part of it.
 
 ## Requires
 
-- Go: builds and tests it, its version in `go.mod`
+- Go, `go`: builds and tests it, its version in `go.mod`
 
 ## Commands
 
 - build: `go build ./...`
-- test: `go test ./...`
 - run: `go run ./cmd/server`
+
+## Checks
+
+- `go vet ./...`: the mistakes that the compiler lets through; on `*.go`
+- `go test ./...`: its tests; on `*.go`, `go.mod`
 
 ## Components
 

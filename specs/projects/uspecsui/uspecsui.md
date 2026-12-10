@@ -8,17 +8,20 @@ The viewer of the specifications, a desktop app in Rust with Dioxus, and its npm
 
 ## Requires
 
-- Rust: builds and tests it, the stable toolchain, its crates pinned in `Cargo.lock`
+- Rust, `cargo`: builds and tests it, the stable toolchain, its crates pinned in `Cargo.lock`
 - Dioxus CLI: packs the app, its version in `README.md`, Build
 - Node.js: stages the npm package, `npm/package.json`
 
 ## Commands
 
 - build: `cargo build`
-- test: `cargo test --workspace`
-- lint: `cargo clippy --all-targets`
 - run: `cargo run -- <spec>`, a debug build
 - pack: `dx build --release --platform desktop`, for the builds that ship
+
+## Checks
+
+- `cargo clippy --all-targets -- -D warnings`: the lints of Rust, a warning failing it
+- `cargo test --workspace`: its tests, and the parity of `uspecs-model` with `check.py`
 
 ## Components
 

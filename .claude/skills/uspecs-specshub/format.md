@@ -189,7 +189,7 @@ A project specification is the index of a software project for whoever develops 
   spec-rules/            its own ProjectSpecRuleSet, see Library
 ```
 
-- Its file is its ID, in kebab-case, its title too; its description says what it is for; its bullets are `root`, `stack`, `owner`, and `docs`, `project_spec_rule_sets`, and `code_rule_sets` at most; then its sections, each optional but `## Components`, in this order: `## Scope`, `## Requires`, `## Commands`, `## Components`, `## Subsystems`, `## Flows`, `## Issues`, `## Exposes`, `## Uses` ([ProjectSpecification-BR-1](metamodel/ProjectSpecification.md#projectspecification-br-1-its-file))
+- Its file is its ID, in kebab-case, its title too; its description says what it is for; its bullets are `root`, `stack`, `owner`, and `docs`, `project_spec_rule_sets`, and `code_rule_sets` at most; then its sections, each optional but `## Components`, in this order: `## Scope`, `## Requires`, `## Commands`, `## Checks`, `## Components`, `## Subsystems`, `## Flows`, `## Issues`, `## Exposes`, `## Uses` ([ProjectSpecification-BR-1](metamodel/ProjectSpecification.md#projectspecification-br-1-its-file))
 - A component or a subsystem is a line, its name, its paths from the root of the project in backticks, and what it does; a subsystem with a file is linked; a use is a project of the workspace, linked, or a system marked `(external)` ([ProjectSpecification-BR-4](metamodel/ProjectSpecification.md#projectspecification-br-4-it-uses-projects-of-the-workspace)):
 
   ````markdown
@@ -206,6 +206,15 @@ A project specification is the index of a software project for whoever develops 
   ```gitignore
   !tools/
   ```
+
+  ## Requires
+
+  - Go, `go`: builds and tests it, its version in `go.mod`
+
+  ## Checks
+
+  - `go vet ./...`: the mistakes that the compiler lets through; on `*.go`
+  - `go test ./...`: its tests; on `*.go`, `go.mod`
 
   ## Components
 
@@ -224,6 +233,8 @@ A project specification is the index of a software project for whoever develops 
   - Payment provider (external): charges, and the webhooks of their results
   ````
 
+- `## Checks` is what every change of the project passes before it is done, in order: a line each, the command in backticks, run from the root, and what it covers, then optionally ``; config `<file>` `` and ``; on `<pattern>`, ...``, the files that trigger it, in the syntax of the scope, any change of the project with none; a tool of `## Requires` that a check runs names its command after a comma, in backticks ([ProjectSpecification-BR-5](metamodel/ProjectSpecification.md#projectspecification-br-5-its-checks-pass))
+- `check.py <workspace> --run` runs them: it takes the files changed in each repository since the default branch, with those not committed, maps each to its project by the scopes, finds the commands of `## Requires` on the PATH, and runs every check that a file changed triggers, from the root of its project, stopping at the first that fails; `--base <ref>`, or `USPECS_BASE`, in place of the default branch, e.g. `--base HEAD` for the changes not committed alone; `--run <project>...` every check of the projects named
 - A file of a subsystem has its title, its description, `- path:`, and `## Components`, `## Subsystems`, and `## Flows` at most; a flow is a Mermaid `flowchart TD` whose nodes are defined above it ([Subsystem-BR-2](metamodel/Subsystem.md#subsystem-br-2-its-nodes-are-defined-above-it))
 - An issue starts its body with one `// TODO(<who>):`, then `- path:`, `- subsystem:` at most, and `- consequence:` ([Issue-BR-1](metamodel/Issue.md#issue-br-1-an-issue-carries-one-todo))
 

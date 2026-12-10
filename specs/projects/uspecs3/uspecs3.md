@@ -16,14 +16,15 @@ The plugin uspecs3 of Claude Code, with every skill it publishes: for now `uspec
 
 ## Requires
 
-- uv: runs `check.py` and the tests, the version of Python in the header of each script
+- uv, `uv`: runs `check.py` and the tests, the version of Python in the header of each script
 - Pyright: run by `check.py --skill` through `uvx`, its settings in `scripts/pyrightconfig.json`
 
-## Commands
+## Checks
 
-- check: `uv run .claude/skills/uspecs-specshub/scripts/check.py --skill`
-- test: `uv run projects/uspecs/tests/test_reserve.py`
-- example: `uv run .claude/skills/uspecs-specshub/scripts/check.py .claude/skills/uspecs-specshub/examples/shop`
+- `uv run .claude/skills/uspecs-specshub/scripts/check.py --skill`: the rules of the skill against its checks, the links of its files, and Pyright on its scripts; on `/.claude/skills/`
+- `uv run .claude/skills/uspecs-specshub/scripts/check.py .claude/skills/uspecs-specshub/examples/shop`: the example, a workspace that every change of the skill is checked on; on `/.claude/skills/`
+- `uv run .claude/skills/uspecs-specshub/scripts/check.py .`: the specifications of this workspace, against the skill as it is now; on `/.claude/skills/`
+- `uv run projects/uspecs/tests/test_reserve.py`: `--reserve` against bare remotes of its own; on `/.claude/skills/uspecs-specshub/scripts/`, `/projects/uspecs/tests/`
 
 ## Components
 
