@@ -5,6 +5,7 @@
 //! tree name their product first, `shop:UC-3`, and the pages of a product are drawn from its model alone.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
@@ -32,6 +33,7 @@ mod drawing;
 mod glossary;
 mod hubpages;
 mod hubtree;
+mod files;
 mod links;
 mod menus;
 mod pages;
@@ -46,6 +48,7 @@ mod worksets;
 use bars::*;
 use body::*;
 use drawing::*;
+use files::*;
 use glossary::*;
 use hubpages::*;
 use hubtree::*;
@@ -233,6 +236,18 @@ struct State {
     sash: Signal<Option<SashDrag>>,
     /// The notification at the bottom right, if any.
     notice: Signal<Option<Notice>>,
+    /// The folders and the files of projects read so far, by their paths, each read when first shown, off the UI thread, and dropped
+    /// when it changes, so that it is read again; and those being read.
+    files: Signal<HashMap<PathBuf, Loaded>>,
+    loading: Signal<HashSet<PathBuf>>,
+}
+
+/// A folder or a file of a project, as it was read: its entries, its text, or why it was not read.
+#[derive(Clone, Debug, PartialEq)]
+enum Loaded {
+    Dir(Arc<Vec<ws::Entry>>),
+    File(Arc<ws::FileText>),
+    Failed(String),
 }
 
 /// What the window has open, beside its State: its menus, the dialog of a workset, the palette of Open on Remote From…, and what a drag
@@ -335,6 +350,9 @@ const DOUBLE_CLICK: Duration = Duration::from_millis(500);
 enum Star {
     Item(String),
     Group(String),
+    /// A page of the workspace, by its key: the Library, a rule set, a rule, a deliverable, or a project, kept among the items of
+    /// Starred, `@hub:` before its key.
+    Hub(String),
 }
 
 /// The tabs of the panel at the bottom.
@@ -570,12 +588,13 @@ impl State {
 
     fn toggle_star(self, star: &Star) {
         let (mut set, key) = match star {
-            Star::Item(qid) => (self.stars, qid),
-            Star::Group(path) => (self.star_groups, path),
+            Star::Item(qid) => (self.stars, qid.clone()),
+            Star::Group(path) => (self.star_groups, path.clone()),
+            Star::Hub(page) => (self.stars, format!("{HUB_STAR}{page}")),
         };
         let mut set = set.write();
-        if !set.remove(key) {
-            set.insert(key.clone());
+        if !set.remove(&key) {
+            set.insert(key);
         }
     }
 
@@ -583,6 +602,7 @@ impl State {
         match star {
             Star::Item(qid) => self.stars.read().contains(qid),
             Star::Group(path) => self.star_groups.read().contains(path),
+            Star::Hub(page) => self.stars.read().contains(&format!("{HUB_STAR}{page}")),
         }
     }
 
@@ -714,6 +734,8 @@ pub fn App() -> Element {
     let layout = use_signal(|| crate::SAVED.get().map(|saved| saved.layout).unwrap_or_default());
     let sash = use_signal(|| None::<SashDrag>);
     let notice = use_signal(|| None::<Notice>);
+    let files = use_signal(HashMap::<PathBuf, Loaded>::new);
+    let loading = use_signal(HashSet::<PathBuf>::new);
     let state = use_context_provider(|| State {
         hub,
         page,
@@ -743,6 +765,8 @@ pub fn App() -> Element {
         layout,
         sash,
         notice,
+        files,
+        loading,
     });
     let controls = use_context_provider(|| Controls {
         menu: Signal::new(None),
@@ -810,8 +834,25 @@ pub fn App() -> Element {
     });
     use_hook(move || {
         let (sender, mut receiver) = tokio::sync::mpsc::unbounded_channel::<Arc<Hub>>();
+        let (changes, mut changed) = tokio::sync::mpsc::unbounded_channel::<Vec<PathBuf>>();
         let root = crate::ROOT.get().cloned().expect("ROOT is set before launch");
-        std::thread::spawn(move || crate::watch::run(root, sender));
+        std::thread::spawn(move || crate::watch::run(root, sender, changes));
+        // A folder or a file of a project that changed is read again, a folder when what it holds changed
+        let mut files = files;
+        spawn(async move {
+            while let Some(paths) = changed.recv().await {
+                let stale: Vec<PathBuf> = {
+                    let read = files.peek();
+                    paths.iter().flat_map(|path| [Some(path.clone()), path.parent().map(Path::to_path_buf)]).flatten().filter(|path| read.contains_key(path)).collect()
+                };
+                if !stale.is_empty() {
+                    let mut write = files.write();
+                    for path in stale {
+                        write.remove(&path);
+                    }
+                }
+            }
+        });
         let mut hub = hub;
         let mut notice = notice;
         spawn(async move {

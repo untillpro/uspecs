@@ -22,6 +22,8 @@ pub(super) fn hub_file(workspace: &Workspace, key: &str) -> Option<(String, usiz
             };
             (project.doc.path.clone(), line)
         }
+        ws::Place::Component(_, component) => (component.path.clone(), component.line),
+        ws::Place::Dir(project, path) | ws::Place::File(project, path) => (format!("{}{path}", project.root.trim_start_matches("./")), 1),
     })
 }
 
@@ -37,6 +39,15 @@ pub(super) fn hub_label(hub: &Hub, key: &str) -> (Element, String, String) {
         Some(ws::Place::Project(project)) => (tile("project", "PRJ", "Project"), project.name.clone(), project.doc.description.clone()),
         Some(ws::Place::Part(project, part)) => (tile("project", "PRJ", "Project"), format!("{}: {}", project.name, part_title(part)), String::new()),
         Some(ws::Place::ProjectRule(project, rule)) => (rule_tile(rule), format!("{}/{}", project.name, rule.id), format!("{} {}", rule.id, rule.name)),
+        Some(ws::Place::Component(project, component)) => {
+            let (code, words) = if component.subsystem { ("SUB", "Subsystem") } else { ("CMP", "Component") };
+            (tile("project", code, words), format!("{}: {}", project.name, component.name), component.what.clone())
+        }
+        Some(ws::Place::Dir(project, path)) => (folder_mark(), format!("{}: {path}/", project.name), format!("{}{path}/", project.root)),
+        Some(ws::Place::File(project, path)) => {
+            let name = path.rsplit('/').next().unwrap_or(&path).to_string();
+            (rsx! { span { class: "fi", {icon("file")} } }, format!("{}: {name}", project.name), format!("{}{path}", project.root))
+        }
         None => (rsx! {}, key.to_string(), String::new()),
     }
 }
@@ -100,6 +111,28 @@ pub(super) fn hub_crumbs(hub: &Hub, state: State, key: &str) -> Element {
             ("Rules".to_string(), Some(Page::Hub(format!("project/{}/rules", project.name)))),
             (rule.id.clone(), None),
         ]),
+        Some(ws::Place::Component(project, component)) => parts.extend([
+            ("Projects".to_string(), None),
+            (project.name.clone(), Some(Page::Hub(format!("project/{}", project.name)))),
+            ("Architecture".to_string(), Some(Page::Hub(format!("project/{}/architecture", project.name)))),
+            (component.name.clone(), None),
+        ]),
+        Some(ws::Place::Dir(project, path)) | Some(ws::Place::File(project, path)) => {
+            let dir = matches!(workspace.place(key), Some(ws::Place::Dir(..)));
+            parts.extend([
+                ("Projects".to_string(), None),
+                (project.name.clone(), Some(Page::Hub(format!("project/{}", project.name)))),
+                ("Scope".to_string(), Some(Page::Hub(format!("project/{}/scope", project.name)))),
+            ]);
+            // Each folder over it, a crumb that opens its page
+            let names: Vec<&str> = path.split('/').collect();
+            for at in 0..names.len() {
+                let last = at + 1 == names.len();
+                let target = (!last).then(|| Page::Hub(format!("project/{}/dir/{}", project.name, names[..=at].join("/"))));
+                let label = if !last || dir { format!("{}/", names[at]) } else { names[at].to_string() };
+                parts.push((label, target));
+            }
+        }
         None => {}
     }
     let last = parts.len() - 1;
@@ -138,17 +171,21 @@ pub(super) fn hub_page(hub: &Hub, state: State, key: &str) -> Element {
         Some(ws::Place::Library(library)) => library_page(&draw, key, library),
         Some(ws::Place::Kind(kind)) => kind_page(&draw, kind),
         Some(ws::Place::Set(kind, set)) => set_page(&draw, key, kind, set),
-        Some(ws::Place::Rule(set, rule)) => rule_page(&draw, &format!("{}, {}", set.name, topic_title(set, rule)), rule),
-        Some(ws::Place::ProjectRule(project, rule)) => rule_page(&draw, &project.name, rule),
+        Some(ws::Place::Rule(set, rule)) => rule_page(&draw, key, &format!("{}, {}", set.name, topic_title(set, rule)), rule),
+        Some(ws::Place::ProjectRule(project, rule)) => rule_page(&draw, key, &project.name, rule),
         Some(ws::Place::Deliverable(doc)) => doc_page(&draw, key, doc, tile("work", "DLV", "Deliverable"), "Deliverable"),
         Some(ws::Place::Project(project)) => project_page(&draw, key, project),
         Some(ws::Place::Part(project, part)) => part_page(&draw, key, project, part),
+        Some(ws::Place::Component(project, component)) => component_page(state, workspace, project, component),
+        Some(ws::Place::Dir(project, path)) => rsx! { DirPage { key: "{key}", project: project.name.clone(), dir: path } },
+        Some(ws::Place::File(project, path)) => rsx! { FilePage { key: "{key}", project: project.name.clone(), path } },
         None => rsx! { p { class: "status", "{key} is not in the workspace." } },
     }
 }
 
 /// The head of a page: its kind, where it is, and its file; its ID and its name, and its status.
-fn head(kind: Element, words: &str, place: &str, file: &str, id: &str, name: &str, status: &str) -> Element {
+#[allow(clippy::too_many_arguments)]
+fn head(kind: Element, words: &str, place: &str, file: &str, id: &str, name: &str, status: &str, star: Element) -> Element {
     let tone = tone(status);
     rsx! {
         div { class: "sh-head",
@@ -162,9 +199,17 @@ fn head(kind: Element, words: &str, place: &str, file: &str, id: &str, name: &st
                 if !id.is_empty() { span { class: "id", "{id}" } }
                 if !name.is_empty() { span { "{name}" } }
                 if !status.is_empty() { span { class: "sh-badge {tone}", "{status}" } }
+                {star}
             }
         }
     }
+}
+
+/// The star of a page of the workspace, in its head.
+fn page_star(draw: &Draw, key: &str) -> Element {
+    let starred = draw.state.is_starred(&Star::Hub(key.to_string()));
+    let name = key.rsplit(['/', '#']).next().unwrap_or(key);
+    star_button(draw.state, Star::Hub(key.to_string()), name, starred)
 }
 
 fn fields(draw: &Draw, from: &str, fields: &[(String, String)]) -> Element {
@@ -197,7 +242,7 @@ fn library_page(draw: &Draw, key: &str, library: &ws::Library) -> Element {
         .collect();
     rsx! {
         article {
-            {head(folder_mark(), "Library", "", &file, "", "Library", "")}
+            {head(folder_mark(), "Library", "", &file, "", "Library", "", page_star(draw, key))}
             if !description.is_empty() { p { class: "sh-desc", {text(draw, &file, &description)} } }
             {markdown(draw, &file, &intro)}
             {sections_view(draw.state, key, sections)}
@@ -242,7 +287,7 @@ fn kind_page(draw: &Draw, kind: &LibraryKind) -> Element {
     let sets: Vec<&RuleSet> = kind.sets.iter().collect();
     rsx! {
         article {
-            {head(folder_mark(), "Kind of the Library", "Library", &folder, "", &kind.title, "")}
+            {head(folder_mark(), "Kind of the Library", "Library", &folder, "", &kind.title, "", rsx! {})}
             {sets_list(draw, kind, &sets)}
         }
     }
@@ -306,7 +351,7 @@ fn set_page(draw: &Draw, key: &str, kind: &LibraryKind, set: &RuleSet) -> Elemen
         let folder = set.folder.clone();
         return rsx! {
             article {
-                {head(set_tile(kind), &words, "Library", &format!("{folder}/, not yet"), &set.name, "empty", "")}
+                {head(set_tile(kind), &words, "Library", &format!("{folder}/, not yet"), &set.name, "empty", "", rsx! {})}
                 p { class: "sh-desc", "The rule set default of its kind, which holds for {all} with nothing named; it has no rule yet." }
                 p { class: "sh-desc", "Its first rule makes it: a file of a topic, " code { "{folder}/<topic>.md" } ", titled " code { "# <topic>" } ", then " code { "## Rules" } " and " code { "### {code}-1: <name>" } "." }
             }
@@ -330,7 +375,7 @@ fn set_page(draw: &Draw, key: &str, kind: &LibraryKind, set: &RuleSet) -> Elemen
     sections.push(Section::plain("sec-taken-by", "Taken by", 0, taken_by(draw, kind, set)));
     rsx! {
         article {
-            {head(set_tile(kind), &words, "Library", &file, &set.name, "", &status)}
+            {head(set_tile(kind), &words, "Library", &file, &set.name, "", &status, page_star(draw, key))}
             if !description.is_empty() { p { class: "sh-desc", {text(draw, &file, &description)} } }
             {fields(draw, &file, &index_fields)}
             {sections_view(draw.state, key, sections)}
@@ -372,13 +417,13 @@ fn rules_list(draw: &Draw, holder: &str, rules: &[Rule]) -> Element {
     }
 }
 
-fn rule_page(draw: &Draw, place: &str, rule: &Rule) -> Element {
+fn rule_page(draw: &Draw, key: &str, place: &str, rule: &Rule) -> Element {
     let code = rule_code(&rule.id);
     let file = format!("{}:{}", rule.path, rule.line);
     let status = rule.status.clone().unwrap_or_default();
     rsx! {
         article {
-            {head(rule_tile(rule), rule_words(&code), place, &file, &rule.id, &rule.name, &status)}
+            {head(rule_tile(rule), rule_words(&code), place, &file, &rule.id, &rule.name, &status, page_star(draw, key))}
             {markdown(draw, &rule.path, &rule.lines)}
             {fields(draw, &rule.path, &rule.fields)}
         }
@@ -395,7 +440,7 @@ fn doc_page(draw: &Draw, key: &str, doc: &Doc, kind: Element, words: &str) -> El
         .collect();
     rsx! {
         article {
-            {head(kind, words, "", &doc.path, doc_name(doc), "", &status)}
+            {head(kind, words, "", &doc.path, doc_name(doc), "", &status, page_star(draw, key))}
             if !doc.description.is_empty() { p { class: "sh-desc", {text(draw, &doc.path, &doc.description)} } }
             {fields(draw, &doc.path, &doc.fields)}
             {markdown(draw, &doc.path, &doc.intro)}
@@ -420,7 +465,7 @@ fn project_page(draw: &Draw, key: &str, project: &Project) -> Element {
     sections.push(Section::plain("sec-rules", "Rules", project.rules().count(), project_rules(draw, project)));
     rsx! {
         article {
-            {head(tile("project", "PRJ", "Project"), "Project", "", &doc.path, &project.name, "", &status)}
+            {head(tile("project", "PRJ", "Project"), "Project", "", &doc.path, &project.name, "", &status, page_star(draw, key))}
             if !doc.description.is_empty() { p { class: "sh-desc", {text(draw, &doc.path, &doc.description)} } }
             {fields(draw, &doc.path, &doc.fields)}
             {sections_view(draw.state, key, sections)}
@@ -481,7 +526,17 @@ fn part_page(draw: &Draw, key: &str, project: &Project, part: &str) -> Element {
         .collect();
     if part == "scope" {
         let root = if project.root.is_empty() { "./".to_string() } else { project.root.clone() };
-        let entries = project.scope.clone();
+        let state = draw.state;
+        let entries: Vec<(String, bool, String)> = project
+            .scope
+            .iter()
+            .map(|entry| {
+                let path = entry.trim_end_matches('/').to_string();
+                let of = project.component_of(&path).map(|component| component.name.clone()).unwrap_or_default();
+                (path, entry.ends_with('/'), of)
+            })
+            .collect();
+        let name = project.name.clone();
         sections.insert(
             0,
             Section::plain(
@@ -489,13 +544,53 @@ fn part_page(draw: &Draw, key: &str, project: &Project, part: &str) -> Element {
                 "Files",
                 entries.len(),
                 rsx! {
-                    p { class: "sh-desc", "Under its root, " code { "{root}" } ":" }
+                    p { class: "sh-desc", "Under its root, " code { "{root}" } ", each folder and file a link to its page, with the component it is of:" }
                     ul { class: "plain",
-                        for entry in entries {
-                            li { key: "{entry}",
-                                span { class: "fi", {icon(if entry.ends_with('/') { "folder" } else { "file" })} }
-                                " "
-                                code { "{entry}" }
+                        for (path, dir, of) in entries {
+                            {
+                                let page = Page::Hub(format!("project/{name}/{}/{path}", if dir { "dir" } else { "file" }));
+                                let label = if dir { format!("{path}/") } else { path.clone() };
+                                rsx! {
+                                    li { key: "{path}",
+                                        span { class: "fi", {icon(if dir { "folder" } else { "file" })} }
+                                        " "
+                                        a { class: "chip", onclick: move |event| state.click(&event, page.clone()), "{label}" }
+                                        if !of.is_empty() { span { class: "muted", " · {of}" } }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+            ),
+        );
+    }
+    if part == "architecture" && !project.components.is_empty() {
+        let state = draw.state;
+        let listed: Vec<(String, String, String, bool)> =
+            project.components.iter().map(|component| (component.name.clone(), component.paths.join(", "), component.what.clone(), component.subsystem)).collect();
+        let name = project.name.clone();
+        sections.insert(
+            0,
+            Section::plain(
+                "sec-parts",
+                "Its components and subsystems",
+                listed.len(),
+                rsx! {
+                    ul { class: "plain",
+                        for (component, paths, what, subsystem) in listed {
+                            {
+                                let page = Page::Hub(format!("project/{name}/architecture/{component}"));
+                                let code = if subsystem { "SUB" } else { "CMP" };
+                                rsx! {
+                                    li { key: "{component}",
+                                        span { class: "sh-kind project", "{code}" }
+                                        " "
+                                        a { class: "chip", onclick: move |event| state.click(&event, page.clone()), "{component}" }
+                                        if !paths.is_empty() { " " code { "{paths}" } }
+                                        span { class: "muted", " {what}" }
+                                    }
+                                }
                             }
                         }
                     }
@@ -509,7 +604,7 @@ fn part_page(draw: &Draw, key: &str, project: &Project, part: &str) -> Element {
     let file = format!("{}:{}", doc.path, hub_file(draw.workspace, key).map_or(1, |(_, line)| line));
     rsx! {
         article {
-            {head(tile("project", "PRJ", "Project"), "Project", title, &file, &project.name, title, "")}
+            {head(tile("project", "PRJ", "Project"), "Project", title, &file, &project.name, title, "", rsx! {})}
             {sections_view(draw.state, key, sections)}
         }
     }

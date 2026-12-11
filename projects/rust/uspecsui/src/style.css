@@ -1692,3 +1692,76 @@ article ul.plain li {
   font-weight: 600;
   cursor: pointer;
 }
+
+/* The folders and the files of a project: in the tree, the component a folder or a file is of, faint, after its name; on the page of a
+   file, its text read-only, its lines numbered in a gutter, which a selection leaves out, and a warning over it when it is cut or no text */
+.sh-row .cmp {
+  margin-left: 6px;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+.sh-row.dir > .nm {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.sh-row.muted {
+  color: var(--text-faint);
+  font-style: italic;
+}
+article .sh-cpath code,
+article .sh-cpath .chip {
+  font-family: var(--font-mono);
+}
+article h2.sh-sub {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+table.sh-table {
+  border-collapse: collapse;
+  margin-top: var(--space-3);
+  font-size: 13px;
+}
+table.sh-table th {
+  color: var(--text-muted);
+  font-weight: 400;
+  font-size: 12px;
+  text-align: left;
+}
+table.sh-table th,
+table.sh-table td {
+  padding: 3px var(--space-6) 3px 0;
+  border-bottom: 1px solid var(--line);
+}
+.sh-file-warning {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 4px;
+  background: var(--warning-weak);
+  font-size: 13px;
+}
+.sh-file-warning svg {
+  color: var(--warning);
+}
+.sh-file {
+  display: flex;
+  margin-top: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow-x: auto;
+}
+.sh-file pre {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  font: 12px/16px var(--font-mono);
+  white-space: pre;
+}
+.sh-file .gutter {
+  border-right: 1px solid var(--line);
+  color: var(--text-faint);
+  text-align: right;
+  user-select: none;
+}

@@ -12,14 +12,13 @@ pub(super) fn open_context(controls: Controls, x: f64, y: f64, page: Page, on: M
     context.set(Some(ContextMenu { x, y, page, on, flip: x + 480.0 > width }));
 }
 
-/// A right click on a row of the tree: its menu, Open on Remote (Web), where the specification has a remote it opens on; else nothing.
+/// A right click on a row of the tree: its menu, Open on Remote (Web), where the specification has a remote it opens on, and Open in
+/// Editor.
 pub(super) fn row_context(controls: Controls, event: MouseEvent, page: Page) {
     event.stop_propagation();
-    if remote_known() {
-        event.prevent_default();
-        let point = event.client_coordinates();
-        open_context(controls, point.x, point.y, page, MenuOn::Row);
-    }
+    event.prevent_default();
+    let point = event.client_coordinates();
+    open_context(controls, point.x, point.y, page, MenuOn::Row);
 }
 
 /// Whether the specification is in a repo whose remote `origin` is on a host that Open on Remote knows.
@@ -57,7 +56,8 @@ pub(super) fn PageMenu() -> Element {
     let hub = (*state.hub.read()).clone();
     let folder = hub.as_ref().and_then(|hub| remote_target(hub, &menu.page)).is_some_and(|target| matches!(target, crate::remote::Target::Folder(_)));
     let thing = if folder { "Folder" } else { "File" };
-    let (on_now, on_picked) = (menu.page.clone(), menu.page.clone());
+    let local = hub.as_ref().and_then(|hub| remote_target(hub, &menu.page)).is_some();
+    let (on_now, on_picked, on_editor) = (menu.page.clone(), menu.page.clone(), menu.page.clone());
     let sub_class = if menu.flip { "sh-menu sub left" } else { "sh-menu sub" };
     rsx! {
         div {
@@ -181,6 +181,20 @@ pub(super) fn PageMenu() -> Element {
                     }
                 }
             }
+            if local {
+                if !known && menu.on != MenuOn::Row { hr {} }
+                div {
+                    class: "mi",
+                    role: "menuitem",
+                    title: "In what the system opens it with",
+                    onmouseenter: move |_| remote.set(false),
+                    onclick: move |_| {
+                        controls.close_menus();
+                        open_in_editor(state, on_editor.clone());
+                    },
+                    "Open in Editor"
+                }
+            }
         }
     }
 }
@@ -193,8 +207,14 @@ pub(super) fn remote_target(hub: &Hub, page: &Page) -> Option<crate::remote::Tar
         Page::Product(name) => Some(Target::Folder(hub.product(name)?.root.clone())),
         Page::Hub(key) => {
             let workspace = hub.workspace.as_ref()?;
+            // A folder of a project, and its Scope, the root of its files, open as folders
+            match workspace.place(key)? {
+                ws::Place::Dir(project, path) => return Some(Target::Folder(full_path(workspace, project, &path))),
+                ws::Place::Part(project, "scope") => return Some(Target::Folder(full_path(workspace, project, ""))),
+                _ => {}
+            }
             let (path, line) = hub_file(workspace, key)?;
-            Some(Target::File { path: workspace.root.join(path), line })
+            Some(Target::File { path: ws::join(&workspace.root, &path), line })
         }
         Page::Item(key) => {
             let (model, index) = hub.item(key)?;
@@ -215,6 +235,45 @@ pub(super) fn remote_target(hub: &Hub, page: &Page) -> Option<crate::remote::Tar
             Some(Target::Folder(model.root.join(path)))
         }
     }
+}
+
+/// Opens the file or the folder of a page in what the system opens it with, an editor or a file manager, off the window; or says why
+/// it does not.
+pub(super) fn open_in_editor(state: State, page: Page) {
+    let Some(target) = (*state.hub.peek()).clone().and_then(|hub| remote_target(&hub, &page)) else { return };
+    let path = match target {
+        crate::remote::Target::File { path, .. } | crate::remote::Target::Folder(path) => path,
+    };
+    let mut notice = state.notice;
+    spawn(async move {
+        let shown = path.display().to_string();
+        let opened = tokio::task::spawn_blocking(move || {
+            #[cfg(windows)]
+            let mut command = {
+                let mut command = std::process::Command::new("explorer.exe");
+                command.arg(&path);
+                command
+            };
+            #[cfg(target_os = "macos")]
+            let mut command = {
+                let mut command = std::process::Command::new("open");
+                command.arg(&path);
+                command
+            };
+            #[cfg(all(unix, not(target_os = "macos")))]
+            let mut command = {
+                let mut command = std::process::Command::new("xdg-open");
+                command.arg(&path);
+                command
+            };
+            command.spawn().map(|_| ())
+        })
+        .await;
+        if let Ok(Err(error)) = opened {
+            tracing::warn!("Open in Editor: {shown}: {error}");
+            notice.set(Some(Notice::Remote(format!("{shown} did not open: {error}"))));
+        }
+    });
 }
 
 /// Opens a page on its remote, on the branch that the checkout tracks, git asked off the window; or says why it does not.

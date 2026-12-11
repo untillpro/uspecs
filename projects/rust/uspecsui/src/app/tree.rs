@@ -421,15 +421,20 @@ pub(super) fn Browser() -> Element {
         })
         .collect();
     let filtering = filter.active();
-    // The sections of the workspace show what matches the text of Names, and nothing with Starred only or a workset shown, as they
-    // hold nothing to star
-    let listing = filter.starred.is_some() || filter.workset.is_some();
-    let hub_view = hub.workspace.as_ref().filter(|_| !listing).map(|workspace| HubView {
+    // The sections of the workspace show what matches the text of Names, and, with Starred only or a workset shown, what each holds,
+    // the Library, a rule set, a rule, a deliverable, or a project, with what is under it
+    let listed: Option<Vec<BTreeSet<String>>> = {
+        let sets: Vec<BTreeSet<String>> = [&filter.starred, &filter.workset].into_iter().flatten().map(|(items, _)| hub_stars(items)).collect();
+        (!sets.is_empty()).then_some(sets)
+    };
+    let hub_view = hub.workspace.as_ref().filter(|_| by == SearchBy::Names || filter.text.is_empty()).map(|workspace| HubView {
         workspace,
         state,
         page: &page,
         expanded: &expanded,
         text: if by == SearchBy::Names { filter.text.clone() } else { String::new() },
+        stars: hub_stars(&stars),
+        listed: listed.clone(),
     });
     // The count at the end of the box: the rows that match, by names; the matches and the items, by contents
     let mut rows = 0;

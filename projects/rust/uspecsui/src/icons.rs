@@ -24,6 +24,8 @@ fn draw(name: &str, class: &str) -> Element {
         "file" => r#"<path d="M4 2h5l3 3v8.5a.5.5 0 0 1-.5.5h-7a.5.5 0 0 1-.5-.5Z"/><path d="M9 2v3h3"/>"#,
         "link" => r#"<path d="M6.5 9.5 13 3M8.5 3H13v4.5"/><path d="M11 9.5v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h3"/>"#,
         "info" => r#"<circle cx="8" cy="8" r="6"/><path d="M8 7.3v4M8 4.8v.1"/>"#,
+        // A file too large, or no text, on its page
+        "warning" => r#"<path d="M8 2.5 14 13H2Z"/><path d="M8 6.5v3M8 11.2v.3"/>"#,
         "twisty" => r#"<path d="M6 4l4 4-4 4"/>"#,
         "twisty-open" => r#"<path d="M4 6l4 4 4-4"/>"#,
         // A star off is an outline; on, filled

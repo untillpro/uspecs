@@ -16,7 +16,9 @@ use crate::workspace;
 /// A burst of changes, such as a checkout or an agent writing many files, is read once it has been quiet this long.
 const QUIET: Duration = Duration::from_millis(50);
 
-pub fn run(home: PathBuf, hubs: UnboundedSender<Arc<Hub>>) {
+/// `files` gets the paths that changed, each burst at once, so that the window reads again the folders and the files of a project that it
+/// shows.
+pub fn run(home: PathBuf, hubs: UnboundedSender<Arc<Hub>>, files: UnboundedSender<Vec<PathBuf>>) {
     let mut loaders: Vec<Loader> = Vec::new();
     if hubs.send(read(&home, &mut loaders)).is_err() {
         return;
@@ -41,8 +43,15 @@ pub fn run(home: PathBuf, hubs: UnboundedSender<Arc<Hub>>) {
     }
     while let Ok(first) = changes.recv() {
         let mut relevant = is_relevant(&home, &first);
+        let mut changed: Vec<PathBuf> = touched(&first);
         while let Ok(next) = changes.recv_timeout(QUIET) {
             relevant |= is_relevant(&home, &next);
+            changed.extend(touched(&next));
+        }
+        changed.sort();
+        changed.dedup();
+        if !changed.is_empty() && files.send(changed).is_err() {
+            return;
         }
         if relevant && hubs.send(read(&home, &mut loaders)).is_err() {
             return;
@@ -74,6 +83,14 @@ fn read(home: &Path, loaders: &mut Vec<Loader>) -> Arc<Hub> {
     *loaders = kept.into_iter().map(|(loader, _)| loader).collect();
     let workspace = workspace::read_workspace(home).map(Arc::new);
     Arc::new(Hub { products, workspace })
+}
+
+/// The paths that an event changed, a write or a removal, none under `.git`.
+fn touched(event: &notify::Event) -> Vec<PathBuf> {
+    if matches!(event.kind, EventKind::Access(_)) {
+        return Vec::new();
+    }
+    event.paths.iter().filter(|path| !path.components().any(|part| part.as_os_str() == ".git")).cloned().collect()
 }
 
 /// A line of the log for a read of a product: the first, with the version of its format; a read again, only when files changed.

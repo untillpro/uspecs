@@ -44,11 +44,22 @@ pub(super) fn hub_reveal(hub: &Hub, key: &str) -> Vec<String> {
             }
         }
         ["deliverable", ..] => keys.push(section_key("Deliverables")),
-        ["project", name, ..] => {
+        ["project", name, rest @ ..] => {
             keys.push(section_key("Projects"));
             keys.push(ws_key(&format!("project/{name}")));
             if key.contains('#') {
                 keys.push(ws_key(&format!("project/{name}/rules")));
+            }
+            match rest {
+                ["architecture", ..] => keys.push(ws_key(&format!("project/{name}/architecture"))),
+                // A folder or a file opens Scope and each folder over it
+                ["dir" | "file", path @ ..] => {
+                    keys.push(ws_key(&format!("project/{name}/scope")));
+                    for count in 1..path.len() {
+                        keys.push(ws_key(&format!("project/{name}/dir/{}", path[..count].join("/"))));
+                    }
+                }
+                _ => {}
             }
         }
         _ => {}
@@ -61,17 +72,46 @@ pub(super) fn hub_reveal(hub: &Hub, key: &str) -> Vec<String> {
     keys
 }
 
+/// What a star of a page of the workspace is kept as in Starred and in a workset, before the key of its page, so that it names no
+/// product and no item of one.
+pub(super) const HUB_STAR: &str = "@hub:";
+
 /// What the sections of the workspace share: the workspace, the page open, the rows open, and the text searched, in lower case, the
-/// rows of the workspace showing only what holds it, and none with Starred only or a workset shown, as they hold no rule.
+/// rows of the workspace showing only what holds it; the pages starred, by their keys; and, with Starred only or a workset shown, the
+/// keys of each, a row showing when each holds it or what is over it.
 pub(super) struct HubView<'a> {
     pub(super) workspace: &'a Workspace,
     pub(super) state: State,
     pub(super) page: &'a Page,
     pub(super) expanded: &'a HashSet<String>,
     pub(super) text: String,
+    pub(super) stars: BTreeSet<String>,
+    pub(super) listed: Option<Vec<BTreeSet<String>>>,
+}
+
+/// The keys of the pages of the workspace among keys of Starred or of a workset.
+pub(super) fn hub_stars<'a>(keys: impl IntoIterator<Item = &'a String>) -> BTreeSet<String> {
+    keys.into_iter().filter_map(|key| key.strip_prefix(HUB_STAR)).map(str::to_string).collect()
 }
 
 impl HubView<'_> {
+    /// Whether a row shows with Starred only or a workset shown: each holds it, or what is over it, `keys` from the top down.
+    fn listed(&self, keys: &[&str]) -> bool {
+        self.listed.as_ref().is_none_or(|sets| sets.iter().all(|set| keys.iter().any(|key| set.contains(*key))))
+    }
+
+    fn listing(&self) -> bool {
+        self.listed.is_some()
+    }
+
+    fn set_listed(&self, page: &str, set: &RuleSet) -> bool {
+        self.listed(&["library", page]) || set.rules().any(|rule| self.listed(&["library", page, &format!("{page}#{}", rule.id)]))
+    }
+
+    fn starred(&self, key: &str) -> bool {
+        self.stars.contains(key)
+    }
+
     fn hit(&self, words: &[&str]) -> bool {
         self.text.is_empty() || words.iter().any(|word| word.to_lowercase().contains(&self.text))
     }
@@ -92,17 +132,22 @@ impl HubView<'_> {
         if self.hit(&[&project.name]) {
             return 1;
         }
-        project.components.iter().filter(|(name, what)| self.hit(&[name, what])).count() + project.rules().filter(|rule| self.rule_hit(rule)).count()
+        project.all_components().iter().filter(|component| self.hit(&[&component.name, &component.what])).count() + project.rules().filter(|rule| self.rule_hit(rule)).count()
     }
 
-    /// Whether a row that opens by its key is open: always while searching.
+    /// Whether a row that opens by its key is open: always while searching, or while Starred only or a workset narrows the tree.
     fn open(&self, key: &str) -> bool {
-        !self.text.is_empty() || self.expanded.contains(key)
+        !self.text.is_empty() || self.listing() || self.expanded.contains(key)
+    }
+
+    /// Whether a part of a project, a component, or a folder is open: by its key alone, as opening them all would read every folder.
+    fn opened(&self, key: &str) -> bool {
+        self.expanded.contains(key)
     }
 
     /// Whether a section or a kind of the Library is open: unless closed, and always while searching.
     fn unshut(&self, key: &str) -> bool {
-        !self.text.is_empty() || !is_shut(self.expanded, key)
+        !self.text.is_empty() || self.listing() || !is_shut(self.expanded, key)
     }
 
     /// The rows that match, of the sections of the workspace.
@@ -151,10 +196,40 @@ pub(super) fn section_head(state: State, name: &str, count: usize, open: bool, t
 }
 
 /// A row of the workspace: its twisty, when it opens, by `toggle`; its mark; its ID or name; what it is, muted; its count and its
-/// status; a click opens its page, if it has one, else opens or closes it.
+/// status; a click opens its page, if it has one, else opens or closes it, and a right click its menu.
 #[allow(clippy::too_many_arguments)]
 fn ws_row(view: &HubView, key: &str, depth: usize, toggle: Option<(String, bool)>, mark: Element, id: &str, name: &str, count: Option<usize>, status: &str, target: Option<Page>, class: &str) -> Element {
+    ws_row_full(view, key, depth, toggle, mark, id, name, count, status, target, class, false, "")
+}
+
+/// A row of the workspace, as `ws_row` draws it, with its star when `star`, the star of the page it opens, and a note after its
+/// name, faint, such as the component that a folder is of.
+#[allow(clippy::too_many_arguments)]
+fn ws_row_full(
+    view: &HubView,
+    key: &str,
+    depth: usize,
+    toggle: Option<(String, bool)>,
+    mark: Element,
+    id: &str,
+    name: &str,
+    count: Option<usize>,
+    status: &str,
+    target: Option<Page>,
+    class: &str,
+    star: bool,
+    note: &str,
+) -> Element {
     let state = view.state;
+    let controls = consume_context::<Controls>();
+    let pointed = target.clone();
+    let star = match (&target, star) {
+        (Some(Page::Hub(page)), true) => {
+            let label = if name.is_empty() || !id.is_empty() { id.to_string() } else { name.to_string() };
+            Some(star_button(state, Star::Hub(page.clone()), &label, view.starred(page)))
+        }
+        _ => None,
+    };
     let selected = if target.as_ref() == Some(view.page) { " sel" } else { "" };
     let indent = 4 + depth * 12;
     let tone = tone(status);
@@ -174,6 +249,11 @@ fn ws_row(view: &HubView, key: &str, depth: usize, toggle: Option<(String, bool)
                 (None, Some(key)) => state.toggle(&key),
                 (None, None) => {}
             },
+            oncontextmenu: move |event| {
+                if let Some(page) = pointed.clone() {
+                    row_context(controls, event, page);
+                }
+            },
             span {
                 class: "tw",
                 onclick: move |event| {
@@ -187,9 +267,11 @@ fn ws_row(view: &HubView, key: &str, depth: usize, toggle: Option<(String, bool)
             {mark}
             if !id.is_empty() { span { class: "id", "{id}" } }
             span { class: "nm", "{name}" }
+            if !note.is_empty() { span { class: "cmp", "{note}" } }
             span { class: "end",
                 if let Some(count) = count { span { class: "sh-count", "{count}" } }
                 if !status.is_empty() { span { class: "sh-dot {tone}", title: "{status}" } }
+                if let Some(star) = star { {star} }
             }
         }
     }
@@ -225,7 +307,7 @@ pub(super) fn rule_words(code: &str) -> &'static str {
 fn rule_row(view: &HubView, page: String, rule: &ws::Rule, depth: usize) -> Element {
     let code = rule_code(&rule.id);
     let status = rule.status.clone().unwrap_or_default();
-    ws_row(
+    ws_row_full(
         view,
         &page,
         depth,
@@ -237,19 +319,28 @@ fn rule_row(view: &HubView, page: String, rule: &ws::Rule, depth: usize) -> Elem
         &status,
         Some(Page::Hub(page.clone())),
         "",
+        true,
+        "",
     )
 }
 
-/// A topic, a file of rules, and, open, its rules, each opening the page of the rule, by the key of what holds it.
-fn topic_view(view: &HubView, holder: &str, topic: &Topic, depth: usize) -> Element {
-    let hits = view.topic_hits(topic);
-    if hits == 0 {
+/// A topic, a file of rules, and, open, its rules, each opening the page of the rule, by the key of what holds it; `above`, the keys
+/// over it, which Starred only and a workset show whole.
+fn topic_view(view: &HubView, holder: &str, above: &[&str], topic: &Topic, depth: usize) -> Element {
+    let shown_rule = |rule: &ws::Rule| {
+        let key = format!("{holder}#{}", rule.id);
+        let mut keys = above.to_vec();
+        keys.push(&key);
+        view.listed(&keys)
+    };
+    let rules: Vec<&ws::Rule> =
+        topic.rules.iter().filter(|rule| (view.hit(&[&topic.title]) || view.rule_hit(rule)) && shown_rule(rule)).collect();
+    if rules.is_empty() && !(view.text.is_empty() && !view.listing() && topic.rules.is_empty()) {
         return rsx! {};
     }
     let key = ws_key(&topic.path);
     let open = view.open(&key);
-    let rules: Vec<&ws::Rule> = if view.hit(&[&topic.title]) { topic.rules.iter().collect() } else { topic.rules.iter().filter(|rule| view.rule_hit(rule)).collect() };
-    let count = if view.text.is_empty() { topic.rules.len() } else { rules.len() };
+    let count = if view.text.is_empty() && !view.listing() { topic.rules.len() } else { rules.len() };
     rsx! {
         div { key: "{key}", class: "group",
             {ws_row(view, &format!("{key}-row"), depth, Some((key.clone(), open)), file_icon("file"), "", &topic.title, Some(count), "", None, "cat topic")}
@@ -262,13 +353,16 @@ fn topic_view(view: &HubView, holder: &str, topic: &Topic, depth: usize) -> Elem
     }
 }
 
-/// A rule set, or a design system, of a kind of the Library: an empty default in italics, which holds for all with no rule yet; a
-/// design system, its page; a rule set, its topics.
+/// A rule set, or a design system, of a kind of the Library: an empty default in italics, which holds for all with no rule yet, and
+/// no star; a design system, its page; a rule set, its topics.
 fn set_view(view: &HubView, kind: &LibraryKind, set: &RuleSet, all: &str) -> Element {
     if view.set_hits(set) == 0 && !(view.text.is_empty()) {
         return rsx! {};
     }
     let page = format!("library/{}/{}", kind.folder, set.name);
+    if !view.set_listed(&page, set) {
+        return rsx! {};
+    }
     if set.empty {
         let words = format!("empty · {all}");
         return ws_row(view, &page, 2, None, tile("code", "RS", "Rule set, empty"), &set.name, &words, None, "", Some(Page::Hub(page.clone())), "empty");
@@ -276,36 +370,42 @@ fn set_view(view: &HubView, kind: &LibraryKind, set: &RuleSet, all: &str) -> Ele
     let status = set.index.as_ref().and_then(|index| index.field("status")).unwrap_or_default().to_string();
     if kind.folder == "design-systems" {
         let what = set.index.as_ref().map(|index| index.description.clone()).unwrap_or_default();
-        return ws_row(view, &page, 2, None, tile("product", "DS", "Design system"), &set.name, &what, None, &status, Some(Page::Hub(page.clone())), "");
+        return ws_row_full(view, &page, 2, None, tile("product", "DS", "Design system"), &set.name, &what, None, &status, Some(Page::Hub(page.clone())), "", true, "");
     }
     let key = ws_key(&page);
     let open = view.open(&key);
     let count = set.rules().count();
+    let above = ["library", page.as_str()];
     rsx! {
         div { key: "{key}", class: "group",
-            {ws_row(view, &format!("{key}-row"), 2, Some((key.clone(), open)), tile("code", "RS", "Rule set"), &set.name, "", Some(count), &status, Some(Page::Hub(page.clone())), "")}
+            {ws_row_full(view, &format!("{key}-row"), 2, Some((key.clone(), open)), tile("code", "RS", "Rule set"), &set.name, "", Some(count), &status, Some(Page::Hub(page.clone())), "", true, "")}
             if open {
                 for topic in set.topics.iter() {
-                    {topic_view(view, &page, topic, 3)}
+                    {topic_view(view, &page, &above, topic, 3)}
                 }
             }
         }
     }
 }
 
-/// The Library: a row per kind, open until closed, with its rule sets or its design systems.
+/// The Library: a row per kind, open until closed, with its rule sets or its design systems; with its star on its head.
 pub(super) fn library_section(view: &HubView, library: &ws::Library) -> Element {
     let open = view.unshut(&section_key("Library"));
-    let shown: Vec<&LibraryKind> = library.kinds.iter().filter(|kind| view.text.is_empty() || kind.sets.iter().any(|set| view.set_hits(set) > 0)).collect();
+    let shown: Vec<&LibraryKind> = library
+        .kinds
+        .iter()
+        .filter(|kind| (view.text.is_empty() || kind.sets.iter().any(|set| view.set_hits(set) > 0)) && kind_listed(view, kind))
+        .collect();
     if shown.is_empty() {
         return rsx! {};
     }
     let target = Page::Hub("library".to_string());
     let selected = *view.page == target;
     let count = library.kinds.iter().flat_map(|kind| kind.sets.iter()).filter(|set| !set.empty).count();
+    let star = star_button(view.state, Star::Hub("library".to_string()), "Library", view.starred("library"));
     rsx! {
         div { class: "group",
-            {section_head(view.state, "Library", count, open, Some(target), selected, rsx! {})}
+            {section_head(view.state, "Library", count, open, Some(target), selected, star)}
             if open {
                 for kind in shown {
                     {kind_view(view, kind)}
@@ -313,6 +413,11 @@ pub(super) fn library_section(view: &HubView, library: &ws::Library) -> Element 
             }
         }
     }
+}
+
+/// Whether a kind of the Library shows with Starred only or a workset: one of its rule sets does, but an empty one, which none holds.
+fn kind_listed(view: &HubView, kind: &LibraryKind) -> bool {
+    !view.listing() || kind.sets.iter().any(|set| !set.empty && view.set_listed(&format!("library/{}/{}", kind.folder, set.name), set))
 }
 
 fn kind_view(view: &HubView, kind: &LibraryKind) -> Element {
@@ -325,7 +430,7 @@ fn kind_view(view: &HubView, kind: &LibraryKind) -> Element {
         div { key: "{key}", class: "group",
             {ws_row(view, &format!("{key}-row"), 1, Some((format!("{CLOSED}{key}"), open)), file_icon("folder"), "", &kind.title, Some(count), "", Some(Page::Hub(page)), "cat kind")}
             if open {
-                for set in kind.sets.iter() {
+                for set in kind.sets.iter().filter(|set| !(view.listing() && set.empty)) {
                     {set_view(view, kind, set, all)}
                 }
             }
@@ -333,9 +438,14 @@ fn kind_view(view: &HubView, kind: &LibraryKind) -> Element {
     }
 }
 
-/// The deliverables: each with its kind, a click opening its page.
+/// The deliverables: each with its kind and its star, a click opening its page.
 pub(super) fn deliverables_section(view: &HubView) -> Element {
-    let shown: Vec<&ws::Doc> = view.workspace.deliverables.iter().filter(|doc| view.hit(&[doc_name(doc), &doc.description])).collect();
+    let shown: Vec<&ws::Doc> = view
+        .workspace
+        .deliverables
+        .iter()
+        .filter(|doc| view.hit(&[doc_name(doc), &doc.description]) && view.listed(&[&format!("deliverable/{}", doc_name(doc))]))
+        .collect();
     if shown.is_empty() {
         return rsx! {};
     }
@@ -351,7 +461,7 @@ pub(super) fn deliverables_section(view: &HubView) -> Element {
                         let page = format!("deliverable/{name}");
                         let kind = doc.field("kind").unwrap_or_default().replace('_', " ");
                         let status = doc.field("status").unwrap_or_default().to_string();
-                        ws_row(view, &page, 1, None, tile("work", "DLV", "Deliverable"), &name, &kind, None, &status, Some(Page::Hub(page.clone())), "")
+                        ws_row_full(view, &page, 1, None, tile("work", "DLV", "Deliverable"), &name, &kind, None, &status, Some(Page::Hub(page.clone())), "", true, "")
                     }
                 }
             }
@@ -361,7 +471,12 @@ pub(super) fn deliverables_section(view: &HubView) -> Element {
 
 /// The projects: each with its scope, its architecture, and its rules, those it takes from the Library as links to them.
 pub(super) fn projects_section(view: &HubView) -> Element {
-    let shown: Vec<&Project> = view.workspace.projects.iter().filter(|project| view.text.is_empty() || view.project_hits(project) > 0).collect();
+    let shown: Vec<&Project> = view
+        .workspace
+        .projects
+        .iter()
+        .filter(|project| (view.text.is_empty() || view.project_hits(project) > 0) && view.listed(&[&format!("project/{}", project.name)]))
+        .collect();
     if shown.is_empty() {
         return rsx! {};
     }
@@ -386,7 +501,7 @@ fn project_view(view: &HubView, project: &Project) -> Element {
     let status = project.doc.field("status").unwrap_or_default().to_string();
     let searching = !view.text.is_empty();
     let whole = view.hit(&[&project.name]);
-    let components: Vec<&(String, String)> = project.components.iter().filter(|(name, what)| whole || view.hit(&[name, what])).collect();
+    let components: Vec<&ws::Component> = project.components.iter().filter(|component| whole || component_hits(view, component)).collect();
     // The rule sets it takes from the Library, the defaults with them, each a link to its page
     let mut taken: Vec<String> = Vec::new();
     for (kind, field) in [("project-spec-rules", "project_spec_rule_sets"), ("code-rules", "code_rule_sets")] {
@@ -399,19 +514,19 @@ fn project_view(view: &HubView, project: &Project) -> Element {
     let rules_count = taken.len() + project.rules().count();
     rsx! {
         div { key: "{key}", class: "group",
-            {ws_row(view, &format!("{key}-row"), 1, Some((key.clone(), open)), tile("project", "PRJ", "Project"), &project.name, "", None, &status, Some(Page::Hub(page.clone())), "")}
+            {ws_row_full(view, &format!("{key}-row"), 1, Some((key.clone(), open)), tile("project", "PRJ", "Project"), &project.name, "", None, &status, Some(Page::Hub(page.clone())), "", true, "")}
             if open {
                 if !searching || whole {
                     {part_view(view, project, "scope", "Scope", &project.root, project.scope.len(), rsx! {
                         for entry in project.scope.iter() {
-                            {ws_row(view, &format!("{page}/scope/{entry}"), 3, None, file_icon(if entry.ends_with('/') { "folder" } else { "file" }), "", entry, None, "", None, "cat dir")}
+                            {entry_row(view, project, entry.trim_end_matches('/'), entry.ends_with('/'), entry.trim_end_matches('/'), 3, true)}
                         }
                     })}
                 }
                 if !components.is_empty() || (!searching && !project.components.is_empty()) {
                     {part_view(view, project, "architecture", "Architecture", "", project.components.len(), rsx! {
-                        for (name, what) in components {
-                            {ws_row(view, &format!("{page}/architecture/{name}"), 3, None, tile("project", "CMP", "Component"), name, what, None, "", Some(Page::Hub(format!("{page}/architecture"))), "")}
+                        for component in components {
+                            {component_view(view, project, component, 3)}
                         }
                     })}
                 }
@@ -424,7 +539,7 @@ fn project_view(view: &HubView, project: &Project) -> Element {
                         }
                         for own in project.own.iter() {
                             for topic in own.topics.iter() {
-                                {topic_view(view, &page, topic, 3)}
+                                {topic_view(view, &page, &[page.as_str()], topic, 3)}
                             }
                         }
                     })}
@@ -434,16 +549,100 @@ fn project_view(view: &HubView, project: &Project) -> Element {
     }
 }
 
+/// Whether a component, or one of its parts, holds the text searched.
+fn component_hits(view: &HubView, component: &ws::Component) -> bool {
+    view.hit(&[&component.name, &component.what]) || component.parts.iter().any(|part| component_hits(view, part))
+}
+
+/// A component or a subsystem of a project: its row, which opens its page, and, open, the folders and the files of its paths, then
+/// its own components and subsystems, of a subsystem with a file.
+fn component_view(view: &HubView, project: &Project, component: &ws::Component, depth: usize) -> Element {
+    let page = format!("project/{}/architecture/{}", project.name, component.name);
+    let key = ws_key(&page);
+    let open = view.opened(&key);
+    let (code, words) = if component.subsystem { ("SUB", "Subsystem") } else { ("CMP", "Component") };
+    let toggle = (!component.paths.is_empty() || !component.parts.is_empty()).then(|| (key.clone(), open));
+    rsx! {
+        div { key: "{key}", class: "group",
+            {ws_row(view, &format!("{key}-row"), depth, toggle, tile("project", code, words), &component.name, &component.what, None, "", Some(Page::Hub(page.clone())), "")}
+            if open {
+                for path in component.paths.iter() {
+                    {
+                        let path = path.trim_start_matches("./");
+                        let dir = path.ends_with('/') || !path.rsplit('/').next().unwrap_or(path).contains('.');
+                        entry_row(view, project, path.trim_end_matches('/'), dir, path, depth + 1, false)
+                    }
+                }
+                for part in component.parts.iter() {
+                    {component_view(view, project, part, depth + 1)}
+                }
+            }
+        }
+    }
+}
+
+/// A folder or a file of a project, by its path from the root of the project, its label as the tree shows it: a folder opening to
+/// what it holds, read when it first opens; a file opening its page; under Scope, `marks`, each with the component it is of.
+pub(super) fn entry_row(view: &HubView, project: &Project, path: &str, dir: bool, label: &str, depth: usize, marks: bool) -> Element {
+    let kind = if dir { "dir" } else { "file" };
+    let page = format!("project/{}/{kind}/{path}", project.name);
+    let mark = if marks { project.component_of(path).map(|component| format!("· {}", component.name)).unwrap_or_default() } else { String::new() };
+    let label = if dir { format!("{label}/") } else { label.to_string() };
+    if !dir {
+        return ws_row_full(view, &page, depth, None, file_icon("file"), "", &label, None, "", Some(Page::Hub(page.clone())), "cat dir file", false, &mark);
+    }
+    let key = ws_key(&page);
+    let open = view.opened(&key);
+    let (name, dir_path) = (project.name.clone(), path.to_string());
+    rsx! {
+        div { key: "{key}", class: "group",
+            {ws_row_full(view, &format!("{key}-row"), depth, Some((key.clone(), open)), file_icon("folder"), "", &label, None, "", Some(Page::Hub(page.clone())), "cat dir", false, &mark)}
+            if open {
+                DirRows { project: name, dir: dir_path, depth: depth + 1, marks }
+            }
+        }
+    }
+}
+
 /// A part of a project, Scope, Architecture, or Rules: its row, which opens its page, and, open, what it holds.
 fn part_view(view: &HubView, project: &Project, part: &str, title: &str, what: &str, count: usize, body: Element) -> Element {
     let page = format!("project/{}/{part}", project.name);
     let key = ws_key(&page);
-    let open = view.open(&key);
+    let open = view.opened(&key) || (!view.text.is_empty() && part != "scope");
     let label = if what.is_empty() { title.to_string() } else { format!("{title} · {what}") };
     rsx! {
         div { key: "{key}", class: "group",
             {ws_row(view, &format!("{key}-row"), 2, Some((key.clone(), open)), file_icon("folder"), "", &label, Some(count), "", Some(Page::Hub(page.clone())), "cat part")}
             if open { {body} }
         }
+    }
+}
+
+/// The folders and the files of a folder of a project, under its row: read off the UI thread when the folder first opens, and kept
+/// until it changes; each a row of its own.
+#[component]
+pub(super) fn DirRows(project: String, dir: String, depth: usize, marks: bool) -> Element {
+    let state = use_context::<State>();
+    let loaded = use_listing(state, &project, &dir);
+    let hub = (*state.hub.read()).clone();
+    let Some(workspace) = hub.as_ref().and_then(|hub| hub.workspace.clone()) else { return rsx! {} };
+    let Some(found) = workspace.projects.iter().find(|one| one.name == project) else { return rsx! {} };
+    let page = state.page.read().clone();
+    let expanded = state.expanded.read().clone();
+    let view = HubView { workspace: &workspace, state, page: &page, expanded: &expanded, text: String::new(), stars: BTreeSet::new(), listed: None };
+    let indent = 4 + depth * 12;
+    match loaded {
+        None => rsx! { div { class: "sh-row cat muted", style: "padding-left: {indent}px", "Reading..." } },
+        Some(Loaded::Dir(entries)) if entries.is_empty() => rsx! { div { class: "sh-row cat muted", style: "padding-left: {indent}px", "Empty" } },
+        Some(Loaded::Dir(entries)) => rsx! {
+            for entry in entries.iter() {
+                {
+                    let path = if dir.is_empty() { entry.name.clone() } else { format!("{dir}/{}", entry.name) };
+                    entry_row(&view, found, &path, entry.dir, &entry.name, depth, marks)
+                }
+            }
+        },
+        Some(Loaded::Failed(why)) => rsx! { div { class: "sh-row cat muted", style: "padding-left: {indent}px", title: "{why}", "Not read" } },
+        Some(Loaded::File(_)) => rsx! {},
     }
 }

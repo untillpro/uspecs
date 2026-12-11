@@ -253,6 +253,182 @@ pub struct Library {
     pub kinds: Vec<LibraryKind>,
 }
 
+/// A component or a subsystem of a project, a line of `## Components` or `## Subsystems`: its name, its paths from the root of the
+/// project, what it does, and where its line is; a subsystem with a file of its own holds its own components and subsystems, `parts`.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Component {
+    pub name: String,
+    pub paths: Vec<String>,
+    pub what: String,
+    /// The file that lists it, from the root of the workspace, and its line there.
+    pub path: String,
+    pub line: usize,
+    pub subsystem: bool,
+    pub parts: Vec<Component>,
+}
+
+/// A pattern of `## Scope`, in the syntax of `.gitignore`: one that selects, or, after `!`, one that leaves out; anchored to the root
+/// when it has a `/` but at its end, else matched against the name alone; a folder alone when it ends in `/`.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Pattern {
+    pub negate: bool,
+    pub anchored: bool,
+    pub dir_only: bool,
+    pub glob: String,
+}
+
+impl Pattern {
+    pub fn parse(line: &str) -> Option<Pattern> {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            return None;
+        }
+        let (negate, rest) = line.strip_prefix('!').map_or((false, line), |rest| (true, rest));
+        let dir_only = rest.ends_with('/');
+        let rest = rest.trim_end_matches('/');
+        let anchored = rest.contains('/');
+        let glob = rest.trim_start_matches('/').to_string();
+        (!glob.is_empty()).then_some(Pattern { negate, anchored, dir_only, glob })
+    }
+
+    /// Whether it matches a path from the root, with `/`, a folder or a file.
+    fn matches(&self, path: &str, dir: bool) -> bool {
+        if self.dir_only && !dir {
+            return false;
+        }
+        if self.anchored { glob_match(&self.glob, path) } else { glob_match(&self.glob, path.rsplit('/').next().unwrap_or(path)) }
+    }
+}
+
+/// A glob of `.gitignore`: `*` any text but `/`, `**` any text, `?` one character but `/`.
+fn glob_match(glob: &str, text: &str) -> bool {
+    fn at(glob: &[u8], text: &[u8]) -> bool {
+        match glob.first() {
+            None => text.is_empty(),
+            Some(b'*') if glob.get(1) == Some(&b'*') => {
+                let rest = glob[2..].strip_prefix(b"/").unwrap_or(&glob[2..]);
+                (0..=text.len()).any(|skip| at(rest, &text[skip..]))
+            }
+            Some(b'*') => (0..=text.len()).take_while(|&skip| skip == 0 || text[skip - 1] != b'/').any(|skip| at(&glob[1..], &text[skip..])),
+            Some(b'?') => text.first().is_some_and(|&char| char != b'/') && at(&glob[1..], &text[1..]),
+            Some(&char) => text.first() == Some(&char) && at(&glob[1..], &text[1..]),
+        }
+    }
+    at(glob.as_bytes(), text.as_bytes())
+}
+
+/// The patterns of `## Scope`, the lines of its fenced block.
+fn patterns_of(doc: &Doc) -> Vec<Pattern> {
+    let Some(section) = doc.section("Scope") else { return Vec::new() };
+    let mut fenced = false;
+    let mut found = Vec::new();
+    for line in &section.lines {
+        if line.trim_start().starts_with("```") {
+            fenced = !fenced;
+        } else if fenced {
+            found.extend(Pattern::parse(line));
+        }
+    }
+    found
+}
+
+/// Whether a path of a project, from its root, is in its scope: a pattern selects, `!` leaves out, the last that matches decides, a
+/// pattern that matches a folder holding all under it; with no pattern that selects, the whole root, less what `!` leaves out.
+pub fn in_scope(patterns: &[Pattern], path: &str, dir: bool) -> bool {
+    let mut inside = !patterns.iter().any(|pattern| !pattern.negate);
+    let parts: Vec<&str> = path.split('/').collect();
+    for pattern in patterns {
+        let hit = (1..=parts.len()).any(|count| {
+            let prefix = parts[..count].join("/");
+            pattern.matches(&prefix, count < parts.len() || dir)
+        });
+        if hit {
+            inside = !pattern.negate;
+        }
+    }
+    inside
+}
+
+/// Whether a folder of a project leads to what a pattern selects under it, such as `projects/` to `/projects/uspecs/`.
+fn leads(patterns: &[Pattern], dir: &str) -> bool {
+    let within = format!("{dir}/");
+    patterns.iter().any(|pattern| !pattern.negate && (!pattern.anchored || pattern.glob.starts_with(&within) || pattern.glob.starts_with("**")))
+}
+
+/// The names that a build or a tool makes, left out of a project unless a pattern selects them.
+const MADE: [&str; 4] = [".git", "target", "node_modules", "dist"];
+
+/// A folder or a file of a project: its name, and its size, a file's.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Entry {
+    pub name: String,
+    pub dir: bool,
+    pub size: u64,
+}
+
+/// A path from a root with `/`, as a path of the system, a part at a time, so that it compares with what the system gives.
+pub fn join(root: &Path, path: &str) -> PathBuf {
+    let mut full = root.to_path_buf();
+    for part in path.split('/').filter(|part| !part.is_empty() && *part != ".") {
+        full.push(part);
+    }
+    full
+}
+
+/// The folders, then the files, of a folder of a project, `dir` from its root, those of its scope: what a pattern selects, or the
+/// folders that lead to it; a name with a dot first, or one that a build makes, only when a pattern selects it.
+pub fn list_dir(root: &Path, dir: &str, patterns: &[Pattern]) -> std::io::Result<Vec<Entry>> {
+    let selecting = patterns.iter().any(|pattern| !pattern.negate);
+    let mut found = Vec::new();
+    for entry in std::fs::read_dir(join(root, dir))?.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let Ok(kind) = entry.file_type() else { continue };
+        let is_dir = kind.is_dir() || (kind.is_symlink() && entry.path().is_dir());
+        let path = if dir.is_empty() { name.clone() } else { format!("{dir}/{name}") };
+        let shown = in_scope(patterns, &path, is_dir) || (is_dir && selecting && leads(patterns, &path));
+        let hidden = name == ".git" || ((name.starts_with('.') || MADE.contains(&name.as_str())) && !(selecting && shown));
+        if !shown || hidden {
+            continue;
+        }
+        let size = if is_dir { 0 } else { entry.metadata().map_or(0, |meta| meta.len()) };
+        found.push(Entry { name, dir: is_dir, size });
+    }
+    found.sort_by(|a, b| b.dir.cmp(&a.dir).then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase())));
+    Ok(found)
+}
+
+/// A file of a project as its page shows it: its size, and its text, its first megabyte at most, or none when it is not text.
+#[derive(Clone, Debug, PartialEq)]
+pub struct FileText {
+    pub size: u64,
+    pub text: Option<String>,
+    pub cut: bool,
+}
+
+/// What a page shows of a file at most.
+pub const SHOWN: usize = 1024 * 1024;
+
+pub fn read_file(path: &Path) -> std::io::Result<FileText> {
+    use std::io::Read;
+    let size = std::fs::metadata(path)?.len();
+    let mut bytes = Vec::new();
+    std::fs::File::open(path)?.take(SHOWN as u64).read_to_end(&mut bytes)?;
+    let cut = size > SHOWN as u64;
+    if bytes.iter().take(8192).any(|&byte| byte == 0) {
+        return Ok(FileText { size, text: None, cut });
+    }
+    // A character that the megabyte cuts in two is dropped
+    let text = match String::from_utf8(bytes) {
+        Ok(text) => Some(text),
+        Err(error) => {
+            let valid = error.utf8_error().valid_up_to();
+            let bytes = error.into_bytes();
+            if cut && bytes.len() - valid < 4 { Some(String::from_utf8_lossy(&bytes[..valid]).into_owned()) } else { None }
+        }
+    };
+    Ok(FileText { size, text, cut })
+}
+
 /// A project: its file, its folder, the entries of its scope, its components, and its own rules, `code-rules/` and `spec-rules/` of its
 /// folder.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -262,16 +438,51 @@ pub struct Project {
     pub folder: String,
     /// The root of its files, as `root:` names it, e.g. `projects/rust/uspecsui/`.
     pub root: String,
-    /// What its scope takes: the patterns of its `## Scope`, or the folders and files at its root, folders ending in `/`.
+    /// The patterns of its `## Scope`.
+    pub patterns: Vec<Pattern>,
+    /// What its scope holds at its root: its folders, each ending in `/`, then its files.
     pub scope: Vec<String>,
-    /// Its components and its subsystems: each name, and what it is.
-    pub components: Vec<(String, String)>,
+    /// Its components, then its subsystems, each a subsystem with a file holding its own.
+    pub components: Vec<Component>,
     pub own: Vec<RuleSet>,
 }
 
 impl Project {
     pub fn rules(&self) -> impl Iterator<Item = &Rule> + '_ {
         self.own.iter().flat_map(RuleSet::rules)
+    }
+
+    /// Its components and its subsystems, at any depth.
+    pub fn all_components(&self) -> Vec<&Component> {
+        fn walk<'a>(list: &'a [Component], found: &mut Vec<&'a Component>) {
+            for component in list {
+                found.push(component);
+                walk(&component.parts, found);
+            }
+        }
+        let mut found = Vec::new();
+        walk(&self.components, &mut found);
+        found
+    }
+
+    pub fn component(&self, name: &str) -> Option<&Component> {
+        self.all_components().into_iter().find(|component| component.name == name)
+    }
+
+    /// The component that a path of the project, from its root, is of: the one whose path holds it most closely.
+    pub fn component_of(&self, path: &str) -> Option<&Component> {
+        let path = path.trim_end_matches('/');
+        let mut best: Option<(&Component, usize)> = None;
+        for component in self.all_components() {
+            for own in &component.paths {
+                let own = own.trim_start_matches("./").trim_end_matches('/');
+                let holds = !own.is_empty() && (path == own || path.starts_with(&format!("{own}/")));
+                if holds && best.is_none_or(|(_, length)| own.len() > length) {
+                    best = Some((component, own.len()));
+                }
+            }
+        }
+        best.map(|(component, _)| component)
     }
 }
 
@@ -296,10 +507,27 @@ pub enum Place<'a> {
     Project(&'a Project),
     Part(&'a Project, &'static str),
     ProjectRule(&'a Project, &'a Rule),
+    Component(&'a Project, &'a Component),
+    /// A folder or a file of a project, by its path from the root of the project.
+    Dir(&'a Project, String),
+    File(&'a Project, String),
 }
 
 impl Workspace {
     pub fn place(&self, key: &str) -> Option<Place<'_>> {
+        // A component, a folder, or a file of a project, whose name or path may hold `/` or `#`
+        if let Some(rest) = key.strip_prefix("project/") {
+            let mut parts = rest.splitn(3, '/');
+            if let (Some(name), Some(what), Some(path)) = (parts.next(), parts.next(), parts.next()) {
+                let project = self.projects.iter().find(|one| one.name == name);
+                match what {
+                    "architecture" => return project.and_then(|project| project.component(path).map(|component| Place::Component(project, component))),
+                    "dir" => return project.map(|project| Place::Dir(project, path.trim_end_matches('/').to_string())),
+                    "file" => return project.map(|project| Place::File(project, path.to_string())),
+                    _ => {}
+                }
+            }
+        }
         let (path, rule) = key.split_once('#').map_or((key, None), |(path, rule)| (path, Some(rule)));
         let parts: Vec<&str> = path.split('/').collect();
         match parts.as_slice() {
@@ -409,45 +637,48 @@ fn read_library(root: &Path, folder: &str) -> Option<Library> {
     Some(Library { folder: folder.to_string(), index: read(root, &path.join("_index.md")), kinds })
 }
 
-/// The entries of a scope: the patterns of the `gitignore` block of `## Scope` that take files, else the folders and the files at the
-/// root of the project, but those that a build makes.
-fn scope_of(root: &Path, project_root: &str, doc: &Doc) -> Vec<String> {
-    let patterns: Vec<String> = doc
-        .section("Scope")
-        .map(|section| section.lines.iter().map(|line| line.trim()).filter(|line| line.starts_with('/')).map(|line| line.trim_start_matches('/').to_string()).collect())
-        .unwrap_or_default();
-    if !patterns.is_empty() {
-        return patterns;
-    }
-    let folder = root.join(project_root.trim_start_matches("./"));
-    let Ok(read) = std::fs::read_dir(&folder) else { return Vec::new() };
-    let mut folders = Vec::new();
-    let mut files = Vec::new();
-    for entry in read.flatten() {
-        let name = entry.file_name().to_string_lossy().into_owned();
-        if name.starts_with('.') || matches!(name.as_str(), "target" | "node_modules" | "dist") {
-            continue;
-        }
-        if entry.path().is_dir() { folders.push(format!("{name}/")) } else { files.push(name) }
-    }
-    folders.sort();
-    files.sort();
-    folders.extend(files);
-    folders
+/// What the scope of a project holds at its root: its folders, each ending in `/`, then its files.
+fn scope_of(root: &Path, project_root: &str, patterns: &[Pattern]) -> Vec<String> {
+    let Ok(entries) = list_dir(&join(root, project_root), "", patterns) else { return Vec::new() };
+    entries.into_iter().map(|entry| if entry.dir { format!("{}/", entry.name) } else { entry.name }).collect()
 }
 
-/// The components and the subsystems of a project: the name of each, before its paths, and what it is, after its first `: `.
-fn components_of(doc: &Doc) -> Vec<(String, String)> {
+/// The paths of a line of a component, the words in backticks before what it does.
+fn paths_of(head: &str) -> Vec<String> {
+    head.split('`').skip(1).step_by(2).map(|path| path.trim().to_string()).filter(|path| !path.is_empty()).collect()
+}
+
+/// The components and the subsystems of a project, or of a subsystem with a file: the name of each, before its paths, and what it is,
+/// after its first `: `; a subsystem linked to a file of its own read from it, with its own, at most eight deep.
+fn components_of(root: &Path, file: &Path, doc: &Doc, depth: usize) -> Vec<Component> {
     let mut found = Vec::new();
     for title in ["Components", "Subsystems"] {
         let Some(section) = doc.section(title) else { continue };
-        for line in &section.lines {
+        for (offset, line) in section.lines.iter().enumerate() {
             let Some(text) = line.strip_prefix("- ") else { continue };
             let (head, what) = text.split_once(": ").unwrap_or((text, ""));
-            let name = head.split(',').next().unwrap_or(head).trim();
+            let first = head.split(',').next().unwrap_or(head).trim();
             // A subsystem of a file of its own is a link, `[Payments](subsystems/payments.md)`
-            let name = name.strip_prefix('[').and_then(|rest| rest.split_once(']')).map_or(name, |(name, _)| name);
-            found.push((name.to_string(), what.trim().to_string()));
+            let (name, target) = match first.strip_prefix('[').and_then(|rest| rest.split_once("](")) {
+                Some((name, rest)) => (name, rest.split(')').next()),
+                None => (first, None),
+            };
+            let parts = match (target, depth < 8) {
+                (Some(target), true) => {
+                    let sub = file.parent().map(|parent| join(parent, target)).unwrap_or_default();
+                    read(root, &sub).map(|sub_doc| components_of(root, &sub, &sub_doc, depth + 1)).unwrap_or_default()
+                }
+                _ => Vec::new(),
+            };
+            found.push(Component {
+                name: name.to_string(),
+                paths: paths_of(head),
+                what: what.trim().to_string(),
+                path: doc.path.clone(),
+                line: section.first + offset,
+                subsystem: title == "Subsystems",
+                parts,
+            });
         }
     }
     found
@@ -458,8 +689,9 @@ fn read_project(root: &Path, file: &Path) -> Option<Project> {
     let name = doc_name(&doc).to_string();
     let folder = file.parent().map(|parent| relative(root, parent)).unwrap_or_default();
     let project_root = doc.field("root").unwrap_or_default().trim_matches('`').to_string();
-    let scope = scope_of(root, &project_root, &doc);
-    let components = components_of(&doc);
+    let patterns = patterns_of(&doc);
+    let scope = scope_of(root, &project_root, &patterns);
+    let components = components_of(root, file, &doc, 0);
     let own = ["code-rules", "spec-rules"]
         .iter()
         .map(|sub| file.with_file_name(sub))
@@ -467,7 +699,7 @@ fn read_project(root: &Path, file: &Path) -> Option<Project> {
         .map(|sub| read_set(root, &sub))
         .filter(|set| set.rules().next().is_some())
         .collect();
-    Some(Project { name, doc, folder, root: project_root, scope, components, own })
+    Some(Project { name, doc, folder, root: project_root, patterns, scope, components, own })
 }
 
 /// Reads the workspace at a root.
@@ -518,6 +750,54 @@ mod tests {
         assert_eq!(topic.rules[0].line, 5);
         assert_eq!(topic.rules[0].status.as_deref(), Some("approved"));
         assert_eq!(topic.rules[0].lines, ["Its text."]);
+    }
+
+    #[test]
+    fn scope_patterns() {
+        let patterns: Vec<Pattern> = ["/.claude/", "/projects/uspecs/", "!tools/", "*.log"].iter().filter_map(|line| Pattern::parse(line)).collect();
+        assert!(in_scope(&patterns, ".claude/skills/a.md", false));
+        assert!(in_scope(&patterns, "projects/uspecs/tests", true));
+        assert!(!in_scope(&patterns, "projects/other", true));
+        assert!(leads(&patterns, "projects"));
+        assert!(in_scope(&patterns, "deep/x.log", false));
+        let leave: Vec<Pattern> = ["!tools/"].iter().filter_map(|line| Pattern::parse(line)).collect();
+        assert!(in_scope(&leave, "cmd/server/main.go", false));
+        assert!(!in_scope(&leave, "tools", true));
+        assert!(!in_scope(&leave, "tools/gen.go", false));
+        assert!(glob_match("src/**/*.rs", "src/app/mod.rs"));
+        assert!(!glob_match("*.rs", "src/mod.rs"));
+    }
+
+    #[test]
+    fn components_and_their_paths() {
+        let doc = parse_doc(
+            "p/p.md",
+            "# p\n\nA project.\n\n## Components\n\n- Hub, `src/hub.rs`, `src/watch.rs`: the products\n- App, `src/app/`: the window\n\n## Subsystems\n\n- [Payments](subsystems/payments.md), `payments/`: settles\n",
+        );
+        let components = components_of(Path::new("."), Path::new("p/p.md"), &doc, 0);
+        assert_eq!(components.len(), 3);
+        assert_eq!(components[0].paths, ["src/hub.rs", "src/watch.rs"]);
+        assert_eq!(components[0].line, 7);
+        assert!(components[2].subsystem);
+        assert_eq!(components[2].name, "Payments");
+        let project = Project { components, ..Project::default() };
+        assert_eq!(project.component_of("src/app/tree.rs").map(|one| one.name.as_str()), Some("App"));
+        assert_eq!(project.component_of("src/watch.rs").map(|one| one.name.as_str()), Some("Hub"));
+        assert_eq!(project.component_of("src/"), None);
+        assert_eq!(project.component("Payments").map(|one| one.paths.clone()), Some(vec!["payments/".to_string()]));
+    }
+
+    #[test]
+    fn a_folder_listed_by_its_scope() {
+        let root = std::env::temp_dir().join(format!("uspecsui-list-{}", std::process::id()));
+        for dir in ["src", "tools", ".hidden", "target"] {
+            std::fs::create_dir_all(root.join(dir)).unwrap();
+        }
+        std::fs::write(root.join("Cargo.toml"), "x").unwrap();
+        let leave: Vec<Pattern> = Pattern::parse("!tools/").into_iter().collect();
+        let names: Vec<String> = list_dir(&root, "", &leave).unwrap().into_iter().map(|entry| entry.name).collect();
+        assert_eq!(names, ["src", "Cargo.toml"]);
+        std::fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]
