@@ -1,6 +1,6 @@
 # Design
 
-Design how a channel of kind `ui` works, or describe how one that exists does: its shell, its interaction contexts, and its design system, in `design/channels/`, and the design system that the channels share, `design/ds/`, see [Design](../format.md#design).
+Design how a channel of kind `ui` works, or describe how one that exists does: its shell, its interaction contexts, and its design system, in `design/channels/`, and the design system that the channels share, `design/ds/`, see [Design](../format/design.md#design).
 
 - The PRD first: the channel with its `kind`, and the use cases whose steps run on it; the design adds no behaviour, and a step that the design needs and no use case has goes into the PRD first ([Design-BR-1](../metamodel/Design.md#design-br-1-the-prd-links-no-design))
 - Get what you need in a few calls ([What to read](../SKILL.md#what-to-read)): `uspecs.py metamodel Design DesignSystem DesignComponent Shell InteractionContext`, and `uspecs.py show` for the use cases of the channel and the elements they write

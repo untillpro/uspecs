@@ -10,7 +10,7 @@ from pathlib import Path
 
 from .fix import Fixer
 from .format import GENERATED, index_name, LEGACY, MODEL_COMMON, MODEL_MAP, STATUS, TYPE_WORDS
-from .load import Group, Index, Item, field_value, group_path
+from .items import Group, Index, Item, field_value, group_path
 from .md import HEADING, Doc, feature_title, natural, table_cells
 from .model import SKILL_DIR
 
@@ -135,11 +135,15 @@ def element_text(element: str) -> list[str]:
 
 
 def format_lines() -> list[str]:
-    return (SKILL_DIR / "format.md").read_text(encoding="utf-8").splitlines()
+    """The lines of format.md, then those of each of its parts, the files of `format/`."""
+    lines: list[str] = (SKILL_DIR / "format.md").read_text(encoding="utf-8").splitlines()
+    for part in sorted((SKILL_DIR / "format").glob("*.md")):
+        lines += part.read_text(encoding="utf-8").splitlines()
+    return lines
 
 
 def format_headings() -> list[tuple[int, int, str]]:
-    """The headings of format.md outside its code blocks: the index of each line, its level, and its title."""
+    """The headings of format.md and of its parts outside their code blocks: the index of each line, its level, and its title."""
     lines: list[str] = format_lines()
     outside: list[bool] = outside_fences(lines)
     return [(index, len(heading.group(1)), heading.group(2)) for index, line in enumerate(lines) if outside[index] and (heading := HEADING.fullmatch(line))]

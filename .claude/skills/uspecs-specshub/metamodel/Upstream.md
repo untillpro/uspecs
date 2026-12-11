@@ -1,6 +1,6 @@
 # Upstream
 
-A link from an item to a TraceableItem upstream of it, written in the `upstreams` field of the item, see [format.md](../format.md#upstreams).
+A link from an item to a TraceableItem upstream of it, written in the `upstreams` field of the item, see [format.md](../format/items.md#upstreams).
 
 ## Fields
 

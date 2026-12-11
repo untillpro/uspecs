@@ -1,6 +1,6 @@
 # Open questions
 
-Help the person close the open questions of a specification. The [overview](../format.md#overview) lists them under "Open questions", by the Product, the Journeys, and each context, with who answers each.
+Help the person close the open questions of a specification. The [overview](../format/product.md#overview) lists them under "Open questions", by the Product, the Journeys, and each context, with who answers each.
 
 - Mark a question with `// TODO([Stakeholder])` in the item it concerns, naming who answers it ([BR-1](../rules/BR-1.md), [BR-23](../rules/BR-23.md))
 - Propose answers one group at a time, after `Proposed:` in the same mark ([BR-2](../rules/BR-2.md)); tell the person which come from the specification or its source, which are your judgment, and which need someone outside, such as a vendor

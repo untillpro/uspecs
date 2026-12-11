@@ -12,7 +12,8 @@ from .format import (
     CHANNEL_DS_FILES, CONTENTS, CONTENTS_ORDER, DESIGN, DS_FILES, GENERATED, GLOSSARY, GLOSSARY_SENTENCE, GLOSSARY_TITLE, ITEMS, LEGACY, LEGACY_DESCRIPTIONS, NAMED, NAVIGATION, NAVIGATION_SENTENCE, OVERVIEW, OVERVIEW_SENTENCE,
     RENAMED_FIELDS, SECTIONS, SHELL, STATUS, STATUS_KINDS, TOKENS, TOKENS_CSS, TRACEABLE, TYPE, TYPE_WORDS, UNGROUPED,
 )
-from .load import Group, Index, Item, Loader, field_value, groups_of, variants_of
+from .items import Group, Index, Item, field_value, groups_of, variants_of
+from .load import Loader
 from .md import LABEL, Doc, Section, description, feature_title, first_sentence, natural, parse_doc, prose, readme_title, realign, table
 
 

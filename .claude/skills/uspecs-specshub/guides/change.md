@@ -7,5 +7,5 @@ Change a specification that exists: add an item, change one, or convert a part o
 - Reserve the numbers of the new numbered items before writing them, see [Reserve IDs](../SKILL.md#reserve-ids); an item that changes keeps its ID
 - What nobody knows yet becomes a `// TODO` in the item it concerns, naming who answers it, as the other marks of the specification do ([BR-1](../rules/BR-1.md), [BR-23](../rules/BR-23.md)); never invent a rule or a requirement
 - What an item states already is changed there, not stated again in another ([BR-7](../rules/BR-7.md))
-- Bring `.coverage.md` up to date: what is now converted, under Not converted yet; a source you read, under Sources; and a gap of the model you meet, see [Gaps of the model](gaps.md) and [Coverage](../format.md#coverage)
+- Bring `.coverage.md` up to date: what is now converted, under Not converted yet; a source you read, under Sources; and a gap of the model you meet, see [Gaps of the model](gaps.md) and [Coverage](../format/product.md#coverage)
 - Run the [checker](../SKILL.md#verify) until it passes, then [Check](check.md) what you changed

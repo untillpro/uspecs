@@ -1,13 +1,13 @@
 # Project
 
-Write the specification of a software project, keep it current as its code changes, and work in its code by it. A project specification is the index of the project for whoever develops it, an agent first, brief ([ProjectSpecification](../metamodel/ProjectSpecification.md)); the format is in [Project specification](../format.md#project-specification).
+Write the specification of a software project, keep it current as its code changes, and work in its code by it. A project specification is the index of the project for whoever develops it, an agent first, brief ([ProjectSpecification](../metamodel/ProjectSpecification.md)); the format is in [Project specification](../format/hub.md#project-specification).
 
 The person is a developer, and the code is the first source: read what the code says, and ask only what it does not, such as who owns the project, why a part is there, or a rule the code does not show.
 
 ## Before writing
 
 - Get what you need in a few calls ([What to read](../SKILL.md#what-to-read)): `uspecs.py metamodel ProjectSpecification` for its fields and rules
-- The hub is the workspace with `.uspecs/specshub.yml` at its root; the project goes in a folder that `projects:` of it names, `<ID>/<ID>.md`, its ID in kebab-case, see [Workspace](../format.md#workspace)
+- The hub is the workspace with `.uspecs/specshub.yml` at its root; the project goes in a folder that `projects:` of it names, `<ID>/<ID>.md`, its ID in kebab-case, see [Workspace](../format/hub.md#workspace)
 - `uspecs.py repos <workspace>` lists the repositories, how each is mounted, and the projects in each; `uspecs.py mount <workspace>` mounts those that are not, so that the checks that read the code run; `uspecs.py repos <workspace> <name>` lists the folders of a repository that no project covers, where a new project usually is
 - A project is a software project, as a Go module or a web app is, not a repository: one repository may hold several, each with its root and its scope
 
@@ -21,7 +21,7 @@ Go through it in this order, and run the [checker](../SKILL.md#verify) after eac
 4. `## Components` and `## Subsystems`, from its folders, its entry points, and how they call each other: a line each, its name, its paths in backticks, and what it does; a line only for what one search of the code would not give, and none for a part whose name and folder say it all ([Subsystem-BR-3](../metamodel/Subsystem.md#subsystem-br-3-only-what-a-search-would-not-find)); a subsystem gets a file of its own once it has subsystems or flows of its own; confirm the parts with the person, as the code shows what is there, not always why
 5. `## Flows`, only where the wiring is not plain from the code: a Mermaid `flowchart TD` in the smallest subsystem that holds both its ends ([Subsystem-BR-1](../metamodel/Subsystem.md#subsystem-br-1-a-flow-lives-in-the-smallest-subsystem-that-holds-both-its-ends))
 6. `## Exposes` and `## Uses`: what other projects or systems call of it, with the file that defines each interface, and what it calls of them, a project of the workspace linked, an external system marked `(external)` ([ProjectSpecification-BR-4](../metamodel/ProjectSpecification.md#projectspecification-br-4-it-uses-projects-of-the-workspace))
-7. Its rules: the rule set `default` of each kind holds without being named ([LibrarySpecification-BR-4](../metamodel/LibrarySpecification.md#libraryspecification-br-4-default-holds-for-all)); name the rule sets of the [Library](../format.md#library) that fit its stack in `code_rule_sets` and `project_spec_rule_sets`; its own rules, those that hold for it alone, in `code-rules/`, each saying when it applies ([AgentRule-BR-2](../metamodel/AgentRule.md#agentrule-br-2-it-says-when-it-applies)), its IDs reserved, see [Reserve IDs](../SKILL.md#reserve-ids)
+7. Its rules: the rule set `default` of each kind holds without being named ([LibrarySpecification-BR-4](../metamodel/LibrarySpecification.md#libraryspecification-br-4-default-holds-for-all)); name the rule sets of the [Library](../format/hub.md#library) that fit its stack in `code_rule_sets` and `project_spec_rule_sets`; its own rules, those that hold for it alone, in `code-rules/`, each saying when it applies ([AgentRule-BR-2](../metamodel/AgentRule.md#agentrule-br-2-it-says-when-it-applies)), its IDs reserved, see [Reserve IDs](../SKILL.md#reserve-ids)
 8. `## Issues`: a file of `issues/` for each problem found that is not fixed now, with one `// TODO(<who>):`, who decides it ([Issue-BR-1](../metamodel/Issue.md#issue-br-1-an-issue-carries-one-todo))
 
 A project links no deliverable and no product: the deliverable it builds names it in `built_from` or `built_by` ([SpecificationsHub-BR-4](../metamodel/SpecificationsHub.md#specificationshub-br-4-each-level-links-the-one-under-it-alone)).

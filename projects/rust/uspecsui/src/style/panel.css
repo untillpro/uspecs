@@ -1,0 +1,150 @@
+/* --- the panel under the page, until it becomes the panel of the design system */
+
+.panel {
+  flex: 0 0 var(--panel-h, 33%);
+  display: flex;
+  flex-direction: column;
+  min-height: 100px;
+  max-height: calc(100% - 166px);
+  background: var(--surface);
+}
+
+:root[data-look="warm"] .panel {
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  overflow: hidden;
+  background: var(--canvas);
+}
+
+:root[data-look="warm"] .panel-bar {
+  background: var(--surface);
+}
+
+.panel-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1-5) var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.panel-title {
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+:root[data-look="warm"] .panel-title {
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.panel-label {
+  margin-left: var(--space-2);
+  color: var(--text-muted);
+}
+
+.panel-bar .filter {
+  flex: 0 1 280px;
+  height: 24px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+}
+
+.panel-body {
+  flex: 1;
+  overflow: auto;
+  padding: 0 var(--space-4) var(--space-2);
+}
+
+/* Output: a line of the log each, its time and its process faint, its level coloured when it warns or fails, the lines under a message,
+   such as a backtrace, kept as they are */
+.panel-body.output {
+  padding-top: var(--space-1);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.output .line {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.output .time,
+.output .pid {
+  flex: none;
+  color: var(--text-faint);
+}
+
+.output .level {
+  flex: none;
+  width: 5ch;
+  color: var(--text-muted);
+}
+
+.output .line.warn .level {
+  color: var(--warning);
+}
+
+.output .line.error .level {
+  color: var(--danger);
+}
+
+.output .msg {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+table.panel-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+table.panel-table th {
+  position: sticky;
+  top: 0;
+  padding: var(--space-1) var(--space-3) var(--space-1) 0;
+  border-bottom: 1px solid var(--line);
+  background: inherit;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 400;
+  text-align: left;
+}
+
+table.panel-table td {
+  padding: 3px var(--space-3) 3px 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+table.panel-table tr {
+  cursor: pointer;
+}
+
+table.panel-table tr:hover td {
+  background: var(--hover);
+}
+
+table.panel-table tr.selected td {
+  background: var(--accent-weak);
+}
+
+td.mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: nowrap;
+}
+

@@ -1,0 +1,183 @@
+/* --- the page */
+
+.page {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-4) var(--space-8) 48px;
+  background: var(--canvas);
+}
+
+:root[data-look="warm"] .page {
+  padding: var(--space-6) 40px 56px;
+}
+
+.page article {
+  max-width: 880px;
+}
+
+.sh-head .kindline {
+  flex-wrap: wrap;
+}
+
+.sh-head .kindline .file {
+  margin-left: auto;
+  color: var(--text-faint);
+  font-size: 11px;
+}
+
+.sh-head .kindline .fi.product {
+  display: inline-flex;
+}
+
+/* the version of the format on the Product page, in warning when uspecsui reads an older one */
+.sh-head .kindline .version.newer {
+  color: var(--warning);
+}
+
+.sh-head h1 .acts .sh-star {
+  opacity: 1;
+}
+
+.sh-fields dd {
+  display: block;
+}
+
+.sh-fields ul.bullets {
+  margin: var(--space-1) 0 0;
+  padding-left: 18px;
+}
+
+.sh-sec h3 {
+  margin: var(--space-3) 0 var(--space-1);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+ul.bullets {
+  margin: var(--space-1) 0;
+  padding-left: 18px;
+}
+
+ul.plain {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+ul.plain > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 3px 0;
+}
+
+li.focus {
+  border-radius: var(--radius-sm);
+  background: var(--warning-weak);
+}
+
+/* A link to an item: its kind tile and its ID */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chip:hover {
+  text-decoration: none;
+}
+
+.chip:hover .sh-ref,
+.chip:hover > span:last-child {
+  text-decoration: underline;
+}
+
+.part {
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.via {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.sh-links .counts,
+table.counts {
+  width: auto;
+}
+
+.sh-links .number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.sh-links td {
+  height: auto;
+  min-height: 28px;
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+
+.sh-path h3 .label {
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.sh-path h3 .condition {
+  font-weight: 400;
+}
+
+.upstreams {
+  color: var(--text-muted);
+}
+
+/* A requirement of a use case, a rule of an element, or a grant of an access rule, as a card under its owner: its head, the chip of its
+   ID, its name, its status, and where it applies; its statement, in the face of a description; its fields, small; and its body */
+.statement {
+  margin: 0 0 var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.statement .head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.statement .head .title {
+  font-weight: 600;
+}
+
+/* the steps and the paths of the use case that cite a requirement, at the end of its head */
+.statement .head .at {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1);
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+}
+
+.statement .sh-desc {
+  margin: var(--space-1-5) 0 0;
+}
+
+.statement .sh-fields {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-small);
+}
+
+.statement .sh-body {
+  margin-top: var(--space-2);
+}
+

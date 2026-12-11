@@ -21,4 +21,4 @@ The person may be a CEO: talk about the business, never about the MetaModel.
 - Put each requirement where [Requirement-BR-1](../metamodel/Requirement.md#requirement-br-1-where-a-requirement-goes) says
 - What nobody knows yet becomes a `// TODO` ([BR-1](../rules/BR-1.md)); a fact that nobody has confirmed is Knowledge with `status: proposed`
 - Never invent a rule or a requirement. A new item is written `status: proposed`, unless the person says otherwise; point them to the proposed items in `.overview.md`
-- Note what the MetaModel cannot express in `.coverage.md`, apart from the questions to the person, and the sources the person points to, see [Gaps of the model](gaps.md) and [Coverage](../format.md#coverage)
+- Note what the MetaModel cannot express in `.coverage.md`, apart from the questions to the person, and the sources the person points to, see [Gaps of the model](gaps.md) and [Coverage](../format/product.md#coverage)

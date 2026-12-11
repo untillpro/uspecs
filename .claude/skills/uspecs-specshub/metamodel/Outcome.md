@@ -1,6 +1,6 @@
 # Outcome
 
-An [Entity](Entity.md) that an ActionStep writes, whether it creates it, changes it, or deletes it, the fields it writes, and the state it moves into, written in the `outcomes` of the step, see [format.md](../format.md#use-cases). A change of fields is the Entity with its fields, e.g. "System applies the changes of prices" with `- outcomes: [`Article`].price`, or the Entity alone, when the sentence of the step says which fields change. An outcome may name an [EntityGroup](EntityGroup.md), and stands then for one of its Entities.
+An [Entity](Entity.md) that an ActionStep writes, whether it creates it, changes it, or deletes it, the fields it writes, and the state it moves into, written in the `outcomes` of the step, see [format.md](../format/use-cases.md#use-cases). A change of fields is the Entity with its fields, e.g. "System applies the changes of prices" with `- outcomes: [`Article`].price`, or the Entity alone, when the sentence of the step says which fields change. An outcome may name an [EntityGroup](EntityGroup.md), and stands then for one of its Entities.
 
 ## Fields
 

@@ -1,0 +1,228 @@
+/* The layout of the app, on the tokens, the type, and the components of uspecsui.css; no colour or face of
+   its own */
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow: hidden;
+}
+
+.id,
+.file,
+.label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: var(--canvas);
+}
+
+.status,
+.status-line {
+  color: var(--text-muted);
+}
+
+/* --- the header, until the title bar and the status bar take its parts */
+
+header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--titlebar-h);
+  padding: 0 var(--space-2);
+  border-bottom: 1px solid var(--line);
+  background: var(--chrome);
+  color: var(--text-muted);
+  font-size: 12px;
+  user-select: none;
+}
+
+header .product {
+  max-width: 30%;
+  overflow: hidden;
+  color: var(--text);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+header .sh-iconbtn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+header .summary {
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sh-btn.on {
+  border-color: var(--accent);
+  background: var(--accent-weak);
+  color: var(--text);
+}
+
+.sh-btn .sh-count {
+  margin-left: 2px;
+}
+
+/* --- the settings */
+
+/* --- the Activity Bar, the Manage menu of its gear, and the notification, at the bottom of the window, which has no status bar yet */
+
+.sh-activity .act.open {
+  color: var(--text);
+}
+
+.app .sh-manage {
+  position: fixed;
+  bottom: 4px;
+}
+
+/* The menu of the switch of the product shown, under the switch, each product's count at its end */
+
+.app .sh-products {
+  position: fixed;
+  z-index: 20;
+}
+
+/* The click is the switch's, wherever on it, so that the menu opens under its left edge */
+.sh-switch > * {
+  pointer-events: none;
+}
+
+.sh-products .mi .sh-count {
+  margin-left: auto;
+}
+
+.app .sh-notice {
+  position: fixed;
+  bottom: 12px;
+}
+
+.sh-notice > .ic.warning {
+  color: var(--warning);
+}
+
+/* --- the body: the tree on the left, the whole height; on the right the page, with the panel under it; a sash between each two, and,
+   in the warm look, the page and the panel two sheets on the ground */
+
+.body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: var(--activitybar-w) clamp(170px, var(--sidebar-w), 50%) var(--sash) 1fr;
+  min-height: 0;
+}
+
+/* the side bar hidden by the Specifications Hub icon */
+.body.bare {
+  grid-template-columns: var(--activitybar-w) 1fr;
+}
+
+:root[data-look="warm"] .body {
+  background: var(--chrome);
+}
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.editor > .sh-sash {
+  flex: none;
+}
+
+:root[data-look="warm"] .editor {
+  margin: 0 var(--space-2) 0 0;
+}
+
+/* the tabs and the breadcrumbs over the page; in the warm look, the top of the sheet of the page, which then has no top edge of its
+   own */
+.editor > .sh-tabs {
+  flex: 0 0 var(--tab-h);
+  /* A tab pressed to drag it selects no text */
+  user-select: none;
+}
+
+.editor > .sh-crumbs {
+  flex: 0 0 22px;
+}
+
+.sh-crumbs .crumb {
+  color: inherit;
+  cursor: pointer;
+}
+
+.sh-crumbs .crumb:hover {
+  color: var(--text);
+}
+
+.sh-crumbs .sep {
+  display: inline-flex;
+}
+
+.sh-crumbs .sep svg {
+  width: 12px;
+  height: 12px;
+}
+
+:root[data-look="warm"] .page {
+  border-inline: 1px solid var(--line);
+}
+
+:root[data-look="warm"] .editor:has(> .panel) > .page {
+  border-bottom: 1px solid var(--line);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+
+/* while a sash drags, over the whole window */
+.sash-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+}
+
+.sash-cover.ew {
+  cursor: ew-resize;
+}
+
+.sash-cover.ns {
+  cursor: ns-resize;
+}
+
+/* The side bar: its head, Starred only, the worksets, the search, and the line of the hub, fixed; the rows under it scroll alone */
+.browser {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--surface);
+}
+.browser > * {
+  flex: none;
+}
+.browser > .sh-tree {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.browser .sh-tree-rows {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding-bottom: 24px;
+}
+

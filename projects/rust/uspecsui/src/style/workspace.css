@@ -1,0 +1,203 @@
+/* The tree of a workspace: the name of the hub; the sections, which open and close; a topic muted; an empty default in italics; the
+   rows of a project, its parts, its folders and files, and its links to the rule sets of the Library */
+.sh-row.hub .hub-name {
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sh-row.root.section {
+  cursor: pointer;
+}
+.sh-row.root.section .nm.link:hover {
+  text-decoration: underline;
+}
+.sh-row.topic > .nm {
+  color: var(--text-muted);
+}
+.sh-row.empty .nm {
+  font-style: italic;
+  color: var(--text-faint);
+}
+.sh-row.dir,
+.sh-row.dir > .nm {
+  cursor: default;
+  color: var(--text-muted);
+}
+.sh-row.link > .nm {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+article .muted {
+  color: var(--text-muted);
+}
+article ul.plain li {
+  margin: 2px 0;
+}
+/* The components of an Architecture, a line each that wraps as text does, what it does after its paths */
+article ul.sh-components > li {
+  display: block;
+  line-height: 1.8;
+}
+article ul.sh-components .sh-cpath {
+  white-space: nowrap;
+}
+.sh-row .sh-count.mark {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* The folders and the files of a project: in the tree, the component a folder or a file is of, faint, after its name; on the page of a
+   file, its text read-only, its lines numbered in a gutter, which a selection leaves out, and a warning over it when it is cut or no text */
+.sh-row .cmp {
+  margin-left: 6px;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+.sh-row.dir > .nm {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.sh-row.muted {
+  color: var(--text-faint);
+  font-style: italic;
+}
+article .sh-cpath code,
+article .sh-cpath .chip {
+  font-family: var(--font-mono);
+}
+article h2.sh-sub {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+table.sh-table {
+  border-collapse: collapse;
+  margin-top: var(--space-3);
+  font-size: 13px;
+}
+table.sh-table th {
+  color: var(--text-muted);
+  font-weight: 400;
+  font-size: 12px;
+  text-align: left;
+}
+table.sh-table th,
+table.sh-table td {
+  padding: 3px var(--space-6) 3px 0;
+  border-bottom: 1px solid var(--line);
+}
+/* A line of a file found by the search, under its file: its number, then its text */
+.sh-row.hit .lno {
+  flex: none;
+  min-width: 3ch;
+  margin-right: var(--space-2);
+  color: var(--text-faint);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+/* A folder over what the search found, that matches itself */
+.sh-row.found .nm {
+  color: var(--accent);
+}
+.sh-file-warning {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 4px;
+  background: var(--warning-weak);
+  font-size: 13px;
+}
+.sh-file-warning svg {
+  color: var(--warning);
+}
+.sh-file {
+  display: flex;
+  margin-top: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow-x: auto;
+}
+.sh-file pre {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  font: 12px/16px var(--font-mono);
+  white-space: pre;
+}
+.sh-file .gutter {
+  border-right: 1px solid var(--line);
+  color: var(--text-faint);
+  text-align: right;
+  user-select: none;
+}
+/* The text of a file colored by its language, the families of the highlighter in the colors of the tokens, so that each look and
+   appearance colors it as its own */
+.sh-file .hl-k { color: var(--accent); }
+.sh-file .hl-s { color: var(--success); }
+.sh-file .hl-c { color: var(--text-faint); font-style: italic; }
+.sh-file .hl-f { color: var(--info); }
+.sh-file .hl-t { color: var(--project); }
+.sh-file .hl-co,
+.sh-file .hl-n { color: var(--warning); }
+.sh-file .hl-m,
+.sh-file .hl-at { color: var(--work); }
+.sh-file .hl-pr,
+.sh-file .hl-tg { color: var(--product); }
+.sh-file .hl-em { font-style: italic; }
+
+/* Find in the page: its box at the top right of the editor, over the page, as an editor has it, and its marks, every match on the weak
+   ground of a warning, the current one on a warning, as the search of the tree marks what it found */
+.sh-findbox {
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--raised);
+  box-shadow: var(--shadow-popover);
+}
+.sh-findbox[hidden] {
+  display: none;
+}
+.sh-findbox input {
+  width: 220px;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--canvas);
+  color: var(--text);
+  font: inherit;
+  outline: none;
+}
+.sh-findbox input:focus {
+  border-color: var(--accent);
+}
+.sh-findbox.none input {
+  border-color: var(--danger);
+}
+.sh-findbox .n {
+  min-width: 72px;
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+  white-space: nowrap;
+}
+.sh-findbox .sh-iconbtn svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+::highlight(sh-find) {
+  background-color: var(--warning-weak);
+}
+::highlight(sh-find-current) {
+  background-color: var(--warning);
+  color: var(--chrome);
+}
