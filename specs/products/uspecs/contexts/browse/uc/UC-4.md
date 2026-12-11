@@ -119,7 +119,7 @@ Each crumb opens its page now, as a link does; the menus come later.
 
 ### UC-4-R6: The design of a product
 
-The page of an interaction context of the design shows its drawing, or each of its named drawings, drawn in a frame of its own by the design systems of the product, the shared one, then the one of its channel, with the profile of the channel, in each theme and layout that the shell of the channel names, laid out at the size its content needs and fitted to the width of the page, or zoomed from 25% to 200%, and drawn again as their files change; then its parts, each component with what it does there, the steps it serves, and the fields it shows. The page of a component draws it alone, as each drawing that places it writes it, a place each in a switch, or, when no drawing places it, inside the components that use it, in their places. A step of a use case names the interaction contexts that support it, a component its tag, and a channel of kind `ui` the folder of its design.
+The page of an interaction context of the design shows its drawing, or each of its named drawings, drawn in a frame of its own by the design systems of the product, the shared one, then the one of its channel, with the profile of the channel, in each theme and layout that the shell of the channel names, laid out at the size its content needs and fitted to the width of the page, or zoomed from 25% to 200%, and drawn again as their files change; then its parts, each component with what it does there, the steps it serves, and the fields it shows. The page of a component draws it alone, as each drawing that places it writes it, a place each in a switch, or, when no drawing places it, inside the components that use it, in their places. A step of a use case names the interaction contexts that support it, a component its tag, and a channel of kind `ui` the folder of its design; a channel names the deliverables that provide it, Delivered by, each linked.
 
 - upstreams:
   - [Maxim]
@@ -186,7 +186,7 @@ A folder is read when it is first opened in the tree, one level, its listing kep
 
 ### UC-4-R13: The page of a deliverable
 
-The page of a deliverable shows its kind, how it is delivered, the projects it is built from, Built from, the project that builds and releases it, Built by, e.g. its DevOps project, each linked, and its builds, as its fields.
+The page of a deliverable shows its kind, how it is delivered, the projects it is built from, Built from, the project that builds and releases it, Built by, e.g. its DevOps project, each linked, and its builds, as its fields; then the channels it provides, Channels, by product, each linked to the channel.
 
 - upstreams:
   - [Maxim]

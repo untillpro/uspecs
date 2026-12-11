@@ -172,7 +172,7 @@ pub(super) fn hub_page(hub: &Hub, state: State, key: &str) -> Element {
         Some(ws::Place::Set(kind, set)) => set_page(&draw, key, kind, set),
         Some(ws::Place::Rule(set, rule)) => rule_page(&draw, key, &format!("{}, {}", set.name, topic_title(set, rule)), rule),
         Some(ws::Place::ProjectRule(project, rule)) => rule_page(&draw, key, &project.name, rule),
-        Some(ws::Place::Deliverable(doc)) => doc_page(&draw, key, doc, tile("work", "DLV", "Deliverable"), "Deliverable"),
+        Some(ws::Place::Deliverable(doc)) => doc_page(&draw, key, doc, tile("work", "DLV", "Deliverable"), "Deliverable", provided(&draw, doc_name(doc))),
         Some(ws::Place::Project(project)) => project_page(&draw, key, project),
         Some(ws::Place::Part(project, part)) => part_page(&draw, key, project, part),
         Some(ws::Place::Component(project, component)) => component_page(state, workspace, project, component),
@@ -432,7 +432,55 @@ fn rule_page(draw: &Draw, key: &str, place: &str, rule: &Rule) -> Element {
 }
 
 /// A file of the workspace whole: its head, its description, its fields, and a section per `##`.
-fn doc_page(draw: &Draw, key: &str, doc: &Doc, kind: Element, words: &str) -> Element {
+/// A channel that a deliverable provides, and its page, if the product has it.
+type Provided = (String, Option<Page>);
+
+/// The channels that a deliverable provides, by product, as the `deliverables.md` of each names them, each a link to its page.
+fn provided(draw: &Draw, deliverable: &str) -> Option<Element> {
+    let state = draw.state;
+    let rows: Vec<(String, Vec<Provided>)> = draw
+        .hub
+        .delivered
+        .iter()
+        .filter(|one| one.deliverable == deliverable && !one.channels.is_empty())
+        .map(|one| {
+            let model = draw.hub.product(&one.product);
+            let channels = one
+                .channels
+                .iter()
+                .map(|channel| {
+                    let page = model.filter(|model| model.by_qid.contains_key(channel)).map(|_| Page::Item(format!("{}:{channel}", one.product)));
+                    (channel.clone(), page)
+                })
+                .collect();
+            (one.product.clone(), channels)
+        })
+        .collect();
+    if rows.is_empty() {
+        return None;
+    }
+    Some(rsx! {
+        dl { class: "sh-fields",
+            dt { "Channels" }
+            dd {
+                for (at, (product, channels)) in rows.into_iter().enumerate() {
+                    if at > 0 { span { "; " } }
+                    span { class: "nm", "{product}: " }
+                    for (n, (channel, page)) in channels.into_iter().enumerate() {
+                        if n > 0 { span { ", " } }
+                        if let Some(page) = page {
+                            a { class: "sh-ref", onclick: move |event| state.click(&event, page.clone()), "{channel}" }
+                        } else {
+                            span { "{channel}" }
+                        }
+                    }
+                }
+            }
+        }
+    })
+}
+
+fn doc_page(draw: &Draw, key: &str, doc: &Doc, kind: Element, words: &str, more: Option<Element>) -> Element {
     let status = doc.field("status").unwrap_or_default().to_string();
     let sections: Vec<Section> = doc
         .sections
@@ -444,6 +492,7 @@ fn doc_page(draw: &Draw, key: &str, doc: &Doc, kind: Element, words: &str) -> El
             {head(kind, words, "", &doc.path, doc_name(doc), "", &status, page_star(draw, key))}
             if !doc.description.is_empty() { p { class: "sh-desc", {text(draw, &doc.path, &doc.description)} } }
             {fields(draw, &doc.path, &doc.fields)}
+            if let Some(more) = more { {more} }
             {markdown(draw, &doc.path, &doc.intro)}
             {sections_view(draw.state, key, sections)}
         }

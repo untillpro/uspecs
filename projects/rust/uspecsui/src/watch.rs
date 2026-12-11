@@ -72,7 +72,7 @@ fn read(home: &Path, loaders: &mut Vec<Loader>) -> Arc<Hub> {
     for gone in loaders.iter() {
         tracing::info!("{} is no longer a product of the hub", gone.root().display());
     }
-    let products = kept
+    let products: Vec<Arc<Model>> = kept
         .iter_mut()
         .map(|(loader, first)| {
             let model = loader.load();
@@ -82,7 +82,8 @@ fn read(home: &Path, loaders: &mut Vec<Loader>) -> Arc<Hub> {
         .collect();
     *loaders = kept.into_iter().map(|(loader, _)| loader).collect();
     let workspace = workspace::read_workspace(home).map(Arc::new);
-    Arc::new(Hub { products, workspace })
+    let delivered = crate::hub::delivered(&products);
+    Arc::new(Hub { products, workspace, delivered })
 }
 
 /// The paths that an event changed, a write or a removal, none under `.git`.

@@ -70,6 +70,46 @@ pub struct Hub {
     pub products: Vec<Arc<Model>>,
     /// The workspace, when the hub is one: its Library, its deliverables, and its projects.
     pub workspace: Option<Arc<Workspace>>,
+    /// The deliverables of each product, with the channels of the product each provides, from its `deliverables.md`.
+    pub delivered: Vec<Delivered>,
+}
+
+/// A deliverable that a product runs on, by its ID, and the channels of the product it provides, by their IDs, as a line of
+/// `## Deliverables` of its `deliverables.md` names them after `; channels:`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Delivered {
+    pub product: String,
+    pub deliverable: String,
+    pub channels: Vec<String>,
+}
+
+/// The deliverables of every product, read from the `deliverables.md` of each that has one.
+pub fn delivered(products: &[Arc<Model>]) -> Vec<Delivered> {
+    products
+        .iter()
+        .filter_map(|model| std::fs::read_to_string(model.root.join("deliverables.md")).ok().map(|text| parse_delivered(&name_of(model), &text)))
+        .flatten()
+        .collect()
+}
+
+/// The lines of `## Deliverables` of a `deliverables.md`: `- [<ID>](<file>): <what it does>; channels: <Channel>, ...`.
+pub fn parse_delivered(product: &str, text: &str) -> Vec<Delivered> {
+    let mut found = Vec::new();
+    let mut inside = false;
+    for line in text.lines() {
+        if let Some(title) = line.strip_prefix("## ") {
+            inside = title.trim() == "Deliverables";
+            continue;
+        }
+        let Some(rest) = line.strip_prefix("- [").filter(|_| inside) else { continue };
+        let Some((deliverable, after)) = rest.split_once(']') else { continue };
+        let channels = after
+            .rsplit_once("; channels:")
+            .map(|(_, names)| names.split(',').map(|name| name.trim().trim_matches('`').to_string()).filter(|name| !name.is_empty()).collect())
+            .unwrap_or_default();
+        found.push(Delivered { product: product.to_string(), deliverable: deliverable.trim().to_string(), channels });
+    }
+    found
 }
 
 impl Hub {
@@ -119,6 +159,16 @@ pub fn qualify(key: &str, product: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn delivered_channels() {
+        let text = "# Deliverables\n\n## Overview\n\n- [not](a.md): in the overview\n\n## Deliverables\n\n- [ordering-server](../../deliverables/ordering-server.md): takes the orders; channels: TableQR, `PaymentWebhook`\n- [ordering-lib](../../deliverables/ordering-lib.md): shared code\n";
+        let found = parse_delivered("ordering", text);
+        assert_eq!(found.len(), 2);
+        assert_eq!(found[0].deliverable, "ordering-server");
+        assert_eq!(found[0].channels, ["TableQR", "PaymentWebhook"]);
+        assert!(found[1].channels.is_empty());
+    }
 
     #[test]
     fn keys() {

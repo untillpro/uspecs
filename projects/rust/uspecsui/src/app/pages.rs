@@ -682,7 +682,7 @@ pub(super) fn item_page(model: &Model, state: State, index: usize) -> Element {
                 }
             }
             if !description.is_empty() { p { class: "sh-desc", {rich(model, state, item.file, &description)} } }
-            {fields_with(model, state, item.file, &fields, channel_design(model, state, index))}
+            {fields_with(model, state, item.file, &fields, channel_rows(model, state, index))}
             if !lookup { {body_view(model, state, item.file, &item.body)} }
             // The page of a path draws it as the page of its use case does, a card after its fields, under no heading of its own
             if item.kind == Kind::Path { {path_page_card(model, state, index)} }
@@ -816,6 +816,45 @@ pub(super) fn fields_view(model: &Model, state: State, from: usize, fields: &[us
 }
 
 /// The fields, and rows of what the page adds to them, such as the design of a channel.
+/// The rows that a channel adds to its fields: its design, and the deliverables that provide it, Delivered by, each a link to its page,
+/// as `deliverables.md` of the product names them.
+fn channel_rows(model: &Model, state: State, index: usize) -> Option<Element> {
+    if model.items[index].kind != Kind::Channel {
+        return None;
+    }
+    let design = channel_design(model, state, index);
+    let product = name_of(model);
+    let id = model.items[index].id.clone();
+    let by: Vec<String> = state
+        .hub
+        .read()
+        .as_ref()
+        .map(|hub| hub.delivered.iter().filter(|one| one.product == product && one.channels.contains(&id)).map(|one| one.deliverable.clone()).collect())
+        .unwrap_or_default();
+    if design.is_none() && by.is_empty() {
+        return None;
+    }
+    Some(rsx! {
+        if let Some(design) = design { {design} }
+        if !by.is_empty() {
+            dt { "Delivered by" }
+            dd {
+                for (at, deliverable) in by.into_iter().enumerate() {
+                    if at > 0 { span { ", " } }
+                    a {
+                        class: "sh-ref",
+                        onclick: {
+                            let page = Page::Hub(format!("deliverable/{deliverable}"));
+                            move |event| state.click(&event, page.clone())
+                        },
+                        "{deliverable}"
+                    }
+                }
+            }
+        }
+    })
+}
+
 pub(super) fn fields_with(model: &Model, state: State, from: usize, fields: &[uspecs_model::Field], more: Option<Element>) -> Element {
     if fields.is_empty() && more.is_none() {
         return rsx! {};
