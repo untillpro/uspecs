@@ -35,3 +35,4 @@ The rules across the elements of the MetaModel, one per file. The rules of one e
 | [BR-27](BR-27.md) | An item of a variant where it holds                          | tool         | citing a Normative item or a Knowledge item that holds in some variants only |
 | [BR-28](BR-28.md) | An _index.md says what it holds                              | tool, partly | writing an _index.md, or adding a subfolder                                  |
 | [BR-29](BR-29.md) | The version of the format                                    | tool         | creating a specification, or after the skill changes the format              |
+| [BR-30](BR-30.md) | A file is split by topic before it grows large               | agent        | adding to a file of a hub                                                    |
