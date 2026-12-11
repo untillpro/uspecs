@@ -82,10 +82,10 @@ Feature: Open an item
     And a click on code-rules/default selects default under Code rule sets of the Library, opens the rows above it, and shows its page in the preview tab
 
   @SC-47 @approved @UC-4-1d @UC-4-R11 @UC-4-R12
-  Scenario: A component opens its own page, with its folders and files
+  Scenario: A component opens its own page, with its paths
     Given the project ordering-backend of the workspace shop, with the component Tabs, `tabs/`, and a diagram of its flows
     When the analyst picks Tabs under Architecture of ordering-backend in the tree
-    Then the preview tab shows the page of Tabs: keeps the open tab of each table and its orders, ordering-backend, its path tabs/, and the folders and files of tabs/, each a link
+    Then the preview tab shows the page of Tabs: keeps the open tab of each table and its orders, ordering-backend, and its path tabs/, a link, and no list of its folders and files
     And the row of Tabs opens to the folders and files of tabs/
     And the page of the Architecture of ordering-backend shows Tabs a line, a link to its page
 
@@ -95,7 +95,8 @@ Feature: Open an item
     When the analyst opens Scope of ordering-backend in the tree
     Then it shows the folders and files of code/backend/, but tools/, tabs/ marked Tabs, and cmd/ marked with no component
     And a click on the arrow of cmd/ reads cmd/ and opens it to server/, marked Server
-    And a click on cmd/ shows the page of the folder cmd/ in the preview tab, its folders and files each a link
+    And a click on cmd/ opens or closes it, and shows no page, as a folder has none
+    And the page of Scope shows the root code/backend/ and its patterns, and no list of its folders and files
 
   @SC-53 @approved @UC-4-1f @UC-4-R12
   Scenario: A file opens read-only, at most its first megabyte

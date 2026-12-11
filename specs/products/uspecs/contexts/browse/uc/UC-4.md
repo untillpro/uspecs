@@ -1,6 +1,6 @@
 # UC-4: Open an item
 
-The analyst opens the page of an item, of a group, or of a product, or of the Library, a rule set, a rule, a deliverable, a project, a part of a project, a component of it, or a folder or a file of it, in a tab of the editor.
+The analyst opens the page of an item, of a group, or of a product, or of the Library, a rule set, a rule, a deliverable, a project, a part of a project, a component of it, or a file of it, in a tab of the editor; a folder of a project has no page, as the tree shows it.
 
 - upstreams:
   - [G-1]
@@ -15,7 +15,7 @@ The analyst opens the page of an item, of a group, or of a product, or of the Li
 
 ## main
 
-1. [`Analyst`] picks an [`Item`], a [`Group`], or a [`Product`], or the [`Library`], a [`RuleSet`], a rule of it, a [`Deliverable`], a [`Project`], or its Architecture, its Scope, or its Rules, a [`Component`] of it, or a folder or a file of it: a row of the tree, a link of a page, a crumb of the breadcrumbs, a line that the search found, or an [`OpenQuestion`] or a [`Problem`] in the panel
+1. [`Analyst`] picks an [`Item`], a [`Group`], or a [`Product`], or the [`Library`], a [`RuleSet`], a rule of it, a [`Deliverable`], a [`Project`], or its Architecture, its Scope, or its Rules, a [`Component`] of it, or a file of it: a row of the tree, a link of a page, a crumb of the breadcrumbs, a line that the search found, or an [`OpenQuestion`] or a [`Problem`] in the panel
 2. System shows its page in the [`Tab`] that has it, or in the preview tab, which the next pick reuses, at its top, or at the mark or the match picked, makes a preview tab whose page is picked again a regular tab, and opens the [`Tree`] down to it ([Tab-BR-1], [UC-4-R1], [UC-4-R2], [UC-4-R3], [UC-4-R4], [UC-4-R7], [UC-4-R8], [UC-4-R9], [UC-4-R10], [UC-4-R13], [UC-4-R11])
    - outcomes: [`Tab`], [`Tree`].open
 
@@ -44,14 +44,14 @@ The analyst opens the page of an item, of a group, or of a product, or of the Li
 
 ## 1d. The analyst picks a component of the Architecture of a project
 
-1. System shows the page of the [`Component`] in the preview [`Tab`], with what it does, its paths, and its folders and files, and opens its row in the [`Tree`] to them ([UC-4-R11], [UC-4-R12])
+1. System shows the page of the [`Component`] in the preview [`Tab`], with what it does and its paths, and opens its row in the [`Tree`] to its folders and files ([UC-4-R11], [UC-4-R12])
    - outcomes: [`Tab`], [`Tree`].open
 
 - ending: success
 
-## 1f. The analyst picks a folder or a file of a project, under its Scope or under a component
+## 1f. The analyst picks a file of a project, under its Scope or under a component
 
-1. System shows the page of the folder, its folders and files, or of the file, its text read-only with its line numbers, in the preview [`Tab`], a folder read when it is first opened, a file when its page opens ([UC-4-R12])
+1. System shows the page of the file, its text read-only with its line numbers, in the preview [`Tab`], the file read when its page opens ([UC-4-R12])
    - outcomes: [`Tab`]
 
 - ending: success
@@ -174,15 +174,15 @@ The page of the Architecture of a project, or of a subsystem of it, shows its co
 
 Each component is a link to its page ([UC-4-R12]), as a pick of it in the tree, or of its node in the diagram, opens it.
 
-### UC-4-R12: The pages of a component, a folder, and a file
+### UC-4-R12: The pages of a component and a file
 
-The page of a component shows its name, what it does, its project, its subsystem, and its paths, each a link, then its folders and files, those of its paths, each a link to its page. The page of a folder of a project shows its path from the root of the project, the component it is of, and its folders, then its files, each a link to its page; those that the patterns of the Scope of the project leave out not shown. The page of a file shows its path, the component it is of, its size, and its text, read-only, in a monospaced face, with its line numbers, colored by its language, as an editor colors it, its keywords, strings, comments, functions, types, and numbers each in a color of the look and the appearance, when its name tells its language, and the file is of 256 KB at most, plain otherwise; a file over 1 MB shows a warning that it is too large, and its first megabyte alone, and a file that is not text says so, and shows nothing of it.
+The page of a component shows its name, what it does, its project, its subsystem, and its paths, each a link: a file to its page, and a folder, which has no page, to its row in the tree, under the component, opened with the rows over it; the tree shows the folders and files, so no page lists them. A folder is a row of the tree alone: a click opens or closes it, and a folder in the breadcrumbs of a file is plain text. The page of Scope shows its root and the section `## Scope` of the file, with its patterns. The page of a file shows its path, the component it is of, its size, and its text, read-only, in a monospaced face, with its line numbers, colored by its language, as an editor colors it, its keywords, strings, comments, functions, types, and numbers each in a color of the look and the appearance, when its name tells its language, and the file is of 256 KB at most, plain otherwise; a file over 1 MB shows a warning that it is too large, and its first megabyte alone, and a file that is not text says so, and shows nothing of it.
 
 - upstreams:
   - [Maxim]
 - status: approved
 
-A folder is read when it is first opened, in the tree or on a page, one level, its listing kept and read again when the folder changes; a file is read when its page opens; neither is read on the thread of the window, so that a large folder or a slow disk never stops it. The right-click menu of a folder or a file, in the tree and on its page, opens it on the remote, Open Folder on Remote or Open File on Remote, or in the editor of the system, Open in Editor.
+A folder is read when it is first opened in the tree, one level, its listing kept and read again when the folder changes; a file is read when its page opens; neither is read on the thread of the window, so that a large folder or a slow disk never stops it. The right-click menu of a folder in the tree, or of a file in the tree and on its page, opens it on the remote, Open Folder on Remote or Open File on Remote, or in the editor of the system, Open in Editor.
 
 ### UC-4-R13: The page of a deliverable
 
@@ -220,6 +220,6 @@ The page of a deliverable shows its kind, how it is delivered, the projects it i
 [UC-4-R13]: #uc-4-r13-the-page-of-a-deliverable
 [UC-4-R11]: #uc-4-r11-the-page-of-the-architecture-of-a-project
 [Project-BR-1]: ../../hub/model/Project.md#project-br-1-a-link-names-the-rule-set-by-its-path
-[UC-4-R12]: #uc-4-r12-the-pages-of-a-component-a-folder-and-a-file
+[UC-4-R12]: #uc-4-r12-the-pages-of-a-component-and-a-file
 [Library-BR-1]: ../../hub/model/Library.md#library-br-1-its-kinds-and-their-defaults-always
 [Maxim]: ../../../origins/Maxim.md

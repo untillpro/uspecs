@@ -137,14 +137,35 @@ pub(super) fn size_words(size: u64) -> String {
     }
 }
 
-/// A link to a folder or a file of a project, by its path from the root of the project.
-fn entry_link(state: State, project: &str, path: &str, dir: bool, label: &str) -> Element {
-    let page = Page::Hub(format!("project/{project}/{}/{path}", if dir { "dir" } else { "file" }));
+/// A path of a component, by its path from the root of the project: a file a link to its page; a folder, which has no page, a link
+/// that opens it in the tree, under the component, `owner` the page of the component, with the rows over it.
+fn entry_link(state: State, project: &str, path: &str, dir: bool, label: &str, owner: &str) -> Element {
+    let page = format!("project/{project}/{}/{path}", if dir { "dir" } else { "file" });
     let label = if dir { format!("{label}/") } else { label.to_string() };
+    let owner = owner.to_string();
     rsx! {
         span { class: "fi", {icon(if dir { "folder" } else { "file" })} }
         " "
-        a { class: "chip", onclick: move |event| state.click(&event, page.clone()), "{label}" }
+        a {
+            class: "chip",
+            title: if dir { "Opens the folder in the tree" } else { "" },
+            onclick: move |event| {
+                if !dir {
+                    state.click(&event, Page::Hub(page.clone()));
+                    return;
+                }
+                let Some(hub) = state.hub.peek().clone() else { return };
+                let mut keys = hubtree::hub_reveal(&hub, &owner);
+                keys.extend([hubtree::ws_key(&owner), hubtree::ws_key(&page)]);
+                let mut expanded = state.expanded;
+                let mut write = expanded.write();
+                for key in keys {
+                    write.remove(&format!("{}{key}", hubtree::CLOSED));
+                    write.insert(key);
+                }
+            },
+            "{label}"
+        }
     }
 }
 
@@ -153,6 +174,7 @@ fn entry_link(state: State, project: &str, path: &str, dir: bool, label: &str) -
 pub(super) fn component_page(state: State, workspace: &Workspace, project: &Project, component: &Component) -> Element {
     let (code, words) = if component.subsystem { ("SUB", "Subsystem") } else { ("CMP", "Component") };
     let file = format!("{}:{}", component.path, component.line);
+    let owner = format!("project/{}/architecture/{}", project.name, component.name);
     let project_page = Page::Hub(format!("project/{}", project.name));
     let name = project.name.clone();
     let paths: Vec<(String, bool)> = component
@@ -185,7 +207,7 @@ pub(super) fn component_page(state: State, workspace: &Workspace, project: &Proj
                 dd {
                     if paths.is_empty() { span { class: "muted", "none" } }
                     for (path, dir) in paths.iter() {
-                        span { key: "{path}", class: "sh-cpath", {entry_link(state, &project.name, path, *dir, path)} " " }
+                        span { key: "{path}", class: "sh-cpath", {entry_link(state, &project.name, path, *dir, path, &owner)} " " }
                     }
                 }
             }
@@ -239,53 +261,6 @@ fn component_field(state: State, project: &Project, path: &str) -> Element {
             rsx! { a { class: "chip", onclick: move |event| state.click(&event, page.clone()), "{name}" } }
         }
         None => rsx! { span { class: "muted", "none" } },
-    }
-}
-
-/// The page of a folder of a project: its path, the component it is of, and its folders, then its files, each a link to its page,
-/// with its component and its size.
-#[component]
-pub(super) fn DirPage(project: String, dir: String) -> Element {
-    let state = use_context::<State>();
-    let loaded = use_listing(state, &project, &dir);
-    let hub = (*state.hub.read()).clone();
-    let Some(workspace) = hub.as_ref().and_then(|hub| hub.workspace.clone()) else { return rsx! {} };
-    let Some(found) = workspace.projects.iter().find(|one| one.name == project) else { return rsx! {} };
-    let file = format!("{}{}/", found.root, dir);
-    let entries: Vec<ws::Entry> = match &loaded {
-        Some(Loaded::Dir(entries)) => entries.iter().cloned().collect(),
-        _ => Vec::new(),
-    };
-    rsx! {
-        article {
-            {entry_head(state, found, "Folder", true, &file, &format!("{dir}/"))}
-            dl { class: "sh-fields",
-                dt { "Component" }
-                dd { {component_field(state, found, &dir)} }
-            }
-            match loaded {
-                None => rsx! { p { class: "sh-desc", "Reading..." } },
-                Some(Loaded::Failed(why)) => rsx! { p { class: "sh-desc", "Not read: {why}" } },
-                _ => rsx! {
-                    table { class: "sh-table",
-                        tr { th { "Name" } th { "Component" } th { "Size" } }
-                        for entry in entries.iter() {
-                            {
-                                let path = if dir.is_empty() { entry.name.clone() } else { format!("{dir}/{}", entry.name) };
-                                let size = if entry.dir { String::new() } else { size_words(entry.size) };
-                                rsx! {
-                                    tr { key: "{path}",
-                                        td { {entry_link(state, &project, &path, entry.dir, &entry.name)} }
-                                        td { {component_field(state, found, &path)} }
-                                        td { class: "muted", "{size}" }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                },
-            }
-        }
     }
 }
 

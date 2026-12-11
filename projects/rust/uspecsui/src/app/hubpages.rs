@@ -124,13 +124,12 @@ pub(super) fn hub_crumbs(hub: &Hub, state: State, key: &str) -> Element {
                 (project.name.clone(), Some(Page::Hub(format!("project/{}", project.name)))),
                 ("Scope".to_string(), Some(Page::Hub(format!("project/{}/scope", project.name)))),
             ]);
-            // Each folder over it, a crumb that opens its page
+            // Each folder over it, a crumb of plain text, as a folder has no page; the tree shows it
             let names: Vec<&str> = path.split('/').collect();
             for at in 0..names.len() {
                 let last = at + 1 == names.len();
-                let target = (!last).then(|| Page::Hub(format!("project/{}/dir/{}", project.name, names[..=at].join("/"))));
                 let label = if !last || dir { format!("{}/", names[at]) } else { names[at].to_string() };
-                parts.push((label, target));
+                parts.push((label, None));
             }
         }
         None => {}
@@ -177,7 +176,9 @@ pub(super) fn hub_page(hub: &Hub, state: State, key: &str) -> Element {
         Some(ws::Place::Project(project)) => project_page(&draw, key, project),
         Some(ws::Place::Part(project, part)) => part_page(&draw, key, project, part),
         Some(ws::Place::Component(project, component)) => component_page(state, workspace, project, component),
-        Some(ws::Place::Dir(project, path)) => rsx! { DirPage { key: "{key}", project: project.name.clone(), dir: path } },
+        // A folder has no page; a key of one, of a tab left by an older build or of `--open`, shows the Scope of its project, the
+        // folder open in the tree
+        Some(ws::Place::Dir(project, _)) => part_page(&draw, &format!("project/{}/scope", project.name), project, "scope"),
         Some(ws::Place::File(project, path)) => rsx! { FilePage { key: "{key}", project: project.name.clone(), path } },
         None => rsx! { p { class: "status", "{key} is not in the workspace." } },
     }
@@ -532,47 +533,6 @@ fn part_page(draw: &Draw, key: &str, project: &Project, part: &str) -> Element {
         .filter_map(|title| doc.section(title))
         .map(|section| Section::plain(format!("sec-{}", md_slug(&section.title)), section.title.clone(), count_of(&section.lines), markdown(draw, &doc.path, &section.lines)))
         .collect();
-    if part == "scope" {
-        let root = if project.root.is_empty() { "./".to_string() } else { project.root.clone() };
-        let state = draw.state;
-        let entries: Vec<(String, bool, String)> = project
-            .scope
-            .iter()
-            .map(|entry| {
-                let path = entry.trim_end_matches('/').to_string();
-                let of = project.component_of(&path).map(|component| component.name.clone()).unwrap_or_default();
-                (path, entry.ends_with('/'), of)
-            })
-            .collect();
-        let name = project.name.clone();
-        sections.insert(
-            0,
-            Section::plain(
-                "sec-files",
-                "Files",
-                entries.len(),
-                rsx! {
-                    p { class: "sh-desc", "Under its root, " code { "{root}" } ", each folder and file a link to its page, with the component it is of:" }
-                    ul { class: "plain",
-                        for (path, dir, of) in entries {
-                            {
-                                let page = Page::Hub(format!("project/{name}/{}/{path}", if dir { "dir" } else { "file" }));
-                                let label = if dir { format!("{path}/") } else { path.clone() };
-                                rsx! {
-                                    li { key: "{path}",
-                                        span { class: "fi", {icon(if dir { "folder" } else { "file" })} }
-                                        " "
-                                        a { class: "chip", onclick: move |event| state.click(&event, page.clone()), "{label}" }
-                                        if !of.is_empty() { span { class: "muted", " · {of}" } }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                },
-            ),
-        );
-    }
     if part == "architecture" && !project.components.is_empty() {
         let state = draw.state;
         let listed: Vec<(String, String, String, bool)> =
@@ -610,9 +570,14 @@ fn part_page(draw: &Draw, key: &str, project: &Project, part: &str) -> Element {
         sections.push(Section::plain("sec-rules", "Rules", project.rules().count(), project_rules(draw, project)));
     }
     let file = format!("{}:{}", doc.path, hub_file(draw.workspace, key).map_or(1, |(_, line)| line));
+    let root = if project.root.is_empty() { "./".to_string() } else { project.root.clone() };
     rsx! {
         article {
             {head(tile("project", "PRJ", "Project"), "Project", title, &file, &project.name, title, "", rsx! {})}
+            // Scope: its root and its patterns, which say what it takes; its folders and files are in the tree
+            if part == "scope" {
+                p { class: "sh-desc", "Under its root, " code { "{root}" } ", what its patterns take, as a " code { ".gitignore" } " reads them; the tree shows its folders and files." }
+            }
             {sections_view(draw.state, key, sections)}
         }
     }

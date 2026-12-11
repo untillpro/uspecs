@@ -660,6 +660,19 @@ impl State {
     }
 }
 
+/// A key of a folder of a project, `project/<p>/dir/<path>`, which has no page: the Scope of its project, and the rows of the tree
+/// that open down to the folder, the folder too.
+fn folder_scope(key: &str) -> Option<(String, Vec<String>)> {
+    let rest = key.strip_prefix("project/")?;
+    let (project, path) = rest.split_once("/dir/")?;
+    let mut open = vec![hubtree::section_key("Projects"), hubtree::ws_key(&format!("project/{project}")), hubtree::ws_key(&format!("project/{project}/scope"))];
+    let names: Vec<&str> = path.split('/').collect();
+    for count in 1..=names.len() {
+        open.push(hubtree::ws_key(&format!("project/{project}/dir/{}", names[..count].join("/"))));
+    }
+    Some((format!("project/{project}/scope"), open))
+}
+
 #[component]
 pub fn App() -> Element {
     // What the last run left for this specification; --open wins over its page, which then opens at its top
@@ -669,12 +682,33 @@ pub fn App() -> Element {
     let first = first_product();
     // The tabs the last run left, or its page in the preview tab, as a build before the tabs left it; --open opens its page in the
     // tab that has it, or in the active tab, at its top
-    let (start_tabs, start_active) = use_hook(|| {
+    let (start_tabs, start_active, start_open) = use_hook(|| {
         let mut tabs = saved.tabs.clone();
         if tabs.is_empty() {
             tabs.push(state::EditorTab { page: saved.page.clone(), scroll: saved.scroll, preview: true, pinned: false, used: 0 });
         }
         let mut active = saved.active_tab.min(tabs.len() - 1);
+        // A folder has no page: a tab of one, left by an older build, shows the Scope of its project, once
+        let was = tabs[active].page.clone();
+        for tab in tabs.iter_mut() {
+            if let Page::Hub(key) = &tab.page
+                && let Some((scope, _)) = folder_scope(key)
+            {
+                tab.page = Page::Hub(scope);
+            }
+        }
+        let shown_page = match &was {
+            Page::Hub(key) => folder_scope(key).map_or(was.clone(), |(scope, _)| Page::Hub(scope)),
+            other => other.clone(),
+        };
+        let mut seen: Vec<Page> = Vec::new();
+        tabs.retain(|tab| {
+            let first = !seen.contains(&tab.page);
+            seen.push(tab.page.clone());
+            first
+        });
+        active = tabs.iter().position(|tab| tab.page == shown_page).unwrap_or(0);
+        let mut start_open: Vec<String> = Vec::new();
         // The tabs pinned first, in their order, as a state written by hand may not have them; the active tab where it went
         let shown = tabs[active].page.clone();
         tabs.sort_by_key(|tab| !tab.pinned);
@@ -682,7 +716,15 @@ pub fn App() -> Element {
         if let Some(key) = &opened {
             // A page of the workspace by its place, e.g. `library/code-rules/python#CR-2` or `project/uspecsui`; else an item of a product
             let hub_page = ["library", "deliverable/", "project/"].iter().any(|start| key.starts_with(start));
-            let page = if hub_page { Page::Hub(key.clone()) } else { Page::Item(hub::qualify(key, &first)) };
+            // A folder, which has no page, the Scope of its project, the folder open in the tree
+            let page = match folder_scope(key) {
+                Some((scope, open)) => {
+                    start_open = open;
+                    Page::Hub(scope)
+                }
+                None if hub_page => Page::Hub(key.clone()),
+                None => Page::Item(hub::qualify(key, &first)),
+            };
             match tabs.iter().position(|tab| tab.page == page) {
                 Some(at) => active = at,
                 None => tabs[active].page = page,
@@ -693,7 +735,7 @@ pub fn App() -> Element {
             tab.used = next_use();
         }
         tabs[active].used = next_use();
-        (tabs, active)
+        (tabs, active, start_open)
     });
     let page = use_signal(|| start_tabs[start_active].page.clone());
     let tabs = use_signal(|| start_tabs.clone());
@@ -715,7 +757,7 @@ pub fn App() -> Element {
         }
     });
     let folded = use_signal(HashSet::<String>::new);
-    let expanded = use_signal(|| saved.expanded.iter().cloned().collect::<HashSet<String>>());
+    let expanded = use_signal(|| saved.expanded.iter().chain(&start_open).cloned().collect::<HashSet<String>>());
     let panel = use_signal(|| saved.panel.tab);
     let todo_who = use_signal(|| saved.panel.who.clone());
     let todo_text = use_signal(|| saved.panel.todo_text.clone());

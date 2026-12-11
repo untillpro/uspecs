@@ -75,7 +75,9 @@ pub(super) fn hub_reveal(hub: &Hub, key: &str) -> Vec<String> {
                 // A folder or a file opens Scope and each folder over it
                 ["dir" | "file", path @ ..] => {
                     keys.push(ws_key(&format!("project/{name}/scope")));
-                    for count in 1..path.len() {
+                    // A folder, which has no page, opens itself too, as `--open` of one asks
+                    let upto = if rest[0] == "dir" { path.len() + 1 } else { path.len() };
+                    for count in 1..upto {
                         keys.push(ws_key(&format!("project/{name}/dir/{}", path[..count].join("/"))));
                     }
                 }
@@ -254,9 +256,31 @@ fn ws_row_full(
     star: bool,
     note: &str,
 ) -> Element {
+    ws_row_menu(view, key, depth, toggle, mark, id, name, count, status, target, class, star, note, None)
+}
+
+/// A row as `ws_row_full` draws it, whose right-click menu is that of `menu` when it opens no page, as a folder of a project, which
+/// a click opens or closes.
+#[allow(clippy::too_many_arguments)]
+fn ws_row_menu(
+    view: &HubView,
+    key: &str,
+    depth: usize,
+    toggle: Option<(String, bool)>,
+    mark: Element,
+    id: &str,
+    name: &str,
+    count: Option<usize>,
+    status: &str,
+    target: Option<Page>,
+    class: &str,
+    star: bool,
+    note: &str,
+    menu: Option<Page>,
+) -> Element {
     let state = view.state;
     let controls = consume_context::<Controls>();
-    let pointed = target.clone();
+    let pointed = target.clone().or(menu);
     let star = match (&target, star) {
         (Some(Page::Hub(page)), true) => {
             let label = if name.is_empty() || !id.is_empty() { id.to_string() } else { name.to_string() };
@@ -638,7 +662,8 @@ fn component_view(view: &HubView, project: &Project, component: &ws::Component, 
 }
 
 /// A folder or a file of a project, by its path from the root of the project, its label as the tree shows it: a folder opening to
-/// what it holds, read when it first opens; a file opening its page; under Scope, `marks`, each with the component it is of.
+/// what it holds, read when it first opens, by a click, as it has no page of its own, its right-click menu that of the folder; a file
+/// opening its page; under Scope, `marks`, each with the component it is of.
 pub(super) fn entry_row(view: &HubView, project: &Project, path: &str, dir: bool, label: &str, depth: usize, marks: bool) -> Element {
     let kind = if dir { "dir" } else { "file" };
     let page = format!("project/{}/{kind}/{path}", project.name);
@@ -652,7 +677,7 @@ pub(super) fn entry_row(view: &HubView, project: &Project, path: &str, dir: bool
     let (name, dir_path) = (project.name.clone(), path.to_string());
     rsx! {
         div { key: "{key}", class: "group",
-            {ws_row_full(view, &format!("{key}-row"), depth, Some((key.clone(), open)), file_icon("folder"), "", &label, None, "", Some(Page::Hub(page.clone())), "cat dir", false, &mark)}
+            {ws_row_menu(view, &format!("{key}-row"), depth, Some((key.clone(), open)), file_icon("folder"), "", &label, None, "", None, "cat dir", false, &mark, Some(Page::Hub(page.clone())))}
             if open {
                 DirRows { project: name, dir: dir_path, depth: depth + 1, marks }
             }
