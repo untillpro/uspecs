@@ -32,7 +32,8 @@ them, opens its products, one at a time, which the heading Products of the tree 
   --list        print the items of each product by kind, and its problems, with no window
   --open <id>   open the page of an item, by its product and its qualified ID, e.g. shop:UC-3 or shop:payment/Payment, or
                 of a folder, a group, or a Feature, by its product and its path, e.g. shop:actors/guests or shop:normative/pos,
-                or of the glossary, e.g. shop:glossary; with no product, the first; in a workspace, a page of it by its
+                or of the glossary, e.g. shop:glossary; with no product, the first; in a hub, by the name of the hub too,
+                e.g. shop/ordering:UC-3, as the counters of the IDs name it; in a workspace, a page of it by its
                 place, e.g. library/code-rules/python#CR-2, deliverable/uspecsui, project/uspecsui/architecture
   --verbose     write the debug lines to the log too, as USPECSUI_LOG=debug does; the log is a file a day in
                 ~/.local/state/uspecsui/logs, or $XDG_STATE_HOME/uspecsui/logs, the last 7 kept
@@ -94,6 +95,16 @@ fn main() -> ExitCode {
 
     // The folder of the products: the folder opened, or its `products/`, as a repository of specifications has them, or its `specs/products/`
     let root = hub::home(&root);
+
+    // `--open` by the hub too: `<hub>/<product>:<id>`, the hub the one opened
+    let open = match open.map(|open| workspace::unhub(&open, workspace::root_of(&root).and_then(|hub| workspace::config_of(&hub)).and_then(|config| config.name).as_deref())) {
+        Some(Err(error)) => {
+            attach_terminal();
+            eprintln!("uspecsui: {error}");
+            return ExitCode::FAILURE;
+        }
+        open => open.and_then(Result::ok),
+    };
 
     if list {
         attach_terminal();

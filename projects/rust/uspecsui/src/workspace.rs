@@ -18,6 +18,7 @@ pub const CONFIG: &str = ".uspecs/specshub.yml";
 /// The folders of a workspace, relative to its root, as its config names them.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Config {
+    pub name: Option<String>,
     pub products: Vec<String>,
     pub deliverables: Vec<String>,
     pub projects: Vec<String>,
@@ -39,6 +40,7 @@ pub fn parse_config(text: &str) -> Config {
             .filter(|part| !part.is_empty())
             .collect();
         match key.trim() {
+            "name" => config.name = list.into_iter().next(),
             "products" => config.products = list,
             "deliverables" => config.deliverables = list,
             "projects" => config.projects = list,
@@ -52,6 +54,18 @@ pub fn parse_config(text: &str) -> Config {
 /// The root of the workspace that a folder is in: the folder, or the nearest above it, with `.uspecs/specshub.yml`.
 pub fn root_of(folder: &Path) -> Option<PathBuf> {
     folder.ancestors().find(|folder| folder.join(CONFIG).is_file()).map(Path::to_path_buf)
+}
+
+/// What `--open` names, by its hub too: `<hub>/<product>:<id>` is `<product>:<id>` of the hub whose `name:` is `<hub>`, as the counters
+/// of its IDs name the product; anything else as it is; the name of another hub, or a hub with no name, an error.
+pub fn unhub(open: &str, hub: Option<&str>) -> Result<String, String> {
+    let Some((product, id)) = open.split_once(':') else { return Ok(open.to_string()) };
+    let Some((named, product)) = product.split_once('/') else { return Ok(open.to_string()) };
+    match hub {
+        Some(hub) if hub == named => Ok(format!("{product}:{id}")),
+        Some(hub) => Err(format!("{open}: the hub opened is {hub}, not {named}")),
+        None => Err(format!("{open}: the folder opened is in no hub with a name")),
+    }
 }
 
 /// The config of the workspace at a root.
@@ -788,6 +802,16 @@ mod tests {
         assert_eq!(config.products, ["specs/products"]);
         assert_eq!(config.deliverables, ["specs/deliverables", "more"]);
         assert_eq!(config.library.as_deref(), Some("specs/library"));
+        assert_eq!(parse_config("name: shop\nproducts: []\n").name.as_deref(), Some("shop"));
+    }
+
+    #[test]
+    fn open_by_hub() {
+        assert_eq!(unhub("shop/ordering:UC-3", Some("shop")), Ok("ordering:UC-3".to_string()));
+        assert_eq!(unhub("ordering:payment/Payment", Some("shop")), Ok("ordering:payment/Payment".to_string()));
+        assert_eq!(unhub("library/code-rules/python#CR-2", Some("shop")), Ok("library/code-rules/python#CR-2".to_string()));
+        assert!(unhub("other/ordering:UC-3", Some("shop")).is_err());
+        assert!(unhub("shop/ordering:UC-3", None).is_err());
     }
 
     #[test]

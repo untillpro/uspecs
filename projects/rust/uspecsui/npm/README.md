@@ -9,7 +9,7 @@ Windows only for now.
 ```text
 npx uspecsui path/to/spec
 npx uspecsui path/to/hub                   every product of a specifications hub, a folder of products, or with products/ or specs/products/
-npx uspecsui --open shop:UC-3 path/to/hub   open the page of an item, by its product and its ID
+npx uspecsui --open shop:UC-3 path/to/hub   open the page of an item, by its product and its ID, or by its hub too, e.g. shop/shop:UC-3
 npx uspecsui --list path/to/spec           print the items by kind, and the problems, with no window
 ```
 
