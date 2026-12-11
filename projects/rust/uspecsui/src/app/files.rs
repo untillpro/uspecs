@@ -39,10 +39,11 @@ fn located(state: State, project: &str, path: &str) -> Option<(PathBuf, PathBuf,
 }
 
 /// The entries of a folder of a project, as read so far, and a read of them when there are none, or when they changed; a hook, called
-/// before anything returns.
+/// before anything returns. Its effect follows the folder asked, as a page or a row kept by Dioxus may be given another, e.g. the
+/// preview tab picking the next folder.
 pub(super) fn use_listing(state: State, project: &str, dir: &str) -> Option<Loaded> {
     let (name, wanted) = (project.to_string(), dir.to_string());
-    use_effect(move || {
+    use_effect(use_reactive((&name, &wanted), move |(name, wanted)| {
         let _ = state.hub.read();
         let Some((path, root, patterns)) = located(state, &name, &wanted) else { return };
         if !state.files.read().contains_key(&path) {
@@ -52,15 +53,16 @@ pub(super) fn use_listing(state: State, project: &str, dir: &str) -> Option<Load
                 Err(error) => Loaded::Failed(error.to_string()),
             });
         }
-    });
+    }));
     let (path, ..) = located(state, project, dir)?;
     state.files.read().get(&path).cloned()
 }
 
-/// The text of a file of a project, as read so far, and a read of it when there is none, or when it changed; a hook, as above.
+/// The text of a file of a project, as read so far, and a read of it when there is none, or when it changed; a hook, as above, its
+/// effect following the file asked, as the preview tab gives its page the next file picked.
 fn use_text(state: State, project: &str, file: &str) -> Option<Loaded> {
     let (name, wanted) = (project.to_string(), file.to_string());
-    use_effect(move || {
+    use_effect(use_reactive((&name, &wanted), move |(name, wanted)| {
         let _ = state.hub.read();
         let Some((path, ..)) = located(state, &name, &wanted) else { return };
         if !state.files.read().contains_key(&path) {
@@ -70,7 +72,7 @@ fn use_text(state: State, project: &str, file: &str) -> Option<Loaded> {
                 Err(error) => Loaded::Failed(error.to_string()),
             });
         }
-    });
+    }));
     let (path, ..) = located(state, project, file)?;
     state.files.read().get(&path).cloned()
 }
