@@ -6,8 +6,8 @@ The tree of the side bar, where the analyst finds and picks what to read: the hu
   - [USPECSUI]
     - part: src/app.rs
 - status: approved
-- supports: [UC-4-1], [UC-4-1a1], [UC-5-1], [UC-5-2], [UC-5-1a1], [UC-9-1], [UC-9-2], [UC-9-1a1], [UC-10-1], [UC-10-2], [UC-10-1a1], [UC-10-1b1], [UC-10-1c1], [UC-10-1d1]
-- leads_to: [`Window/Item`], [`Window/Collection`], [`Window/Product`]
+- supports: [UC-4-1], [UC-4-1a1], [UC-4-1d1], [UC-4-1f1], [UC-5-1], [UC-5-2], [UC-5-1a1], [UC-9-1], [UC-9-2], [UC-9-1a1], [UC-10-1], [UC-10-2], [UC-10-1a1], [UC-10-1b1], [UC-10-1c1], [UC-10-1d1]
+- leads_to: [`Window/Item`], [`Window/Collection`], [`Window/Product`], [`Window/File`]
 
 ## Drawing
 
@@ -200,13 +200,52 @@ The tree of the side bar, where the analyst finds and picks what to read: the hu
 </win-frame>
 ```
 
+### Components opened
+
+```html
+<win-frame product="uspecs" questions="2" problems="0" stats="1 product · 284 items · 1 deliverable · 4 projects · 4 rules · 0 problems · 2 TODO">
+  <win-worksets sets="Viewer; Checker" count="2"></win-worksets>
+  <win-spec-search></win-spec-search>
+  <win-spec-tree hub="uspecs" selected="Hub" closed="Products; Library; Deliverables" rows="0 | section | Products | | 1; 1 | PRD | uspecs | | 284 | >; 0 | section | Library | | 3; 0 | section | Deliverables | | 1; 1 | DLV | uspecsui | desktop app | approved; 0 | section | Projects | | 4; 1 | PRJ | uspecs2-devops | |; 1 | PRJ | uspecs3 | | | >; 1 | PRJ | uspecs3-devops | |; 1 | PRJ | uspecsui | | | v; 2 | p> | Scope | projects/rust/uspecsui/ | 9; 2 | pv | Architecture | | 6; 3 | CMP | Model | reads a specification | | >; 3 | CMP | App | the window | | >; 3 | CMP | Hub | the products of a folder | | v; 4 | file | src/hub.rs | |; 4 | file | src/watch.rs | |; 4 | file | src/workspace.rs | |; 3 | CMP | State | kept between runs | | >; 3 | CMP | Launcher | the npm package | | >; 3 | CMP | Installer | Windows and macOS | | >; 2 | p> | Rules | | 1"></win-spec-tree>
+  <win-editor-tabs tabs="PRJ | uspecsui; CMP | uspecsui: Hub | preview" active="uspecsui: Hub" crumbs="uspecs; Projects; uspecsui; Architecture; Hub"></win-editor-tabs>
+  <win-item-header kind="CMP" kind-name="Component" place="PRJ | uspecsui" file="specs/projects/uspecsui/uspecsui.md:32" item="Hub" description="The products of a folder, or of the workspace it is in, with its Library, its deliverables, and its projects, read off the UI thread, and read again when their files change." fields="Project | uspecsui; Subsystem | the root; Paths | `src/hub.rs`, `src/watch.rs`, `src/workspace.rs`"></win-item-header>
+  <win-item-table heading="Folders and files" head="Name | Size" rows="src/hub.rs | 9 KB; src/watch.rs | 6 KB; src/workspace.rs | 24 KB"></win-item-table>
+</win-frame>
+```
+
+### Scope opened
+
+```html
+<win-frame product="uspecs" questions="2" problems="0" stats="1 product · 284 items · 1 deliverable · 4 projects · 4 rules · 0 problems · 2 TODO">
+  <win-worksets sets="Viewer; Checker" count="2"></win-worksets>
+  <win-spec-search></win-spec-search>
+  <win-spec-tree hub="uspecs" selected="src/" closed="Products; Library; Deliverables" rows="0 | section | Products | | 1; 1 | PRD | uspecs | | 284 | >; 0 | section | Library | | 3; 0 | section | Deliverables | | 1; 1 | DLV | uspecsui | desktop app | approved; 0 | section | Projects | | 4; 1 | PRJ | uspecs2-devops | |; 1 | PRJ | uspecs3 | | | >; 1 | PRJ | uspecs3-devops | |; 1 | PRJ | uspecsui | | | v; 2 | pv | Scope | projects/rust/uspecsui/ | 9; 3 | d> | crates/ | |; 3 | d> | icons/ | |; 3 | d> | install/ | Installer |; 3 | d> | npm/ | Launcher |; 3 | d> | scripts/ | Launcher |; 3 | dv | src/ | |; 4 | d> | app/ | App |; 4 | file | anatomy.rs | |; 4 | file | hub.rs | Hub |; 4 | file | icons.rs | |; 4 | file | log.rs | |; 4 | file | main.rs | |; 4 | file | remote.rs | |; 4 | file | settings.rs | State |; 4 | file | state.rs | State |; 4 | file | watch.rs | Hub |; 4 | file | workspace.rs | Hub |; 3 | file | Cargo.toml | |; 3 | file | Dioxus.toml | |; 3 | file | README.md | |; 2 | p> | Architecture | | 6; 2 | p> | Rules | | 1"></win-spec-tree>
+  <win-editor-tabs tabs="PRJ | uspecsui; folder | uspecsui: src/ | preview" active="uspecsui: src/" crumbs="uspecs; Projects; uspecsui; Scope; src/"></win-editor-tabs>
+  <win-item-header kind="dir" kind-name="Folder" place="PRJ | uspecsui" file="projects/rust/uspecsui/src/" item="src/" fields="Component | none, its entries their own"></win-item-header>
+  <win-item-table heading="Folders and files" head="Name | Component | Size" rows="app/ | App | ; anatomy.rs | | 4 KB; hub.rs | Hub | 9 KB; icons.rs | | 3 KB; log.rs | | 8 KB; main.rs | | 7 KB; remote.rs | | 11 KB; settings.rs | State | 5 KB; state.rs | State | 14 KB; watch.rs | Hub | 6 KB; workspace.rs | Hub | 24 KB"></win-item-table>
+</win-frame>
+```
+
+### Starred only in the hub
+
+```html
+<win-frame product="uspecs" questions="2" problems="0" stats="1 product · 284 items · 1 deliverable · 4 projects · 4 rules · 0 problems · 2 TODO">
+  <win-worksets sets="Viewer; Checker" count="2" starred></win-worksets>
+  <win-spec-search></win-spec-search>
+  <win-spec-tree hub="uspecs" selected="python" rows="0 | section | Products | | 1; 1 | PRD | uspecs | | 1 | v; 2 | v | Contexts | | 1; 3 | v | worksets | | 1; 4 | v | Use cases | | 1; 5 | UC | UC-9 | Star an item | approved; 0 | section | Library | | 1; 1 | s | Code rule sets | | 1; 2 | RS | python | | 3 | v; 3 | fv | Scripts | | 2; 4 | CR | CR-1 | A script with a main declares its metadata | approved; 4 | CR | CR-2 | All text is UTF-8, explicitly | approved; 3 | fv | Types | | 1; 4 | CR | CR-3 | An untyped value is annotated where it enters typed code | approved; 0 | section | Projects | | 1; 1 | PRJ | uspecsui | | | v; 2 | p> | Scope | projects/rust/uspecsui/ | 9; 2 | p> | Architecture | | 6; 2 | p> | Rules | | 1"></win-spec-tree>
+  <win-editor-tabs tabs="RS | code-rules/python | preview" active="code-rules/python" crumbs="uspecs; Library; Code rule sets; python"></win-editor-tabs>
+  <win-item-header kind="RS" kind-name="Code rule set" place="folder | Library" file="specs/library/code-rules/python/_index.md:1" item="python" name="Python" status="approved" starred description="What holds for the Python code of every project that names it." fields="Applies to | uspecs3, uspecsui"></win-item-header>
+</win-frame>
+```
+
 ## Parts
 
 - [`Window/Worksets`]: Starred only and the worksets of the hub, which may hold items of any product, the one shown in the accent, with their menu and a new one, [UC-9-1a1], [UC-10-1], [UC-10-1a1], [UC-10-1b1], [UC-10-1c1], [UC-10-1d1]; shows [`Workset`].name
 - [`Window/SpecSearch`]: the search of the tree, by names or by contents, of every section of the hub, a section with nothing found not shown, [UC-5-1], [UC-5-1a1]; shows [`Tree`].search
-- [`Window/SpecTree`]: the hub whole: its line with its name and Collapse all, which closes every row but the sections and the kinds of the Library; Products, a row per product with its collections, Library, Deliverables, and Projects, each a section that folds; a project opens to Scope, Architecture, and Rules, a link of Rules opening its rule set in the Library, and a component scrolling Architecture to its line; the `?n` and `!n` of a row open the panel on it alone; what the search, Starred only, or the workset shows, in place; a pick opens its page, with Ctrl in a new tab, [UC-4-1], [UC-4-1a1], [UC-5-2], [UC-9-1], [UC-9-2], [UC-10-2]; shows [`Item`].status
+- [`Window/SpecTree`]: the hub whole: its line with its name and Collapse all, which closes every row but the sections and the kinds of the Library; Products, a row per product with its collections, Library, Deliverables, and Projects, each a section that folds; a project opens to Scope, Architecture, and Rules, a link of Rules opening its rule set in the Library; a component opening to the folders and files of its paths, and Scope to those of the project, each folder read when first opened and each entry marked with its component, `· Hub`; the `?n` and `!n` of a row open the panel on it alone; what the search, Starred only, or the workset shows, in place; a pick opens its page, with Ctrl in a new tab, [UC-4-1], [UC-4-1a1], [UC-4-1d1], [UC-4-1f1], [UC-5-2], [UC-9-1], [UC-9-2], [UC-10-2]; shows [`Item`].status
 - [`Window/EditorTabs`]: the preview tab of what was picked
 - [`Window/ItemHeader`]: the head of the page of what was picked: its kind, ID, name, status, description, and fields, such as what a rule applies to or the root of a project
+- [`Window/ItemTable`]: the folders and files of a component or of a folder of a project, each a link to its page, with its component and its size, [UC-4-1d1], [UC-4-1f1]
 - [`Window/PageSections`]: the sections of the page of a project, Rules among them
 - [`Window/PageSection`]: a section of the page of a project; Rules: the links to the rule sets of the Library, then its own rules
 - [`Window/ItemBody`]: the body of a page: the tables of the Library, the Violation and the Fix of a rule, or the sections of a project and its architecture
@@ -215,6 +254,8 @@ The tree of the side bar, where the analyst finds and picks what to read: the hu
 [USPECSUI]: ../../../../origins/USPECSUI.md
 [UC-4-1]: ../../../../contexts/browse/uc/UC-4.md
 [UC-4-1a1]: ../../../../contexts/browse/uc/UC-4.md
+[UC-4-1d1]: ../../../../contexts/browse/uc/UC-4.md
+[UC-4-1f1]: ../../../../contexts/browse/uc/UC-4.md
 [UC-5-1]: ../../../../contexts/browse/uc/UC-5.md
 [UC-5-2]: ../../../../contexts/browse/uc/UC-5.md
 [UC-5-1a1]: ../../../../contexts/browse/uc/UC-5.md
@@ -230,6 +271,7 @@ The tree of the side bar, where the analyst finds and picks what to read: the hu
 [`Window/Item`]: Item.md
 [`Window/Collection`]: Collection.md
 [`Window/Product`]: Product.md
+[`Window/File`]: File.md
 [`Workset`]: ../../../../contexts/worksets/model/Workset.md
 [`Tree`]: ../../../../contexts/browse/model/Tree.md
 [`Item`]: ../../../../contexts/hub/model/Item.md

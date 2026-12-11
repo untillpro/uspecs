@@ -19,6 +19,8 @@
     'collapse-all': '<path d="M4.5 4.5V3a1 1 0 0 1 1-1H13a1 1 0 0 1 1 1v7.5a1 1 0 0 1-1 1h-1.5"/><rect x="2" y="4.5" width="9.5" height="9.5" rx="1"/><path d="M4.5 9.25h4.5"/>',
     'expand-all': '<path d="M4.5 4.5V3a1 1 0 0 1 1-1H13a1 1 0 0 1 1 1v7.5a1 1 0 0 1-1 1h-1.5"/><rect x="2" y="4.5" width="9.5" height="9.5" rx="1"/><path d="M4.5 9.25h4.5M6.75 7v4.5"/>',
     folder: '<path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1Z"/>',
+    file: '<path d="M4 2h5l3 3v8.5a.5.5 0 0 1-.5.5h-7a.5.5 0 0 1-.5-.5Z"/><path d="M9 2v3h3"/>',
+    warning: '<path d="M8 2.5 14 13H2Z"/><path d="M8 6.5v3M8 11.2v.3"/>',
     popout: '<path d="M7 3.5H3.5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V9"/><path d="M9.5 2.5h4v4M13.5 2.5 8 8"/>',
     key: '<circle cx="5" cy="8" r="2.6"/><path d="M7.6 8h6.4"/><path d="M12 8v2.2"/><path d="M14 8v1.6"/>',
     info: '<circle cx="8" cy="8" r="6"/><path d="M8 7.3v4M8 4.8v.1"/>',
@@ -270,7 +272,7 @@
     var kind = attribute(element, 'kind');
     var version = attribute(element, 'version');
     var status = attribute(element, 'status');
-    element.innerHTML = '<div class="kindline">' + (kind === 'folder' ? icon('folder') : '<win-kind-tile kind="' + escape(kind) + '"></win-kind-tile>') +
+    element.innerHTML = '<div class="kindline">' + (kind === 'folder' || kind === 'dir' ? icon('folder') : kind === 'file' ? icon('file') : '<win-kind-tile kind="' + escape(kind) + '"></win-kind-tile>') +
       '<span>' + escape(attribute(element, 'kind-name')) + '</span>' +
       (place ? '<span class="chip"><win-kind-tile kind="' + escape(place[0]) + '"></win-kind-tile><span>' + escape(place[1]) + '</span></span>' : '') +
       (attribute(element, 'product') ? '<span>· ' + escape(attribute(element, 'product')) + '</span>' : '') +
@@ -279,7 +281,7 @@
       '<h1><span class="id">' + escape(attribute(element, 'item')) + '</span><span class="name">' + escape(attribute(element, 'name')) + '</span>' +
       (status ? '<win-status-badge status="' + escape(status) + '"></win-status-badge>' : '') +
       '<span class="acts">' + (element.hasAttribute('action') ? '<span class="btn">' + icon('popout') + escape(attribute(element, 'action')) + '</span>' : '') +
-      '<span class="star' + (element.hasAttribute('starred') ? ' on' : '') + '">' + icon(element.hasAttribute('starred') ? 'star-on' : 'star') + '</span></span></h1>' +
+      (kind === 'dir' || kind === 'file' ? '' : '<span class="star' + (element.hasAttribute('starred') ? ' on' : '') + '">' + icon(element.hasAttribute('starred') ? 'star-on' : 'star') + '</span>') + '</span></h1>' +
       (attribute(element, 'description') ? '<p class="desc">' + rich(attribute(element, 'description')) + '</p>' : '') +
       '<dl>' + rows(attribute(element, 'fields')).map(function (cells) {
         return '<dt>' + escape(cells[0]) + '</dt><dd>' + rich(cells[1] || '') + '</dd>';
@@ -345,6 +347,16 @@
         return '<dt>' + escape(cells[0]) + '</dt><dd>' + rich(cells[1] || '') + '</dd>';
       }).join('') + '</dl>' +
       (blocks ? '<win-item-body blocks="' + escape(blocks) + '"></win-item-body>' : '') + '</div>';
+  }));
+
+  // A file of a project on its page, read-only: `size`, `warning`, the text of a warning over it, such as that the file is too large and
+  // only its first megabyte shows, or that it is not text, and `text`, its lines, each `\n`, numbered from 1 in a gutter, in mono, as written
+  customElements.define('win-file-view', component(function (element) {
+    var warning = attribute(element, 'warning');
+    var lines = attribute(element, 'text').split('\\n');
+    element.innerHTML = (warning ? '<p class="warning">' + icon('warning') + '<span>' + escape(warning) + '</span></p>' : '') +
+      '<div class="lines"><pre class="gutter">' + lines.map(function (line, index) { return String(index + 1); }).join('\n') + '</pre><pre class="text">' +
+      escape(lines.join('\n')) + '</pre></div>';
   }));
 
   // A section of a page that lists items or groups: its title, its count, its head, and its rows; None when it has none
@@ -829,7 +841,8 @@
 })();
 
 // SpecTree with the hub whole: a tree with `hub`, the name of the hub, is drawn by this, not by `win-spec-tree` above: the line of the hub, its name, and
-// Collapse all, then its rows, `depth | kind | id | name | end | open`: a row `section` a head of the hub, `s` a kind of the Library, `v` or `>`
+// Collapse all, then its rows, `depth | kind | id | name | end | open`: a row `section` a head of the hub, `s` a kind of the Library, `dv` or `d>`
+// a folder of a project open or closed and `file` a file of it, each with the component it is of as its name, `· Tabs`, `v` or `>`
 // a group open or closed, `fv` or `f>` the topic of a rule set, its text alone, muted, with no icon, open or closed, and an item with `v` or `>` as its sixth cell, such as a product, one that opens; `closed` names the sections drawn
 // closed, and `selected` the row of the page open, by its ID, or by its kind and its ID when two share it; a click on a section, a group, or a
 // product folds it, and Collapse all closes every row under the sections, the kinds of the Library aside; the kind tiles get their realm by kind
@@ -893,10 +906,11 @@
         html += '<div class="row group part' + ('part ' + project + ' ' + id === selected ? ' selected' : '') + '" data-depth="' + depth + '" data-open="' + (kind === 'pv') + '">' + pad + twisty(kind === 'pv') +
           '<span>' + marked(id) + '</span><span class="name">' + escape(name) + '</span><span class="end">' + tail + '</span></div>';
       } else if (kind === 'dv' || kind === 'd>') {
-        html += '<div class="row group dir" data-depth="' + depth + '" data-open="' + (kind === 'dv') + '">' + pad + twisty(kind === 'dv') + icon('folder') +
-          '<span>' + marked(id) + '</span><span class="end"></span></div>';
+        html += '<div class="row group dir' + (id === selected ? ' selected' : '') + '" data-depth="' + depth + '" data-open="' + (kind === 'dv') + '">' + pad + twisty(kind === 'dv') + icon('folder') +
+          '<span>' + marked(id) + '</span>' + (name ? '<span class="cmp">· ' + escape(name) + '</span>' : '') + '<span class="end"></span></div>';
       } else if (kind === 'file') {
-        html += '<div class="row item file" data-depth="' + depth + '">' + pad + icon('file') + '<span>' + marked(id) + '</span><span class="end"></span></div>';
+        html += '<div class="row item file' + (id === selected ? ' selected' : '') + '" data-depth="' + depth + '">' + pad + icon('file') + '<span>' + marked(id) + '</span>' +
+          (name ? '<span class="cmp">· ' + escape(name) + '</span>' : '') + '<span class="end"></span></div>';
       } else if (kind === 'ln') {
         var target = end, faint = /^RS-p/.test(target);
         html += '<div class="row item link' + (faint ? ' empty' : '') + '" data-depth="' + depth + '" data-target="' + escape(target) + '" title="Opens ' + escape(id) +

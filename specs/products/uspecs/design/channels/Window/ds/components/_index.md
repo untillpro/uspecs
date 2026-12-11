@@ -9,6 +9,7 @@ A component is a reusable part of the screens of the channels, drawn by a custom
 | [`Window/Drawing`]           | Drawing                   | `win-drawing`          | approved |
 | [`Window/EditorTabs`]        | Tabs                      | `win-editor-tabs`      | approved |
 | [`Window/FieldsTable`]       | Fields table              | `win-fields-table`     | approved |
+| [`Window/FileView`]          | File view                 | `win-file-view`        | approved |
 | [`Window/Frame`]             | Window frame              | `win-frame`            | approved |
 | [`Window/GlossaryTerms`]     | Terms of the glossary     | `win-glossary`         | proposed |
 | [`Window/ItemBody`]          | Item body                 | `win-item-body`        | approved |
@@ -35,6 +36,7 @@ A component is a reusable part of the screens of the channels, drawn by a custom
 [`Window/Drawing`]: Drawing.md
 [`Window/EditorTabs`]: EditorTabs.md
 [`Window/FieldsTable`]: FieldsTable.md
+[`Window/FileView`]: FileView.md
 [`Window/Frame`]: Frame.md
 [`Window/GlossaryTerms`]: GlossaryTerms.md
 [`Window/ItemBody`]: ItemBody.md
