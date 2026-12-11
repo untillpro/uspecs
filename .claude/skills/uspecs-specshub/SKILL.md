@@ -9,7 +9,7 @@ metadata:
 
 SpecsHub is a language for the specifications of products and of the software projects that implement them, designed for AI. Like a programming language, it has types and a fixed grammar that tools can check: every item follows the template of its type. It splits the business into contexts, each with its own precise vocabulary, so that AI builds the software and its tests from a specification with far less guesswork.
 
-Today it has the types of a product: its goals, rules, requirements, use cases, scenarios, and design; the types of a software project come later.
+It has the types of a product: its goals, rules, requirements, use cases, scenarios, and design; and of the hub that holds products: the deliverables they run on, the software projects that build them, each with its components, checks, and rules, and the Library of what they share.
 
 In short: SpecsHub is a typed language for the specifications of products and of the software projects that implement them; tools check it, and AI builds software and tests from it. A specification written in SpecsHub is a SpecsHub specification, or a specification for short.
 
@@ -31,6 +31,7 @@ Read what the task needs, when it needs it; never the whole skill first.
   - Meet what the MetaModel cannot express: [Gaps of the model](guides/gaps.md)
   - Design how a channel works, its shell, its interaction contexts, and the design system: [Design](guides/design.md)
   - Answer a question from one: [Read](guides/read.md)
+  - Write the specification of a software project, keep it current, or work in its code by it, its rules and its checks: [Project](guides/project.md)
 - For a top-level word of SpecsHub, such as a specification, the MetaModel, a numbered item, or a series: the [glossary](glossary.md)
 - For the kinds of item you write, what the [MetaModel](metamodel/README.md) and the [format](format.md) say of them, in one call, compact, and at its end the rules across the elements, each with when it applies; open a rule in `rules/` when it does:
 
@@ -38,7 +39,7 @@ Read what the task needs, when it needs it; never the whole skill first.
   uv run {skill}/scripts/uspecs.py metamodel UseCase BusinessRule
   ```
 
-  The kinds: ProductSpecification, Stakeholder, ExternalSpec, ProductGoal, ProductNonGoal, Role, ExternalSystem, Channel, Variation, Context, ModelElement, UseCase, BusinessRule, ProductRequirement, Knowledge, Scenario, Feature, Review, Coverage, for `.coverage.md`, Glossary and Term, for `glossary.md`, and for the design, Design, DesignSystem, DesignComponent, Shell, and InteractionContext
+  The kinds: ProductSpecification, Stakeholder, ExternalSpec, ProductGoal, ProductNonGoal, Role, RoleGroup, ExternalSystem, Channel, Variation, Context, ModelElement, UseCase, BusinessRule, ProductRequirement, AccessRule, Knowledge, Scenario, Feature, Review, Coverage, for `.coverage.md`, Glossary and Term, for `glossary.md`; for the design, Design, DesignSystem, DesignComponent, Shell, and InteractionContext; and for the hub, SpecificationsHub, Deliverable, ProductDeliverables, ProjectSpecification, Subsystem, Issue, LibrarySpecification, RuleSet, ProductSpecRule, ProjectSpecRule, and CodeRule
 - For the map of a specification, every folder of items with its groups, each by its path, with its header and its count; then for the rows of a folder or of a group, one line per item, with its ID, type, status, file, and name, 100 a page, `--page 2` for the next; list the files of a folder so, never by a pattern of files, nor by reading its _index.md whole ([Grouped](metamodel/Grouped.md)):
 
   ```bash
