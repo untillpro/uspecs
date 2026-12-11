@@ -112,6 +112,17 @@ fn chain<'a>(level: &'a [ws::Component], name: &str) -> Vec<&'a ws::Component> {
 /// product and no item of one.
 pub(super) const HUB_STAR: &str = "@hub:";
 
+/// The keys of the sections Products, Deliverables, and Projects, which a star stars whole, as no page has them; the Library has its
+/// page, `library`.
+pub(super) const PRODUCTS: &str = "products";
+pub(super) const DELIVERABLES: &str = "deliverables";
+pub(super) const PROJECTS: &str = "projects";
+
+/// The star of a section, Products, Deliverables, or Projects, on its head.
+pub(super) fn section_star(state: State, name: &str, starred: bool) -> Element {
+    star_button(state, Star::Hub(name.to_lowercase()), name, starred)
+}
+
 /// What the sections of the workspace share: the workspace, the page open, the rows open, and the text searched, in lower case, the
 /// rows of the workspace showing only what holds it; the pages starred, by their keys; and, with Starred only or a workset shown, the
 /// keys of each, a row showing when each holds it or what is over it.
@@ -137,7 +148,13 @@ pub(super) fn hub_stars<'a>(keys: impl IntoIterator<Item = &'a String>) -> BTree
 impl HubView<'_> {
     /// Whether a row shows with Starred only or a workset shown: each holds it, or what is over it, `keys` from the top down.
     fn listed(&self, keys: &[&str]) -> bool {
-        self.listed.as_ref().is_none_or(|sets| sets.iter().all(|set| keys.iter().any(|key| set.contains(*key))))
+        // A deliverable or a project shows too when its section is starred, or in the workset, whole
+        let section = keys.first().and_then(|key| match key.split('/').next() {
+            Some("deliverable") => Some(DELIVERABLES),
+            Some("project") => Some(PROJECTS),
+            _ => None,
+        });
+        self.listed.as_ref().is_none_or(|sets| sets.iter().all(|set| section.is_some_and(|section| set.contains(section)) || keys.iter().any(|key| set.contains(*key))))
     }
 
     fn listing(&self) -> bool {
@@ -528,7 +545,7 @@ pub(super) fn deliverables_section(view: &HubView) -> Element {
     let count = view.workspace.deliverables.len();
     rsx! {
         div { class: "group",
-            {section_head(view.state, "Deliverables", count, open, None, false, rsx! {})}
+            {section_head(view.state, "Deliverables", count, open, None, false, section_star(view.state, "Deliverables", view.starred(DELIVERABLES)))}
             if open {
                 for doc in shown {
                     {
@@ -561,7 +578,7 @@ pub(super) fn projects_section(view: &HubView) -> Element {
     let count = view.workspace.projects.len();
     rsx! {
         div { class: "group",
-            {section_head(view.state, "Projects", count, open, None, false, rsx! {})}
+            {section_head(view.state, "Projects", count, open, None, false, section_star(view.state, "Projects", view.starred(PROJECTS)))}
             if open {
                 for project in shown {
                     {project_view(view, project)}

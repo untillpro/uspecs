@@ -63,10 +63,12 @@ impl Filter {
     /// Where the groups and the items of a group are: within what holds it, or within it, when it is starred, with Starred only, or
     /// in the workset shown.
     pub(super) fn inner(&self, group: &Group, within: Within) -> Within {
-        Within {
-            starred: within.starred || self.starred.as_ref().is_some_and(|(_, groups)| groups.contains(&group.key)),
-            workset: within.workset || self.workset.as_ref().is_some_and(|(_, groups)| groups.contains(&group.key)),
-        }
+        // A product shows whole when it is starred, or when Products is, whatever products come
+        let products = format!("{HUB_STAR}{PRODUCTS}");
+        let whole = |list: &Option<(BTreeSet<String>, BTreeSet<String>)>| {
+            list.as_ref().is_some_and(|(items, groups)| groups.contains(&group.key) || (group.key.starts_with(PRODUCT_KEY) && items.contains(&products)))
+        };
+        Within { starred: within.starred || whole(&self.starred), workset: within.workset || whole(&self.workset) }
     }
 
     /// Whether a group shows whole, with no text: within what Starred only and the workset shown show whole, both, when both are on.
@@ -456,6 +458,8 @@ pub(super) fn Browser() -> Element {
     let hub_rows = hub_view.as_ref().map_or(0, HubView::matches);
     let (files, lines) = if hub_view.is_some() && !filter.text.is_empty() { (file_found.files(), file_found.lines()) } else { (0, 0) };
     shown |= hub_rows > 0 || files > 0;
+    // With Starred only or a workset, what of the workspace each holds shows, the Library, a section, a deliverable, or a project
+    shown |= hub_view.is_some() && filter.text.is_empty() && listed.as_ref().is_some_and(|sets| sets.iter().all(|set| !set.is_empty()));
     // The files counted apart, `+` when the search stopped at its limit, and `…` while it runs
     let more = if file_found.capped { "+" } else { "" };
     let running = if contents && (!file_found.done || file_found.text != filter.text) { "…" } else { "" };
@@ -569,7 +573,7 @@ pub(super) fn Browser() -> Element {
                 }
                 if !models.is_empty() && (!filtering || rows > 0) {
                     div { class: "group",
-                        {section_head(state, "Products", models.len(), products_open, None, false, rsx! {})}
+                        {section_head(state, "Products", models.len(), products_open, None, false, section_star(state, "Products", stars.contains(&format!("{HUB_STAR}{PRODUCTS}"))))}
                         {product_rows.into_iter()}
                     }
                 }

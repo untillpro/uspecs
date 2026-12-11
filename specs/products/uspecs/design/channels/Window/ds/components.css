@@ -1761,6 +1761,15 @@ win-spec-tree .row .cmp {
   margin-left: var(--space-1-5);
   color: var(--text-faint);
 }
+/* The star of a section starred whole, after its count */
+win-spec-tree .row.section .star {
+  display: inline-grid;
+  place-items: center;
+  margin-left: var(--space-1);
+}
+win-spec-tree .row.section .star.on {
+  color: var(--star);
+}
 /* A line of a file that the search by contents found, under its file: its number, faint, then its text, its match marked */
 win-spec-tree .row.hit {
   color: var(--text-muted);
