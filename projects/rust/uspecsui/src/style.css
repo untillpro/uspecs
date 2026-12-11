@@ -202,10 +202,28 @@ header .summary {
   cursor: ns-resize;
 }
 
+/* The side bar: its head, Starred only, the worksets, the search, and the line of the hub, fixed; the rows under it scroll alone */
 .browser {
-  overflow: auto;
-  padding: 0 0 24px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
   background: var(--surface);
+}
+.browser > * {
+  flex: none;
+}
+.browser > .sh-tree {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.browser .sh-tree-rows {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding-bottom: 24px;
 }
 
 /* --- the tree */

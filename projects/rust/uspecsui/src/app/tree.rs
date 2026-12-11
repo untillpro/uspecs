@@ -538,24 +538,27 @@ pub(super) fn Browser() -> Element {
                     }
                 }
             }
-            if empty {
-                p { class: "sh-empty",
-                    if let Some(set) = empty_set {
-                        "{set} holds nothing yet: open an item, and right click {set} to add it."
-                    } else if starred_only && nothing_starred {
-                        "Nothing is starred yet: the star of a row, or of a group, stars it."
-                    } else {
-                        "Nothing matches."
+            // The rows, which scroll alone, under the head of the side bar and the line of the hub
+            div { class: "sh-tree-rows",
+                if empty {
+                    p { class: "sh-empty",
+                        if let Some(set) = empty_set {
+                            "{set} holds nothing yet: open an item, and right click {set} to add it."
+                        } else if starred_only && nothing_starred {
+                            "Nothing is starred yet: the star of a row, or of a group, stars it."
+                        } else {
+                            "Nothing matches."
+                        }
                     }
                 }
-            }
-            if !models.is_empty() && (!filtering || rows > 0) {
-                div { class: "group",
-                    {section_head(state, "Products", models.len(), products_open, None, false, rsx! {})}
-                    {product_rows.into_iter()}
+                if !models.is_empty() && (!filtering || rows > 0) {
+                    div { class: "group",
+                        {section_head(state, "Products", models.len(), products_open, None, false, rsx! {})}
+                        {product_rows.into_iter()}
+                    }
                 }
+                {hub_sections.into_iter()}
             }
-            {hub_sections.into_iter()}
         }
     }
 }
