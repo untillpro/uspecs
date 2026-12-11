@@ -1765,3 +1765,17 @@ table.sh-table td {
   text-align: right;
   user-select: none;
 }
+/* The text of a file colored by its language, the families of the highlighter in the colors of the tokens, so that each look and
+   appearance colors it as its own */
+.sh-file .hl-k { color: var(--accent); }
+.sh-file .hl-s { color: var(--success); }
+.sh-file .hl-c { color: var(--text-faint); font-style: italic; }
+.sh-file .hl-f { color: var(--info); }
+.sh-file .hl-t { color: var(--project); }
+.sh-file .hl-co,
+.sh-file .hl-n { color: var(--warning); }
+.sh-file .hl-m,
+.sh-file .hl-at { color: var(--work); }
+.sh-file .hl-pr,
+.sh-file .hl-tg { color: var(--product); }
+.sh-file .hl-em { font-style: italic; }

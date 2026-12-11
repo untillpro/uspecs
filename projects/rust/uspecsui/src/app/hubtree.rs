@@ -699,6 +699,6 @@ pub(super) fn DirRows(project: String, dir: String, depth: usize, marks: bool) -
             }
         },
         Some(Loaded::Failed(why)) => rsx! { div { class: "sh-row cat muted", style: "padding-left: {indent}px", title: "{why}", "Not read" } },
-        Some(Loaded::File(_)) => rsx! {},
+        Some(Loaded::File(..)) => rsx! {},
     }
 }

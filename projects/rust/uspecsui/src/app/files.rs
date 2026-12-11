@@ -68,13 +68,64 @@ fn use_text(state: State, project: &str, file: &str) -> Option<Loaded> {
         if !state.files.read().contains_key(&path) {
             let file = path.clone();
             load(state, path, move || match ws::read_file(&file) {
-                Ok(text) => Loaded::File(Arc::new(text)),
+                Ok(text) => {
+                    let colored = colored(&file, &text).map(Arc::from);
+                    Loaded::File(Arc::new(text), colored)
+                }
                 Err(error) => Loaded::Failed(error.to_string()),
             });
         }
     }));
     let (path, ..) = located(state, project, file)?;
     state.files.read().get(&path).cloned()
+}
+
+/// What is colored of a file at most; a larger one shows plain, as so many spans would slow the page.
+const COLORED: usize = 256 * 1024;
+
+/// The families of the tags of the highlighter that the page colors, each a class `hl-<family>`; the others plain.
+const FAMILIES: [&str; 12] = ["k", "s", "c", "f", "t", "co", "n", "m", "at", "pr", "tg", "em"];
+
+/// The text of a file colored by its language, found by its name, as HTML, a line each, off the UI thread with the read; none for a
+/// language not known, a file not text, or one too large.
+fn colored(file: &Path, text: &ws::FileText) -> Option<String> {
+    let source = text.text.as_deref().filter(|source| source.len() <= COLORED)?;
+    let name = file.file_name()?.to_str()?;
+    let language = dioxus_code::Language::detect(name)?;
+    let highlighted = dioxus_code::SourceCode::new(language, source).highlight().ok()?;
+    let mut lines: Vec<String> = highlighted
+        .lines()
+        .into_iter()
+        .map(|segments| {
+            segments
+                .into_iter()
+                .map(|segment| {
+                    let text = escape_html(&segment.text().replace('\r', ""));
+                    match segment.tag().map(family).filter(|family| FAMILIES.contains(family)) {
+                        Some(family) => format!("<span class=\"hl-{family}\">{text}</span>"),
+                        None => text,
+                    }
+                })
+                .collect()
+        })
+        .collect();
+    // As `str::lines` counts them, so that the line numbers match: no line after the last line break
+    if source.ends_with('\n') && lines.last().is_some_and(String::is_empty) {
+        lines.pop();
+    }
+    Some(lines.join("\n"))
+}
+
+/// The family of a tag of the highlighter, e.g. `k` of `kf`, a keyword of a function.
+fn family(tag: &'static str) -> &'static str {
+    arborium_theme::HIGHLIGHTS
+        .iter()
+        .find(|highlight| highlight.tag == tag)
+        .map_or(tag, |highlight| if highlight.parent_tag.is_empty() { highlight.tag } else { highlight.parent_tag })
+}
+
+fn escape_html(text: &str) -> String {
+    text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
 }
 
 /// A size, as a person reads it: bytes, KB, or MB.
@@ -255,7 +306,7 @@ pub(super) fn FilePage(project: String, path: String) -> Element {
                 None => rsx! { p { class: "sh-desc", "Reading..." } },
                 Some(Loaded::Failed(why)) => rsx! { p { class: "sh-desc", "Not read: {why}" } },
                 Some(Loaded::Dir(_)) => rsx! {},
-                Some(Loaded::File(text)) => {
+                Some(Loaded::File(text, colored)) => {
                     let size = size_words(text.size);
                     let lines: Vec<String> = text.text.as_deref().unwrap_or_default().lines().map(str::to_string).collect();
                     let numbers = (1..=lines.len()).map(|number| number.to_string()).collect::<Vec<_>>().join("\n");
@@ -275,7 +326,10 @@ pub(super) fn FilePage(project: String, path: String) -> Element {
                             }
                             div { class: "sh-file",
                                 pre { class: "gutter", "{numbers}" }
-                                pre { class: "text", "{body}" }
+                                match colored {
+                                    Some(html) => rsx! { pre { class: "text", dangerous_inner_html: "{html}" } },
+                                    None => rsx! { pre { class: "text", "{body}" } },
+                                }
                             }
                         }
                     }

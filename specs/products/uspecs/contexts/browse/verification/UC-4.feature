@@ -101,7 +101,7 @@ Feature: Open an item
   Scenario: A file opens read-only, at most its first megabyte
     Given the file tabs/tabs.go of ordering-backend, of 2 KB, and the file fixtures/menu.json, of 3 MB
     When the analyst picks tabs.go under Tabs in the tree
-    Then the preview tab shows tabs/tabs.go, Tabs, 2 KB, and its text, read-only, with its line numbers
+    Then the preview tab shows tabs/tabs.go, Tabs, 2 KB, and its text, read-only, with its line numbers, colored as Go, its keywords, strings, and comments each in its color
     And a right click on it offers Open File on Remote and Open in Editor
     And the page of fixtures/menu.json warns that it is too large, and shows its first megabyte alone
 

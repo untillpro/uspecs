@@ -246,7 +246,8 @@ struct State {
 #[derive(Clone, Debug, PartialEq)]
 enum Loaded {
     Dir(Arc<Vec<ws::Entry>>),
-    File(Arc<ws::FileText>),
+    /// Its text, and the lines of it colored by its language, as HTML, when its language is known
+    File(Arc<ws::FileText>, Option<Arc<str>>),
     Failed(String),
 }
 
