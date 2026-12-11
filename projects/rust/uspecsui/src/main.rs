@@ -145,6 +145,16 @@ fn main() -> ExitCode {
         .with_data_directory(data_dir())
         .with_custom_index(index)
         .with_menu(None);
+    // A debug build, which no `dx` bundles, has no icon of its own embedded, and Dioxus would draw its own; the release takes the .ico
+    // that `dx build` embeds
+    #[cfg(debug_assertions)]
+    let config = match dioxus::desktop::icon_from_memory(include_bytes!("../icons/icon.png")) {
+        Ok(icon) => config.with_icon(icon),
+        Err(error) => {
+            tracing::warn!("the icon of the window was not read: {error}");
+            config
+        }
+    };
     dioxus::LaunchBuilder::desktop().with_cfg(config).launch(app::App);
     ExitCode::SUCCESS
 }

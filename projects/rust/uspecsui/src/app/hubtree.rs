@@ -22,6 +22,11 @@ pub(super) fn ws_key(key: &str) -> String {
     format!("@ws:{key}")
 }
 
+/// The key of Components or Subsystems, `subsystems`, under the Architecture of a project, or under a subsystem of it, `owner` its page.
+pub(super) fn group_key(owner: &str, subsystems: bool) -> String {
+    format!("@group:{owner}:{}", if subsystems { "subsystems" } else { "components" })
+}
+
 /// Whether a section or a kind of the Library is closed.
 pub(super) fn is_shut(expanded: &HashSet<String>, key: &str) -> bool {
     expanded.contains(&format!("{CLOSED}{key}"))
@@ -51,7 +56,22 @@ pub(super) fn hub_reveal(hub: &Hub, key: &str) -> Vec<String> {
                 keys.push(ws_key(&format!("project/{name}/rules")));
             }
             match rest {
-                ["architecture", ..] => keys.push(ws_key(&format!("project/{name}/architecture"))),
+                // A component opens Architecture, and each subsystem over it, with the group of each
+                ["architecture", rest @ ..] => {
+                    let mut owner = format!("project/{name}/architecture");
+                    keys.push(ws_key(&owner));
+                    let project = workspace.projects.iter().find(|project| project.name == *name);
+                    let top: &[ws::Component] = project.map_or(&[], |project| &project.components);
+                    if let Some(last) = rest.first() {
+                        for component in chain(top, last) {
+                            keys.push(group_key(&owner, component.subsystem));
+                            owner = format!("project/{name}/architecture/{}", component.name);
+                            if component.name != *last {
+                                keys.push(ws_key(&owner));
+                            }
+                        }
+                    }
+                }
                 // A folder or a file opens Scope and each folder over it
                 ["dir" | "file", path @ ..] => {
                     keys.push(ws_key(&format!("project/{name}/scope")));
@@ -70,6 +90,20 @@ pub(super) fn hub_reveal(hub: &Hub, key: &str) -> Vec<String> {
         _ => {}
     }
     keys
+}
+
+/// The components from the top of an Architecture down to the one named, each subsystem over it first; none when no such one.
+fn chain<'a>(level: &'a [ws::Component], name: &str) -> Vec<&'a ws::Component> {
+    for component in level {
+        if component.name == name {
+            return vec![component];
+        }
+        let below = chain(&component.parts, name);
+        if !below.is_empty() {
+            return [vec![component], below].concat();
+        }
+    }
+    Vec::new()
 }
 
 /// What a star of a page of the workspace is kept as in Starred and in a workset, before the key of its page, so that it names no
@@ -516,17 +550,14 @@ fn project_view(view: &HubView, project: &Project) -> Element {
         div { key: "{key}", class: "group",
             {ws_row_full(view, &format!("{key}-row"), 1, Some((key.clone(), open)), tile("project", "PRJ", "Project"), &project.name, "", None, &status, Some(Page::Hub(page.clone())), "", true, "")}
             if open {
+                // What the project is first, then where its files are, then what holds for its code
+                if !components.is_empty() || (!searching && !project.components.is_empty()) {
+                    {part_view(view, project, "architecture", "Architecture", "", project.components.len(), groups_view(view, project, &format!("{page}/architecture"), &components, 3))}
+                }
                 if !searching || whole {
                     {part_view(view, project, "scope", "Scope", &project.root, project.scope.len(), rsx! {
                         for entry in project.scope.iter() {
                             {entry_row(view, project, entry.trim_end_matches('/'), entry.ends_with('/'), entry.trim_end_matches('/'), 3, true)}
-                        }
-                    })}
-                }
-                if !components.is_empty() || (!searching && !project.components.is_empty()) {
-                    {part_view(view, project, "architecture", "Architecture", "", project.components.len(), rsx! {
-                        for component in components {
-                            {component_view(view, project, component, 3)}
                         }
                     })}
                 }
@@ -554,6 +585,33 @@ fn component_hits(view: &HubView, component: &ws::Component) -> bool {
     view.hit(&[&component.name, &component.what]) || component.parts.iter().any(|part| component_hits(view, part))
 }
 
+/// Components, then Subsystems, of the Architecture of a project or of a subsystem, `owner` its page: each a row as a kind of the
+/// Library is, open until closed, with its count, opening to its own; an empty one left out.
+fn groups_view(view: &HubView, project: &Project, owner: &str, components: &[&ws::Component], depth: usize) -> Element {
+    let groups: Vec<(String, &str, Vec<&ws::Component>)> = [(false, "Components"), (true, "Subsystems")]
+        .into_iter()
+        .map(|(subsystems, title)| (group_key(owner, subsystems), title, components.iter().copied().filter(|component| component.subsystem == subsystems).collect::<Vec<_>>()))
+        .filter(|(.., picked)| !picked.is_empty())
+        .collect();
+    rsx! {
+        for (key, title, picked) in groups {
+            div { key: "{key}", class: "group",
+                {
+                    let open = view.unshut(&key);
+                    rsx! {
+                        {ws_row(view, &format!("{key}-row"), depth, Some((format!("{CLOSED}{key}"), open)), file_icon("folder"), "", title, Some(picked.len()), "", Some(Page::Hub(owner.to_string())), "cat kind")}
+                        if open {
+                            for component in picked {
+                                {component_view(view, project, component, depth + 1)}
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// A component or a subsystem of a project: its row, which opens its page, and, open, the folders and the files of its paths, then
 /// its own components and subsystems, of a subsystem with a file.
 fn component_view(view: &HubView, project: &Project, component: &ws::Component, depth: usize) -> Element {
@@ -573,9 +631,7 @@ fn component_view(view: &HubView, project: &Project, component: &ws::Component, 
                         entry_row(view, project, path.trim_end_matches('/'), dir, path, depth + 1, false)
                     }
                 }
-                for part in component.parts.iter() {
-                    {component_view(view, project, part, depth + 1)}
-                }
+                {groups_view(view, project, &page, &component.parts.iter().collect::<Vec<_>>(), depth + 1)}
             }
         }
     }

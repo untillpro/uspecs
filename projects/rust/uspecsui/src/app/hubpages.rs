@@ -457,9 +457,17 @@ fn count_of(lines: &[String]) -> usize {
 fn project_page(draw: &Draw, key: &str, project: &Project) -> Element {
     let doc = &project.doc;
     let status = doc.field("status").unwrap_or_default().to_string();
-    let mut sections: Vec<Section> = doc
-        .sections
-        .iter()
+    // In the order of the tree: Architecture, its components, subsystems, and flows, first; then Scope; then the rest of the file, as it
+    // has them; then Rules; the file itself keeps `## Scope` first
+    let rank = |title: &str| match title {
+        "Components" | "Subsystems" | "Flows" => 0,
+        "Scope" => 1,
+        _ => 2,
+    };
+    let mut ordered: Vec<&ws::Section> = doc.sections.iter().collect();
+    ordered.sort_by_key(|section| rank(&section.title));
+    let mut sections: Vec<Section> = ordered
+        .into_iter()
         .map(|section| Section::plain(format!("sec-{}", md_slug(&section.title)), section.title.clone(), count_of(&section.lines), markdown(draw, &doc.path, &section.lines)))
         .collect();
     sections.push(Section::plain("sec-rules", "Rules", project.rules().count(), project_rules(draw, project)));

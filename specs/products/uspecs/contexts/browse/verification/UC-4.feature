@@ -77,7 +77,7 @@ Feature: Open an item
   Scenario: A link of the Rules of a project opens the rule set in the Library
     Given the project ordering-backend of the workspace shop, which takes code-rules/default of the Library and has its own rule CR-1 in payments.md
     When the analyst opens ordering-backend in the tree
-    Then it opens to Scope, Architecture, and Rules, its count 1, and its page shows its root, its stack, and its owner, and the sections Scope, Architecture, and Rules
+    Then it opens to Architecture, Scope, and Rules, its count 1, and its page shows its root, its stack, and its owner, and its sections Components, Subsystems, and Flows first, then Scope, then Requires and the rest of its file, then Rules
     And Rules shows a link code-rules/default, then the topic Payments, and under it CR-1
     And a click on code-rules/default selects default under Code rule sets of the Library, opens the rows above it, and shows its page in the preview tab
 
