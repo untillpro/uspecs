@@ -91,7 +91,7 @@ const FAMILIES: [&str; 12] = ["k", "s", "c", "f", "t", "co", "n", "m", "at", "pr
 fn colored(file: &Path, text: &ws::FileText) -> Option<String> {
     let source = text.text.as_deref().filter(|source| source.len() <= COLORED)?;
     let name = file.file_name()?.to_str()?;
-    let language = dioxus_code::Language::detect(name)?;
+    let language = dioxus_code::Language::detect(name).or_else(|| shebang(source).and_then(dioxus_code::Language::from_slug))?;
     let highlighted = dioxus_code::SourceCode::new(language, source).highlight().ok()?;
     let mut lines: Vec<String> = highlighted
         .lines()
@@ -114,6 +114,28 @@ fn colored(file: &Path, text: &ws::FileText) -> Option<String> {
         lines.pop();
     }
     Some(lines.join("\n"))
+}
+
+/// The language that the first line of a text names, `#!`, by the slug of the highlighter: the last part of the path of its
+/// interpreter, or the program that `env` runs, its flags skipped, its version dropped, e.g. `python3.12` Python; `uv run --script`,
+/// a script with its metadata, Python; none for a program whose language is not built in.
+fn shebang(text: &str) -> Option<&'static str> {
+    let line = text.lines().next()?.strip_prefix("#!")?;
+    let mut words = line.split_whitespace();
+    let mut program = words.next()?.rsplit(['/', '\\']).next()?;
+    if program == "env" {
+        program = words.find(|word| !word.starts_with('-') && !word.contains('='))?;
+    }
+    let rest: Vec<&str> = words.collect();
+    let name = program.trim_end_matches(|char: char| char.is_ascii_digit() || char == '.').trim_end_matches(".exe");
+    Some(match name {
+        "sh" | "bash" | "zsh" | "dash" | "ksh" | "ash" => "bash",
+        "python" | "pypy" => "python",
+        "uv" if rest.contains(&"--script") => "python",
+        "node" | "nodejs" | "deno" | "bun" => "javascript",
+        "ts-node" | "tsx" => "typescript",
+        _ => return None,
+    })
 }
 
 /// The family of a tag of the highlighter, e.g. `k` of `kf`, a keyword of a function.
@@ -373,5 +395,26 @@ pub(super) fn FilePage(project: String, path: String) -> Element {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_shebang_names_the_language() {
+        assert_eq!(shebang("#!/bin/sh\necho hi\n"), Some("bash"));
+        assert_eq!(shebang("#!/usr/bin/env bash\n"), Some("bash"));
+        assert_eq!(shebang("#!/usr/bin/env python3.12\n"), Some("python"));
+        assert_eq!(shebang("#!/usr/bin/env -S uv run --script\n"), Some("python"));
+        assert_eq!(shebang("#!/usr/bin/env node\n"), Some("javascript"));
+        assert_eq!(shebang("#!/usr/bin/env -S deno run\n"), Some("javascript"));
+        assert_eq!(shebang("#!/usr/bin/env perl\n"), None);
+        assert_eq!(shebang("echo hi\n"), None);
+        let text = ws::FileText { size: 10, text: Some("#!/bin/sh\necho hi\n".to_string()), cut: false };
+        assert!(colored(Path::new("build"), &text).is_some_and(|html| html.contains("hl-")));
+        let text = ws::FileText { size: 10, text: Some("#!/bin/sh\nfn main() {}\n".to_string()), cut: false };
+        assert!(colored(Path::new("main.rs"), &text).is_some_and(|html| html.contains("hl-k")));
     }
 }

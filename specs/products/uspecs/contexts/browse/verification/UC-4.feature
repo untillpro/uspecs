@@ -100,11 +100,12 @@ Feature: Open an item
 
   @SC-53 @approved @UC-4-1f @UC-4-R12
   Scenario: A file opens read-only, at most its first megabyte
-    Given the file tabs/tabs.go of ordering-backend, of 2 KB, and the file fixtures/menu.json, of 3 MB
+    Given the file tabs/tabs.go of ordering-backend, of 2 KB, the file fixtures/menu.json, of 3 MB, and the script scripts/release
     When the analyst picks tabs.go under Tabs in the tree
     Then the preview tab shows tabs/tabs.go, Tabs, 2 KB, and its text, read-only, with its line numbers, colored as Go, its keywords, strings, and comments each in its color
     And a right click on it offers Open File on Remote and Open in Editor
     And the page of fixtures/menu.json warns that it is too large, and shows its first megabyte alone
+    And the page of scripts/release, with no extension and #!/bin/sh as its first line, shows its text colored as Bash
 
   @SC-48 @approved @UC-4-1e @UC-4-R9
   Scenario: The placeholder of an empty default says what it would hold
