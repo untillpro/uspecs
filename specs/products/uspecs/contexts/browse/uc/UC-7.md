@@ -3,7 +3,7 @@
 - upstreams:
   - [G-1]
   - [USPECSUI]
-    - part: README.md, The tree starts with the row Specification Hub
+    - part: README.md, The tree starts with the row Specifications Hub
 - status: rejected
 - primary_actor: [`Analyst`]
 - channels: [`Window`]

@@ -20,7 +20,7 @@ The products of a hub are the folder opened, when it is a product; else its subf
 
 - upstreams:
   - [USPECSUI]
-    - part: README.md, A spec hub; src/hub.rs
+    - part: README.md, A specifications hub; src/hub.rs
   - [Maxim]
 - status: approved
 

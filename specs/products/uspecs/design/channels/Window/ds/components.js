@@ -222,7 +222,7 @@
       var safe = escape(text);
       return match ? safe.split(escape(match)).join('<mark>' + escape(match) + '</mark>') : safe;
     }
-    var html = '<div class="row hub">' + icon('spec-hub') + '<span>Specification Hub</span></div>' +
+    var html = '<div class="row hub">' + icon('spec-hub') + '<span>Specifications Hub</span></div>' +
       '<div class="row products"><span>Products</span><span class="chip"><win-kind-tile kind="PRD"></win-kind-tile><span>' + escape(attribute(element, 'product')) +
       '</span>' + icon('twisty-open') + '</span><span class="end"><span class="count">' + escape(attribute(element, 'count')) + '</span>' +
       '<span class="collapse" role="button" title="' + collapse + '" aria-label="' + collapse + '">' + icon('collapse-all') + '</span></span></div>';
@@ -882,7 +882,7 @@
       return icon(open ? 'twisty-open' : 'twisty');
     }
     var collapse = 'Collapse all: every row under the sections of the hub closed';
-    var html = '<div class="row hub" data-depth="-1">' + icon('spec-hub') + '<span>Specification Hub</span><span class="hub-name">' + escape(tree.getAttribute('hub')) +
+    var html = '<div class="row hub" data-depth="-1">' + icon('spec-hub') + '<span>Specifications Hub</span><span class="hub-name">' + escape(tree.getAttribute('hub')) +
       '</span><span class="end"><span class="collapse" role="button" title="' + collapse + '" aria-label="' + collapse + '">' + icon('collapse-all') + '</span></span></div>';
     var project = '';
     cells(tree.getAttribute('rows')).forEach(function (row) {

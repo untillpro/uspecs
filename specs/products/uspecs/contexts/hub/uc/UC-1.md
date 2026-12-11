@@ -6,7 +6,7 @@ The analyst opens a specification, one product or a hub of them, in the window.
   - [G-1]
   - [KB-2]
   - [USPECSUI]
-    - part: README.md, Run, and A spec hub; npm/README.md, Run
+    - part: README.md, Run, and A specifications hub; npm/README.md, Run
 - status: approved
 - primary_actor: [`Analyst`]
 - channels: [`Window`]

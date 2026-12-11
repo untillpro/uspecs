@@ -27,7 +27,7 @@ pub struct Saved {
 pub const SIDEBAR: f64 = 288.0;
 
 /// The sizes that the sashes set, in pixels of the page: the width of the side bar, and the height of the panel, none for a third of
-/// the editor area; and whether the side bar is hidden, as the Spec Hub icon of the Activity Bar leaves it.
+/// the editor area; and whether the side bar is hidden, as the Specifications Hub icon of the Activity Bar leaves it.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(default)]
 pub struct Layout {

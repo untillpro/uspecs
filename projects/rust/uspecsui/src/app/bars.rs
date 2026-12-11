@@ -225,7 +225,7 @@ pub(super) fn Header() -> Element {
     }
 }
 
-/// The Activity Bar, as VS Code's: Spec Hub at its top, a click on which hides and shows the side bar, and the gear at its bottom,
+/// The Activity Bar, as VS Code's: Specifications Hub at its top, a click on which hides and shows the side bar, and the gear at its bottom,
 /// which opens the Manage menu.
 #[component]
 pub(super) fn ActivityBar() -> Element {
@@ -240,7 +240,7 @@ pub(super) fn ActivityBar() -> Element {
             div {
                 class: if hidden { "act" } else { "act on" },
                 role: "button",
-                title: if hidden { "Spec Hub: show the side bar" } else { "Spec Hub: hide the side bar" },
+                title: if hidden { "Specifications Hub: show the side bar" } else { "Specifications Hub: hide the side bar" },
                 onclick: move |_| {
                     let hidden = layout.peek().sidebar_hidden;
                     layout.write().sidebar_hidden = !hidden;

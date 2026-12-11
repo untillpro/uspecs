@@ -1,6 +1,6 @@
 # hub
 
-The specifications that a window opens: a spec hub, a folder of products, each read into its model, and read again as its files change.
+The specifications that a window opens: a specifications hub, a folder of products, each read into its model, and read again as its files change.
 
 - status: approved
 - exposes: [`Product`], [`Item`], [`Group`], [`Problem`], [`OpenQuestion`], [`Term`], [`Library`], [`RuleSet`], [`Deliverable`], [`Project`], [`Component`]

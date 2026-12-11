@@ -8,7 +8,7 @@ Windows only for now.
 
 ```text
 npx uspecsui path/to/spec
-npx uspecsui path/to/hub                   every product of a spec hub, a folder of products, or with products/ or specs/products/
+npx uspecsui path/to/hub                   every product of a specifications hub, a folder of products, or with products/ or specs/products/
 npx uspecsui --open shop:UC-3 path/to/hub   open the page of an item, by its product and its ID
 npx uspecsui --list path/to/spec           print the items by kind, and the problems, with no window
 ```
@@ -22,7 +22,7 @@ uspecsui path/to/spec
 
 ## What it shows
 
-- Every product of a spec hub, one at a time, switched in the heading Products of the tree, each followed as it comes and goes
+- Every product of a specifications hub, one at a time, switched in the heading Products of the tree, each followed as it comes and goes
 - The model browser: the items of the root by folder, then each context with its model, its use cases, and its Scenarios; each with its status, its problems, and its `// TODO` marks
 - The search, in the same tree, over the product shown: by names, the ID or the name of an item, or by contents, its text, with the lines that match under it
 - The page of an item: its fields, with every link clickable; for an Entity, its states with the use cases that set them and those that need them; for a use case, its paths and steps; what it links, the upstreams marked, and what links it

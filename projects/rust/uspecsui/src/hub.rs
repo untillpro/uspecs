@@ -1,4 +1,4 @@
-//! The products of a specification hub, such as a repository of specifications: the subfolders of a folder of products, each a SpecsHub product with a
+//! The products of a specifications hub, such as a repository of specifications: the subfolders of a folder of products, each a SpecsHub product with a
 //! model of its own; a folder that is one product is a hub of one. An item is named by its product and its qualified ID, `shop:UC-3`,
 //! and a group of the tree by its product and its path, `shop:actors/guests`.
 

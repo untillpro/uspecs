@@ -526,7 +526,7 @@ pub(super) fn Browser() -> Element {
             // The hub: its name, and Collapse all
             div { class: "sh-row hub", style: "padding-left: 4px",
                 span { class: "fi", {icon("spec-hub")} }
-                span { class: "nm", "Specification Hub" }
+                span { class: "nm", "Specifications Hub" }
                 span { class: "hub-name", "{hub_name}" }
                 span { class: "end",
                     button {

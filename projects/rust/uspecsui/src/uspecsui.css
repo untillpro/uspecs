@@ -726,7 +726,7 @@ svg.sh-i.lg{width:24px;height:24px;flex-basis:24px;stroke-width:1.5}
 .sh-head .sh-star svg{width:18px;height:18px}
 .sh-row .where{color:var(--text-faint);font-size:11px;overflow:hidden;text-overflow:ellipsis}
 
-/* Spec Hub: one view, one tree; Products and Projects are its two top-level groups */
+/* Specifications Hub: one view, one tree; Products and Projects are its two top-level groups */
 .sh-row.root{height:24px;margin-top:2px;cursor:default}
 /* the fixed row that names the hub, above Products and Projects: its name as it is, in the text colour */
 .sh-row.hub{height:26px;cursor:default}
@@ -755,7 +755,7 @@ svg.sh-i.lg{width:24px;height:24px;flex-basis:24px;stroke-width:1.5}
 .sh-menu .mi:hover .key,.sh-menu .mi.on .key{color:var(--on-accent)}
 .sh-impact-dot{width:6px;height:6px;border-radius:50%;background:var(--work);flex:0 0 6px}
 
-/* the search of Spec Hub, under the worksets: Names or Contents, and the box, always there, outlined in accent while it has text */
+/* the search of Specifications Hub, under the worksets: Names or Contents, and the box, always there, outlined in accent while it has text */
 .sh-searchbar{display:flex;flex-direction:column;gap:var(--space-1-5);padding:0 var(--space-2) var(--space-2)}
 .sh-seg{display:flex;gap:2px;padding:2px;border-radius:var(--radius-sm);background:var(--hover)}
 .sh-seg button{flex:1;height:22px;border:0;border-radius:var(--radius-xs);background:none;color:var(--text-muted);font:inherit;font-size:12px;cursor:pointer}

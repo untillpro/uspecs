@@ -124,7 +124,7 @@ header .summary {
   min-height: 0;
 }
 
-/* the side bar hidden by the Spec Hub icon */
+/* the side bar hidden by the Specifications Hub icon */
 .body.bare {
   grid-template-columns: var(--activitybar-w) 1fr;
 }

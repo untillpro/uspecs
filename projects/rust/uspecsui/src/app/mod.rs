@@ -968,7 +968,7 @@ pub fn App() -> Element {
             // A click anywhere else closes the menu Worksets and the menu of a right click
             onclick: move |_| controls.close_menus(),
             Header {}
-            // The Activity Bar, then the side bar and its sash, unless the Spec Hub icon hid them, then the editor
+            // The Activity Bar, then the side bar and its sash, unless the Specifications Hub icon hid them, then the editor
             div { class: if sizes.sidebar_hidden { "body bare" } else { "body" }, style: "--sidebar-w: {sizes.sidebar}px",
                 ActivityBar {}
                 if !sizes.sidebar_hidden {

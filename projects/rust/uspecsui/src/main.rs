@@ -25,7 +25,7 @@ const HELP: &str = "\
 Usage: uspecsui [--list] [--open <id>] [--verbose] [<folder>]
 
 Opens a SpecsHub specification, the current folder by default: its model, by context and by type, and the page of each item, with
-what it links and what links it. A folder of products, or a folder with products/ or specs/products/ that holds them, as a spec hub has
+what it links and what links it. A folder of products, or a folder with products/ or specs/products/ that holds them, as a specifications hub has
 them, opens its products, one at a time, which the heading Products of the tree switches. The window follows the files as they change.
 
   --list        print the items of each product by kind, and its problems, with no window

@@ -7,7 +7,7 @@ A viewer of [uspecs](https://github.com/untillpro/uspecs) specifications for the
 ```text
 npx uspecsui path/to/spec                 the version on npm
 cargo run -- path/to/spec                 this one, from the repository
-cargo run -- path/to/hub                  every product of a spec hub
+cargo run -- path/to/hub                  every product of a specifications hub
 cargo run -- --open shop:UC-3 path/to/hub
 cargo run -- --list path/to/spec
 cargo run -- --verbose path/to/spec       the debug lines in the log too

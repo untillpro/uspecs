@@ -5,7 +5,7 @@ The window shows each product as its files are now, while the analyst, or an age
 - upstreams:
   - [G-2]
   - [USPECSUI]
-    - part: README.md, The window follows the files, and A spec hub; src/watch.rs
+    - part: README.md, The window follows the files, and A specifications hub; src/watch.rs
 - status: approved
 - primary_actor: [`Analyst`]
 - channels: [`Window`]
