@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import subprocess
 from dataclasses import dataclass
 from typing import TypeAlias
 from pathlib import Path
@@ -12,14 +13,14 @@ from .md import parse_doc
 from .deliverables import Deliverable, ProductFacts, check_deliverable, check_prd_links, check_product_deliverables, read_deliverable
 from .model import CHANGELOG, ENUMS, SPECSHUB, changes_since, version_key
 from .library import RuleSet, Library, Taker, check_indexes, check_takers, read_taker
-from .project import Project, Reporter, list_files
+from .project import KEBAB, Project, Reporter, list_files
 
 USPECS: str = ".uspecs"
 SPECSHUB_YML: str = "specshub.yml"
 REPOS_YML: str = "repos.yml"
 DEFAULT_REPOS: str = ".repos"
-WORKSPACE_KEYS: list[str] = ["specshub", "products", "deliverables", "projects", "library", "repos", "index"]
-WORKSPACE_REQUIRED: list[str] = ["specshub", "products", "deliverables", "projects"]
+WORKSPACE_KEYS: list[str] = ["name", "specshub", "products", "deliverables", "projects", "library", "repos", "index"]
+WORKSPACE_REQUIRED: list[str] = ["name", "specshub", "products", "deliverables", "projects"]
 REPOSITORY_KEYS: list[str] = ["name", "url", "default_branch"]
 
 YamlValue: TypeAlias = str | list[str | dict[str, str]]
@@ -129,6 +130,22 @@ def index_of(folder: Path) -> str | None:
     return None
 
 
+def hub_of(folder: Path) -> tuple[Path, str] | None:
+    """The root of the hub that holds a folder, the folder or the nearest above it with `.uspecs/specshub.yml`, and its name from `name:`, ""
+    when it has none or a wrong one, which `Workspace.load` reports; None when no hub holds the folder."""
+    for root in [folder, *folder.parents]:
+        config: Path = root / USPECS / SPECSHUB_YML
+        if not config.is_file():
+            continue
+        try:
+            value: tuple[YamlValue, int] | None = parse_yaml(config.read_text(encoding="utf-8")).get("name")
+        except YamlError:
+            return root, ""
+        name: str = value[0] if value is not None and isinstance(value[0], str) else ""
+        return root, name if KEBAB.fullmatch(name) else ""
+    return None
+
+
 def is_product(folder: Path) -> bool:
     readme: Path = folder / index_name()
     return readme.is_file() and "specshub" in parse_doc(readme).frontmatter
@@ -156,6 +173,8 @@ class Workspace(Reporter):
         self.projects: list[Project] = []
         self.library: Library | None = None
         self.takers: list[Taker] = []
+        # The name of the hub, `name:` of `specshub.yml`, which names the counters of the IDs of its products and its rule sets
+        self.name: str = ""
         # False when the workspace is written in a newer version of the format than the skill, which then checks nothing more
         self.supported: bool = True
 
@@ -177,11 +196,24 @@ class Workspace(Reporter):
                 self.error(self.config, line, "SpecificationsHub-BR-1", f"`{key}` is no key of {SPECSHUB_YML}; its keys: {', '.join(WORKSPACE_KEYS)}")
         for key in WORKSPACE_REQUIRED:
             if key not in config:
-                example: str = f'`specshub: "{SPECSHUB}"`' if key == "specshub" else f"`{key}: [specs/{key}]`, or `{key}: []` for none"
+                example: str = (
+                    f'`specshub: "{SPECSHUB}"`'
+                    if key == "specshub"
+                    else f"`name: {self.root.name}`, in kebab-case, unique among the hubs of the repository"
+                    if key == "name"
+                    else f"`{key}: [specs/{key}]`, or `{key}: []` for none"
+                )
                 self.error(self.config, 1, "SpecificationsHub-BR-1", f"no `{key}:`, e.g. {example}")
         if not self.check_version(config.get("specshub")):
             self.supported = False
             return
+        if "name" in config:
+            name, line = config["name"]
+            if not isinstance(name, str) or not KEBAB.fullmatch(name):
+                self.error(self.config, line, "SpecificationsHub-BR-1", "`name` is the name of the hub, in kebab-case, e.g. `ordering`")
+            else:
+                self.name = name
+                self.check_name(line)
         if "repos" in config:
             repos, line = config["repos"]
             if not isinstance(repos, str) or not repos or repos.startswith(("/", "..")):
@@ -194,6 +226,7 @@ class Workspace(Reporter):
                 self.error(self.config, line, "SpecificationsHub-BR-1", f"`index` names the index of every folder of the specifications: {' or '.join(f'`{n}`' for n in INDEX_NAMES)}")
         self.load_repositories()
         self.products = self.specifications(config, "products")
+        self.check_product_ids()
         kinds: frozenset[str] = ENUMS.get("DeliverableKind", frozenset())
         self.deliverables = [read_deliverable(file, self, kinds) for file in self.specifications(config, "deliverables")]
         for folder in self.specifications(config, "projects"):
@@ -212,6 +245,39 @@ class Workspace(Reporter):
                 self.library.load()
         self.takers = [read_taker(folder.name, folder / index_name(), folder, True, self) for folder in self.products]
         self.takers += [read_taker(project.id, project.file, project.folder, False, self) for project in self.projects]
+
+    def check_name(self, line: int) -> None:
+        """The name of the hub once among the hubs of its repository, which share the branch of the counters of the IDs (SpecificationsHub-BR-1)."""
+        done: subprocess.CompletedProcess[str] = subprocess.run(
+            ["git", "-C", str(self.root), "ls-files", "--full-name", "--", ":(top,glob)**/.uspecs/specshub.yml", ":(top).uspecs/specshub.yml"],
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+        if done.returncode != 0:
+            return
+        top: str = subprocess.run(["git", "-C", str(self.root), "rev-parse", "--show-toplevel"], capture_output=True, encoding="utf-8", check=False).stdout.strip()
+        if not top:
+            return
+        for listed in sorted(set(done.stdout.split())):
+            other: Path = Path(top) / listed
+            if other.resolve() == self.config.resolve() or not other.is_file():
+                continue
+            found: tuple[Path, str] | None = hub_of(other.parent.parent)
+            if found is not None and found[1] == self.name:
+                self.error(self.config, line, "SpecificationsHub-BR-1", f"`name: {self.name}` names the hub `{listed}` of the repository too")
+
+    def check_product_ids(self) -> None:
+        """The ID of each product, the name of its folder, in kebab-case, once among the products of the hub (ProductSpecification-BR-1)."""
+        seen: dict[str, Path] = {}
+        for folder in self.products:
+            if not KEBAB.fullmatch(folder.name):
+                self.error(folder / index_name(), 1, "ProductSpecification-BR-1", f"`{folder.name}/`: the ID of a product is the name of its folder, in kebab-case")
+            elif folder.name in seen:
+                self.error(folder / index_name(), 1, "ProductSpecification-BR-1", f"`{folder.name}` is the ID of `{self.rel(seen[folder.name])}` too")
+            else:
+                seen[folder.name] = folder
 
     def taker(self, folder: Path) -> Taker | None:
         """The product or the project of a folder, with the rules it takes."""

@@ -1,6 +1,6 @@
 """The migration that the checker runs before it loads a specification: the index of each folder renamed to the name of the index of the hub, `_index.md`
 unless `index:` of `.uspecs/specshub.yml` names `README.md` (BR-11), with the links that name them, the version raised from 0.20, the rules of each file of a rule set put under `## Rules`, and the design system of the Library that the shells
-of a product name moved into `design/_index.md`."""
+of a product name moved into `design/_index.md`; and `name:` added to `specshub.yml` with none, from the folder of the root of the hub."""
 
 from __future__ import annotations
 
@@ -81,6 +81,21 @@ def rewrite_links(root: Path, skip: set[Path], renamed: dict[Path, Path]) -> int
                 path.write_text(new, encoding="utf-8", newline="\n")
                 changed += 1
     return changed
+
+
+def add_hub_name(config: Path) -> str | None:
+    """Add `name:` to a `specshub.yml` with none, before its `specshub:`, the name of the folder of the root of the hub in kebab-case, which names
+    the counters of the IDs of its products and its rule sets (SpecificationsHub-BR-1); the name added, or None."""
+    if not config.is_file():
+        return None
+    text: str = config.read_text(encoding="utf-8")
+    if re.search(r"^name:", text, re.MULTILINE):
+        return None
+    name: str = re.sub(r"[^a-z0-9]+", "-", config.parent.parent.resolve().name.lower()).strip("-") or "hub"
+    at: re.Match[str] | None = re.search(r"^specshub:", text, re.MULTILINE)
+    position: int = at.start() if at else len(text)
+    config.write_text(text[:position] + f"name: {name}\n" + text[position:], encoding="utf-8", newline="\n")
+    return name
 
 
 def raise_version(files: list[Path], version: str) -> int:

@@ -37,7 +37,7 @@ import sys
 from pathlib import Path
 
 from _lib.format import MODEL_MAP, OVERVIEW, index_name, set_index
-from _lib.migrate import migrate
+from _lib.migrate import add_hub_name, migrate
 from _lib.mount import Outcome, branch_hub, branch_repositories, data_dir, mount
 from _lib.model import SKILL_DIR, SPECSHUB, TRACING_RULE, Tracing, load_tracing
 from _lib.prd import Prd
@@ -48,7 +48,7 @@ from _lib.deliverables import ProductFacts
 from _lib.library import KINDS, check_takers, rule_set_at, fetch, overview, parse_series, read_rule_set
 from _lib.project import Reporter
 from _lib.run import BASE_ENV, run_checks
-from _lib.workspace import DEFAULT_REPOS, SPECSHUB_YML, USPECS, Workspace, YamlError, YamlValue, index_of, parse_yaml
+from _lib.workspace import DEFAULT_REPOS, SPECSHUB_YML, USPECS, Workspace, YamlError, YamlValue, hub_of, index_of, is_product, parse_yaml
 
 PATH_HELP: str = "the folder of a specification, the one with the index of its ProductSpecification, or the root of a uspecs workspace, the one with .uspecs/"
 HUB_HELP: str = "the root of a uspecs workspace, the folder with .uspecs/"
@@ -187,7 +187,7 @@ def main() -> int:
     # The items loaded give the highest number of each series that the checkout holds already; it reserves, and checks nothing
     if requests:
         try:
-            ids: list[str] = reserve(root, prd.items, str(args.remote), requests)
+            ids: list[str] = reserve(root, prd.items, str(args.remote), requests, counter_key(root, None))
         except ReserveError as error:
             print(f"error: no ID reserved: {error}", file=sys.stderr)
             return 1
@@ -281,12 +281,28 @@ def print_rules(folder: Path, ids: list[str]) -> int:
     return 1 if problems or workspace.errors else 0
 
 
+def counter_key(folder: Path, rule_set: tuple[str, str, bool] | None) -> str | None:
+    """The key of the counters of the IDs of a product specification or of a rule set, by the name of its hub, so that a folder moved keeps them:
+    `<hub>/<product>`, `<hub>/library/<kind>/<name>`, `<hub>/<product>/<folder>` for the own rules of a product, or `<hub>/project/<id>/<folder>`
+    for those of a project; None in no hub, or a hub with no name, whose counters stay named by their paths."""
+    hub: tuple[Path, str] | None = hub_of(folder)
+    if hub is None or not hub[1]:
+        return None
+    name: str = hub[1]
+    if rule_set is None:
+        return f"{name}/{folder.name}"
+    kind, owner, own = rule_set
+    if not own:
+        return f"{name}/library/{kind}/{folder.name}"
+    return f"{name}/{owner}/{folder.name}" if is_product(folder.parent) else f"{name}/project/{owner}/{folder.name}"
+
+
 def reserve_rules(folder: Path, rule_set: tuple[str, str, bool], remote: str, requests: list[tuple[str, int]]) -> int:
     """Reserve the next numbers of the series of a rule set, after the highest that its files hold."""
     kind, name, own = rule_set
     loaded = read_rule_set(folder, kind, name, own, Reporter(folder))
     try:
-        ids: list[str] = reserve(folder, loaded.rules, remote, requests)
+        ids: list[str] = reserve(folder, loaded.rules, remote, requests, counter_key(folder, rule_set))
     except ReserveError as error:
         print(f"error: no ID reserved: {error}", file=sys.stderr)
         return 1
@@ -315,6 +331,9 @@ def migrate_indexes(root: Path) -> None:
         repos: YamlValue = keys["repos"][0] if "repos" in keys else DEFAULT_REPOS
         skip = {(root / (repos if isinstance(repos, str) else DEFAULT_REPOS).strip("/")).resolve()}
     indexes, links, versions, rules, systems = migrate(root, folders, skip, config, SPECSHUB)
+    named: str | None = add_hub_name(config) if config else None
+    if named:
+        print(f"fixed: `name: {named}` added to {SPECSHUB_YML}, the name of the hub, which names the counters of its IDs")
     if indexes or versions:
         print(f"fixed: {indexes} index(es) renamed to {index_name()}, the links in {links} file(s), the version raised to {SPECSHUB} in {versions} file(s)")
     if rules:

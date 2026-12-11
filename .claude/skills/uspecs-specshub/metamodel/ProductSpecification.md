@@ -8,6 +8,7 @@ The specification of a product, the root of a product specification, held by its
 
 | Field                                   | Written | Meaning                                                                                                                                                                                                                                                         |
 | --------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                                    | folder  | The name of its folder, in kebab-case, once among the products of its hub, e.g. `ordering`: it keys the product in the counters of its IDs, `<hub>/<product>/<series>`, and in the viewer, `<product>:<ID>`, as a project and a context are named by their folders, see [ProductSpecification-BR-1](#productspecification-br-1-its-id-is-its-folder) |
 | `name`                                  | title   | The name of the product, e.g. "Kiosk & QR Ordering Platform"                                                                                                                                                                                         |
 | `purpose`                               | bullet  | Why the product exists and for whom, in a few sentences                                                                                                                                                                                                         |
 | `background` (optional)                 | bullet  | What led to it, e.g. the third-party applications it replaces                                                                                                                                                                                                   |
@@ -28,3 +29,13 @@ The specification of a product, the root of a product specification, held by its
 | `deliverables: ProductDeliverables` (optional) | file | `deliverables.md`, in a workspace: what the product runs on, its deliverables and the flows between them, see [ProductDeliverables](ProductDeliverables.md) |
 | `product_spec_rule_sets` (optional) | bullet | In a workspace, the ProductSpecRuleSets of the [Library](LibrarySpecification.md) it takes, by their names, separated by commas, e.g. `- product_spec_rule_sets: shop` |
 | `spec_rules: RuleSet` (optional) | folder | `spec-rules/` at its root, in a workspace: its own ProductSpecRuleSet, a [RuleSet](RuleSet.md) named by the product |
+
+## Rules
+
+### ProductSpecification-BR-1: Its ID is its folder
+
+The ID of a product is the name of its folder, in kebab-case, once among the products of its hub, so that the counters of its IDs and the keys of its items in the viewer name it, and not the path of its folder, which may move.
+
+- checked_by: tool
+- violation: `specs/products/Ordering/`; `specs/products/ordering/` and `specs/legacy/ordering/` in one hub
+- fix: `specs/products/ordering/`; `specs/legacy/ordering-v1/`

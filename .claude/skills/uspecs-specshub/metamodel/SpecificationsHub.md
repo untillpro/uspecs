@@ -8,6 +8,7 @@ A collection of specifications: the products, the deliverables they run on, and 
 
 | Field                                        | Written | Meaning                                                                                                                                                      |
 | -------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `name`                                       | yaml    | The name of the hub, in kebab-case, once among the hubs of its repository, e.g. `ordering`: it names the counters of the IDs of its products and its rule sets, `<hub>/<product>/<series>`, see [Reserve IDs](../SKILL.md#reserve-ids); `uspecs.py fix` adds it, from the folder of the root of the hub |
 | `specshub`                                   | yaml    | The version of the format that the hub is written in, `specshub: "0.20"`, in `specshub.yml`, as the frontmatter of a product names it, [BR-29](../rules/BR-29.md) |
 | `products: ProductSpecification*`                         | yaml    | `products:` of `specshub.yml`, a list of paths from the root of the workspace, required, `[]` for none: each a product specification, or a folder whose subfolders are product specifications, e.g. `specs/products` |
 | `projects: ProjectSpecification*`            | yaml    | `projects:` of `specshub.yml`, in the same form, required: each a project specification, or a folder of them, e.g. `specs/projects`                           |
@@ -21,11 +22,11 @@ A collection of specifications: the products, the deliverables they run on, and 
 
 ### SpecificationsHub-BR-1: Its files
 
-`.uspecs/` holds `specshub.yml`, and `repos.yml` when the workspace has repositories, and nothing else; `specshub.yml` has `specshub`, `products`, `deliverables`, and `projects`, and `library`, `repos`, and `index` at most, `index` `_index.md` or `README.md`, and `repos.yml` a list `repos`, each with `name`, `url`, and `default_branch`, its name once.
+`.uspecs/` holds `specshub.yml`, and `repos.yml` when the workspace has repositories, and nothing else; `specshub.yml` has `name`, in kebab-case and once among the hubs of its repository, `specshub`, `products`, `deliverables`, and `projects`, and `library`, `repos`, and `index` at most, `index` `_index.md` or `README.md`, and `repos.yml` a list `repos`, each with `name`, `url`, and `default_branch`, its name once.
 
 - checked_by: tool
-- violation: a `specshub.yml` with no `projects:`; a repository with no `default_branch`
-- fix: `projects: []`, or the folder of the projects; its `default_branch`, e.g. `main`
+- violation: a `specshub.yml` with no `projects:`; one with no `name:`, or the `name:` of another hub of the repository; a repository with no `default_branch`
+- fix: `projects: []`, or the folder of the projects; `name: ordering`, which `uspecs.py fix` adds from the folder of the root; its `default_branch`, e.g. `main`
 
 ### SpecificationsHub-BR-2: Each path names specifications
 

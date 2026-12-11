@@ -4,7 +4,7 @@ How a SpecsHub specification is written in files. The elements and their fields 
 
 ## Files
 
-A product specification is a folder, its root `_index.md` the ProductSpecification. Every collection written `folder` in [the MetaModel](metamodel/README.md), such as `goals` of the [ProductSpecification](metamodel/ProductSpecification.md) and `uc` of a [Context](metamodel/Context.md), is a folder, and every folder has an `_index.md`, its document, its index, so that a reader tells it from the `README.md` of a repository or of the code ([BR-11](rules/BR-11.md)). A collection whose items are files of its folder is a [Grouped](metamodel/Grouped.md): its _index.md lists each item once, and groups them, when the person asks, under headers, see [Groups](#groups).
+A product specification is a folder, its root `_index.md` the ProductSpecification; the name of the folder, in kebab-case and once among the products of the hub, is the ID of the product ([ProductSpecification-BR-1](metamodel/ProductSpecification.md#productspecification-br-1-its-id-is-its-folder)). Every collection written `folder` in [the MetaModel](metamodel/README.md), such as `goals` of the [ProductSpecification](metamodel/ProductSpecification.md) and `uc` of a [Context](metamodel/Context.md), is a folder, and every folder has an `_index.md`, its document, its index, so that a reader tells it from the `README.md` of a repository or of the code ([BR-11](rules/BR-11.md)). A collection whose items are files of its folder is a [Grouped](metamodel/Grouped.md): its _index.md lists each item once, and groups them, when the person asks, under headers, see [Groups](#groups).
 
 ```text
 <product>/
@@ -91,7 +91,7 @@ A specifications hub is a collection of specifications, its products, the delive
 ```text
 <workspace>/
   .uspecs/
-    specshub.yml         the version of the format, and the paths of the specifications
+    specshub.yml         the name of the hub, the version of the format, and the paths of the specifications
     repos.yml            optional: the code repositories, mounted in .repos/
   specs/
     products/
@@ -105,10 +105,11 @@ A specifications hub is a collection of specifications, its products, the delive
     <repository>/
 ```
 
-- `specshub.yml` has `specshub`, the version of the format, as the root `_index.md` of a product names it ([BR-29](rules/BR-29.md)), and `products`, `deliverables`, and `projects`, each required, each a list of paths from the root of the workspace, `[]` for none; a path is a specification, or a folder whose subfolders are specifications of that kind; `repos`, the folder where the repositories are mounted, is `.repos` unless it says otherwise, and `index`, the name of the index of every folder, `_index.md` unless it names `README.md` ([BR-11](rules/BR-11.md)) ([SpecificationsHub-BR-1](metamodel/SpecificationsHub.md#specificationshub-br-1-its-files), [SpecificationsHub-BR-2](metamodel/SpecificationsHub.md#specificationshub-br-2-each-path-names-specifications)):
+- `specshub.yml` has `name`, the name of the hub, in kebab-case, once among the hubs of its repository, which names the counters of the IDs of its products and its rule sets, see [Reserve IDs](SKILL.md#reserve-ids); `specshub`, the version of the format, as the root `_index.md` of a product names it ([BR-29](rules/BR-29.md)); and `products`, `deliverables`, and `projects`, each required, each a list of paths from the root of the workspace, `[]` for none; a path is a specification, or a folder whose subfolders are specifications of that kind; `repos`, the folder where the repositories are mounted, is `.repos` unless it says otherwise, and `index`, the name of the index of every folder, `_index.md` unless it names `README.md` ([BR-11](rules/BR-11.md)) ([SpecificationsHub-BR-1](metamodel/SpecificationsHub.md#specificationshub-br-1-its-files), [SpecificationsHub-BR-2](metamodel/SpecificationsHub.md#specificationshub-br-2-each-path-names-specifications)):
 
   ```yaml
-  specshub: "0.20"
+  name: ordering
+  specshub: "0.21"
   products: [specs/products]
   deliverables: [specs/deliverables]
   projects: [specs/projects, specs/tools/linter]
@@ -278,7 +279,7 @@ specs/library/
 
 - A design system of the Library is the shared design system of each product that names it in `- ds: <name>` of `design/_index.md`, in place of its `design/ds/`, see [Design](#design) and [Design-BR-2](metamodel/Design.md#design-br-2-it-names-a-design-system-of-the-library-once); its tokens have a profile per channel of kind `ui` of each such product, and the themes and the layouts their shells name, and it links no item of a product, its components with no upstreams of one ([DesignSystem-BR-5](metamodel/DesignSystem.md#designsystem-br-5-one-of-the-library-links-no-product)); the checker writes its `tokens.css` whole, the same for each product
 - `uspecs.py rules <product or project>` prints the approved rules that hold for it, a line each, its own rule sets first; `uspecs.py rules <path> security/CR-1 ...` prints those rules in full, and an ID that does not hold, or is not approved, is an error
-- `uspecs.py reserve <rule set> CR` reserves the next number of a rule set, after the highest that its files hold; the checker writes, for a workspace, `## Rules` of the index of every rule set ([RuleSet-BR-1](metamodel/RuleSet.md#ruleset-br-1-its-files))
+- `uspecs.py reserve <rule set> CR` reserves the next number of a rule set, after the highest that its files hold, its counter keyed by the hub, e.g. `ordering/library/code-rules/security/CR`; the checker writes, for a workspace, `## Rules` of the index of every rule set ([RuleSet-BR-1](metamodel/RuleSet.md#ruleset-br-1-its-files))
 
 ## Overview
 

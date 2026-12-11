@@ -1,4 +1,5 @@
 # The specifications of the workspace, in SpecsHub, see the skill uspecs-specshub
+name: shop
 specshub: "0.21"
 products: [specs/products]
 deliverables: [specs/deliverables]
