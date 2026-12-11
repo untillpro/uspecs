@@ -427,7 +427,14 @@ pub(super) fn Browser() -> Element {
         let sets: Vec<BTreeSet<String>> = [&filter.starred, &filter.workset].into_iter().flatten().map(|(items, _)| hub_stars(items)).collect();
         (!sets.is_empty()).then_some(sets)
     };
-    let hub_view = hub.workspace.as_ref().filter(|_| by == SearchBy::Names || filter.text.is_empty()).map(|workspace| HubView {
+    // The files of the projects that match: by names, those whose names hold the text; by contents, those whose text does, found so
+    // far, the search running on threads of its own
+    let file_found: Arc<crate::search::FileFound> = match by {
+        SearchBy::Names => state.by_name.read().clone(),
+        SearchBy::Contents => state.by_text.read().clone(),
+    };
+    let contents = by == SearchBy::Contents && !filter.text.is_empty();
+    let hub_view = hub.workspace.as_ref().map(|workspace| HubView {
         workspace,
         state,
         page: &page,
@@ -435,6 +442,8 @@ pub(super) fn Browser() -> Element {
         text: if by == SearchBy::Names { filter.text.clone() } else { String::new() },
         stars: hub_stars(&stars),
         listed: listed.clone(),
+        files: if filter.text.is_empty() { Arc::default() } else { file_found.clone() },
+        contents,
     });
     // The count at the end of the box: the rows that match, by names; the matches and the items, by contents
     let mut rows = 0;
@@ -445,15 +454,22 @@ pub(super) fn Browser() -> Element {
         shown |= any;
     }
     let hub_rows = hub_view.as_ref().map_or(0, HubView::matches);
-    shown |= hub_rows > 0;
+    let (files, lines) = if hub_view.is_some() && !filter.text.is_empty() { (file_found.files(), file_found.lines()) } else { (0, 0) };
+    shown |= hub_rows > 0 || files > 0;
+    // The files counted apart, `+` when the search stopped at its limit, and `…` while it runs
+    let more = if file_found.capped { "+" } else { "" };
+    let running = if contents && (!file_found.done || file_found.text != filter.text) { "…" } else { "" };
+    let files_words = if files == 1 { "file" } else { "files" };
     let count = match by {
+        SearchBy::Names if files > 0 => format!("{} · {files}{more} {files_words}", rows + hub_rows),
         SearchBy::Names => format!("{}", rows + hub_rows),
         SearchBy::Contents => {
             let matches: usize = filter.found.values().map(|found| found.values().map(|found| found.matches(&filter.text)).sum::<usize>()).sum();
-            format!("{matches} in {rows} items")
+            // The files of a workspace alone, as a product alone has no projects
+            if hub_view.is_some() { format!("{matches} in {rows} items · {lines}{more} in {files} {files_words}{running}") } else { format!("{matches} in {rows} items") }
         }
     };
-    let placeholder = if by == SearchBy::Names { "Find items and rules by ID or name" } else { "Search the text of the items" };
+    let placeholder = if by == SearchBy::Names { "Find items, rules, and files by name" } else { "Search the text of the items and the files" };
     let mut search_by = state.search_by;
     // Collapse all, on the row of the hub: every row closed but the sections and the kinds of the Library, which keep how they are
     let collapse_all = move |_| {

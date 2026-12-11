@@ -19,3 +19,23 @@ Feature: Search the hub
     When the analyst types order in the search, by Names
     Then the tree shows the items of the products whose ID or name holds order, and ordering-backend under Projects
     And a section with nothing found is not shown
+
+  @SC-55 @approved @UC-5-main @UC-5-R1
+  Scenario: Names finds the files of a project by their names
+    Given the workspace shop, with the project ordering-backend, whose Scope takes tabs/tabs.go and tabs/tabs_test.go, and whose .gitignore ignores tabs/tabs.log
+    When the analyst types tabs. in the search, by Names
+    Then the tree shows tabs.go and tabs_test.go under tabs/, open, under the Scope of ordering-backend, and not tabs.log
+    And the box counts the rows that match, then the files, as 0 · 2 files
+
+  @SC-56 @approved @UC-5-1a @UC-5-R1
+  Scenario: Contents finds the lines of the files that match
+    Given the workspace shop, with the project ordering-backend, whose file tabs/tabs.go holds func OpenTab on its line 12
+    When the analyst types opentab in the search, by Contents
+    Then the tree shows tabs.go under tabs/, under the Scope of ordering-backend, with its line 12 under it, 12 before it, OpenTab marked
+    And the box counts the lines in the files after the matches in the items, the count ending in … while the search runs
+
+  @SC-57 @approved @UC-5-1b @UC-5-R1
+  Scenario: A line found opens the file at it
+    Given the search by Contents for opentab, which found the line 12 of tabs/tabs.go
+    When the analyst picks the line 12 under tabs.go
+    Then the preview tab shows the page of tabs/tabs.go, scrolled to its line 12, OpenTab on it selected

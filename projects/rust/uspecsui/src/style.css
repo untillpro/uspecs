@@ -1751,6 +1751,19 @@ table.sh-table td {
   padding: 3px var(--space-6) 3px 0;
   border-bottom: 1px solid var(--line);
 }
+/* A line of a file found by the search, under its file: its number, then its text */
+.sh-row.hit .lno {
+  flex: none;
+  min-width: 3ch;
+  margin-right: var(--space-2);
+  color: var(--text-faint);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+/* A folder over what the search found, that matches itself */
+.sh-row.found .nm {
+  color: var(--accent);
+}
 .sh-file-warning {
   display: flex;
   align-items: center;

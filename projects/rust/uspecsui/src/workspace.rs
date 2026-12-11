@@ -6,6 +6,11 @@
 //! `project/uspecs3/architecture`, `project/uspecs3/rules`, and a rule of its own `project/uspecsui#CR-1`.
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use globset::Glob;
+use ignore::overrides::{Override, OverrideBuilder};
+use ignore::{Match, WalkBuilder};
 
 /// The file that makes a folder a workspace.
 pub const CONFIG: &str = ".uspecs/specshub.yml";
@@ -267,58 +272,135 @@ pub struct Component {
     pub parts: Vec<Component>,
 }
 
-/// A pattern of `## Scope`, in the syntax of `.gitignore`: one that selects, or, after `!`, one that leaves out; anchored to the root
-/// when it has a `/` but at its end, else matched against the name alone; a folder alone when it ends in `/`.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct Pattern {
-    pub negate: bool,
-    pub anchored: bool,
-    pub dir_only: bool,
-    pub glob: String,
+/// The patterns of `## Scope` of a project, in the syntax of `.gitignore`, matched by the overrides of `ignore`, the crate of ripgrep,
+/// so that the tree and the search take the same files: a pattern selects, `!` leaves out, the last that matches decides, a pattern
+/// that matches a folder holding all under it; with no pattern that selects, the whole root, less what `!` leaves out.
+#[derive(Clone, Debug)]
+pub struct Scope {
+    /// The root of the project, which the paths matched are from.
+    pub root: PathBuf,
+    /// The patterns, as written, those that `ignore` takes.
+    pub lines: Vec<String>,
+    overrides: Override,
+    selecting: bool,
 }
 
-impl Pattern {
-    pub fn parse(line: &str) -> Option<Pattern> {
-        let line = line.trim();
-        if line.is_empty() || line.starts_with('#') {
-            return None;
-        }
-        let (negate, rest) = line.strip_prefix('!').map_or((false, line), |rest| (true, rest));
-        let dir_only = rest.ends_with('/');
-        let rest = rest.trim_end_matches('/');
-        let anchored = rest.contains('/');
-        let glob = rest.trim_start_matches('/').to_string();
-        (!glob.is_empty()).then_some(Pattern { negate, anchored, dir_only, glob })
-    }
-
-    /// Whether it matches a path from the root, with `/`, a folder or a file.
-    fn matches(&self, path: &str, dir: bool) -> bool {
-        if self.dir_only && !dir {
-            return false;
-        }
-        if self.anchored { glob_match(&self.glob, path) } else { glob_match(&self.glob, path.rsplit('/').next().unwrap_or(path)) }
+impl PartialEq for Scope {
+    fn eq(&self, other: &Scope) -> bool {
+        self.root == other.root && self.lines == other.lines
     }
 }
 
-/// A glob of `.gitignore`: `*` any text but `/`, `**` any text, `?` one character but `/`.
-fn glob_match(glob: &str, text: &str) -> bool {
-    fn at(glob: &[u8], text: &[u8]) -> bool {
-        match glob.first() {
-            None => text.is_empty(),
-            Some(b'*') if glob.get(1) == Some(&b'*') => {
-                let rest = glob[2..].strip_prefix(b"/").unwrap_or(&glob[2..]);
-                (0..=text.len()).any(|skip| at(rest, &text[skip..]))
+impl Default for Scope {
+    fn default() -> Scope {
+        Scope { root: PathBuf::new(), lines: Vec::new(), overrides: Override::empty(), selecting: false }
+    }
+}
+
+/// The names that a build or a tool makes, left out of a project unless a pattern selects them.
+const MADE: [&str; 4] = [".git", "target", "node_modules", "dist"];
+
+impl Scope {
+    pub fn new(root: &Path, lines: &[String]) -> Scope {
+        let mut builder = OverrideBuilder::new(root);
+        let mut kept = Vec::new();
+        for line in lines {
+            let line = line.trim();
+            if line.is_empty() || line.starts_with('#') {
+                continue;
             }
-            Some(b'*') => (0..=text.len()).take_while(|&skip| skip == 0 || text[skip - 1] != b'/').any(|skip| at(&glob[1..], &text[skip..])),
-            Some(b'?') => text.first().is_some_and(|&char| char != b'/') && at(&glob[1..], &text[1..]),
-            Some(&char) => text.first() == Some(&char) && at(&glob[1..], &text[1..]),
+            let (bang, rest) = line.strip_prefix('!').map_or(("", line), |rest| ("!", rest));
+            let body = rest.trim_end_matches('/');
+            if body.trim_start_matches('/').is_empty() {
+                continue;
+            }
+            // What is under a folder that a pattern matches, as Git takes it: `ignore` matches the path alone, and a walk need not
+            // pass the folder, e.g. a listing of a folder under it
+            let under = match (body.ends_with("/**"), body.contains('/')) {
+                (true, _) => None,
+                (false, true) => Some(format!("{bang}{body}/**")),
+                (false, false) => Some(format!("{bang}**/{body}/**")),
+            };
+            if builder.add(line).is_ok() && under.is_none_or(|under| builder.add(&under).is_ok()) {
+                kept.push(line.to_string());
+            }
+        }
+        let overrides = builder.build().unwrap_or_else(|error| {
+            tracing::warn!("the scope of {} is not read: {error}", root.display());
+            Override::empty()
+        });
+        let selecting = kept.iter().any(|line| !line.starts_with('!'));
+        Scope { root: root.to_path_buf(), lines: kept, overrides, selecting }
+    }
+
+    /// Whether a path from the root, with `/`, a folder or a file, is in the scope.
+    pub fn holds(&self, path: &str, dir: bool) -> bool {
+        match self.overrides.matched(path, dir) {
+            Match::Whitelist(_) => true,
+            Match::Ignore(_) => false,
+            Match::None => !self.selecting,
         }
     }
-    at(glob.as_bytes(), text.as_bytes())
+
+    /// Whether a folder from the root leads to what a pattern selects under it, such as `projects` to `/projects/uspecs/`: a pattern
+    /// with no `/` but at its end matches at any depth, and an anchored one whose first parts match those of the folder.
+    fn leads(&self, dir: &str) -> bool {
+        let parts: Vec<&str> = dir.split('/').collect();
+        self.lines.iter().filter(|line| !line.starts_with('!')).any(|line| {
+            let body = line.trim_end_matches('/');
+            if !body.contains('/') {
+                return true;
+            }
+            let globs: Vec<&str> = body.trim_start_matches('/').split('/').collect();
+            for (at, part) in parts.iter().enumerate() {
+                match globs.get(at) {
+                    Some(&"**") => return true,
+                    Some(glob) if Glob::new(glob).is_ok_and(|glob| glob.compile_matcher().is_match(part)) => {}
+                    _ => return false,
+                }
+            }
+            globs.len() > parts.len()
+        })
+    }
+
+    /// Whether a folder or a file of the project, by its path from the root, shows in the tree and is searched: what the scope holds,
+    /// or a folder that leads to it; a name with a dot first, or one that a build makes, only when a pattern selects it.
+    pub fn admits(&self, path: &str, dir: bool) -> bool {
+        let name = path.rsplit('/').next().unwrap_or(path);
+        let shown = self.holds(path, dir) || (dir && self.selecting && self.leads(path));
+        let hidden = name == ".git" || ((name.starts_with('.') || MADE.contains(&name)) && !(self.selecting && shown));
+        shown && !hidden
+    }
+
+    /// A walk of the project from a folder of it, as ripgrep walks: what Git ignores left out, then what the scope does not admit, a
+    /// folder it does not admit not entered.
+    pub fn walker(&self, start: &Path) -> WalkBuilder {
+        let mut builder = WalkBuilder::new(start);
+        builder.hidden(false).follow_links(true).overrides(self.overrides.clone());
+        let scope = self.clone();
+        builder.filter_entry(move |entry| {
+            if entry.depth() == 0 {
+                return true;
+            }
+            let Ok(path) = entry.path().strip_prefix(&scope.root) else { return false };
+            scope.admits(&slashed(path), is_dir(entry.path(), entry.file_type()))
+        });
+        builder
+    }
+}
+
+/// A path with `/` between its parts.
+pub fn slashed(path: &Path) -> String {
+    path.components().map(|part| part.as_os_str().to_string_lossy().into_owned()).collect::<Vec<_>>().join("/")
+}
+
+/// Whether an entry is a folder, or a link to one.
+fn is_dir(path: &Path, kind: Option<std::fs::FileType>) -> bool {
+    kind.is_some_and(|kind| kind.is_dir() || (kind.is_symlink() && path.is_dir()))
 }
 
 /// The patterns of `## Scope`, the lines of its fenced block.
-fn patterns_of(doc: &Doc) -> Vec<Pattern> {
+fn scope_lines(doc: &Doc) -> Vec<String> {
     let Some(section) = doc.section("Scope") else { return Vec::new() };
     let mut fenced = false;
     let mut found = Vec::new();
@@ -326,37 +408,11 @@ fn patterns_of(doc: &Doc) -> Vec<Pattern> {
         if line.trim_start().starts_with("```") {
             fenced = !fenced;
         } else if fenced {
-            found.extend(Pattern::parse(line));
+            found.push(line.clone());
         }
     }
     found
 }
-
-/// Whether a path of a project, from its root, is in its scope: a pattern selects, `!` leaves out, the last that matches decides, a
-/// pattern that matches a folder holding all under it; with no pattern that selects, the whole root, less what `!` leaves out.
-pub fn in_scope(patterns: &[Pattern], path: &str, dir: bool) -> bool {
-    let mut inside = !patterns.iter().any(|pattern| !pattern.negate);
-    let parts: Vec<&str> = path.split('/').collect();
-    for pattern in patterns {
-        let hit = (1..=parts.len()).any(|count| {
-            let prefix = parts[..count].join("/");
-            pattern.matches(&prefix, count < parts.len() || dir)
-        });
-        if hit {
-            inside = !pattern.negate;
-        }
-    }
-    inside
-}
-
-/// Whether a folder of a project leads to what a pattern selects under it, such as `projects/` to `/projects/uspecs/`.
-fn leads(patterns: &[Pattern], dir: &str) -> bool {
-    let within = format!("{dir}/");
-    patterns.iter().any(|pattern| !pattern.negate && (!pattern.anchored || pattern.glob.starts_with(&within) || pattern.glob.starts_with("**")))
-}
-
-/// The names that a build or a tool makes, left out of a project unless a pattern selects them.
-const MADE: [&str; 4] = [".git", "target", "node_modules", "dist"];
 
 /// A folder or a file of a project: its name, and its size, a file's.
 #[derive(Clone, Debug, PartialEq)]
@@ -375,23 +431,20 @@ pub fn join(root: &Path, path: &str) -> PathBuf {
     full
 }
 
-/// The folders, then the files, of a folder of a project, `dir` from its root, those of its scope: what a pattern selects, or the
-/// folders that lead to it; a name with a dot first, or one that a build makes, only when a pattern selects it.
-pub fn list_dir(root: &Path, dir: &str, patterns: &[Pattern]) -> std::io::Result<Vec<Entry>> {
-    let selecting = patterns.iter().any(|pattern| !pattern.negate);
+/// The folders, then the files, of a folder of a project, `dir` from its root, those that its scope admits and Git does not ignore,
+/// as the walk of the search takes them.
+pub fn list_dir(scope: &Scope, dir: &str) -> std::io::Result<Vec<Entry>> {
+    let start = join(&scope.root, dir);
+    std::fs::read_dir(&start)?;
     let mut found = Vec::new();
-    for entry in std::fs::read_dir(join(root, dir))?.flatten() {
-        let name = entry.file_name().to_string_lossy().into_owned();
-        let Ok(kind) = entry.file_type() else { continue };
-        let is_dir = kind.is_dir() || (kind.is_symlink() && entry.path().is_dir());
-        let path = if dir.is_empty() { name.clone() } else { format!("{dir}/{name}") };
-        let shown = in_scope(patterns, &path, is_dir) || (is_dir && selecting && leads(patterns, &path));
-        let hidden = name == ".git" || ((name.starts_with('.') || MADE.contains(&name.as_str())) && !(selecting && shown));
-        if !shown || hidden {
+    for entry in scope.walker(&start).max_depth(Some(1)).build().flatten() {
+        if entry.depth() == 0 {
             continue;
         }
-        let size = if is_dir { 0 } else { entry.metadata().map_or(0, |meta| meta.len()) };
-        found.push(Entry { name, dir: is_dir, size });
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let dir = is_dir(entry.path(), entry.file_type());
+        let size = if dir { 0 } else { entry.metadata().map_or(0, |meta| meta.len()) };
+        found.push(Entry { name, dir, size });
     }
     found.sort_by(|a, b| b.dir.cmp(&a.dir).then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase())));
     Ok(found)
@@ -438,8 +491,8 @@ pub struct Project {
     pub folder: String,
     /// The root of its files, as `root:` names it, e.g. `projects/rust/uspecsui/`.
     pub root: String,
-    /// The patterns of its `## Scope`.
-    pub patterns: Vec<Pattern>,
+    /// The patterns of its `## Scope`, matched from its root.
+    pub matcher: Arc<Scope>,
     /// What its scope holds at its root: its folders, each ending in `/`, then its files.
     pub scope: Vec<String>,
     /// Its components, then its subsystems, each a subsystem with a file holding its own.
@@ -638,8 +691,8 @@ fn read_library(root: &Path, folder: &str) -> Option<Library> {
 }
 
 /// What the scope of a project holds at its root: its folders, each ending in `/`, then its files.
-fn scope_of(root: &Path, project_root: &str, patterns: &[Pattern]) -> Vec<String> {
-    let Ok(entries) = list_dir(&join(root, project_root), "", patterns) else { return Vec::new() };
+fn scope_of(matcher: &Scope) -> Vec<String> {
+    let Ok(entries) = list_dir(matcher, "") else { return Vec::new() };
     entries.into_iter().map(|entry| if entry.dir { format!("{}/", entry.name) } else { entry.name }).collect()
 }
 
@@ -689,8 +742,8 @@ fn read_project(root: &Path, file: &Path) -> Option<Project> {
     let name = doc_name(&doc).to_string();
     let folder = file.parent().map(|parent| relative(root, parent)).unwrap_or_default();
     let project_root = doc.field("root").unwrap_or_default().trim_matches('`').to_string();
-    let patterns = patterns_of(&doc);
-    let scope = scope_of(root, &project_root, &patterns);
+    let matcher = Arc::new(Scope::new(&join(root, &project_root), &scope_lines(&doc)));
+    let scope = scope_of(&matcher);
     let components = components_of(root, file, &doc, 0);
     let own = ["code-rules", "spec-rules"]
         .iter()
@@ -699,7 +752,7 @@ fn read_project(root: &Path, file: &Path) -> Option<Project> {
         .map(|sub| read_set(root, &sub))
         .filter(|set| set.rules().next().is_some())
         .collect();
-    Some(Project { name, doc, folder, root: project_root, patterns, scope, components, own })
+    Some(Project { name, doc, folder, root: project_root, matcher, scope, components, own })
 }
 
 /// Reads the workspace at a root.
@@ -754,18 +807,29 @@ mod tests {
 
     #[test]
     fn scope_patterns() {
-        let patterns: Vec<Pattern> = ["/.claude/", "/projects/uspecs/", "!tools/", "*.log"].iter().filter_map(|line| Pattern::parse(line)).collect();
-        assert!(in_scope(&patterns, ".claude/skills/a.md", false));
-        assert!(in_scope(&patterns, "projects/uspecs/tests", true));
-        assert!(!in_scope(&patterns, "projects/other", true));
-        assert!(leads(&patterns, "projects"));
-        assert!(in_scope(&patterns, "deep/x.log", false));
-        let leave: Vec<Pattern> = ["!tools/"].iter().filter_map(|line| Pattern::parse(line)).collect();
-        assert!(in_scope(&leave, "cmd/server/main.go", false));
-        assert!(!in_scope(&leave, "tools", true));
-        assert!(!in_scope(&leave, "tools/gen.go", false));
-        assert!(glob_match("src/**/*.rs", "src/app/mod.rs"));
-        assert!(!glob_match("*.rs", "src/mod.rs"));
+        let lines = |lines: &[&str]| lines.iter().map(|line| line.to_string()).collect::<Vec<_>>();
+        let scope = Scope::new(Path::new("."), &lines(&["/.claude/", "/projects/uspecs/", "!tools/", "*.log", "# a comment"]));
+        assert_eq!(scope.lines.len(), 4);
+        assert!(scope.holds(".claude/skills/a.md", false));
+        assert!(scope.holds("projects/uspecs/tests", true));
+        assert!(!scope.holds("projects/other", true));
+        assert!(!scope.holds("projects/uspecs/tools/gen.go", false));
+        assert!(scope.leads("projects"));
+        assert!(scope.admits("projects", true));
+        assert!(scope.admits(".claude", true));
+        assert!(scope.holds("deep/x.log", false));
+        let leave = Scope::new(Path::new("."), &lines(&["!tools/"]));
+        assert!(leave.holds("cmd/server/main.go", false));
+        assert!(!leave.holds("tools", true));
+        assert!(!leave.holds("tools/gen.go", false));
+        assert!(!leave.admits(".hidden", true));
+        assert!(!leave.admits("target", true));
+        let globs = Scope::new(Path::new("."), &lines(&["/src/*/x/", "src/**/*.rs"]));
+        assert!(globs.holds("src/app/mod.rs", false));
+        assert!(!globs.holds("lib/mod.rs", false));
+        assert!(globs.leads("src/app"));
+        assert!(Scope::new(Path::new("."), &lines(&["/src/*/x/"])).leads("src/app"));
+        assert!(!Scope::new(Path::new("."), &lines(&["/src/*/x/"])).leads("lib"));
     }
 
     #[test]
@@ -794,9 +858,17 @@ mod tests {
             std::fs::create_dir_all(root.join(dir)).unwrap();
         }
         std::fs::write(root.join("Cargo.toml"), "x").unwrap();
-        let leave: Vec<Pattern> = Pattern::parse("!tools/").into_iter().collect();
-        let names: Vec<String> = list_dir(&root, "", &leave).unwrap().into_iter().map(|entry| entry.name).collect();
+        std::fs::write(root.join("src").join("main.rs"), "x").unwrap();
+        let leave = Scope::new(&root, &["!tools/".to_string()]);
+        let names: Vec<String> = list_dir(&leave, "").unwrap().into_iter().map(|entry| entry.name).collect();
         assert_eq!(names, ["src", "Cargo.toml"]);
+        let names: Vec<String> = list_dir(&leave, "src").unwrap().into_iter().map(|entry| entry.name).collect();
+        assert_eq!(names, ["main.rs"]);
+        let only = Scope::new(&root, &["/src/".to_string()]);
+        let names: Vec<String> = list_dir(&only, "").unwrap().into_iter().map(|entry| entry.name).collect();
+        assert_eq!(names, ["src"]);
+        let names: Vec<String> = list_dir(&only, "src").unwrap().into_iter().map(|entry| entry.name).collect();
+        assert_eq!(names, ["main.rs"]);
         std::fs::remove_dir_all(&root).unwrap();
     }
 

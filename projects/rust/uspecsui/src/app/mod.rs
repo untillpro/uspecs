@@ -25,6 +25,7 @@ use crate::hub::{self, key_of, name_of, Hub};
 use crate::icons::{folder_icon, icon, large_icon};
 use crate::settings::{self, Appearance, FolderIcons, Look, Settings};
 use crate::state::{self, Place};
+use crate::search;
 use crate::workspace::{self as ws, Workspace};
 
 mod bars;
@@ -240,6 +241,11 @@ struct State {
     /// when it changes, so that it is read again; and those being read.
     files: Signal<HashMap<PathBuf, Loaded>>,
     loading: Signal<HashSet<PathBuf>>,
+    /// The folders and the files that match the search by names, and the files whose text matches the search by contents, found so far.
+    by_name: Memo<Arc<search::FileFound>>,
+    by_text: Signal<Arc<search::FileFound>>,
+    /// The line of a file that a line found opens at: the key of the page of the file, the number of the line, and the text searched.
+    file_line: Signal<Option<(String, usize, String)>>,
 }
 
 /// A folder or a file of a project, as it was read: its entries, its text, or why it was not read.
@@ -660,6 +666,24 @@ impl State {
     }
 }
 
+/// The lists of the files of the projects, each a number of its own, so that one that ends after a later one is dropped.
+static LISTS: AtomicU64 = AtomicU64::new(0);
+
+/// Lists the folders and the files of the Scope of every project again, off the UI thread.
+fn reindex(hub: Signal<Option<Arc<Hub>>>, mut file_index: Signal<Option<Arc<search::FileIndex>>>) {
+    let Some(workspace) = hub.peek().as_ref().and_then(|hub| hub.workspace.clone()) else {
+        file_index.set(None);
+        return;
+    };
+    let list = LISTS.fetch_add(1, Ordering::Relaxed) + 1;
+    dioxus::core::spawn_forever(async move {
+        let Ok(index) = tokio::task::spawn_blocking(move || search::index(&workspace)).await else { return };
+        if LISTS.load(Ordering::Relaxed) == list && file_index.peek().as_deref() != Some(&index) {
+            file_index.set(Some(Arc::new(index)));
+        }
+    });
+}
+
 /// A key of a folder of a project, `project/<p>/dir/<path>`, which has no page: the Scope of its project, and the rows of the tree
 /// that open down to the folder, the folder too.
 fn folder_scope(key: &str) -> Option<(String, Vec<String>)> {
@@ -779,6 +803,17 @@ pub fn App() -> Element {
     let notice = use_signal(|| None::<Notice>);
     let files = use_signal(HashMap::<PathBuf, Loaded>::new);
     let loading = use_signal(HashSet::<PathBuf>::new);
+    let file_index = use_signal(|| None::<Arc<search::FileIndex>>);
+    let file_changes = use_signal(|| 0u64);
+    let by_name = use_memo(move || {
+        let text = filter.read().to_lowercase();
+        match (*file_index.read()).clone() {
+            Some(index) if *search_by.read() == SearchBy::Names && !text.is_empty() => Arc::new(search::by_name(&index, &text)),
+            _ => Arc::new(search::FileFound::default()),
+        }
+    });
+    let by_text = use_signal(|| Arc::new(search::FileFound::default()));
+    let file_line = use_signal(|| None::<(String, usize, String)>);
     let state = use_context_provider(|| State {
         hub,
         page,
@@ -810,6 +845,9 @@ pub fn App() -> Element {
         notice,
         files,
         loading,
+        by_name,
+        by_text,
+        file_line,
     });
     let controls = use_context_provider(|| Controls {
         menu: Signal::new(None),
@@ -882,8 +920,20 @@ pub fn App() -> Element {
         std::thread::spawn(move || crate::watch::run(root, sender, changes));
         // A folder or a file of a project that changed is read again, a folder when what it holds changed
         let mut files = files;
+        let mut file_changes = file_changes;
         spawn(async move {
             while let Some(paths) = changed.recv().await {
+                // The list of the files again when one came or went, and a search by contents again when the text of one changed
+                let index = (*file_index.peek()).clone();
+                if let Some(index) = index {
+                    let checked = paths.clone();
+                    let (stale, touched) = tokio::task::spawn_blocking(move || (index.stale(&checked), index.touches(&checked))).await.unwrap_or((false, false));
+                    if stale {
+                        reindex(hub, file_index);
+                    } else if touched {
+                        *file_changes.write() += 1;
+                    }
+                }
                 let stale: Vec<PathBuf> = {
                     let read = files.peek();
                     paths.iter().flat_map(|path| [Some(path.clone()), path.parent().map(Path::to_path_buf)]).flatten().filter(|path| read.contains_key(path)).collect()
@@ -914,6 +964,61 @@ pub fn App() -> Element {
                     notice.set(Some(Notice::Format { product, version }));
                 }
                 hub.set(Some(next));
+            }
+        });
+    });
+    // The files of the projects listed again whenever the hub is read again, as a project or its Scope may have changed
+    use_effect(move || {
+        let _ = hub.read();
+        reindex(hub, file_index);
+    });
+    // The search by contents of the files: after a pause in the typing, on threads of its own, its results taken as they come; each
+    // change of the text, of the files listed, or of their text, stopping the search running
+    use_effect(move || {
+        let text = contents.read().to_lowercase();
+        let by = *search_by.read();
+        let index = (*file_index.read()).clone();
+        let _ = file_changes.read();
+        let generation = search::GENERATION.fetch_add(1, Ordering::Relaxed) + 1;
+        let mut by_text = by_text;
+        let Some(index) = index.filter(|_| by == SearchBy::Contents && !text.is_empty()) else {
+            if !by_text.peek().projects.is_empty() || !by_text.peek().text.is_empty() {
+                by_text.set(Arc::new(search::FileFound::default()));
+            }
+            return;
+        };
+        spawn(async move {
+            tokio::time::sleep(Duration::from_millis(150)).await;
+            if search::GENERATION.load(Ordering::Relaxed) != generation {
+                return;
+            }
+            let (sender, mut batches) = tokio::sync::mpsc::unbounded_channel::<search::Batch>();
+            let searched = text.clone();
+            std::thread::spawn(move || search::by_contents(&index, &searched, generation, |batch| {
+                let _ = sender.send(batch);
+            }));
+            // What the last search found stays until this one finds something, so that the tree does not flicker as one types
+            let mut found = search::FileFound::new(&text, generation);
+            let mut shown = false;
+            while let Some(batch) = batches.recv().await {
+                if search::GENERATION.load(Ordering::Relaxed) != generation {
+                    return;
+                }
+                match batch {
+                    search::Batch::Hits(hits) => found.take(hits),
+                    search::Batch::Done { capped } => {
+                        found.done = true;
+                        found.capped = capped;
+                    }
+                }
+                let last = found.done;
+                if shown || last || !found.projects.is_empty() {
+                    by_text.set(Arc::new(found.clone()));
+                    shown = true;
+                }
+                if last {
+                    break;
+                }
             }
         });
     });

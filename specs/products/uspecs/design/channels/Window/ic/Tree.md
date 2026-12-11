@@ -1,12 +1,12 @@
 # Tree
 
-The tree of the side bar, where the analyst finds and picks what to read: the hub whole, its line with its name, the folder of its repository, and Collapse all; its sections, from what a product reads to what is technical, Products, Library, Deliverables, and Projects, each a head that folds; under Products a row per product, which opens to its collections, with no switch of a product shown; the Library, always shown, with its design systems, then its rule sets by kind, of products, of projects, and of code, each kind with its `default`, which holds for all, shown empty while it does not exist; a search by names or by contents, Starred only, or a workset of the hub narrows every section, in place; a pick opens the page of an item, a group, a product, a deliverable, a project, a rule, or a design system.
+The tree of the side bar, where the analyst finds and picks what to read: the hub whole, its line with its name, the folder of its repository, and Collapse all; its sections, from what a product reads to what is technical, Products, Library, Deliverables, and Projects, each a head that folds; under Products a row per product, which opens to its collections, with no switch of a product shown; the Library, always shown, with its design systems, then its rule sets by kind, of products, of projects, and of code, each kind with its `default`, which holds for all, shown empty while it does not exist; a search by names or by contents, Starred only, or a workset of the hub narrows every section, in place, the search finding the folders and the files of the Scope of each project too, and, by contents, their lines that match, each opening its file at the line; a pick opens the page of an item, a group, a product, a deliverable, a project, a rule, or a design system.
 
 - upstreams:
   - [USPECSUI]
     - part: src/app.rs
 - status: approved
-- supports: [UC-4-1], [UC-4-1a1], [UC-4-1d1], [UC-4-1f1], [UC-5-1], [UC-5-2], [UC-5-1a1], [UC-9-1], [UC-9-2], [UC-9-1a1], [UC-10-1], [UC-10-2], [UC-10-1a1], [UC-10-1b1], [UC-10-1c1], [UC-10-1d1]
+- supports: [UC-4-1], [UC-4-1a1], [UC-4-1d1], [UC-4-1f1], [UC-5-1], [UC-5-2], [UC-5-1a1], [UC-5-1b1], [UC-9-1], [UC-9-2], [UC-9-1a1], [UC-10-1], [UC-10-2], [UC-10-1a1], [UC-10-1b1], [UC-10-1c1], [UC-10-1d1]
 - leads_to: [`Window/Item`], [`Window/Collection`], [`Window/Product`], [`Window/File`]
 
 ## Drawing
@@ -200,6 +200,19 @@ The tree of the side bar, where the analyst finds and picks what to read: the hu
 </win-frame>
 ```
 
+### Searched files
+
+```html
+<win-frame product="uspecs" questions="2" problems="0" stats="1 product · 284 items · 1 deliverable · 4 projects · 4 rules · 0 problems · 2 TODO">
+  <win-worksets sets="Viewer; Checker" count="2"></win-worksets>
+  <win-spec-search mode="Contents" text="file_line" count="0 in 0 items · 5 in 3 files"></win-spec-search>
+  <win-spec-tree hub="uspecs" match="file_line" selected="hubtree.rs" rows="0 | section | Projects | | 4; 1 | PRJ | uspecsui | | | v; 2 | pv | Scope | projects/rust/uspecsui/ | 3; 3 | dv | src/ | |; 4 | dv | app/ | |; 5 | file | files.rs | |; 6 | hit | 328 | let wanted = state.file_line.read().clone(); 6 | hit | 331 | let mut at = state.file_line; 5 | file | hubtree.rs | |; 6 | hit | 787 | let mut at = state.file_line; 5 | file | mod.rs | |; 6 | hit | 248 | file_line: Signal&lt;Option&lt;(String, usize, String)&gt;&gt;,; 6 | hit | 850 | file_line,"></win-spec-tree>
+  <win-editor-tabs tabs="PRJ | uspecsui; file | uspecsui: src/app/hubtree.rs | preview" active="uspecsui: src/app/hubtree.rs" crumbs="uspecs; Projects; uspecsui; Scope; src/; app/; hubtree.rs"></win-editor-tabs>
+  <win-item-header kind="file" kind-name="File" place="PRJ | uspecsui" file="projects/rust/uspecsui/src/app/hubtree.rs" item="src/app/hubtree.rs" fields="Component | App; Size | 33 KB"></win-item-header>
+  <win-file-view first="785" text="            onclick: move |event| {\n                let mut at = state.file_line;\n                at.set(Some((page.clone(), number, text.clone())));\n                state.click(&amp;event, Page::Hub(page.clone()));\n            },"></win-file-view>
+</win-frame>
+```
+
 ### Components opened
 
 ```html
@@ -239,10 +252,11 @@ The tree of the side bar, where the analyst finds and picks what to read: the hu
 ## Parts
 
 - [`Window/Worksets`]: Starred only and the worksets of the hub, which may hold items of any product, the one shown in the accent, with their menu and a new one, [UC-9-1a1], [UC-10-1], [UC-10-1a1], [UC-10-1b1], [UC-10-1c1], [UC-10-1d1]; shows [`Workset`].name
-- [`Window/SpecSearch`]: the search of the tree, by names or by contents, of every section of the hub, a section with nothing found not shown, [UC-5-1], [UC-5-1a1]; shows [`Tree`].search
-- [`Window/SpecTree`]: the hub whole: its line with its name and Collapse all, which closes every row but the sections and the kinds of the Library; Products, a row per product with its collections, Library, Deliverables, and Projects, each a section that folds; a project opens to Architecture, its Components and Subsystems, then Scope, and Rules, a link of Rules opening its rule set in the Library; a component opening to the folders and files of its paths, and Scope to those of the project, each folder read when first opened and each entry marked with its component, `· Hub`; the `?n` and `!n` of a row open the panel on it alone; what the search, Starred only, or the workset shows, in place; a pick opens its page, with Ctrl in a new tab, [UC-4-1], [UC-4-1a1], [UC-4-1d1], [UC-4-1f1], [UC-5-2], [UC-9-1], [UC-9-2], [UC-10-2]; shows [`Item`].status
+- [`Window/SpecSearch`]: the search of the tree, by names or by contents, of every section of the hub and of the files of the projects: a section with nothing found not shown, what it found at the end of its box, the files counted apart, `0 in 0 items · 5 in 3 files`, [UC-5-1], [UC-5-1a1]; shows [`Tree`].search
+- [`Window/SpecTree`]: the hub whole: its line with its name and Collapse all, which closes every row but the sections and the kinds of the Library; Products, a row per product with its collections, Library, Deliverables, and Projects, each a section that folds; a project opens to Architecture, its Components and Subsystems, then Scope, and Rules, a link of Rules opening its rule set in the Library; a component opening to the folders and files of its paths, and Scope to those of the project, each folder read when first opened and each entry marked with its component, `· Hub`; the `?n` and `!n` of a row open the panel on it alone; what the search, Starred only, or the workset shows, in place, the folders and the files found under the Scope of their project, each under the folders over it, and, by contents, the lines of a file found under it, its number first, its match marked, a click opening the file at the line; a pick opens its page, with Ctrl in a new tab, [UC-5-1b1], [UC-4-1], [UC-4-1a1], [UC-4-1d1], [UC-4-1f1], [UC-5-2], [UC-9-1], [UC-9-2], [UC-10-2]; shows [`Item`].status
 - [`Window/EditorTabs`]: the preview tab of what was picked
 - [`Window/ItemHeader`]: the head of the page of what was picked: its kind, ID, name, status, description, and fields, such as what a rule applies to or the root of a project
+- [`Window/FileView`]: the text of a file found, read-only, scrolled to the line picked, its lines numbered from there, [UC-5-1b1]
 - [`Window/PageSections`]: the sections of the page of a project, Rules among them
 - [`Window/PageSection`]: a section of the page of a project; Rules: the links to the rule sets of the Library, then its own rules
 - [`Window/ItemBody`]: the body of a page: the tables of the Library, the Violation and the Fix of a rule, or the sections of a project and its architecture
@@ -256,6 +270,7 @@ The tree of the side bar, where the analyst finds and picks what to read: the hu
 [UC-5-1]: ../../../../contexts/browse/uc/UC-5.md
 [UC-5-2]: ../../../../contexts/browse/uc/UC-5.md
 [UC-5-1a1]: ../../../../contexts/browse/uc/UC-5.md
+[UC-5-1b1]: ../../../../contexts/browse/uc/UC-5.md
 [UC-9-1]: ../../../../contexts/worksets/uc/UC-9.md
 [UC-9-2]: ../../../../contexts/worksets/uc/UC-9.md
 [UC-9-1a1]: ../../../../contexts/worksets/uc/UC-9.md

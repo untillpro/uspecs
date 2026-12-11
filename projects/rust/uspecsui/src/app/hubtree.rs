@@ -123,6 +123,10 @@ pub(super) struct HubView<'a> {
     pub(super) text: String,
     pub(super) stars: BTreeSet<String>,
     pub(super) listed: Option<Vec<BTreeSet<String>>>,
+    /// The folders and the files that match the search, by names or by contents, under the Scope of their projects; and whether it
+    /// searches by contents, which matches nothing else of the workspace.
+    pub(super) files: Arc<search::FileFound>,
+    pub(super) contents: bool,
 }
 
 /// The keys of the pages of the workspace among keys of Starred or of a workset.
@@ -148,8 +152,18 @@ impl HubView<'_> {
         self.stars.contains(key)
     }
 
+    /// Whether the tree is searched, by names or by contents.
+    fn searching(&self) -> bool {
+        !self.text.is_empty() || self.contents
+    }
+
+    /// Whether words hold the text of Names; by contents, nothing of the workspace but its files matches.
     fn hit(&self, words: &[&str]) -> bool {
-        self.text.is_empty() || words.iter().any(|word| word.to_lowercase().contains(&self.text))
+        !self.contents && (self.text.is_empty() || words.iter().any(|word| word.to_lowercase().contains(&self.text)))
+    }
+
+    fn file_hits(&self, project: &Project) -> &[search::FileHit] {
+        self.files.of(&project.name)
     }
 
     fn rule_hit(&self, rule: &ws::Rule) -> bool {
@@ -173,7 +187,7 @@ impl HubView<'_> {
 
     /// Whether a row that opens by its key is open: always while searching, or while Starred only or a workset narrows the tree.
     fn open(&self, key: &str) -> bool {
-        !self.text.is_empty() || self.listing() || self.expanded.contains(key)
+        self.searching() || self.listing() || self.expanded.contains(key)
     }
 
     /// Whether a part of a project, a component, or a folder is open: by its key alone, as opening them all would read every folder.
@@ -183,7 +197,7 @@ impl HubView<'_> {
 
     /// Whether a section or a kind of the Library is open: unless closed, and always while searching.
     fn unshut(&self, key: &str) -> bool {
-        !self.text.is_empty() || self.listing() || !is_shut(self.expanded, key)
+        self.searching() || self.listing() || !is_shut(self.expanded, key)
     }
 
     /// The rows that match, of the sections of the workspace.
@@ -448,6 +462,9 @@ fn set_view(view: &HubView, kind: &LibraryKind, set: &RuleSet, all: &str) -> Ele
 
 /// The Library: a row per kind, open until closed, with its rule sets or its design systems; with its star on its head.
 pub(super) fn library_section(view: &HubView, library: &ws::Library) -> Element {
+    if view.contents {
+        return rsx! {};
+    }
     let open = view.unshut(&section_key("Library"));
     let shown: Vec<&LibraryKind> = library
         .kinds
@@ -533,7 +550,9 @@ pub(super) fn projects_section(view: &HubView) -> Element {
         .workspace
         .projects
         .iter()
-        .filter(|project| (view.text.is_empty() || view.project_hits(project) > 0) && view.listed(&[&format!("project/{}", project.name)]))
+        .filter(|project| {
+            (!view.searching() || view.project_hits(project) > 0 || !view.file_hits(project).is_empty()) && view.listed(&[&format!("project/{}", project.name)])
+        })
         .collect();
     if shown.is_empty() {
         return rsx! {};
@@ -557,8 +576,9 @@ fn project_view(view: &HubView, project: &Project) -> Element {
     let key = ws_key(&page);
     let open = view.open(&key);
     let status = project.doc.field("status").unwrap_or_default().to_string();
-    let searching = !view.text.is_empty();
+    let searching = view.searching();
     let whole = view.hit(&[&project.name]);
+    let file_hits = view.file_hits(project);
     let components: Vec<&ws::Component> = project.components.iter().filter(|component| whole || component_hits(view, component)).collect();
     // The rule sets it takes from the Library, the defaults with them, each a link to its page
     let mut taken: Vec<String> = Vec::new();
@@ -578,7 +598,10 @@ fn project_view(view: &HubView, project: &Project) -> Element {
                 if !components.is_empty() || (!searching && !project.components.is_empty()) {
                     {part_view(view, project, "architecture", "Architecture", "", project.components.len(), groups_view(view, project, &format!("{page}/architecture"), &components, 3))}
                 }
-                if !searching || whole {
+                // Searched, the folders and the files that match, under the folders over them, rather than what is at its root
+                if searching && !file_hits.is_empty() {
+                    {part_view(view, project, "scope", "Scope", &project.root, file_hits.len(), found_rows(view, project, file_hits, 3))}
+                } else if !searching || whole {
                     {part_view(view, project, "scope", "Scope", &project.root, project.scope.len(), rsx! {
                         for entry in project.scope.iter() {
                             {entry_row(view, project, entry.trim_end_matches('/'), entry.ends_with('/'), entry.trim_end_matches('/'), 3, true)}
@@ -652,7 +675,7 @@ fn component_view(view: &HubView, project: &Project, component: &ws::Component, 
                     {
                         let path = path.trim_start_matches("./");
                         let dir = path.ends_with('/') || !path.rsplit('/').next().unwrap_or(path).contains('.');
-                        entry_row(view, project, path.trim_end_matches('/'), dir, path, depth + 1, false)
+                        entry_row(view, project, path.trim_end_matches('/'), dir, path.trim_end_matches('/'), depth + 1, false)
                     }
                 }
                 {groups_view(view, project, &page, &component.parts.iter().collect::<Vec<_>>(), depth + 1)}
@@ -689,12 +712,85 @@ pub(super) fn entry_row(view: &HubView, project: &Project, path: &str, dir: bool
 fn part_view(view: &HubView, project: &Project, part: &str, title: &str, what: &str, count: usize, body: Element) -> Element {
     let page = format!("project/{}/{part}", project.name);
     let key = ws_key(&page);
-    let open = view.opened(&key) || (!view.text.is_empty() && part != "scope");
+    let open = view.opened(&key) || (view.searching() && (part != "scope" || !view.file_hits(project).is_empty()));
     let label = if what.is_empty() { title.to_string() } else { format!("{title} · {what}") };
     rsx! {
         div { key: "{key}", class: "group",
             {ws_row(view, &format!("{key}-row"), 2, Some((key.clone(), open)), file_icon("folder"), "", &label, Some(count), "", Some(Page::Hub(page.clone())), "cat part")}
             if open { {body} }
+        }
+    }
+}
+
+/// The folders and the files of a project that match the search, as a tree of their paths: each under the folders over it, which show
+/// open, folders first, then files, by their names; a folder that matches opening to what it holds, a file opening its page, and,
+/// by contents, its lines that match under it.
+fn found_rows(view: &HubView, project: &Project, hits: &[search::FileHit], depth: usize) -> Element {
+    #[derive(Default)]
+    struct Node<'a> {
+        children: BTreeMap<String, Node<'a>>,
+        hit: Option<&'a search::FileHit>,
+    }
+    let mut top = Node::default();
+    for hit in hits {
+        let mut node = &mut top;
+        for part in hit.path.split('/') {
+            node = node.children.entry(part.to_string()).or_default();
+        }
+        node.hit = Some(hit);
+    }
+    fn rows(view: &HubView, project: &Project, node: &Node, above: &str, depth: usize, found: &mut Vec<Element>) {
+        let mut children: Vec<(&String, &Node)> = node.children.iter().collect();
+        let is_dir = |node: &Node| !node.children.is_empty() || node.hit.is_some_and(|hit| hit.dir);
+        children.sort_by(|a, b| is_dir(b.1).cmp(&is_dir(a.1)).then_with(|| a.0.to_lowercase().cmp(&b.0.to_lowercase())));
+        for (name, child) in children {
+            let path = if above.is_empty() { name.clone() } else { format!("{above}/{name}") };
+            if child.children.is_empty() {
+                let Some(hit) = child.hit else { continue };
+                found.push(entry_row(view, project, &path, hit.dir, name, depth, false));
+                for line in &hit.lines {
+                    found.push(line_row(view, project, &path, line, depth + 1));
+                }
+                continue;
+            }
+            // A folder over what matches, open while searching, its menu that of the folder
+            let page = format!("project/{}/dir/{path}", project.name);
+            let class = if child.hit.is_some() { "cat dir found" } else { "cat dir" };
+            found.push(ws_row_menu(view, &format!("{}-found", ws_key(&page)), depth, None, file_icon("folder"), "", &format!("{name}/"), None, "", None, class, false, "", Some(Page::Hub(page))));
+            rows(view, project, child, &path, depth + 1, found);
+        }
+    }
+    let mut found = Vec::new();
+    rows(view, project, &top, "", depth, &mut found);
+    rsx! {
+        {found.into_iter()}
+    }
+}
+
+/// A line of a file that matches the search by contents, under the row of its file: its number and its text, the match marked; a
+/// click opens the file at the line, the match selected.
+fn line_row(view: &HubView, project: &Project, path: &str, line: &search::LineHit, depth: usize) -> Element {
+    let state = view.state;
+    let page = format!("project/{}/file/{path}", project.name);
+    let text = view.files.text.clone();
+    let number = line.number;
+    let indent = 4 + depth * 12;
+    let shown = line.text.clone();
+    let key = format!("{page}:{number}");
+    rsx! {
+        div {
+            key: "{key}",
+            class: "sh-row hit",
+            style: "padding-left: {indent}px",
+            title: "{shown}",
+            onclick: move |event| {
+                let mut at = state.file_line;
+                at.set(Some((page.clone(), number, text.clone())));
+                state.click(&event, Page::Hub(page.clone()));
+            },
+            span { class: "tw" }
+            span { class: "lno", "{number}" }
+            span { class: "ln", {highlighted(&shown, &view.files.text)} }
         }
     }
 }
@@ -710,7 +806,17 @@ pub(super) fn DirRows(project: String, dir: String, depth: usize, marks: bool) -
     let Some(found) = workspace.projects.iter().find(|one| one.name == project) else { return rsx! {} };
     let page = state.page.read().clone();
     let expanded = state.expanded.read().clone();
-    let view = HubView { workspace: &workspace, state, page: &page, expanded: &expanded, text: String::new(), stars: BTreeSet::new(), listed: None };
+    let view = HubView {
+        workspace: &workspace,
+        state,
+        page: &page,
+        expanded: &expanded,
+        text: String::new(),
+        stars: BTreeSet::new(),
+        listed: None,
+        files: Arc::default(),
+        contents: false,
+    };
     let indent = 4 + depth * 12;
     match loaded {
         None => rsx! { div { class: "sh-row cat muted", style: "padding-left: {indent}px", "Reading..." } },

@@ -203,12 +203,14 @@
       '<span class="btn menu">Worksets <span class="count">' + escape(attribute(element, 'count', '0')) + '</span>' + icon('twisty-open') + '</span><span class="btn">' + icon('plus') + '</span>';
   }));
 
-  // The search of the tree: by Names or by Contents, and its box
+  // The search of the tree: by Names or by Contents, and its box, with the `count` of what it found at its end
   customElements.define('win-spec-search', component(function (element) {
     var mode = attribute(element, 'mode', 'Names');
     var text = attribute(element, 'text');
+    var count = attribute(element, 'count');
     element.innerHTML = segment(['Names', 'Contents'], mode) + '<span class="box' + (text ? ' on' : '') + '">' + icon('filter') +
-      (text ? '<span>' + escape(text) + '</span>' : '<span class="hint">' + (mode === 'Names' ? 'Find items by ID or name' : 'Find items by their text') + '</span>') + '</span>';
+      (text ? '<span>' + escape(text) + '</span>' : '<span class="hint">' + (mode === 'Names' ? 'Find items, rules, and files by name' : 'Search the text of the items and the files') + '</span>') +
+      (text && count ? '<span class="found">' + escape(count) + '</span>' : '') + '</span>';
   }));
 
   // The tree: the hub, the product shown, its line Products with Collapse all after its count, as VS Code has Collapse Folders on the line
@@ -350,12 +352,13 @@
   }));
 
   // A file of a project on its page, read-only: `size`, `warning`, the text of a warning over it, such as that the file is too large and
-  // only its first megabyte shows, or that it is not text, and `text`, its lines, each `\n`, numbered from 1 in a gutter, in mono, as written
+  // only its first megabyte shows, or that it is not text, and `text`, its lines, each `\n`, numbered from `first`, 1 unless given, in a gutter, in mono, as written
   customElements.define('win-file-view', component(function (element) {
     var warning = attribute(element, 'warning');
     var lines = attribute(element, 'text').split('\\n');
+    var first = Number(attribute(element, 'first', '1')) || 1;
     element.innerHTML = (warning ? '<p class="warning">' + icon('warning') + '<span>' + escape(warning) + '</span></p>' : '') +
-      '<div class="lines"><pre class="gutter">' + lines.map(function (line, index) { return String(index + 1); }).join('\n') + '</pre><pre class="text">' +
+      '<div class="lines"><pre class="gutter">' + lines.map(function (line, index) { return String(index + first); }).join('\n') + '</pre><pre class="text">' +
       escape(lines.join('\n')) + '</pre></div>';
   }));
 
@@ -842,7 +845,7 @@
 
 // SpecTree with the hub whole: a tree with `hub`, the name of the hub, is drawn by this, not by `win-spec-tree` above: the line of the hub, its name, and
 // Collapse all, then its rows, `depth | kind | id | name | end | open`: a row `section` a head of the hub, `s` a kind of the Library, `dv` or `d>`
-// a folder of a project open or closed and `file` a file of it, each with the component it is of as its name, `· Tabs`, `v` or `>`
+// a folder of a project open or closed and `file` a file of it, each with the component it is of as its name, `· Tabs`, `hit` a line of a file that the search by contents found, its number and its text, `v` or `>`
 // a group open or closed, `fv` or `f>` the topic of a rule set, its text alone, muted, with no icon, open or closed, and an item with `v` or `>` as its sixth cell, such as a product, one that opens; `closed` names the sections drawn
 // closed, and `selected` the row of the page open, by its ID, or by its kind and its ID when two share it; a click on a section, a group, or a
 // product folds it, and Collapse all closes every row under the sections, the kinds of the Library aside; the kind tiles get their realm by kind
@@ -911,6 +914,8 @@
       } else if (kind === 'file') {
         html += '<div class="row item file' + (id === selected ? ' selected' : '') + '" data-depth="' + depth + '">' + pad + icon('file') + '<span>' + marked(id) + '</span>' +
           (name ? '<span class="cmp">· ' + escape(name) + '</span>' : '') + '<span class="end"></span></div>';
+      } else if (kind === 'hit') {
+        html += '<div class="row hit" data-depth="' + depth + '" title="Opens the file at line ' + escape(id) + '">' + pad + '<span class="lno">' + escape(id) + '</span><span>' + marked(name) + '</span></div>';
       } else if (kind === 'ln') {
         var target = end, faint = /^RS-p/.test(target);
         html += '<div class="row item link' + (faint ? ' empty' : '') + '" data-depth="' + depth + '" data-target="' + escape(target) + '" title="Opens ' + escape(id) +

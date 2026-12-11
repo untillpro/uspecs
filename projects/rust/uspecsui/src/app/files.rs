@@ -30,12 +30,12 @@ fn load(state: State, path: PathBuf, read: impl FnOnce() -> Loaded + Send + 'sta
 }
 
 /// Where a folder or a file of a project is, by the name of the project and its path from its root, in the hub as it is now.
-fn located(state: State, project: &str, path: &str) -> Option<(PathBuf, PathBuf, Vec<ws::Pattern>)> {
+fn located(state: State, project: &str, path: &str) -> Option<(PathBuf, Arc<ws::Scope>)> {
     let hub = state.hub.peek().clone()?;
     let workspace = hub.workspace.as_ref()?;
     let found = workspace.projects.iter().find(|one| one.name == project)?;
     let root = ws::join(&workspace.root, &found.root);
-    Some((ws::join(&root, path), root, found.patterns.clone()))
+    Some((ws::join(&root, path), found.matcher.clone()))
 }
 
 /// The entries of a folder of a project, as read so far, and a read of them when there are none, or when they changed; a hook, called
@@ -45,10 +45,10 @@ pub(super) fn use_listing(state: State, project: &str, dir: &str) -> Option<Load
     let (name, wanted) = (project.to_string(), dir.to_string());
     use_effect(use_reactive((&name, &wanted), move |(name, wanted)| {
         let _ = state.hub.read();
-        let Some((path, root, patterns)) = located(state, &name, &wanted) else { return };
+        let Some((path, scope)) = located(state, &name, &wanted) else { return };
         if !state.files.read().contains_key(&path) {
             let dir = wanted.clone();
-            load(state, path, move || match ws::list_dir(&root, &dir, &patterns) {
+            load(state, path, move || match ws::list_dir(&scope, &dir) {
                 Ok(entries) => Loaded::Dir(Arc::new(entries)),
                 Err(error) => Loaded::Failed(error.to_string()),
             });
@@ -264,12 +264,74 @@ fn component_field(state: State, project: &Project, path: &str) -> Element {
     }
 }
 
+/// Scrolls the text of the file shown to a line, from 1, and selects the first match of a text, in lower case, on it; the start of the
+/// line when it holds none.
+fn select_line(line: usize, text: &str) {
+    let text = serde_json::to_string(text).unwrap_or_default();
+    let _ = document::eval(&format!(
+        r#"setTimeout(() => {{
+            const pre = document.querySelector('.sh-file pre.text');
+            if (!pre) return;
+            const text = {text};
+            let line = 1, start = null;
+            const walker = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT);
+            const nodes = [];
+            for (let node = walker.nextNode(); node; node = walker.nextNode()) nodes.push(node);
+            // The node and the offset where the line begins, then its text across the nodes that hold it
+            for (const node of nodes) {{
+                if (start) break;
+                const value = node.nodeValue;
+                if (line === {line}) {{ start = [node, 0]; break; }}
+                for (let at = value.indexOf('\n'); at >= 0; at = value.indexOf('\n', at + 1)) {{
+                    line += 1;
+                    if (line === {line}) {{ start = [node, at + 1]; break; }}
+                }}
+            }}
+            if (!start) return;
+            let [node, offset] = start, chars = '', parts = [];
+            for (let at = nodes.indexOf(node); at < nodes.length; at++) {{
+                const value = nodes[at].nodeValue, from = at === nodes.indexOf(node) ? offset : 0;
+                const end = value.indexOf('\n', from);
+                parts.push([nodes[at], from, chars.length]);
+                chars += value.slice(from, end < 0 ? value.length : end);
+                if (end >= 0) break;
+            }}
+            const found = chars.toLowerCase().indexOf(text);
+            const place = (index) => {{
+                for (let at = parts.length - 1; at >= 0; at--) if (parts[at][2] <= index) return [parts[at][0], parts[at][1] + index - parts[at][2]];
+                return [node, offset];
+            }};
+            const range = document.createRange();
+            const [first, from] = place(Math.max(found, 0));
+            range.setStart(first, from);
+            if (found >= 0) {{ const [last, to] = place(found + text.length); range.setEnd(last, to); }} else {{ const [last, to] = place(chars.length); range.setEnd(last, to); }}
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+            const page = document.querySelector('main.page');
+            const rect = range.getBoundingClientRect(), box = page.getBoundingClientRect();
+            page.scrollTop += rect.top - box.top - page.clientHeight / 3;
+        }}, 80);"#
+    ));
+}
+
 /// The page of a file of a project: its path, the component it is of, its size, and its text, read-only, its lines numbered; over
 /// 1 MB, a warning and its first megabyte alone; and, when it is not text, a warning and nothing of it.
 #[component]
 pub(super) fn FilePage(project: String, path: String) -> Element {
     let state = use_context::<State>();
     let loaded = use_text(state, &project, &path);
+    // A line found by the search opens the file at it, once its text is drawn
+    let ready = matches!(loaded, Some(Loaded::File(..)));
+    let key = format!("project/{project}/file/{path}");
+    use_effect(use_reactive((&ready, &key), move |(ready, key)| {
+        let wanted = state.file_line.read().clone();
+        if let Some((_, line, text)) = wanted.filter(|(page, ..)| ready && *page == key) {
+            select_line(line, &text);
+            let mut at = state.file_line;
+            at.set(None);
+        }
+    }));
     let hub = (*state.hub.read()).clone();
     let Some(workspace) = hub.as_ref().and_then(|hub| hub.workspace.clone()) else { return rsx! {} };
     let Some(found) = workspace.projects.iter().find(|one| one.name == project) else { return rsx! {} };

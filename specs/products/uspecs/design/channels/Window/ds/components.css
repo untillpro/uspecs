@@ -235,6 +235,11 @@ win-spec-search .box.on {
 win-spec-search .hint {
   color: var(--text-faint);
 }
+win-spec-search .found {
+  margin-left: auto;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
 
 win-spec-tree {
   display: block;
@@ -1755,6 +1760,19 @@ win-spec-tree .row.dir > svg.i:last-of-type {
 win-spec-tree .row .cmp {
   margin-left: var(--space-1-5);
   color: var(--text-faint);
+}
+/* A line of a file that the search by contents found, under its file: its number, faint, then its text, its match marked */
+win-spec-tree .row.hit {
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+  cursor: pointer;
+}
+win-spec-tree .row.hit .lno {
+  min-width: var(--space-6);
+  margin-right: var(--space-2);
+  color: var(--text-faint);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 win-file-view {
   display: block;
