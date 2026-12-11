@@ -941,6 +941,16 @@
       }
     });
     tree.innerHTML = html;
+    // `hover` draws the row of that ID as under the pointer, its Collapse and its star shown
+    var hover = tree.getAttribute('hover');
+    if (hover) {
+      Array.prototype.forEach.call(tree.querySelectorAll('.row'), function (row) {
+        var named = row.querySelector('.id, .label, span:not(.indent)');
+        if (named && named.textContent.trim() === hover) {
+          row.classList.add('hover');
+        }
+      });
+    }
     show(tree);
     tree.addEventListener('click', function (event) {
       if (event.target.closest('.collapse')) {
@@ -1031,6 +1041,61 @@
       if (row.getAttribute('data-open') === 'false') {
         closedAt = depth;
       }
+    });
+    folds(tree);
+  }
+
+  // Whether a row stays open when what is over it collapses: a section and a kind of the Library
+  function stays(row) {
+    return row.classList.contains('section') || row.hasAttribute('data-kind-of-library');
+  }
+
+  // The rows under a row, deeper than it, up to the next of its depth or less
+  function under(rows, at) {
+    var depth = Number(rows[at].getAttribute('data-depth')), below = [];
+    for (var i = at + 1; i < rows.length && Number(rows[i].getAttribute('data-depth')) > depth; i++) {
+      below.push(rows[i]);
+    }
+    return below;
+  }
+
+  // Collapse on each open row with an open row under it, before its star, shown while the pointer is over the row; a click closes the row,
+  // but a section or a kind of the Library, and every row under it
+  function folds(tree) {
+    var rows = Array.prototype.slice.call(tree.querySelectorAll('.row'));
+    rows.forEach(function (row, at) {
+      var old = row.querySelector('.end > .fold');
+      if (old) {
+        old.remove();
+      }
+      if (row.getAttribute('data-open') !== 'true' || row.hidden) {
+        return;
+      }
+      var openUnder = under(rows, at).some(function (below) { return below.getAttribute('data-open') === 'true' && !stays(below); });
+      var end = row.querySelector('.end');
+      if (!openUnder || !end) {
+        return;
+      }
+      var name = (row.querySelector('.id, .label, span:not(.indent)') || row).textContent.trim();
+      var fold = document.createElement('span');
+      fold.className = 'fold';
+      fold.setAttribute('role', 'button');
+      fold.title = 'Collapse ' + name + ': it and every row under it closed';
+      fold.setAttribute('aria-label', fold.title);
+      fold.innerHTML = icon('collapse-all');
+      fold.addEventListener('click', function (event) {
+        event.stopPropagation();
+        if (!stays(row)) {
+          set(row, false);
+        }
+        under(rows, at).forEach(function (below) {
+          if (below.hasAttribute('data-open') && !stays(below)) {
+            set(below, false);
+          }
+        });
+        show(tree);
+      });
+      end.insertBefore(fold, end.querySelector('.star'));
     });
   }
 

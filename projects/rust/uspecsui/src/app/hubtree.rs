@@ -217,6 +217,15 @@ impl HubView<'_> {
         self.searching() || self.listing() || !is_shut(self.expanded, key)
     }
 
+    /// The Collapse of an open row, by its key, `own`, or of a section or a kind, which keep open, with no key: with rows open under it,
+    /// by the keys they start with, `under`; none while searching or narrowed, as every row then shows open.
+    fn fold(&self, open: bool, own: Option<&str>, under: Vec<String>, name: &str) -> Option<Element> {
+        if !open || self.searching() || self.listing() {
+            return None;
+        }
+        fold_button(self.state, self.expanded, own.map(str::to_string), under, name)
+    }
+
     /// The rows that match, of the sections of the workspace.
     pub(super) fn matches(&self) -> usize {
         if self.text.is_empty() {
@@ -287,11 +296,11 @@ fn ws_row_full(
     star: bool,
     note: &str,
 ) -> Element {
-    ws_row_menu(view, key, depth, toggle, mark, id, name, count, status, target, class, star, note, None)
+    ws_row_menu(view, key, depth, toggle, mark, id, name, count, status, target, class, star, note, None, None)
 }
 
 /// A row as `ws_row_full` draws it, whose right-click menu is that of `menu` when it opens no page, as a folder of a project, which
-/// a click opens or closes.
+/// a click opens or closes; with `fold`, its Collapse, before its star.
 #[allow(clippy::too_many_arguments)]
 fn ws_row_menu(
     view: &HubView,
@@ -308,6 +317,7 @@ fn ws_row_menu(
     star: bool,
     note: &str,
     menu: Option<Page>,
+    fold: Option<Element>,
 ) -> Element {
     let state = view.state;
     let controls = consume_context::<Controls>();
@@ -360,6 +370,7 @@ fn ws_row_menu(
             span { class: "end",
                 if let Some(count) = count { span { class: "sh-count", "{count}" } }
                 if !status.is_empty() { span { class: "sh-dot {tone}", title: "{status}" } }
+                if let Some(fold) = fold { {fold} }
                 if let Some(star) = star { {star} }
             }
         }
@@ -442,6 +453,36 @@ fn topic_view(view: &HubView, holder: &str, above: &[&str], topic: &Topic, depth
     }
 }
 
+/// The keys of topics, which open their rules.
+fn topic_keys<'a>(topics: impl IntoIterator<Item = &'a Topic>) -> Vec<String> {
+    topics.into_iter().map(|topic| ws_key(&topic.path)).collect()
+}
+
+/// The keys of the rows of a project under a component: the folders of its paths and of those of its parts, and its parts.
+fn component_keys(project: &Project, component: &ws::Component, keys: &mut Vec<String>) {
+    for path in component.paths.iter() {
+        keys.push(ws_key(&format!("project/{}/dir/{}", project.name, path.trim_start_matches("./").trim_end_matches('/'))));
+    }
+    for part in component.parts.iter() {
+        keys.push(ws_key(&format!("project/{}/architecture/{}", project.name, part.name)));
+        component_keys(project, part, keys);
+    }
+}
+
+/// The keys of the rows of a project under it: its parts, components, and folders, and its own topics.
+fn project_keys(project: &Project) -> Vec<String> {
+    let mut keys = vec![ws_key(&format!("project/{}/", project.name))];
+    keys.extend(topic_keys(project.own.iter().flat_map(|set| set.topics.iter())));
+    keys
+}
+
+/// The keys of the rows under a kind of the Library: its rule sets and their topics.
+fn kind_keys(kind: &LibraryKind) -> Vec<String> {
+    let mut keys = vec![ws_key(&format!("library/{}/", kind.folder))];
+    keys.extend(topic_keys(kind.sets.iter().flat_map(|set| set.topics.iter())));
+    keys
+}
+
 /// A rule set, or a design system, of a kind of the Library: an empty default in italics, which holds for all with no rule yet, and
 /// no star; a design system, its page; a rule set, its topics.
 fn set_view(view: &HubView, kind: &LibraryKind, set: &RuleSet, all: &str) -> Element {
@@ -467,7 +508,7 @@ fn set_view(view: &HubView, kind: &LibraryKind, set: &RuleSet, all: &str) -> Ele
     let above = ["library", page.as_str()];
     rsx! {
         div { key: "{key}", class: "group",
-            {ws_row_full(view, &format!("{key}-row"), 2, Some((key.clone(), open)), tile("code", "RS", "Rule set"), &set.name, "", Some(count), &status, Some(Page::Hub(page.clone())), "", true, "")}
+            {ws_row_menu(view, &format!("{key}-row"), 2, Some((key.clone(), open)), tile("code", "RS", "Rule set"), &set.name, "", Some(count), &status, Some(Page::Hub(page.clone())), "", true, "", None, view.fold(open, Some(&key), topic_keys(&set.topics), &set.name))}
             if open {
                 for topic in set.topics.iter() {
                     {topic_view(view, &page, &above, topic, 3)}
@@ -495,9 +536,10 @@ pub(super) fn library_section(view: &HubView, library: &ws::Library) -> Element 
     let selected = *view.page == target;
     let count = library.kinds.iter().flat_map(|kind| kind.sets.iter()).filter(|set| !set.empty).count();
     let star = star_button(view.state, Star::Hub("library".to_string()), "Library", view.starred("library"));
+    let fold = view.fold(open, None, library.kinds.iter().flat_map(kind_keys).collect(), "Library");
     rsx! {
         div { class: "group",
-            {section_head(view.state, "Library", count, open, Some(target), selected, star)}
+            {section_head(view.state, "Library", count, open, Some(target), selected, rsx! { if let Some(fold) = fold { {fold} } {star} })}
             if open {
                 for kind in shown {
                     {kind_view(view, kind)}
@@ -520,7 +562,7 @@ fn kind_view(view: &HubView, kind: &LibraryKind) -> Element {
     let page = format!("library/{}", kind.folder);
     rsx! {
         div { key: "{key}", class: "group",
-            {ws_row(view, &format!("{key}-row"), 1, Some((format!("{CLOSED}{key}"), open)), file_icon("folder"), "", &kind.title, Some(count), "", Some(Page::Hub(page)), "cat kind")}
+            {ws_row_menu(view, &format!("{key}-row"), 1, Some((format!("{CLOSED}{key}"), open)), file_icon("folder"), "", &kind.title, Some(count), "", Some(Page::Hub(page)), "cat kind", false, "", None, view.fold(open, None, kind_keys(kind), &kind.title))}
             if open {
                 for set in kind.sets.iter().filter(|set| !(view.listing() && set.empty)) {
                     {set_view(view, kind, set, all)}
@@ -576,9 +618,11 @@ pub(super) fn projects_section(view: &HubView) -> Element {
     }
     let open = view.unshut(&section_key("Projects"));
     let count = view.workspace.projects.len();
+    let under: Vec<String> = view.workspace.projects.iter().flat_map(|project| std::iter::once(ws_key(&format!("project/{}", project.name))).chain(project_keys(project))).collect();
+    let fold = view.fold(open, None, under, "Projects");
     rsx! {
         div { class: "group",
-            {section_head(view.state, "Projects", count, open, None, false, section_star(view.state, "Projects", view.starred(PROJECTS)))}
+            {section_head(view.state, "Projects", count, open, None, false, rsx! { if let Some(fold) = fold { {fold} } {section_star(view.state, "Projects", view.starred(PROJECTS))} })}
             if open {
                 for project in shown {
                     {project_view(view, project)}
@@ -609,7 +653,7 @@ fn project_view(view: &HubView, project: &Project) -> Element {
     let rules_count = taken.len() + project.rules().count();
     rsx! {
         div { key: "{key}", class: "group",
-            {ws_row_full(view, &format!("{key}-row"), 1, Some((key.clone(), open)), tile("project", "PRJ", "Project"), &project.name, "", None, &status, Some(Page::Hub(page.clone())), "", true, "")}
+            {ws_row_menu(view, &format!("{key}-row"), 1, Some((key.clone(), open)), tile("project", "PRJ", "Project"), &project.name, "", None, &status, Some(Page::Hub(page.clone())), "", true, "", None, view.fold(open, Some(&key), project_keys(project), &project.name))}
             if open {
                 // What the project is first, then where its files are, then what holds for its code
                 if !components.is_empty() || (!searching && !project.components.is_empty()) {
@@ -684,9 +728,12 @@ fn component_view(view: &HubView, project: &Project, component: &ws::Component, 
     let open = view.opened(&key);
     let (code, words) = if component.subsystem { ("SUB", "Subsystem") } else { ("CMP", "Component") };
     let toggle = (!component.paths.is_empty() || !component.parts.is_empty()).then(|| (key.clone(), open));
+    let mut under = Vec::new();
+    component_keys(project, component, &mut under);
+    let fold = view.fold(open, Some(&key), under, &component.name);
     rsx! {
         div { key: "{key}", class: "group",
-            {ws_row(view, &format!("{key}-row"), depth, toggle, tile("project", code, words), &component.name, &component.what, None, "", Some(Page::Hub(page.clone())), "")}
+            {ws_row_menu(view, &format!("{key}-row"), depth, toggle, tile("project", code, words), &component.name, &component.what, None, "", Some(Page::Hub(page.clone())), "", false, "", None, fold)}
             if open {
                 for path in component.paths.iter() {
                     {
@@ -717,7 +764,7 @@ pub(super) fn entry_row(view: &HubView, project: &Project, path: &str, dir: bool
     let (name, dir_path) = (project.name.clone(), path.to_string());
     rsx! {
         div { key: "{key}", class: "group",
-            {ws_row_menu(view, &format!("{key}-row"), depth, Some((key.clone(), open)), file_icon("folder"), "", &label, None, "", None, "cat dir", false, &mark, Some(Page::Hub(page.clone())))}
+            {ws_row_menu(view, &format!("{key}-row"), depth, Some((key.clone(), open)), file_icon("folder"), "", &label, None, "", None, "cat dir", false, &mark, Some(Page::Hub(page.clone())), view.fold(open, Some(&key), vec![format!("{key}/")], &label))}
             if open {
                 DirRows { project: name, dir: dir_path, depth: depth + 1, marks }
             }
@@ -731,9 +778,23 @@ fn part_view(view: &HubView, project: &Project, part: &str, title: &str, what: &
     let key = ws_key(&page);
     let open = view.opened(&key) || (view.searching() && (part != "scope" || !view.file_hits(project).is_empty()));
     let label = if what.is_empty() { title.to_string() } else { format!("{title} · {what}") };
+    // What opens under it: the components and their folders, the folders, or its own topics
+    let under = match part {
+        "architecture" => {
+            let mut keys = Vec::new();
+            for component in project.components.iter() {
+                keys.push(ws_key(&format!("project/{}/architecture/{}", project.name, component.name)));
+                component_keys(project, component, &mut keys);
+            }
+            keys
+        }
+        "scope" => vec![ws_key(&format!("project/{}/dir/", project.name))],
+        _ => topic_keys(project.own.iter().flat_map(|set| set.topics.iter())),
+    };
+    let fold = view.fold(open, Some(&key), under, title);
     rsx! {
         div { key: "{key}", class: "group",
-            {ws_row(view, &format!("{key}-row"), 2, Some((key.clone(), open)), file_icon("folder"), "", &label, Some(count), "", Some(Page::Hub(page.clone())), "cat part")}
+            {ws_row_menu(view, &format!("{key}-row"), 2, Some((key.clone(), open)), file_icon("folder"), "", &label, Some(count), "", Some(Page::Hub(page.clone())), "cat part", false, "", None, fold)}
             if open { {body} }
         }
     }
@@ -773,7 +834,7 @@ fn found_rows(view: &HubView, project: &Project, hits: &[search::FileHit], depth
             // A folder over what matches, open while searching, its menu that of the folder
             let page = format!("project/{}/dir/{path}", project.name);
             let class = if child.hit.is_some() { "cat dir found" } else { "cat dir" };
-            found.push(ws_row_menu(view, &format!("{}-found", ws_key(&page)), depth, None, file_icon("folder"), "", &format!("{name}/"), None, "", None, class, false, "", Some(Page::Hub(page))));
+            found.push(ws_row_menu(view, &format!("{}-found", ws_key(&page)), depth, None, file_icon("folder"), "", &format!("{name}/"), None, "", None, class, false, "", Some(Page::Hub(page)), None));
             rows(view, project, child, &path, depth + 1, found);
         }
     }

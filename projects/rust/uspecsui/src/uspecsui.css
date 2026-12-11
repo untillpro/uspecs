@@ -724,6 +724,11 @@ svg.sh-i.lg{width:24px;height:24px;flex-basis:24px;stroke-width:1.5}
 .sh-star.on{color:var(--star)}
 .sh-head .sh-star{width:26px;height:26px}
 .sh-head .sh-star svg{width:18px;height:18px}
+/* the Collapse of a row with open rows under it, before its star, shown while the mouse is over the row */
+.sh-row .sh-fold{width:18px;height:18px;padding:0;flex:0 0 18px;color:var(--text-faint);opacity:0}
+.sh-row .sh-fold svg{width:14px;height:14px}
+.sh-row:hover .sh-fold{opacity:1}
+.sh-row .sh-fold:hover{color:var(--text)}
 .sh-row .where{color:var(--text-faint);font-size:11px;overflow:hidden;text-overflow:ellipsis}
 
 /* Specifications Hub: one view, one tree; Products and Projects are its two top-level groups */

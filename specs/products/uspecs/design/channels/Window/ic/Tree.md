@@ -237,6 +237,18 @@ The tree of the side bar, where the analyst finds and picks what to read: the hu
 </win-frame>
 ```
 
+### Collapse on a row
+
+```html
+<win-frame product="uspecs" questions="2" problems="0" stats="1 product · 284 items · 1 deliverable · 4 projects · 4 rules · 0 problems · 2 TODO">
+  <win-worksets sets="Viewer; Checker" count="2"></win-worksets>
+  <win-spec-search></win-spec-search>
+  <win-spec-tree hub="uspecs" hover="uspecsui" selected="part uspecsui Scope" closed="Products; Library; Deliverables" rows="0 | section | Products | | 1; 1 | PRD | uspecs | | 284 | >; 0 | section | Library | | 3; 0 | section | Deliverables | | 1; 1 | DLV | uspecsui | desktop app | approved; 0 | section | Projects | | 4; 1 | PRJ | uspecs2-devops | |; 1 | PRJ | uspecs3 | | | >; 1 | PRJ | uspecs3-devops | |; 1 | PRJ | uspecsui | | | v; 2 | p> | Architecture | | 6; 2 | pv | Scope | projects/rust/uspecsui/ | 9; 3 | d> | crates/ | |; 3 | d> | icons/ | |; 3 | d> | install/ | Installer |; 3 | d> | npm/ | Launcher |; 3 | d> | scripts/ | Launcher |; 3 | dv | src/ | |; 4 | d> | app/ | App |; 4 | file | anatomy.rs | |; 4 | file | hub.rs | Hub |; 4 | file | icons.rs | |; 4 | file | log.rs | |; 4 | file | main.rs | |; 4 | file | remote.rs | |; 4 | file | settings.rs | State |; 4 | file | state.rs | State |; 4 | file | watch.rs | Hub |; 4 | file | workspace.rs | Hub |; 3 | file | Cargo.toml | |; 3 | file | Dioxus.toml | |; 3 | file | README.md | |; 2 | p> | Rules | | 1"></win-spec-tree>
+  <win-editor-tabs tabs="PRJ | uspecsui; PRJ | uspecsui: Scope | preview" active="uspecsui: Scope" crumbs="uspecs; Projects; uspecsui; Scope"></win-editor-tabs>
+  <win-item-header kind="PRJ" kind-name="Project" place="PRJ | uspecsui" file="specs/projects/uspecsui/uspecsui.md:1" item="Scope" description="Under its root, projects/rust/uspecsui/, what its patterns take, as a .gitignore reads them; the tree shows its folders and files." fields="Root | projects/rust/uspecsui/, no patterns, the root whole"></win-item-header>
+</win-frame>
+```
+
 ### Starred only in the hub
 
 ```html
@@ -253,7 +265,7 @@ The tree of the side bar, where the analyst finds and picks what to read: the hu
 
 - [`Window/Worksets`]: Starred only and the worksets of the hub, which may hold items of any product, the one shown in the accent, with their menu and a new one, [UC-9-1a1], [UC-10-1], [UC-10-1a1], [UC-10-1b1], [UC-10-1c1], [UC-10-1d1]; shows [`Workset`].name
 - [`Window/SpecSearch`]: the search of the tree, by names or by contents, of every section of the hub and of the files of the projects: a section with nothing found not shown, what it found at the end of its box, the files counted apart, `0 in 0 items · 5 in 3 files`, [UC-5-1], [UC-5-1a1]; shows [`Tree`].search
-- [`Window/SpecTree`]: the hub whole: its line with its name and Collapse all, which closes every row but the sections and the kinds of the Library; Products, a row per product with its collections, Library, Deliverables, and Projects, each a section that folds, with a star on its head that stars it whole; a project opens to Architecture, its Components and Subsystems, then Scope, and Rules, a link of Rules opening its rule set in the Library; a component opening to the folders and files of its paths, and Scope to those of the project, each folder read when first opened and each entry marked with its component, `· Hub`; the `?n` and `!n` of a row open the panel on it alone; what the search, Starred only, or the workset shows, in place, the folders and the files found under the Scope of their project, each under the folders over it, and, by contents, the lines of a file found under it, its number first, its match marked, a click opening the file at the line; a pick opens its page, with Ctrl in a new tab, [UC-5-1b1], [UC-4-1], [UC-4-1a1], [UC-4-1d1], [UC-4-1f1], [UC-5-2], [UC-9-1], [UC-9-2], [UC-10-2]; shows [`Item`].status
+- [`Window/SpecTree`]: the hub whole: its line with its name and Collapse all, which closes every row but the sections and the kinds of the Library; Collapse on a row with an open row under it, shown under the pointer, which closes it and what is under it; Products, a row per product with its collections, Library, Deliverables, and Projects, each a section that folds, with a star on its head that stars it whole; a project opens to Architecture, its Components and Subsystems, then Scope, and Rules, a link of Rules opening its rule set in the Library; a component opening to the folders and files of its paths, and Scope to those of the project, each folder read when first opened and each entry marked with its component, `· Hub`; the `?n` and `!n` of a row open the panel on it alone; what the search, Starred only, or the workset shows, in place, the folders and the files found under the Scope of their project, each under the folders over it, and, by contents, the lines of a file found under it, its number first, its match marked, a click opening the file at the line; a pick opens its page, with Ctrl in a new tab, [UC-5-1b1], [UC-4-1], [UC-4-1a1], [UC-4-1d1], [UC-4-1f1], [UC-5-2], [UC-9-1], [UC-9-2], [UC-10-2]; shows [`Item`].status
 - [`Window/EditorTabs`]: the preview tab of what was picked
 - [`Window/ItemHeader`]: the head of the page of what was picked: its kind, ID, name, status, description, and fields, such as what a rule applies to or the root of a project
 - [`Window/FileView`]: the text of a file found, read-only, scrolled to the line picked, its lines numbered from there, [UC-5-1b1]

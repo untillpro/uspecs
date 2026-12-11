@@ -586,6 +586,13 @@ impl State {
         });
     }
 
+    /// Closes a row, `own`, and every row under it, those whose keys begin with one of `under`; a section and a kind of the Library,
+    /// open until closed, stay as they are, as Collapse all leaves them.
+    fn collapse(self, own: Option<&str>, under: &[String]) {
+        let mut expanded = self.expanded;
+        expanded.write().retain(|key| key.starts_with(CLOSED) || (Some(key.as_str()) != own && !under.iter().any(|start| key.starts_with(start.as_str()))));
+    }
+
     fn toggle(mut self, key: &str) {
         let mut expanded = self.expanded.write();
         if !expanded.remove(key) {

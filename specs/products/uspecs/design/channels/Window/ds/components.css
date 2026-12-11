@@ -1761,6 +1761,22 @@ win-spec-tree .row .cmp {
   margin-left: var(--space-1-5);
   color: var(--text-faint);
 }
+/* Collapse on an open row with an open row under it, before its star, shown while the pointer is over the row */
+win-spec-tree .row .fold {
+  display: inline-grid;
+  place-items: center;
+  margin-left: var(--space-1);
+  color: var(--text-faint);
+  cursor: pointer;
+  visibility: hidden;
+}
+win-spec-tree .row:hover .fold,
+win-spec-tree .row.hover .fold {
+  visibility: visible;
+}
+win-spec-tree .row .fold:hover {
+  color: var(--text);
+}
 /* The star of a section starred whole, after its count */
 win-spec-tree .row.section .star {
   display: inline-grid;

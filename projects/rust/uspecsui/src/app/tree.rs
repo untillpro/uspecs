@@ -492,6 +492,8 @@ pub(super) fn Browser() -> Element {
         |workspace| workspace.name.clone(),
     );
     let products_open = (filtering || !is_shut(&expanded, &section_key("Products"))) && !models.is_empty();
+    // Collapse on the head of Products: every product and every group of one closed
+    let products_fold = (products_open && !filtering).then(|| fold_button(state, &expanded, None, std::iter::once(PRODUCT_KEY.to_string()).chain(names.iter().map(|name| format!("{name}:"))).collect(), "Products")).flatten();
     let product_rows: Vec<Element> = if products_open { views.iter().zip(&groups).map(|(view, group)| product_row(view, group)).collect() } else { Vec::new() };
     let hub_sections: Vec<Element> = match (&hub_view, hub.workspace.as_ref()) {
         (Some(view), Some(workspace)) => {
@@ -573,7 +575,7 @@ pub(super) fn Browser() -> Element {
                 }
                 if !models.is_empty() && (!filtering || rows > 0) {
                     div { class: "group",
-                        {section_head(state, "Products", models.len(), products_open, None, false, section_star(state, "Products", stars.contains(&format!("{HUB_STAR}{PRODUCTS}"))))}
+                        {section_head(state, "Products", models.len(), products_open, None, false, rsx! { if let Some(fold) = products_fold { {fold} } {section_star(state, "Products", stars.contains(&format!("{HUB_STAR}{PRODUCTS}")))} })}
                         {product_rows.into_iter()}
                     }
                 }
@@ -607,6 +609,7 @@ pub(super) fn product_row(view: &View, group: &Group) -> Element {
     let pointed = target.clone();
     let (todos, problems) = (model.todo_count(), model.problems.len());
     let (todo_product, problem_product) = (view.product.to_string(), view.product.to_string());
+    let fold = (!filtering && open).then(|| fold_button(state, view.expanded, Some(key.clone()), vec![format!("{}:", view.product)], &title)).flatten();
     rsx! {
         div { key: "{key}", class: "group",
             div {
@@ -648,6 +651,7 @@ pub(super) fn product_row(view: &View, group: &Group) -> Element {
                         }
                     }
                     span { class: "sh-count", "{count}" }
+                    if let Some(fold) = fold { {fold} }
                     {star_button(state, Star::Group(key.clone()), &title, starred)}
                 }
             }
@@ -719,6 +723,7 @@ pub(super) fn group_view(view: &View, group: &Group, depth: usize, within: Withi
     let open = if !view.filter.text.is_empty() || listing { true } else { view.expanded.contains(&group.key) };
     let inner = view.filter.inner(group, within);
     let starred = view.star_groups.contains(&group.key);
+    let fold = (!filtering && open).then(|| fold_button(state, view.expanded, Some(group.key.clone()), vec![format!("{}/", group.key)], &group.title)).flatten();
     let key = group.key.clone();
     let toggle = group.key.clone();
     let title = group.title.clone();
@@ -762,6 +767,7 @@ pub(super) fn group_view(view: &View, group: &Group, depth: usize, within: Withi
                 span { class: "end",
                     if !status.is_empty() { span { class: "sh-dot {tone}", title: "{status}" } }
                     span { class: "sh-count", "{count}" }
+                    if let Some(fold) = fold { {fold} }
                     {star_button(state, Star::Group(group.key.clone()), &group.title, starred)}
                 }
             }
@@ -871,6 +877,28 @@ pub(super) fn hit_row(state: State, key: &str, line: &str, text: &str, nth: usiz
             span { class: "ln", {highlighted(&shown, text)} }
         }
     }
+}
+
+/// Collapse on a row, shown while the mouse is over it: closes the row, `own`, and every row under it, those whose keys begin with
+/// one of `under`; none when no row under it is open, as its twisty then does the same.
+pub(super) fn fold_button(state: State, expanded: &HashSet<String>, own: Option<String>, under: Vec<String>, name: &str) -> Option<Element> {
+    let open_under = expanded.iter().any(|key| !key.starts_with(CLOSED) && Some(key) != own.as_ref() && under.iter().any(|start| key.starts_with(start.as_str())));
+    if !open_under {
+        return None;
+    }
+    let label = format!("Collapse {name}: it and every row under it closed");
+    Some(rsx! {
+        button {
+            class: "sh-iconbtn sh-fold",
+            title: "{label}",
+            aria_label: "{label}",
+            onclick: move |event| {
+                event.stop_propagation();
+                state.collapse(own.as_deref(), &under);
+            },
+            {icon("collapse-all")}
+        }
+    })
 }
 
 /// The star of an item or of a group, named in its label: filled in `star` when it is starred, and an outline, shown to star it while
