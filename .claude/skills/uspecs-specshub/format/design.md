@@ -14,11 +14,15 @@ design/
     assets.css              optional: the fonts and the images of its components, embedded as data URIs, or a font linked where it is published, and the names of the icons
     tokens.resolver.json    the Tokens, with a profile per channel of kind `ui`
     tokens.css              written by the checker
-    components.css          the styles of its components, by their tags, from the tokens only
-    components.js           the custom elements of its components, a classic script
+    components.css          written by the checker from the parts in components/: the styles of its components
+    components.js           written by the checker from the parts in components/: the custom elements of its components, a classic script
     components/
       _index.md             index of the Components
+      _shared.css           optional: the styles that its components share
+      _shared.js            optional: what the scripts of its components share, such as helpers
       PrimaryButton.md      a DesignComponent that the channels share
+      PrimaryButton.css     its styles, by its tag, from the tokens only, if it has any
+      PrimaryButton.js      its custom element
     .specshub/              written by the checker from the skill, and never read: anatomy.css and anatomy.js, the viewer that the pages link
   channels/
     _index.md               what it holds, and `## Contents`
@@ -29,11 +33,13 @@ design/
       ds/                   the design system of the channel, optional
         _index.md           what it holds, and `## Contents`
         assets.css          optional, as in the shared one
-        components.css      the styles of its components
-        components.js       the custom elements of its components, which load after the shared ones
+        components.css      written by the checker from the parts in components/: the styles of its components
+        components.js       written by the checker from the parts in components/: the custom elements of its components, which load after the shared ones
         components/
           _index.md         index of the Components
           BillLines.md      a DesignComponent of the channel
+          BillLines.css     its styles
+          BillLines.js      its custom element
       ic/
         _index.md           index of the interaction contexts, each with its anatomy
         Bill.md             an InteractionContext
@@ -53,8 +59,8 @@ design/
   - tag: `tqr-bill-lines`
   ```
 
-- `components.css` of a design system selects its own components by their tags, and a shared one only inside them, and takes every colour and size from the tokens, `var(--…)` ([DesignSystem-BR-1](../metamodel/DesignSystem.md#designsystem-br-1-styles-from-the-tokens)); `components.js` defines the custom element of each of its components, a classic script with no `import` or `export`, so that a page opened from a file loads it, and the scripts of a channel load after the shared one and may use what it defines ([DesignSystem-BR-2](../metamodel/DesignSystem.md#designsystem-br-2-a-custom-element-per-component)); the tokens, in the shared design system only, are a resolver document of the Design Tokens Format, with a profile per channel, and the themes and the layouts that the shells name, see [Token](../metamodel/Token.md); `assets.css` names the glyphs of an icon font, `--icon-<name>` with its code point, and a drawing or a script draws an icon by its name, `icon="plus"` ([DesignSystem-BR-4](../metamodel/DesignSystem.md#designsystem-br-4-icons-by-their-names))
-- The Shell says the layout and the navigation of its channel in its description, the component of its frame, and where the channel starts, a sub-bullet per interaction context, with `, when` and its condition ([Shell-BR-1](../metamodel/Shell.md#shell-br-1-where-the-channel-starts)); with no `start` while that place is not designed, its description names it; `themes` names its themes, e.g. `light, dark`, and `layouts` its layouts by the kind of device or by a range of widths, e.g. `tablet, phone`, the first of each its default, contexts of the tokens ([Shell-BR-3](../metamodel/Shell.md#shell-br-3-its-themes-and-its-layouts-are-in-the-tokens)); `components.css` arranges a component per layout by `[data-layout="phone"]`, so that an interaction context has one drawing, or several named ones:
+- The styles and the script of a component are its parts, beside its file and named as it, `BillLines.css` and `BillLines.js`, and what its components share is in `_shared.css` and `_shared.js` of `components/`; the author edits the parts, and the checker writes from them the bundles that the pages load, `components.css` and `components.js`, `_shared` first, then each component by its name, never edited by hand ([DesignSystem-BR-6](../metamodel/DesignSystem.md#designsystem-br-6-the-bundles-written-from-the-parts)); the style part of a component selects it by its tag, and a shared component only inside it, `_shared.css` the components of its design system alike, and each takes every colour and size from the tokens, `var(--…)` ([DesignSystem-BR-1](../metamodel/DesignSystem.md#designsystem-br-1-styles-from-the-tokens)); the script part of a component defines its custom element, and `_shared.js` none: a part is a piece of the one function that `components.js` wraps around them, with no wrapper of its own and no `import` or `export`, so that a page opened from a file loads it, and the scripts of a channel load after the shared one and may use what it defines ([DesignSystem-BR-2](../metamodel/DesignSystem.md#designsystem-br-2-a-custom-element-per-component)); the tokens, in the shared design system only, are a resolver document of the Design Tokens Format, with a profile per channel, and the themes and the layouts that the shells name, see [Token](../metamodel/Token.md); `assets.css` names the glyphs of an icon font, `--icon-<name>` with its code point, and a drawing or a script draws an icon by its name, `icon="plus"` ([DesignSystem-BR-4](../metamodel/DesignSystem.md#designsystem-br-4-icons-by-their-names))
+- The Shell says the layout and the navigation of its channel in its description, the component of its frame, and where the channel starts, a sub-bullet per interaction context, with `, when` and its condition ([Shell-BR-1](../metamodel/Shell.md#shell-br-1-where-the-channel-starts)); with no `start` while that place is not designed, its description names it; `themes` names its themes, e.g. `light, dark`, and `layouts` its layouts by the kind of device or by a range of widths, e.g. `tablet, phone`, the first of each its default, contexts of the tokens ([Shell-BR-3](../metamodel/Shell.md#shell-br-3-its-themes-and-its-layouts-are-in-the-tokens)); the style part of a component arranges it per layout by `[data-layout="phone"]`, so that an interaction context has one drawing, or several named ones:
 
   ```markdown
   # Shell

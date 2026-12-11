@@ -1,5 +1,6 @@
-/* The styles of the shared components, a rule set per component, selected by its tag, with values from the tokens only */
+/* Written by `uspecs.py fix` from the parts in `components/`, `_shared` first, then each component by its name; edit the parts, never this file */
 
+/* --- components/PrimaryButton.css */
 primary-button button {
   width: 100%;
   min-height: var(--size-row);

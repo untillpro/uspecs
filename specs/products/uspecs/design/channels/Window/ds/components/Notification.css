@@ -1,0 +1,42 @@
+win-notification {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-3);
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  width: var(--size-notification-w);
+  padding: var(--space-3);
+  border: var(--size-line) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--raised);
+  box-shadow: var(--shadow-popover);
+}
+win-notification .i:first-child {
+  color: var(--info);
+}
+win-notification .message {
+  flex: 1;
+}
+win-notification p {
+  margin: 0;
+}
+win-notification .command {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+win-notification code {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  font: 400 var(--font-size-small)/var(--leading-body) var(--font-mono);
+}
+win-notification .btn {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--accent-fill);
+  color: var(--on-accent);
+}

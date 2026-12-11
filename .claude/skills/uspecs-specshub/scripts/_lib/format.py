@@ -160,8 +160,12 @@ IC: str = "ic"
 SHELL: str = "Shell"
 TOKENS: str = "tokens.resolver.json"
 TOKENS_CSS: str = "tokens.css"
+# The bundles of a design system, which `uspecs.py fix` writes from the parts in `components/`: `<Name>.css` and `<Name>.js` beside
+# `<Name>.md` of each component, and what the components share, `_shared.css` and `_shared.js` in `components/`, first in each bundle
 STYLES: str = "components.css"
 SCRIPTS: str = "components.js"
+SHARED_PART: str = "_shared"
+PART_SUFFIXES: tuple[str, str] = (".css", ".js")
 ASSETS: str = "assets.css"
 # A folder of what the checker writes for readers where they need it, which the checker never reads, as it never reads `.overview.md`: in the shared design
 # system, `ds/.specshub/`, the viewer of the pages of the anatomy, which the pages link
@@ -170,14 +174,14 @@ VIEWER_CSS: str = "anatomy.css"
 VIEWER_JS: str = "anatomy.js"
 COMPONENTS: str = "components"
 NAVIGATION: str = "index.html"
-# The files of the shared design system, with what `## Contents` says of each; `tokens.css` is written by the checker, and `assets.css` is optional, as
-# are the styles and the scripts while it has no components
+# The files of the shared design system, with what `## Contents` says of each; `tokens.css` and the bundles are written by the checker, and `assets.css`
+# is optional; a design system with no components has no bundles
 DS_FILES: dict[str, str] = {
     ASSETS: "The fonts and the images of the components, such as the icon font, with the names of its glyphs, and the logo of an app, embedded as data URIs, or a font linked where it is published.",
     TOKENS: "The tokens, in the Design Tokens Format, with the values of each profile.",
     TOKENS_CSS: "The tokens as CSS custom properties, a set per profile, written by the checker.",
-    STYLES: "The styles of the components, by their tags, with values from the tokens only.",
-    SCRIPTS: "The custom element of each component, a classic script.",
+    STYLES: "The styles of the components, by their tags, with values from the tokens only, written by the checker from the parts in components/.",
+    SCRIPTS: "The custom element of each component, a classic script, written by the checker from the parts in components/.",
 }
 # The files of the design system of a channel, which takes the tokens of the shared one
 CHANNEL_DS_FILES: dict[str, str] = {name: held for name, held in DS_FILES.items() if name not in (TOKENS, TOKENS_CSS)}

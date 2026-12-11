@@ -14,6 +14,6 @@ What the channels of kind `ui` of the products of the shop share, ordering and k
 
 - [tokens.resolver.json](tokens.resolver.json): the tokens, in the Design Tokens Format, with the values of each profile
 - [tokens.css](tokens.css): the tokens as CSS custom properties, a set per profile, written by the checker
-- [components.css](components.css): the styles of the components, by their tags, with values from the tokens only
-- [components.js](components.js): the custom element of each component, a classic script
+- [components.css](components.css): the styles of the components, by their tags, with values from the tokens only, written by the checker from the parts in components/
+- [components.js](components.js): the custom element of each component, a classic script, written by the checker from the parts in components/
 - [Components](components/_index.md): A component is a reusable part of the screens of the channels, drawn by a custom element and styled from the tokens

@@ -47,6 +47,8 @@ class ItemLoader:
         self.design_system: Item | None = None
         # The design systems of the channels, `<Channel>/ds/`, each contained by the design of its channel
         self.channel_systems: list[Item] = []
+        # The parts of each design system, by its folder: the `.css` and the `.js` files in `components/`, from which the checker writes its bundles
+        self.ds_parts: dict[Path, list[Path]] = {}
         # The design system of the Library that the product names, `- ds: <name>` of `design/_index.md`, with its line, if any
         self.design_ds: tuple[Path, int, str] | None = None
         # True when the shared design system is one of the Library of the workspace, which the product names, in place of `design/ds/`

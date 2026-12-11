@@ -65,7 +65,7 @@ The design of the channels, in `design/`: the elements below, from the [sources 
   - Ours: `start`, the interaction contexts where the channel starts, each with its condition
   - IFML: the default child of an XOR container; Constantine: the navigation map, with no start of its own
 - **Its themes and its layouts**
-  - Ours: `themes` and `layouts`, named by the shell, contexts of the tokens; one drawing per interaction context, which `components.css` arranges per layout by an attribute of the page, set by the kind of device or by a range of widths, which the page switches, not by the width of its window
+  - Ours: `themes` and `layouts`, named by the shell, contexts of the tokens; one drawing per interaction context, which the styles of its components arrange per layout by an attribute of the page, set by the kind of device or by a range of widths, which the page switches, not by the width of its window
   - IFML: the Context of the interface, whose dimensions Device and Position configure it at run time; Constantine: one content model, which the visual and interaction scheme renders per platform
 
 ### Caveats
@@ -87,7 +87,7 @@ The design of the channels, in `design/`: the elements below, from the [sources 
   - Ours: one kind, whatever its size
   - Frost: three ranks, which he says are not rigid
 - **Where it is drawn**
-  - Ours: a custom element of `components.js`, styled from the tokens in `components.css`
+  - Ours: a custom element defined in its script part, `<Name>.js` beside its file, styled from the tokens in its style part, `<Name>.css`; the checker bundles the parts of a design system into `components.js` and `components.css`
   - The sources: no form of their own; Frost's pattern library shows each pattern with its code
 
 ### Caveats

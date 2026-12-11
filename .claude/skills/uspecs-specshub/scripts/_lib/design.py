@@ -1,5 +1,5 @@
-"""The design of a specification: its checks, and the files that the checker writes for it, `tokens.css` of the design system, and the anatomy of each
-interaction context with the navigation map of each channel."""
+"""The design of a specification: its checks, and the files that the checker writes for it, `tokens.css` and the bundles of the design systems, and the
+anatomy of each interaction context with the navigation map of each channel."""
 
 from __future__ import annotations
 
@@ -8,23 +8,15 @@ import re
 from collections import Counter
 from pathlib import Path
 
-from .design_pages import Pages, plain
+from .design_parts import Parts
+from .design_pages import plain
 from .design_tokens import LAYOUT, THEME, as_dict
 from .format import (
-    ASSETS, CODE_POINT, CUSTOM_ELEMENT, DESIGN, DESIGN_FOLDER, ICON_ATTRIBUTE, LOWER_KEBAB, PART, SCRIPTS, SHELL, SHOWN, SHOWN_LIST,
-    SHOWS, START, STYLES, TAG, TITLED_ELEMENT, TOKENS, TYPE,
+    ASSETS, CODE_POINT, CUSTOM_ELEMENT, DESIGN, DESIGN_FOLDER, ICON_ATTRIBUTE, LOWER_KEBAB, PART, SHELL, SHOWN, SHOWN_LIST, SHOWS, START,
+    TAG, TITLED_ELEMENT, TOKENS, TYPE,
 )
 from .items import Drawing, Field, Item, field_value
 from .md import LABEL
-
-
-# A colour or a size of its own in a declaration of `components.css`, once the `var(…)` in it are taken out
-RAW_COLOR: re.Pattern[str] = re.compile(r"#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(")
-RAW_SIZE: re.Pattern[str] = re.compile(r"(?<![\w.-])(?!0(?:\.0+)?(?:[a-z]|$))\d*\.?\d+(?:px|rem|em|pt|vh|vw|vmin|vmax|ch|ex|cm|mm|in)\b")
-VAR: re.Pattern[str] = re.compile(r"var\((?:[^()]|\([^()]*\))*\)")
-RULE: re.Pattern[str] = re.compile(r"([^{};]+)\{([^{}]*)\}")
-DEFINE: re.Pattern[str] = re.compile(r"customElements\.define\(\s*['\"]([^'\"]+)['\"]")
-MODULE: re.Pattern[str] = re.compile(r"^\s*(?:import|export)\b", re.M)
 
 
 # The longest clause that a tip of the anatomy shows (DesignComponent-BR-5, Part-BR-4)
@@ -45,7 +37,7 @@ def summary(text: str) -> str:
     return text
 
 
-class Designer(Pages):
+class Designer(Parts):
     """The design of a specification: its checks, and the files that the checker writes."""
 
     def check_design(self) -> None:
@@ -57,10 +49,8 @@ class Designer(Pages):
         for design in self.ui_designs:
             self.check_ui_design(design, self.drawable(design))
         for system in self.systems():
-            folder: Path = system.file.parent
             own: dict[str, Item] = self.components_of(system)
-            self.check_styles(folder / STYLES, own)
-            self.check_scripts(folder / SCRIPTS, own)
+            self.check_ds_parts(system, own)
             self.check_uses(system, own, components)
             self.check_icon_names(system)
         # The tokens are read, and their errors reported, as tokens.css is written
@@ -243,12 +233,9 @@ class Designer(Pages):
 
     def check_uses(self, system: Item, own: dict[str, Item], components: dict[str, Item]) -> None:
         """`uses` of a component names components that it may draw, of its design system or of the shared one, and holds each component whose tag the
-        script of the component writes in its own code, between its `customElements.define` and the next (DesignComponent-BR-4)."""
+        script part of the component writes (DesignComponent-BR-4)."""
         allowed: dict[str, Item] = {**self.components_of(self.design_system), **own}
-        path: Path = system.file.parent / SCRIPTS
-        text: str = path.read_text(encoding="utf-8") if path.is_file() else ""
-        defines: list[re.Match[str]] = list(DEFINE.finditer(text))
-        code: dict[str, str] = {match.group(1): text[match.start() : defines[index + 1].start() if index + 1 < len(defines) else len(text)] for index, match in enumerate(defines)}
+        code: dict[str, str] = self.part_scripts(system)
         for tag, item in own.items():
             value: Field | None = item.fields.get("uses")
             line: int = value.line if value is not None else item.line
@@ -267,22 +254,22 @@ class Designer(Pages):
 
     def check_icon_names(self, system: Item) -> None:
         """Each `--icon-<name>` of `assets.css` of a design system is the code point of a glyph in hexadecimal, and each name that its script writes
-        whole in `icon="…"` is one of the design system or of the shared one (DesignSystem-BR-4)."""
+        whole in `icon="…"`, in a script part, is one of the design system or of the shared one (DesignSystem-BR-4)."""
         defined: dict[str, str] = self.icons_of(system)
         assets: Path = system.file.parent / ASSETS
         for name, value in defined.items():
             if CODE_POINT.fullmatch(value) is None:
                 written: str = assets.read_text(encoding="utf-8")
                 self.error(assets, written.count("\n", 0, max(written.find(f"--icon-{name}"), 0)) + 1, "DesignSystem-BR-4", f"`--icon-{name}` is the code point of a glyph in hexadecimal, e.g. `e938`; `{value}` is not")
-        path: Path = system.file.parent / SCRIPTS
-        if not path.is_file():
-            return
         icons: dict[str, str] = {**self.icons_of(self.design_system), **defined}
-        text: str = path.read_text(encoding="utf-8")
-        for match in ICON_ATTRIBUTE.finditer(text):
-            for name in match.group(1).split():
-                if name not in icons:
-                    self.error(path, text.count("\n", 0, match.start()) + 1, "DesignSystem-BR-4", f"`icon` names `{name}`, which no `--icon-{name}` of the assets of this design system or of the shared one defines")
+        for path in self.parts_of(system):
+            if path.suffix != ".js":
+                continue
+            text: str = path.read_text(encoding="utf-8")
+            for match in ICON_ATTRIBUTE.finditer(text):
+                for name in match.group(1).split():
+                    if name not in icons:
+                        self.error(path, text.count("\n", 0, match.start()) + 1, "DesignSystem-BR-4", f"`icon` names `{name}`, which no `--icon-{name}` of the assets of this design system or of the shared one defines")
 
     def check_parts(self, context: Item, used: list[str], components: dict[str, Item], supported: set[str]) -> None:
         """A part per component that the drawing uses (InteractionContext-BR-4), each of its form (Part-BR-1), with steps of the interaction context
@@ -326,38 +313,3 @@ class Designer(Pages):
             if tag not in used or tag in placed_tags[:index]:
                 why: str = "twice" if tag in placed_tags[:index] else "and the drawing does not use it"
                 self.error(context.file, context.drawing_line or context.line, "InteractionContext-BR-4", f"`## Parts` has [`{placed[index].qid}`] {why}")
-
-    def check_styles(self, path: Path, components: dict[str, Item]) -> None:
-        """`components.css` of a design system selects its own components by their tags, with values from the tokens only (DesignSystem-BR-1)."""
-        if not path.is_file():
-            return
-        text: str = re.sub(r"/\*.*?\*/", lambda match: re.sub(r"[^\n]", " ", match.group(0)), path.read_text(encoding="utf-8"), flags=re.S)
-        for rule in RULE.finditer(text):
-            line: int = text.count("\n", 0, rule.start(1) + len(rule.group(1)) - len(rule.group(1).lstrip())) + 1
-            for selector in rule.group(1).split(","):
-                # The tag of a component, after the attributes that a page sets on <html>, if any, e.g. `[data-layout="phone"] pos-shell`
-                head: re.Match[str] | None = re.match(r'\s*(?:\[data-(?:profile|theme|layout)="[^"]*"\]\s+)*([a-z][a-z0-9]*(?:-[a-z0-9]+)+)', selector)
-                if head is None or head.group(1) not in components:
-                    self.error(path, line, "DesignSystem-BR-1", f"`{selector.strip()}` does not start with the tag of a component of this design system")
-            for declaration in rule.group(2).split(";"):
-                value: str = VAR.sub("", declaration.partition(":")[2])
-                if RAW_COLOR.search(value) or RAW_SIZE.search(value):
-                    at: int = text.count("\n", 0, rule.start(2) + rule.group(2).find(declaration)) + 1
-                    self.error(path, at, "DesignSystem-BR-1", f"`{declaration.strip()}` has a colour or a size of its own; take it from a token, `var(--…)`")
-
-    def check_scripts(self, path: Path, components: dict[str, Item]) -> None:
-        """`components.js` defines the custom element of each DesignComponent, and no other, as a classic script (DesignSystem-BR-2)."""
-        if not path.is_file():
-            if components:
-                self.error(path.parent, 0, "DesignSystem-BR-2", f"the design system has components, and no `{SCRIPTS}` that defines them")
-            return
-        text: str = path.read_text(encoding="utf-8")
-        defined: dict[str, int] = {match.group(1): text.count("\n", 0, match.start()) + 1 for match in DEFINE.finditer(text)}
-        for tag, item in components.items():
-            if tag not in defined:
-                self.error(path, 1, "DesignSystem-BR-2", f"no `customElements.define('{tag}', …)` for {item.qid}")
-        for tag, line in defined.items():
-            if tag not in components:
-                self.error(path, line, "DesignSystem-BR-2", f"<{tag}> is the tag of no DesignComponent")
-        if (module := MODULE.search(text)) is not None:
-            self.error(path, text.count("\n", 0, module.start()) + 1, "DesignSystem-BR-2", "a classic script has no `import` or `export`, so that a page opened from a file loads it")

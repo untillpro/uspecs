@@ -1,0 +1,28 @@
+tqr-frame {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: var(--size-screen);
+  margin: 0 auto;
+  padding: var(--space-4);
+  border-radius: var(--radius-sheet);
+  background: var(--color-sheet);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: var(--font-body);
+}
+tqr-frame header {
+  display: flex;
+  justify-content: space-between;
+  color: var(--color-muted);
+  font-size: var(--font-small);
+}
+tqr-frame footer button {
+  width: 100%;
+  min-height: var(--size-row);
+  border: var(--size-line) solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+}

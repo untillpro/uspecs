@@ -6,7 +6,9 @@ import re
 from functools import partial
 from pathlib import Path
 
-from .format import index_name, index_missing, CHANNEL_DS_FILES, CHANNELS, COMPONENTS, CONTENTS, DESIGN_FOLDER, DS, DS_FILES, IC, NAVIGATION, SHELL
+from .format import (
+    index_name, index_missing, CHANNEL_DS_FILES, CHANNELS, COMPONENTS, CONTENTS, DESIGN_FOLDER, DS, DS_FILES, IC, NAVIGATION, PART_SUFFIXES, SHARED_PART, SHELL,
+)
 from .items import Item
 from .load_items import ItemLoader
 from .md import Doc
@@ -96,12 +98,35 @@ class DesignLoader(ItemLoader):
             self.channel_systems.append(system)
         files: dict[str, str] = DS_FILES if channel is None else CHANNEL_DS_FILES
         self.content_readme(folder)
+        self.ds_parts[folder] = []
         for entry in self.entries(folder):
             if entry.name == COMPONENTS and entry.is_dir():
-                self.load_subfolders(entry, partial(self.load_item_folder, kind="DesignComponent", container=system))
+                self.load_subfolders(entry, partial(self.load_components, system=system, top=entry))
             elif entry.name not in (index_name(), *files) or not entry.is_file():
                 where: str = f"`{DS}/`" if channel is None else f"`{channel.id}/{DS}/`"
                 self.error(entry, 0, "BR-12", f"{where} holds its index, {', '.join(f'`{name}`' for name in files)}, and `{COMPONENTS}/`")
+
+    def load_components(self, folder: Path, system: Item, top: Path) -> None:
+        """`components/` of a design system, or one of its subfolders: a file per DesignComponent, its parts beside it, `<Name>.css` and `<Name>.js`,
+        what the components share, `_shared.css` and `_shared.js`, in `components/` itself, and an index that indexes them (DesignSystem-BR-6)."""
+        items: list[Item] = []
+        stems: set[str] = {entry.stem for entry in self.entries(folder) if entry.is_file() and entry.suffix == ".md"}
+        for entry in self.entries(folder):
+            if entry.name == index_name() or entry.is_dir():
+                continue
+            if entry.is_file() and entry.suffix == ".md":
+                if (item := self.load_item_file(self.doc(entry), "DesignComponent", system)) is not None:
+                    items.append(item)
+            elif entry.is_file() and entry.suffix in PART_SUFFIXES:
+                if entry.stem in stems or (entry.stem == SHARED_PART and folder == top):
+                    self.ds_parts[system.file.parent].append(entry)
+                elif entry.stem == SHARED_PART:
+                    self.error(entry, 0, "DesignSystem-BR-6", f"what the components share, `{SHARED_PART}{entry.suffix}`, is in `{COMPONENTS}/` itself, not in a subfolder")
+                else:
+                    self.error(entry, 0, "DesignSystem-BR-6", f"a part is beside the file of its component, and `{entry.stem}.md` is not here; name it as the component, or `{SHARED_PART}{entry.suffix}` in `{COMPONENTS}/` for what the components share")
+            else:
+                self.error(entry, 0, "BR-12", f"`{folder.name}/` holds its index, a file per component with its parts, `<Name>.css` and `<Name>.js`, `{SHARED_PART}.css` and `{SHARED_PART}.js`, and its subfolders")
+        self.register_index(folder, "DesignComponent", items, grouped=True)
 
     def load_ui_design(self, folder: Path) -> None:
         """The folder of a channel in `design/channels/`: its Shell, its navigation map, which the checker writes, its design system, `ds/`, its

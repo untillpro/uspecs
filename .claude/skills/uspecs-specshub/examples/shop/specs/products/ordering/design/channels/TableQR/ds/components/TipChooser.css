@@ -1,0 +1,17 @@
+tqr-tip-chooser {
+  display: flex;
+  gap: var(--space-2);
+}
+tqr-tip-chooser button {
+  flex: 1;
+  min-height: var(--size-row);
+  border: var(--size-line) solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+}
+tqr-tip-chooser button[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}

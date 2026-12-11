@@ -1,0 +1,47 @@
+win-editor-tabs {
+  display: block;
+  background: var(--surface);
+}
+win-editor-tabs .tabs {
+  display: flex;
+  height: var(--tab-h);
+  border-bottom: var(--size-line) solid var(--line);
+}
+win-editor-tabs .tab {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  padding: 0 var(--space-3);
+  border-right: var(--size-line) solid var(--line);
+  color: var(--text-muted);
+}
+win-editor-tabs .tab.on {
+  margin-bottom: calc(var(--size-line) * -1);
+  border-top: var(--size-focus) solid var(--accent);
+  background: var(--canvas);
+  color: var(--text);
+}
+win-editor-tabs .preview span {
+  font-style: italic;
+}
+win-editor-tabs .crumbs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-8);
+  background: var(--canvas);
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+}
+win-editor-tabs .crumbs .last {
+  color: var(--text);
+}
+win-editor-tabs .crumbs .i {
+  width: var(--space-3);
+}
+[data-theme="warm-light"] win-editor-tabs .tab,
+[data-theme="warm-dark"] win-editor-tabs .tab {
+  margin: var(--space-1) 0 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}

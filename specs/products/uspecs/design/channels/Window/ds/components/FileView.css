@@ -1,0 +1,39 @@
+win-file-view {
+  display: block;
+}
+win-file-view .warning {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--warning-weak);
+  color: var(--text);
+  font-size: var(--font-size-body);
+}
+win-file-view .warning svg.i {
+  width: var(--size-icon);
+  height: var(--size-icon);
+  fill: none;
+  stroke: var(--warning);
+}
+win-file-view .lines {
+  display: flex;
+  border: var(--size-line) solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--canvas);
+  overflow-x: auto;
+}
+win-file-view pre {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  font: 400 var(--font-size-small)/var(--leading-small) var(--font-mono);
+  white-space: pre;
+}
+win-file-view .gutter {
+  border-right: var(--size-line) solid var(--line);
+  color: var(--text-faint);
+  text-align: right;
+  user-select: none;
+}

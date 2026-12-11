@@ -1,5 +1,5 @@
-"""The items of the design of a specification, and the files that the checker writes for it: `tokens.css` of the design system, and the anatomy
-of each interaction context with the navigation map of each channel."""
+"""The items of the design of a specification, and the files that the checker writes for it: `tokens.css` and the bundles of the design systems,
+and the anatomy of each interaction context with the navigation map of each channel."""
 
 from __future__ import annotations
 
@@ -11,11 +11,11 @@ from pathlib import Path
 
 from .design_tokens import Tokens
 from .format import (
-    FIX_COMMAND, ASSETS, IC, ICON_PROPERTY, NAVIGATION, PART, SCRIPTS, SHELL, START, STYLES, TAG, TOKENS, TOKENS_CSS, SPECSHUB_FOLDER, VIEWER_CSS,
-    VIEWER_JS,
+    FIX_COMMAND, ASSETS, COMPONENTS, IC, ICON_PROPERTY, NAVIGATION, PART, SCRIPTS, SHARED_PART, SHELL, START, STYLES, TAG, TOKENS, TOKENS_CSS,
+    SPECSHUB_FOLDER, VIEWER_CSS, VIEWER_JS,
 )
 from .items import Drawing, Field, Item, field_value
-from .md import LABEL
+from .md import LABEL, natural
 from .model import SKILL_DIR
 
 # The viewer that the checker writes into each page of the anatomy, a script and its styles
@@ -79,6 +79,33 @@ class Pages(Tokens):
         named: list[Drawing] = [drawing for drawing in context.drawings if drawing.name is not None]
         return named or context.drawings[:1]
 
+    def parts_of(self, system: Item) -> list[Path]:
+        """The parts of a design system in the order of its bundles: what the components share, `_shared`, first, then the part of each component
+        by its name, the ID of the component, as the index of `components/` lists them."""
+        return sorted(self.ds_parts.get(system.file.parent, []), key=lambda path: (path.stem != SHARED_PART, natural(path.stem), path.suffix))
+
+    def has_bundles(self, system: Item) -> bool:
+        """Whether a design system has bundles: when it has components."""
+        return any(item.kind == "DesignComponent" and item.container is system for item in self.items)
+
+    def bundles(self, system: Item) -> dict[Path, str]:
+        """`components.css` and `components.js` of a design system, as the checker writes them from its parts: the styles one after the other, and
+        the scripts in one function, so that the parts share what `_shared.js` declares with no globals; none with no components."""
+        if not self.has_bundles(system):
+            return {}
+        folder: Path = system.file.parent
+        parts: list[Path] = self.parts_of(system)
+        texts: dict[str, list[str]] = {".css": [], ".js": []}
+        for path in parts:
+            name: str = path.relative_to(folder).as_posix()
+            body: str = path.read_text(encoding="utf-8").strip("\n")
+            texts[path.suffix].append((f"/* --- {name} */\n" if path.suffix == ".css" else f"// --- {name}\n") + body + "\n")
+        said: str = f"Written by `{FIX_COMMAND}` from the parts in `{COMPONENTS}/`, `{SHARED_PART}` first, then each component by its name; edit the parts, never this file"
+        return {
+            folder / STYLES: f"/* {said} */\n" + "".join("\n" + text for text in texts[".css"]),
+            folder / SCRIPTS: f"// {said}\n(function () {{\n" + "\n".join(texts[".js"]) + "})();\n",
+        }
+
     def icons_of(self, system: Item | None) -> dict[str, str]:
         """The names of the glyphs that `assets.css` of a design system defines, `--icon-<name>`, each with its value."""
         path: Path | None = system.file.parent / ASSETS if system is not None else None
@@ -101,6 +128,11 @@ class Pages(Tokens):
                 for name, text in self.viewer_files().items():
                     written[self.design_system.file.parent / SPECSHUB_FOLDER / name] = text
         stale: list[Path] = []
+        # The bundles of each design system, written from its parts; those of one with no components are stale
+        for system in self.systems():
+            bundles: dict[Path, str] = self.bundles(system)
+            written.update(bundles)
+            stale += [path for path in (system.file.parent / STYLES, system.file.parent / SCRIPTS) if not bundles and path.is_file()]
         for design in self.ui_designs:
             folder: Path = design.file.parent
             shell: Item | None = self.shell_of(design)
@@ -124,12 +156,17 @@ class Pages(Tokens):
                 continue
             if path.name == TOKENS_CSS:
                 self.error(path, 1, "DesignSystem-BR-3", f"{TOKENS_CSS} is not as the checker writes it from {TOKENS}; run `{FIX_COMMAND}`")
+            elif path.name in (STYLES, SCRIPTS) and any(path.parent == system.file.parent for system in self.systems()):
+                self.error(path, 1, "DesignSystem-BR-6", f"{path.name} is not as the checker writes it from the parts in `{COMPONENTS}/`; edit the parts, then run `{FIX_COMMAND}`")
             elif path.parent.name == SPECSHUB_FOLDER:
                 self.error(path, 1, "UIDesign-BR-2", f"{SPECSHUB_FOLDER}/{path.name} is not as the checker writes it from the viewer of the skill; run `{FIX_COMMAND}`")
             else:
                 self.error(path, 1, "UIDesign-BR-2", f"{path.name} is not as the checker writes it; run `{FIX_COMMAND}`")
         for path in stale:
-            self.error(path, 1, "UIDesign-BR-2", f"{path.name} is the page of no interaction context; run `{FIX_COMMAND}`, which removes it")
+            if path.suffix == ".html":
+                self.error(path, 1, "UIDesign-BR-2", f"{path.name} is the page of no interaction context; run `{FIX_COMMAND}`, which removes it")
+            else:
+                self.error(path, 1, "DesignSystem-BR-6", f"{path.name} is the bundle of a design system with no components; run `{FIX_COMMAND}`, which removes it")
 
     def write_design(self) -> int:
         """Write the files of the design that the checker writes, and remove the stale pages; return how many changed. The errors found on the way are
@@ -177,10 +214,11 @@ class Pages(Tokens):
             if system is None:
                 continue
             root: Path = system.file.parent
+            # The bundles, which the checker writes with the pages, are linked when the design system has them, before they are written
             for name in (ASSETS, TOKENS_CSS, STYLES):
-                if (root / name).is_file() or (name == TOKENS_CSS and system is self.design_system):
+                if (root / name).is_file() if name == ASSETS else (system is self.design_system if name == TOKENS_CSS else self.has_bundles(system)):
                     styles.append(f'<link rel="stylesheet" href="{os.path.relpath(root / name, folder).replace(os.sep, "/")}">')
-            if (root / SCRIPTS).is_file():
+            if self.has_bundles(system):
                 scripts.append(f'<script src="{os.path.relpath(root / SCRIPTS, folder).replace(os.sep, "/")}"></script>')
         return styles + scripts
 

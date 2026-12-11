@@ -237,7 +237,7 @@ def check_product(prd: Prd, tracing: Tracing, fix: bool, approve: bool, prefix: 
         prd = Prd(root, tracing)
         prd.load()
         if pages := prd.write_design():
-            print(f"fixed: {pages} file(s) of the design that uspecs.py writes, its tokens.css and its pages")
+            print(f"fixed: {pages} file(s) of the design that uspecs.py writes, its tokens.css, its bundles, and its pages")
         if prd.write_overview():
             print(f"fixed: {prefix}{OVERVIEW}")
     prd.check()

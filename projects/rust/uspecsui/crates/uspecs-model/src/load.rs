@@ -260,7 +260,8 @@ impl Walk {
     }
 
     /// A folder of one kind, a Grouped: a file per item, named by its ID, and a README.md that indexes them; its subfolders are read on
-    /// their own, see `subfolders`.
+    /// their own, see `subfolders`. In `components/` of a design system, the parts of the components, `.css` and `.js`, which `uspecs.py`
+    /// checks and bundles, are no items.
     fn item_folder(&mut self, folder: &Path, kind: Kind, container: Container) {
         for entry in self.entries(folder) {
             if is_index(&entry.name) || entry.is_dir {
@@ -268,6 +269,8 @@ impl Walk {
             }
             if entry.has_extension("md") {
                 self.push(entry.path, Role::Item { kind, container: container.clone() });
+            } else if kind == Kind::Component && (entry.has_extension("css") || entry.has_extension("js")) {
+                continue;
             } else {
                 self.problem(&entry.path, "BR-12", "a folder of items holds its README.md and a file per item");
             }

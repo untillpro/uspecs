@@ -1,0 +1,29 @@
+win-kind-tile {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-width: var(--size-tile-w);
+  height: var(--size-tile-h);
+  padding: 0 var(--space-0-5);
+  border: var(--size-line) solid currentColor;
+  border-radius: var(--radius-xs);
+  background: var(--product-weak);
+  color: var(--product);
+  font: 700 var(--font-size-kind)/var(--leading-kind) var(--font-mono);
+}
+win-kind-tile[realm="project"] {
+  background: var(--project-weak);
+  color: var(--project);
+}
+win-kind-tile[realm="work"] {
+  background: var(--work-weak);
+  color: var(--work);
+}
+win-kind-tile[large] {
+  min-width: var(--size-tile-lg-w);
+  height: var(--size-tile-lg-h);
+}
+win-kind-tile[realm="code"] {
+  background: var(--neutral-weak);
+  color: var(--code);
+}

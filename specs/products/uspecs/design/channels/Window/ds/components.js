@@ -1,940 +1,860 @@
-// The custom element of each component of the window of uspecsui, a classic script, so that a page opened from a file loads it; each draws
-// itself from its attributes, with example content. Lists are written `a; b`, and the cells of a row `a | b`; in a cell, `[UC] UC-4` is the
-// chip of an item, its kind tile and its ID, `{UC-4}` a link, and `(approved)` a status. The frame moves what is inside it into its side
-// bar, its editor, and its panel, by their tags, once the page is parsed.
+// Written by `uspecs.py fix` from the parts in `components/`, `_shared` first, then each component by its name; edit the parts, never this file
 (function () {
-  var ICONS = {
-    'spec-hub': '<path d="M8 2.2 14 5.2 8 8.2 2 5.2Z"/><path d="M2 8.2l6 3 6-3"/><path d="M2 11.2l6 3 6-3"/>',
-    gear: '<path d="M6.45 3.51L6.88 1.65L9.12 1.65L9.55 3.51L10.08 3.73L11.70 2.72L13.28 4.30L12.27 5.92L12.49 6.45L14.35 6.88L14.35 9.12L12.49 9.55L12.27 10.08L13.28 11.70L11.70 13.28L10.08 12.27L9.55 12.49L9.12 14.35L6.88 14.35L6.45 12.49L5.92 12.27L4.30 13.28L2.72 11.70L3.73 10.08L3.51 9.55L1.65 9.12L1.65 6.88L3.51 6.45L3.73 5.92L2.72 4.30L4.30 2.72L5.92 3.73Z"/><circle cx="8" cy="8" r="2.2"/>',
-    back: '<path d="M10 3.5 5.5 8l4.5 4.5"/>',
-    forward: '<path d="M6 3.5 10.5 8 6 12.5"/>',
-    twisty: '<path d="M6 4l4 4-4 4"/>',
-    'twisty-open': '<path d="M4 6l4 4 4-4"/>',
-    up: '<path d="M4 10l4-4 4 4"/>',
-    down: '<path d="M4 6l4 4 4-4"/>',
-    star: '<path d="M8 2.2l1.75 3.6 3.95.55-2.85 2.75.7 3.9L8 11.1 4.45 13l.7-3.9L2.3 6.35l3.95-.55Z"/>',
-    'star-on': '<path d="M8 2.2l1.75 3.6 3.95.55-2.85 2.75.7 3.9L8 11.1 4.45 13l.7-3.9L2.3 6.35l3.95-.55Z" fill="currentColor"/>',
-    close: '<path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>',
-    filter: '<path d="M2.5 3.5h11l-4.3 5v4.3l-2.4 1.2V8.5Z"/>',
-    plus: '<path d="M8 3v10M3 8h10"/>',
-    // Collapse all and Expand all, as VS Code has them in the title of a view: two boxes stacked, a minus on the front one, or a plus
-    'collapse-all': '<path d="M4.5 4.5V3a1 1 0 0 1 1-1H13a1 1 0 0 1 1 1v7.5a1 1 0 0 1-1 1h-1.5"/><rect x="2" y="4.5" width="9.5" height="9.5" rx="1"/><path d="M4.5 9.25h4.5"/>',
-    'expand-all': '<path d="M4.5 4.5V3a1 1 0 0 1 1-1H13a1 1 0 0 1 1 1v7.5a1 1 0 0 1-1 1h-1.5"/><rect x="2" y="4.5" width="9.5" height="9.5" rx="1"/><path d="M4.5 9.25h4.5M6.75 7v4.5"/>',
-    folder: '<path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1Z"/>',
-    file: '<path d="M4 2h5l3 3v8.5a.5.5 0 0 1-.5.5h-7a.5.5 0 0 1-.5-.5Z"/><path d="M9 2v3h3"/>',
-    warning: '<path d="M8 2.5 14 13H2Z"/><path d="M8 6.5v3M8 11.2v.3"/>',
-    popout: '<path d="M7 3.5H3.5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V9"/><path d="M9.5 2.5h4v4M13.5 2.5 8 8"/>',
-    key: '<circle cx="5" cy="8" r="2.6"/><path d="M7.6 8h6.4"/><path d="M12 8v2.2"/><path d="M14 8v1.6"/>',
-    info: '<circle cx="8" cy="8" r="6"/><path d="M8 7.3v4M8 4.8v.1"/>',
-    check: '<path d="M3 8.5l3 3 7-7"/>',
-    minimize: '<path d="M3.5 8h9"/>',
-    maximize: '<rect x="3.5" y="3.5" width="9" height="9" rx=".5"/>'
-  };
+// --- components/_shared.js
+// What the components of the window of uspecsui share: the icons and the helpers they draw with; each draws itself from its attributes, with
+// example content. Lists are written `a; b`, and the cells of a row `a | b`; in a cell, `[UC] UC-4` is the chip of an item, its kind tile
+// and its ID, `{UC-4}` a link, and `(approved)` a status. The frame moves what is inside it into its side
+// bar, its editor, and its panel, by their tags, once the page is parsed.
+var ICONS = {
+  'spec-hub': '<path d="M8 2.2 14 5.2 8 8.2 2 5.2Z"/><path d="M2 8.2l6 3 6-3"/><path d="M2 11.2l6 3 6-3"/>',
+  gear: '<path d="M6.45 3.51L6.88 1.65L9.12 1.65L9.55 3.51L10.08 3.73L11.70 2.72L13.28 4.30L12.27 5.92L12.49 6.45L14.35 6.88L14.35 9.12L12.49 9.55L12.27 10.08L13.28 11.70L11.70 13.28L10.08 12.27L9.55 12.49L9.12 14.35L6.88 14.35L6.45 12.49L5.92 12.27L4.30 13.28L2.72 11.70L3.73 10.08L3.51 9.55L1.65 9.12L1.65 6.88L3.51 6.45L3.73 5.92L2.72 4.30L4.30 2.72L5.92 3.73Z"/><circle cx="8" cy="8" r="2.2"/>',
+  back: '<path d="M10 3.5 5.5 8l4.5 4.5"/>',
+  forward: '<path d="M6 3.5 10.5 8 6 12.5"/>',
+  twisty: '<path d="M6 4l4 4-4 4"/>',
+  'twisty-open': '<path d="M4 6l4 4 4-4"/>',
+  up: '<path d="M4 10l4-4 4 4"/>',
+  down: '<path d="M4 6l4 4 4-4"/>',
+  star: '<path d="M8 2.2l1.75 3.6 3.95.55-2.85 2.75.7 3.9L8 11.1 4.45 13l.7-3.9L2.3 6.35l3.95-.55Z"/>',
+  'star-on': '<path d="M8 2.2l1.75 3.6 3.95.55-2.85 2.75.7 3.9L8 11.1 4.45 13l.7-3.9L2.3 6.35l3.95-.55Z" fill="currentColor"/>',
+  close: '<path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>',
+  filter: '<path d="M2.5 3.5h11l-4.3 5v4.3l-2.4 1.2V8.5Z"/>',
+  plus: '<path d="M8 3v10M3 8h10"/>',
+  // Collapse all and Expand all, as VS Code has them in the title of a view: two boxes stacked, a minus on the front one, or a plus
+  'collapse-all': '<path d="M4.5 4.5V3a1 1 0 0 1 1-1H13a1 1 0 0 1 1 1v7.5a1 1 0 0 1-1 1h-1.5"/><rect x="2" y="4.5" width="9.5" height="9.5" rx="1"/><path d="M4.5 9.25h4.5"/>',
+  'expand-all': '<path d="M4.5 4.5V3a1 1 0 0 1 1-1H13a1 1 0 0 1 1 1v7.5a1 1 0 0 1-1 1h-1.5"/><rect x="2" y="4.5" width="9.5" height="9.5" rx="1"/><path d="M4.5 9.25h4.5M6.75 7v4.5"/>',
+  folder: '<path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1Z"/>',
+  file: '<path d="M4 2h5l3 3v8.5a.5.5 0 0 1-.5.5h-7a.5.5 0 0 1-.5-.5Z"/><path d="M9 2v3h3"/>',
+  warning: '<path d="M8 2.5 14 13H2Z"/><path d="M8 6.5v3M8 11.2v.3"/>',
+  popout: '<path d="M7 3.5H3.5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V9"/><path d="M9.5 2.5h4v4M13.5 2.5 8 8"/>',
+  key: '<circle cx="5" cy="8" r="2.6"/><path d="M7.6 8h6.4"/><path d="M12 8v2.2"/><path d="M14 8v1.6"/>',
+  info: '<circle cx="8" cy="8" r="6"/><path d="M8 7.3v4M8 4.8v.1"/>',
+  check: '<path d="M3 8.5l3 3 7-7"/>',
+  minimize: '<path d="M3.5 8h9"/>',
+  maximize: '<rect x="3.5" y="3.5" width="9" height="9" rx=".5"/>'
+};
 
-  function icon(name) {
-    return '<svg class="i" viewBox="0 0 16 16" aria-hidden="true">' + (ICONS[name] || '') + '</svg>';
+function icon(name) {
+  return '<svg class="i" viewBox="0 0 16 16" aria-hidden="true">' + (ICONS[name] || '') + '</svg>';
+}
+
+function escape(text) {
+  return String(text || '').replace(/[&<>"]/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+  });
+}
+
+function list(text) {
+  return String(text || '').split(';').map(function (item) { return item.trim(); }).filter(Boolean);
+}
+
+function rows(text) {
+  return list(text).map(function (row) {
+    return row.split('|').map(function (cell) { return cell.trim(); });
+  });
+}
+
+// A cell: the chip of an item, `[UC] UC-4`, its status, `(approved)`, or text with links, `{UC-4}`
+function rich(text) {
+  var chip = /^\[([A-Z]+)\]\s*(.+)$/.exec(text);
+  if (chip) {
+    return '<span class="chip"><win-kind-tile kind="' + escape(chip[1]) + '"></win-kind-tile><span>' + escape(chip[2]) + '</span></span>';
   }
-
-  function escape(text) {
-    return String(text || '').replace(/[&<>"]/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
-    });
+  var status = /^\((\w+)\)$/.exec(text);
+  if (status) {
+    return '<win-status-badge status="' + escape(status[1]) + '"></win-status-badge>';
   }
+  return escape(text).replace(/\{([^}]+)\}/g, '<span class="ref">$1</span>');
+}
 
-  function list(text) {
-    return String(text || '').split(';').map(function (item) { return item.trim(); }).filter(Boolean);
+function whenParsed(callback) {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', callback);
+  } else {
+    callback();
   }
+}
 
-  function rows(text) {
-    return list(text).map(function (row) {
-      return row.split('|').map(function (cell) { return cell.trim(); });
-    });
-  }
-
-  // A cell: the chip of an item, `[UC] UC-4`, its status, `(approved)`, or text with links, `{UC-4}`
-  function rich(text) {
-    var chip = /^\[([A-Z]+)\]\s*(.+)$/.exec(text);
-    if (chip) {
-      return '<span class="chip"><win-kind-tile kind="' + escape(chip[1]) + '"></win-kind-tile><span>' + escape(chip[2]) + '</span></span>';
-    }
-    var status = /^\((\w+)\)$/.exec(text);
-    if (status) {
-      return '<win-status-badge status="' + escape(status[1]) + '"></win-status-badge>';
-    }
-    return escape(text).replace(/\{([^}]+)\}/g, '<span class="ref">$1</span>');
-  }
-
-  function whenParsed(callback) {
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', callback);
-    } else {
-      callback();
-    }
-  }
-
-  // The class of a custom element that draws itself once, when it is first connected; the frame moves it, which connects it again
-  function component(draw) {
-    return class extends HTMLElement {
-      connectedCallback() {
-        if (this.dataset.drawn) {
-          return;
-        }
-        this.dataset.drawn = 'true';
-        draw(this);
+// The class of a custom element that draws itself once, when it is first connected; the frame moves it, which connects it again
+function component(draw) {
+  return class extends HTMLElement {
+    connectedCallback() {
+      if (this.dataset.drawn) {
+        return;
       }
-    };
+      this.dataset.drawn = 'true';
+      draw(this);
+    }
+  };
+}
+
+function attribute(element, name, fallback) {
+  var value = element.getAttribute(name);
+  return value === null ? (fallback || '') : value;
+}
+
+function section(title, count, body) {
+  return '<h2>' + escape(title) + (count === '' ? '' : ' <span class="count">' + escape(count) + '</span>') + '</h2>' + body;
+}
+
+function table(head, cells) {
+  return '<table>' + (head.length ? '<tr>' + head.map(function (name) { return '<th>' + escape(name) + '</th>'; }).join('') + '</tr>' : '') +
+    cells.map(function (row) {
+      return '<tr>' + row.map(function (cell) { return '<td>' + rich(cell) + '</td>'; }).join('') + '</tr>';
+    }).join('') + '</table>';
+}
+
+function segment(names, on) {
+  return '<span class="seg">' + names.map(function (name) {
+    return '<span class="' + (name === on ? 'on' : '') + '">' + escape(name) + '</span>';
+  }).join('') + '</span>';
+}
+
+// A text of a step: `{UC-4}` a link, a word in backticks code, and `// TODO(Maxim):` the mark of an open question
+function prose(text) {
+  var at = text.indexOf('// TODO');
+  var html = escape(at < 0 ? text : text.slice(0, at)).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\{([^}]+)\}/g, '<span class="ref">$1</span>');
+  if (at < 0) {
+    return html;
+  }
+  var mark = /^(\/\/ TODO(?:\([^)]*\))?:?)\s*([\s\S]*)$/.exec(text.slice(at));
+  return html + '<span class="todo">' + escape(mark[1]) + '</span> ' + prose(mark[2]);
+}
+
+// The page of the editor that holds an element, which scrolls, or the document, for an element drawn alone
+function scroller(element) {
+  return element.closest('.page') || document.scrollingElement;
+}
+
+// Where an element is in the page that scrolls, from its top, in the pixels of the page: the viewer of the anatomy may zoom the drawing out
+// to fit, which the box of an element on the screen has, and the scroll of the page has not
+function within(page, target) {
+  var zoom = page.offsetHeight ? page.getBoundingClientRect().height / page.offsetHeight : 1;
+  var top = page === document.scrollingElement ? 0 : page.getBoundingClientRect().top;
+  return (target.getBoundingClientRect().top - top) / (zoom || 1);
+}
+
+// The bottom of the bar of the sections, as it stays over the page, from the top of the page: the bar sticks inside the padding of the
+// page, so that its top, which takes that padding back, counts from there
+function under(page) {
+  var bar = page.querySelector('win-page-sections');
+  return bar ? bar.offsetHeight + (parseFloat(getComputedStyle(bar).top) || 0) + (parseFloat(getComputedStyle(page).paddingTop) || 0) : 0;
+}
+
+// Scroll the page to a target, under the bar of the sections, and mark the target for a moment, its ring fading as the style says
+function go(element, target) {
+  var page = scroller(element);
+  page.scrollTo({ top: within(page, target) + page.scrollTop - under(page) - 12, behavior: 'smooth' });
+  target.classList.add('flash');
+  setTimeout(function () {
+    target.classList.remove('flash');
+  }, 700);
+}
+
+// Fold a section or a path, or unfold it, its twisty turned by the style and its state told to a reader
+function fold(element, folded) {
+  element.toggleAttribute('collapsed', folded);
+  var twisty = element.querySelector(':scope > .head .tw');
+  if (twisty) {
+    twisty.setAttribute('aria-expanded', String(!folded));
+  }
+}
+
+// --- components/Drawing.js
+// The drawing of an interaction context or a component: its named drawings or its places after the heading, the switches of the
+// themes and the layouts, the zoom, the button of its anatomy, and with `map` the one of the navigation map; in a section, which draws the
+// heading, these in a bar over the drawing; then the screen of the product in its frame, here a stand-in, and what it is drawn from
+customElements.define('win-drawing', component(function (element) {
+  var drawings = list(attribute(element, 'drawings'));
+  var themes = list(attribute(element, 'themes'));
+  var layouts = list(attribute(element, 'layouts'));
+  var tools = (drawings.length > 1 ? segment(drawings, attribute(element, 'drawing', drawings[0])) : '') + '<span class="switches">' +
+    (themes.length > 1 ? '<span class="switch">Theme' + segment(themes, attribute(element, 'theme', themes[0])) + '</span>' : '') +
+    (layouts.length > 1 ? '<span class="switch">Layout' + segment(layouts, attribute(element, 'layout', layouts[0])) + '</span>' : '') +
+    '<span class="switch">Zoom' + segment(['Fit', '−', attribute(element, 'zoom', '100') + '%', '+'], 'Fit') + '</span>' +
+    '<span class="btn">' + icon('popout') + 'Anatomy</span>' + (element.hasAttribute('map') ? '<span class="btn">' + icon('popout') + 'Navigation map</span>' : '') + '</span>';
+  element.innerHTML = (element.closest('win-page-section') ? '<div class="bar">' + tools + '</div>' : '<h2>Drawing' + tools + '</h2>') +
+    '<div class="frame"><div class="screen"><div class="nav"></div><div class="list"><i></i><i></i><i></i><i></i></div><div class="tiles"><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div>' +
+    '<p class="from">Drawn from ' + escape(attribute(element, 'from')) + '</p>';
+}));
+
+// --- components/EditorTabs.js
+// The tabs of the editor, `kind | label`, the kind `folder` for a group, a third cell `preview` for the preview tab, and the breadcrumbs
+// under them
+customElements.define('win-editor-tabs', component(function (element) {
+  var active = attribute(element, 'active');
+  element.innerHTML = '<div class="tabs">' + rows(attribute(element, 'tabs')).map(function (cells) {
+    var on = cells[1] === active;
+    var mark = cells[0] === 'folder' ? icon('folder') : '<win-kind-tile kind="' + escape(cells[0]) + '"></win-kind-tile>';
+    return '<span class="tab' + (on ? ' on' : '') + (cells[2] === 'preview' ? ' preview' : '') + '">' + mark + '<span>' +
+      escape(cells[1]) + '</span>' + (on ? icon('close') : '') + '</span>';
+  }).join('') + '</div><div class="crumbs">' + list(attribute(element, 'crumbs')).map(function (crumb, index, all) {
+    return '<span' + (index === all.length - 1 ? ' class="last"' : '') + '>' + escape(crumb) + '</span>';
+  }).join(icon('twisty')) + '</div>';
+}));
+
+// --- components/FieldsTable.js
+// The fields of a model element, `field | type | note`, its identity first, the key of the table
+customElements.define('win-fields-table', component(function (element) {
+  var cells = rows(attribute(element, 'fields'));
+  element.innerHTML = section('Fields', String(cells.length), '<table><tr><th>Field</th><th>Type</th><th>Note</th></tr>' + cells.map(function (row, index) {
+    return '<tr><td class="field">' + (index === 0 && element.hasAttribute('identity') ? icon('key') : '') + escape(row[0]) + '</td><td>' + rich(row[1] || '') + '</td><td class="note">' + rich(row[2] || '') + '</td></tr>';
+  }).join('') + '</table>');
+}));
+
+// --- components/FileView.js
+// A file of a project on its page, read-only: `size`, `warning`, the text of a warning over it, such as that the file is too large and
+// only its first megabyte shows, or that it is not text, and `text`, its lines, each `\n`, numbered from `first`, 1 unless given, in a gutter, in mono, as written
+customElements.define('win-file-view', component(function (element) {
+  var warning = attribute(element, 'warning');
+  var lines = attribute(element, 'text').split('\\n');
+  var first = Number(attribute(element, 'first', '1')) || 1;
+  element.innerHTML = (warning ? '<p class="warning">' + icon('warning') + '<span>' + escape(warning) + '</span></p>' : '') +
+    '<div class="lines"><pre class="gutter">' + lines.map(function (line, index) { return String(index + first); }).join('\n') + '</pre><pre class="text">' +
+    escape(lines.join('\n')) + '</pre></div>';
+}));
+
+// --- components/FindBar.js
+// Find in the page, at the top right of the editor, over the page: its box, with the text of `text`, what it found, `3 of 12` or `No
+// results`, the one before and the next, and its close; every match on the page marked, case aside and literal, by the CSS Custom
+// Highlight API, the current one stronger, `current` of them, the first by default. As one types, it finds again; Enter or the next
+// goes to the next, Shift+Enter or the one before to the one before, and Escape or its close closes it and its marks
+customElements.define('win-find-bar', component(function (element) {
+  element.innerHTML = '<input type="text" spellcheck="false" autocomplete="off" placeholder="Find" aria-label="Find in the page">' +
+    '<span class="n"></span><span class="btn prev" role="button" title="Previous match (Shift+Enter)">' + icon('up') + '</span>' +
+    '<span class="btn next" role="button" title="Next match (Enter)">' + icon('down') + '</span>' +
+    '<span class="btn close" role="button" title="Close (Escape)">' + icon('close') + '</span>';
+  var input = element.querySelector('input');
+  var count = element.querySelector('.n');
+  var ranges = [], current = 0;
+  var supported = typeof Highlight !== 'undefined' && window.CSS && CSS.highlights;
+  input.value = attribute(element, 'text');
+  function find() {
+    var frame = element.closest('win-frame');
+    var page = frame && frame.querySelector('.page');
+    var needle = input.value.toLowerCase();
+    ranges = [];
+    if (page && needle) {
+      var walker = document.createTreeWalker(page, NodeFilter.SHOW_TEXT);
+      var nodes = [], starts = [], whole = '';
+      for (var node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (node.parentElement && node.parentElement.closest('svg, input')) continue;
+        nodes.push(node);
+        starts.push(whole.length);
+        whole += node.data;
+      }
+      var lower = whole.toLowerCase();
+      var locate = function (offset) {
+        var at = 0;
+        while (at + 1 < starts.length && starts[at + 1] <= offset) at++;
+        return at;
+      };
+      for (var at = lower.indexOf(needle); at >= 0 && ranges.length < 2000; at = lower.indexOf(needle, at + needle.length)) {
+        var a = locate(at), b = locate(at + needle.length - 1);
+        var range = document.createRange();
+        range.setStart(nodes[a], at - starts[a]);
+        range.setEnd(nodes[b], at + needle.length - starts[b]);
+        ranges.push(range);
+      }
+    }
+    current = Math.min(current, Math.max(0, ranges.length - 1));
+    paint();
+  }
+  function paint() {
+    if (supported) {
+      CSS.highlights.set('win-find', new Highlight(...ranges));
+      if (ranges.length) CSS.highlights.set('win-find-current', new Highlight(ranges[current]));
+      else CSS.highlights.delete('win-find-current');
+    }
+    count.textContent = !input.value ? '' : ranges.length ? (current + 1) + ' of ' + ranges.length : 'No results';
+    element.classList.toggle('none', !!input.value && !ranges.length);
+  }
+  function step(by) {
+    if (!ranges.length) return;
+    current = (current + by + ranges.length) % ranges.length;
+    paint();
+    var target = ranges[current].startContainer.parentElement;
+    if (target) target.scrollIntoView({ block: 'center' });
+  }
+  function close() {
+    element.hidden = true;
+    if (supported) { CSS.highlights.delete('win-find'); CSS.highlights.delete('win-find-current'); }
+  }
+  input.addEventListener('input', function () { current = 0; find(); });
+  input.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter') { event.preventDefault(); step(event.shiftKey ? -1 : 1); }
+    if (event.key === 'Escape') close();
+  });
+  element.querySelector('.prev').addEventListener('click', function () { step(-1); });
+  element.querySelector('.next').addEventListener('click', function () { step(1); });
+  element.querySelector('.close').addEventListener('click', close);
+  // Once the page of the frame is drawn
+  whenParsed(function () {
+    setTimeout(function () {
+      current = Math.max(0, (Number(attribute(element, 'current')) || 1) - 1);
+      find();
+    }, 50);
+  });
+}));
+
+// --- components/Frame.js
+var SIDE = ['win-worksets', 'win-spec-search', 'win-spec-tree'];
+var OVER = ['win-manage-menu', 'win-notification', 'win-page-window'];
+
+// The window: its header, the activity bar, the side bar, the editor, and the panel; what is inside it goes where its tag belongs
+customElements.define('win-frame', component(function (element) {
+  whenParsed(function () {
+    var children = Array.prototype.slice.call(element.children);
+    var panel = attribute(element, 'panel');
+    function button(name, count) {
+      return '<span class="hbtn' + (panel === name ? ' on' : '') + '">' + escape(name) + (count ? ' <span class="count">' + escape(count) + '</span>' : '') + '</span>';
+    }
+    element.innerHTML =
+      '<div class="header"><span class="nav">' + icon('back') + '</span><span class="nav">' + icon('forward') + '</span><b>' + escape(attribute(element, 'product')) + '</b>' +
+      button('Open questions', attribute(element, 'questions')) + button('Problems', attribute(element, 'problems', '0')) + button('Output', '') +
+      '<span class="stats">' + escape(attribute(element, 'stats')) + '</span></div>' +
+      '<div class="body"><nav class="activity"><span class="view">' + icon('spec-hub') + '</span><span class="manage">' + icon('gear') + '</span></nav>' +
+      '<aside class="side"></aside><div class="sash"></div><main class="editor"><div class="page"></div></main></div>';
+    var side = element.querySelector('.side');
+    var editor = element.querySelector('.editor');
+    var page = element.querySelector('.page');
+    children.forEach(function (child) {
+      var tag = child.tagName.toLowerCase();
+      if (SIDE.indexOf(tag) >= 0) {
+        side.appendChild(child);
+      } else if (tag === 'win-editor-tabs') {
+        editor.insertBefore(child, page);
+      } else if (tag === 'win-find-bar') {
+        // Over the page, where it starts, as its top is left to it
+        editor.insertBefore(child, page);
+      } else if (tag === 'win-panel') {
+        editor.appendChild(child);
+      } else if (OVER.indexOf(tag) >= 0) {
+        element.appendChild(child);
+      } else {
+        page.appendChild(child);
+      }
+    });
+  });
+}));
+
+// --- components/GlossaryTerms.js
+// The glossary on a page, a table per section: its search, live, which starts with the text of `search`, and its terms,
+// `section | name | entry`, by section, Product or a context, each section under its heading, collapsed when `collapsed` names it, and its
+// table, Term and Definition, a term a row; in an entry, `{Refund}` is a link, and `// TODO(Maxim):` at its start a mark of its own. The
+// name on a heading is a link to the page of its context, or to the Product page, which a drawing opens not; a click elsewhere on the
+// heading, or Enter or Space on its twisty, collapses or expands its section, and one icon does it to every section, Collapse all while a
+// section shown is open, and Expand all while every one is collapsed. As one types, the search narrows the rows to those whose name or
+// entry holds the text, in any case, marks it in them, and counts them, the sections that hold one open and the others hidden; Esc or its
+// × clears it, and the sections collapsed before it are collapsed again
+customElements.define('win-glossary', component(function (element) {
+  var terms = rows(attribute(element, 'terms')).map(function (cells) {
+    return { section: cells[0] || '', name: cells[1] || '', entry: cells[2] || '' };
+  });
+  element.innerHTML = '<div class="search"><span class="box">' + icon('filter') +
+    '<input type="text" spellcheck="false" placeholder="Find a term by its name or a word of its definition" aria-label="Find a term">' +
+    '<span class="clear" role="button" aria-label="Clear the search">' + icon('close') + '</span></span><span class="count"></span>' +
+    '<span class="all" role="button" tabindex="0"></span>' +
+    '</div><div class="terms"></div>';
+  var input = element.querySelector('input');
+  var box = element.querySelector('.box');
+  var count = element.querySelector('.search > .count');
+  var toggler = element.querySelector('.search > .all');
+  var body = element.querySelector('.terms');
+  // The sections collapsed: those of the analyst, and, while a search holds a text, those collapsed since it last changed
+  var collapsed = {};
+  var searching = {};
+  list(attribute(element, 'collapsed')).forEach(function (name) {
+    collapsed[name] = true;
+  });
+
+  function state() {
+    return input.value.trim() ? searching : collapsed;
   }
 
-  function attribute(element, name, fallback) {
-    var value = element.getAttribute(name);
-    return value === null ? (fallback || '') : value;
+  // The text, escaped, each place that holds the query, in any case, marked
+  function marked(text, query) {
+    if (!query) {
+      return escape(text);
+    }
+    var lower = text.toLowerCase(), needle = query.toLowerCase(), html = '', from = 0, at;
+    while ((at = lower.indexOf(needle, from)) >= 0) {
+      html += escape(text.slice(from, at)) + '<mark>' + escape(text.slice(at, at + needle.length)) + '</mark>';
+      from = at + needle.length;
+    }
+    return html + escape(text.slice(from));
   }
 
-  function section(title, count, body) {
-    return '<h2>' + escape(title) + (count === '' ? '' : ' <span class="count">' + escape(count) + '</span>') + '</h2>' + body;
+  // An entry: its `// TODO` mark, if any, then its text, its links in the accent
+  function entry(text, query) {
+    var todo = /^(\/\/ TODO(?:\([^)]*\))?:?)\s*(.*)$/.exec(text);
+    var rest = todo ? todo[2] : text;
+    return (todo ? '<span class="todo">' + marked(todo[1], query) + '</span> ' : '') + rest.split(/\{([^}]+)\}/).map(function (part, index) {
+      return index % 2 ? '<span class="ref">' + marked(part, query) + '</span>' : marked(part, query);
+    }).join('');
   }
 
-  function table(head, cells) {
-    return '<table>' + (head.length ? '<tr>' + head.map(function (name) { return '<th>' + escape(name) + '</th>'; }).join('') + '</tr>' : '') +
-      cells.map(function (row) {
-        return '<tr>' + row.map(function (cell) { return '<td>' + rich(cell) + '</td>'; }).join('') + '</tr>';
-      }).join('') + '</table>';
+  function draw() {
+    var query = input.value.trim();
+    var needle = query.toLowerCase();
+    var shown = terms.filter(function (term) {
+      return !query || (term.name + '\n' + term.entry.replace(/[{}]/g, '')).toLowerCase().indexOf(needle) >= 0;
+    });
+    var sections = [];
+    shown.forEach(function (term) {
+      if (sections.indexOf(term.section) < 0) {
+        sections.push(term.section);
+      }
+    });
+    var closed = state();
+    box.classList.toggle('on', input.value !== '');
+    count.textContent = query ? shown.length + ' of ' + terms.length : String(terms.length);
+    // Collapse all while a section shown is open, Expand all while every one is collapsed
+    var expand = sections.length > 0 && sections.every(function (name) { return closed[name]; });
+    var text = expand ? 'Expand all sections' : 'Collapse all sections';
+    toggler.innerHTML = icon(expand ? 'expand-all' : 'collapse-all');
+    toggler.setAttribute('data-act', expand ? 'expand' : 'collapse');
+    toggler.setAttribute('title', text);
+    toggler.setAttribute('aria-label', text);
+    body.innerHTML = shown.length ? sections.map(function (name) {
+      var under = shown.filter(function (term) { return term.section === name; });
+      var open = !closed[name];
+      var product = name === 'Product';
+      return '<section class="sec' + (open ? '' : ' collapsed') + '"><h2 class="head" data-section="' + escape(name) + '">' +
+        '<span class="tw" role="button" tabindex="0" aria-expanded="' + open + '" aria-label="' + (open ? 'Collapse ' : 'Expand ') + escape(name) + '">' +
+        icon(open ? 'twisty-open' : 'twisty') + '</span><win-kind-tile kind="' + (product ? 'PRD' : 'CTX') + '"></win-kind-tile>' +
+        '<a class="name" role="link" tabindex="0" title="' + (product ? 'Open the Product page' : 'Open the context ' + escape(name)) + '">' + escape(name) + '</a>' +
+        '<span class="count">' + under.length + '</span></h2>' +
+        (open ? '<table><colgroup><col class="name-col"><col></colgroup><thead><tr><th>Term</th><th>Definition</th></tr></thead><tbody>' +
+          under.map(function (term) {
+            return '<tr><td class="term">' + marked(term.name, query) + '</td><td class="def">' + entry(term.entry, query) + '</td></tr>';
+          }).join('') + '</tbody></table>' : '') + '</section>';
+    }).join('') : '<p class="none">None.</p>';
   }
 
-  function segment(names, on) {
-    return '<span class="seg">' + names.map(function (name) {
-      return '<span class="' + (name === on ? 'on' : '') + '">' + escape(name) + '</span>';
-    }).join('') + '</span>';
+  // Collapse or expand a section, its twisty focused again when the keyboard did it
+  function toggle(name, focus) {
+    var closed = state();
+    closed[name] = !closed[name];
+    draw();
+    if (focus) {
+      Array.prototype.forEach.call(body.querySelectorAll('.head'), function (head) {
+        if (head.getAttribute('data-section') === name) {
+          head.querySelector('.tw').focus();
+        }
+      });
+    }
   }
 
-  // A text of a step: `{UC-4}` a link, a word in backticks code, and `// TODO(Maxim):` the mark of an open question
-  function prose(text) {
-    var at = text.indexOf('// TODO');
-    var html = escape(at < 0 ? text : text.slice(0, at)).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\{([^}]+)\}/g, '<span class="ref">$1</span>');
+  // Collapse every section shown, or expand them all
+  function all(act) {
+    var closed = state();
+    Object.keys(closed).forEach(function (name) {
+      delete closed[name];
+    });
+    if (act === 'collapse') {
+      Array.prototype.forEach.call(body.querySelectorAll('.head'), function (head) {
+        closed[head.getAttribute('data-section')] = true;
+      });
+    }
+    draw();
+  }
+
+  function clear() {
+    input.value = '';
+    searching = {};
+    draw();
+  }
+
+  input.value = attribute(element, 'search');
+  input.addEventListener('input', function () {
+    searching = {};
+    draw();
+  });
+  input.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') {
+      clear();
+    }
+  });
+  element.querySelector('.clear').addEventListener('click', function () {
+    clear();
+    input.focus();
+  });
+  toggler.addEventListener('click', function () {
+    all(toggler.getAttribute('data-act'));
+  });
+  toggler.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      all(toggler.getAttribute('data-act'));
+    }
+  });
+  // A click on a heading collapses or expands its section, but on its name, a link
+  body.addEventListener('click', function (event) {
+    var head = event.target.closest('.head');
+    if (head && !event.target.closest('.name')) {
+      toggle(head.getAttribute('data-section'), false);
+    }
+  });
+  body.addEventListener('keydown', function (event) {
+    var twisty = event.target.closest('.tw');
+    if (twisty && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      toggle(twisty.closest('.head').getAttribute('data-section'), true);
+    }
+  });
+  draw();
+}));
+
+// --- components/ItemBody.js
+// The body of an item, after its fields, under no heading: its blocks, each `kind | …`, a paragraph `p | text`, a list `ul | entry | entry` or
+// `ol | entry | entry`, a table `table | head / head | cell / cell`, its first row its header, a fenced block of code `code | info | line | line`,
+// and a quote `quote | text`; in a text, `{UC-4}` is a link, a word in backticks code, and `// TODO(Maxim):` the mark of an open question, and
+// `Proposed:` after it the mark of its proposed answer; an inline link, `[text](target)`, is a term when its target is in the glossary, a
+// page outside when it is a URL, with its icon, and else a link to a page of the specification, each with its target as its tooltip
+customElements.define('win-item-body', component(function (element) {
+  function link(match, label, target) {
+    if (/^https?:/.test(target)) {
+      return '<span class="link web" title="' + target + '">' + label + icon('popout') + '</span>';
+    }
+    return '<span class="' + (/glossary\.md#/.test(target) ? 'term' : 'link') + '" title="' + target + '">' + label + '</span>';
+  }
+  function text(value) {
+    var at = value.indexOf('// TODO');
+    var html = escape(at < 0 ? value : value.slice(0, at)).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\[([^\]]*)\]\(([^)\s]+)\)/g, link)
+      .replace(/\{([^}]+)\}/g, '<span class="ref">$1</span>');
     if (at < 0) {
       return html;
     }
-    var mark = /^(\/\/ TODO(?:\([^)]*\))?:?)\s*([\s\S]*)$/.exec(text.slice(at));
-    return html + '<span class="todo">' + escape(mark[1]) + '</span> ' + prose(mark[2]);
+    var mark = /^(\/\/ TODO(?:\([^)]*\))?:?)\s*([\s\S]*?)(?:\s*(Proposed:)\s*([\s\S]*))?$/.exec(value.slice(at));
+    return html + '<span class="todo">' + escape(mark[1]) + '</span> ' + text(mark[2]) + (mark[3] ? ' <span class="todo">' + mark[3] + '</span> ' + text(mark[4]) : '');
   }
-
-  // The page of the editor that holds an element, which scrolls, or the document, for an element drawn alone
-  function scroller(element) {
-    return element.closest('.page') || document.scrollingElement;
-  }
-
-  // Where an element is in the page that scrolls, from its top, in the pixels of the page: the viewer of the anatomy may zoom the drawing out
-  // to fit, which the box of an element on the screen has, and the scroll of the page has not
-  function within(page, target) {
-    var zoom = page.offsetHeight ? page.getBoundingClientRect().height / page.offsetHeight : 1;
-    var top = page === document.scrollingElement ? 0 : page.getBoundingClientRect().top;
-    return (target.getBoundingClientRect().top - top) / (zoom || 1);
-  }
-
-  // The bottom of the bar of the sections, as it stays over the page, from the top of the page: the bar sticks inside the padding of the
-  // page, so that its top, which takes that padding back, counts from there
-  function under(page) {
-    var bar = page.querySelector('win-page-sections');
-    return bar ? bar.offsetHeight + (parseFloat(getComputedStyle(bar).top) || 0) + (parseFloat(getComputedStyle(page).paddingTop) || 0) : 0;
-  }
-
-  // Scroll the page to a target, under the bar of the sections, and mark the target for a moment, its ring fading as the style says
-  function go(element, target) {
-    var page = scroller(element);
-    page.scrollTo({ top: within(page, target) + page.scrollTop - under(page) - 12, behavior: 'smooth' });
-    target.classList.add('flash');
-    setTimeout(function () {
-      target.classList.remove('flash');
-    }, 700);
-  }
-
-  // Fold a section or a path, or unfold it, its twisty turned by the style and its state told to a reader
-  function fold(element, folded) {
-    element.toggleAttribute('collapsed', folded);
-    var twisty = element.querySelector(':scope > .head .tw');
-    if (twisty) {
-      twisty.setAttribute('aria-expanded', String(!folded));
+  element.innerHTML = rows(attribute(element, 'blocks')).map(function (cells) {
+    var kind = cells[0], rest = cells.slice(1);
+    if (kind === 'ul' || kind === 'ol') {
+      return '<' + kind + '>' + rest.map(function (entry) { return '<li>' + text(entry) + '</li>'; }).join('') + '</' + kind + '>';
     }
-  }
-
-  var SIDE = ['win-worksets', 'win-spec-search', 'win-spec-tree'];
-  var OVER = ['win-manage-menu', 'win-notification', 'win-page-window'];
-
-  // The window: its header, the activity bar, the side bar, the editor, and the panel; what is inside it goes where its tag belongs
-  customElements.define('win-frame', component(function (element) {
-    whenParsed(function () {
-      var children = Array.prototype.slice.call(element.children);
-      var panel = attribute(element, 'panel');
-      function button(name, count) {
-        return '<span class="hbtn' + (panel === name ? ' on' : '') + '">' + escape(name) + (count ? ' <span class="count">' + escape(count) + '</span>' : '') + '</span>';
-      }
-      element.innerHTML =
-        '<div class="header"><span class="nav">' + icon('back') + '</span><span class="nav">' + icon('forward') + '</span><b>' + escape(attribute(element, 'product')) + '</b>' +
-        button('Open questions', attribute(element, 'questions')) + button('Problems', attribute(element, 'problems', '0')) + button('Output', '') +
-        '<span class="stats">' + escape(attribute(element, 'stats')) + '</span></div>' +
-        '<div class="body"><nav class="activity"><span class="view">' + icon('spec-hub') + '</span><span class="manage">' + icon('gear') + '</span></nav>' +
-        '<aside class="side"></aside><div class="sash"></div><main class="editor"><div class="page"></div></main></div>';
-      var side = element.querySelector('.side');
-      var editor = element.querySelector('.editor');
-      var page = element.querySelector('.page');
-      children.forEach(function (child) {
-        var tag = child.tagName.toLowerCase();
-        if (SIDE.indexOf(tag) >= 0) {
-          side.appendChild(child);
-        } else if (tag === 'win-editor-tabs') {
-          editor.insertBefore(child, page);
-        } else if (tag === 'win-find-bar') {
-          // Over the page, where it starts, as its top is left to it
-          editor.insertBefore(child, page);
-        } else if (tag === 'win-panel') {
-          editor.appendChild(child);
-        } else if (OVER.indexOf(tag) >= 0) {
-          element.appendChild(child);
-        } else {
-          page.appendChild(child);
-        }
-      });
-    });
-  }));
-
-  // The bar of the tree, what filters what the tree shows: Starred only, the worksets, their menu, and a new one
-  customElements.define('win-worksets', component(function (element) {
-    var active = attribute(element, 'active');
-    element.innerHTML = '<span class="btn' + (element.hasAttribute('starred') ? ' on' : '') + '">' +
-      icon(element.hasAttribute('starred') ? 'star-on' : 'star') + '</span><span class="sep"></span>' +
-      list(attribute(element, 'sets')).map(function (name) {
-        return '<span class="set' + (name === active ? ' on' : '') + '">' + escape(name) + '</span>';
-      }).join('') +
-      '<span class="btn menu">Worksets <span class="count">' + escape(attribute(element, 'count', '0')) + '</span>' + icon('twisty-open') + '</span><span class="btn">' + icon('plus') + '</span>';
-  }));
-
-  // The search of the tree: by Names or by Contents, and its box, with the `count` of what it found at its end
-  customElements.define('win-spec-search', component(function (element) {
-    var mode = attribute(element, 'mode', 'Names');
-    var text = attribute(element, 'text');
-    var count = attribute(element, 'count');
-    // `busy`: a search runs, or the files are listed, a short bar moving along the bottom edge of the box
-    var busy = element.hasAttribute('busy') ? '<span class="busy"><span></span></span>' : '';
-    element.innerHTML = segment(['Names', 'Contents'], mode) + '<span class="box' + (text ? ' on' : '') + '">' + icon('filter') + busy +
-      (text ? '<span>' + escape(text) + '</span>' : '<span class="hint">' + (mode === 'Names' ? 'Find items, rules, and files by name' : 'Search the text of the items and the files') + '</span>') +
-      (text && count ? '<span class="found">' + escape(count) + '</span>' : '') + '</span>';
-    var stroke = element.querySelector('.busy span');
-    if (stroke && stroke.animate) {
-      stroke.animate([{ left: '-30%' }, { left: '100%' }], { duration: 1000, easing: 'ease-in-out', iterations: Infinity });
+    if (kind === 'table') {
+      var lines = rest.map(function (row) { return row.split('/').map(function (cell) { return cell.trim(); }); });
+      return '<table>' + lines.map(function (row, index) {
+        var tag = index === 0 ? 'th' : 'td';
+        return '<tr>' + row.map(function (cell) { return '<' + tag + '>' + text(cell) + '</' + tag + '>'; }).join('') + '</tr>';
+      }).join('') + '</table>';
     }
-  }));
-
-  // The tree: the hub, the product shown, its line Products with Collapse all after its count, as VS Code has Collapse Folders on the line
-  // of the root of its tree, and its rows, `depth | kind | id | name | end`; a group is `v` open or `>` closed, a line that a search of the
-  // contents found is `line`, and the end is a count or the status of an item
-  customElements.define('win-spec-tree', component(function (element) {
-    var selected = attribute(element, 'selected');
-    var match = attribute(element, 'match');
-    var collapse = 'Collapse all: the collections of the product, closed';
-    function marked(text) {
-      var safe = escape(text);
-      return match ? safe.split(escape(match)).join('<mark>' + escape(match) + '</mark>') : safe;
+    if (kind === 'code') {
+      return '<pre>' + escape(rest.slice(1).join('\n')) + '</pre>';
     }
-    var html = '<div class="row hub">' + icon('spec-hub') + '<span>Specifications Hub</span></div>' +
-      '<div class="row products"><span>Products</span><span class="chip"><win-kind-tile kind="PRD"></win-kind-tile><span>' + escape(attribute(element, 'product')) +
-      '</span>' + icon('twisty-open') + '</span><span class="end"><span class="count">' + escape(attribute(element, 'count')) + '</span>' +
-      '<span class="collapse" role="button" title="' + collapse + '" aria-label="' + collapse + '">' + icon('collapse-all') + '</span></span></div>';
-    rows(attribute(element, 'rows')).forEach(function (cells) {
-      var depth = Number(cells[0]) || 0, kind = cells[1] || '', id = cells[2] || '', name = cells[3] || '', end = cells[4] || '';
-      var pad = '<span class="indent" style="--depth: ' + depth + '"></span>';
-      var tail = /^\d+$/.test(end) ? '<span class="count">' + end + '</span>' : end ? '<span class="dot ' + escape(end) + '"></span>' : '';
-      if (kind === 'line') {
-        html += '<div class="row line">' + pad + '<span>' + marked(id) + '</span></div>';
-      } else if (kind === 'v' || kind === '>') {
-        html += '<div class="row group">' + pad + icon(kind === 'v' ? 'twisty-open' : 'twisty') + icon('folder') + '<span>' + marked(id) + '</span><span class="end">' + tail + '</span></div>';
-      } else {
-        html += '<div class="row item' + (id === selected ? ' selected' : '') + '">' + pad + '<win-kind-tile kind="' + escape(kind) + '"></win-kind-tile><span class="id">' +
-          marked(id) + '</span><span class="name">' + marked(name) + '</span><span class="end">' + tail + '</span></div>';
-      }
-    });
-    element.innerHTML = html;
-  }));
-
-  // A kind tile: the letters of the kind of an item, in the colours of its realm
-  customElements.define('win-kind-tile', component(function (element) {
-    element.textContent = attribute(element, 'kind');
-  }));
-
-  // A status, a word in its colour, or, with `label`, the words that say it, such as `back to 3` for the status `back`
-  customElements.define('win-status-badge', component(function (element) {
-    element.textContent = attribute(element, 'label') || attribute(element, 'status');
-  }));
-
-  // The tabs of the editor, `kind | label`, the kind `folder` for a group, a third cell `preview` for the preview tab, and the breadcrumbs
-  // under them
-  customElements.define('win-editor-tabs', component(function (element) {
-    var active = attribute(element, 'active');
-    element.innerHTML = '<div class="tabs">' + rows(attribute(element, 'tabs')).map(function (cells) {
-      var on = cells[1] === active;
-      var mark = cells[0] === 'folder' ? icon('folder') : '<win-kind-tile kind="' + escape(cells[0]) + '"></win-kind-tile>';
-      return '<span class="tab' + (on ? ' on' : '') + (cells[2] === 'preview' ? ' preview' : '') + '">' + mark + '<span>' +
-        escape(cells[1]) + '</span>' + (on ? icon('close') : '') + '</span>';
-    }).join('') + '</div><div class="crumbs">' + list(attribute(element, 'crumbs')).map(function (crumb, index, all) {
-      return '<span' + (index === all.length - 1 ? ' class="last"' : '') + '>' + escape(crumb) + '</span>';
-    }).join(icon('twisty')) + '</div>';
-  }));
-
-  // The head of a page: the kind line, the ID and the name, its status and its star, its description, and its fields, `label | value`
-  customElements.define('win-item-header', component(function (element) {
-    var place = rows(attribute(element, 'place'))[0];
-    var kind = attribute(element, 'kind');
-    var version = attribute(element, 'version');
-    var status = attribute(element, 'status');
-    element.innerHTML = '<div class="kindline">' + (kind === 'folder' || kind === 'dir' ? icon('folder') : kind === 'file' ? icon('file') : '<win-kind-tile kind="' + escape(kind) + '"></win-kind-tile>') +
-      '<span>' + escape(attribute(element, 'kind-name')) + '</span>' +
-      (place ? '<span class="chip"><win-kind-tile kind="' + escape(place[0]) + '"></win-kind-tile><span>' + escape(place[1]) + '</span></span>' : '') +
-      (attribute(element, 'product') ? '<span>· ' + escape(attribute(element, 'product')) + '</span>' : '') +
-      (version ? '<span>· SpecsHub ' + escape(version) + '</span>' : '') +
-      '<span class="file">' + escape(attribute(element, 'file')) + '</span></div>' +
-      '<h1><span class="id">' + escape(attribute(element, 'item')) + '</span><span class="name">' + escape(attribute(element, 'name')) + '</span>' +
-      (status ? '<win-status-badge status="' + escape(status) + '"></win-status-badge>' : '') +
-      '<span class="acts">' + (element.hasAttribute('action') ? '<span class="btn">' + icon('popout') + escape(attribute(element, 'action')) + '</span>' : '') +
-      (kind === 'dir' || kind === 'file' ? '' : '<span class="star' + (element.hasAttribute('starred') ? ' on' : '') + '">' + icon(element.hasAttribute('starred') ? 'star-on' : 'star') + '</span>') + '</span></h1>' +
-      (attribute(element, 'description') ? '<p class="desc">' + rich(attribute(element, 'description')) + '</p>' : '') +
-      '<dl>' + rows(attribute(element, 'fields')).map(function (cells) {
-        return '<dt>' + escape(cells[0]) + '</dt><dd>' + rich(cells[1] || '') + '</dd>';
-      }).join('') + '</dl>';
-  }));
-
-  // The body of an item, after its fields, under no heading: its blocks, each `kind | …`, a paragraph `p | text`, a list `ul | entry | entry` or
-  // `ol | entry | entry`, a table `table | head / head | cell / cell`, its first row its header, a fenced block of code `code | info | line | line`,
-  // and a quote `quote | text`; in a text, `{UC-4}` is a link, a word in backticks code, and `// TODO(Maxim):` the mark of an open question, and
-  // `Proposed:` after it the mark of its proposed answer; an inline link, `[text](target)`, is a term when its target is in the glossary, a
-  // page outside when it is a URL, with its icon, and else a link to a page of the specification, each with its target as its tooltip
-  customElements.define('win-item-body', component(function (element) {
-    function link(match, label, target) {
-      if (/^https?:/.test(target)) {
-        return '<span class="link web" title="' + target + '">' + label + icon('popout') + '</span>';
-      }
-      return '<span class="' + (/glossary\.md#/.test(target) ? 'term' : 'link') + '" title="' + target + '">' + label + '</span>';
+    if (kind === 'quote') {
+      return '<blockquote>' + text(rest.join(' | ')) + '</blockquote>';
     }
-    function text(value) {
-      var at = value.indexOf('// TODO');
-      var html = escape(at < 0 ? value : value.slice(0, at)).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\[([^\]]*)\]\(([^)\s]+)\)/g, link)
-        .replace(/\{([^}]+)\}/g, '<span class="ref">$1</span>');
-      if (at < 0) {
-        return html;
-      }
-      var mark = /^(\/\/ TODO(?:\([^)]*\))?:?)\s*([\s\S]*?)(?:\s*(Proposed:)\s*([\s\S]*))?$/.exec(value.slice(at));
-      return html + '<span class="todo">' + escape(mark[1]) + '</span> ' + text(mark[2]) + (mark[3] ? ' <span class="todo">' + mark[3] + '</span> ' + text(mark[4]) : '');
-    }
-    element.innerHTML = rows(attribute(element, 'blocks')).map(function (cells) {
-      var kind = cells[0], rest = cells.slice(1);
-      if (kind === 'ul' || kind === 'ol') {
-        return '<' + kind + '>' + rest.map(function (entry) { return '<li>' + text(entry) + '</li>'; }).join('') + '</' + kind + '>';
-      }
-      if (kind === 'table') {
-        var lines = rest.map(function (row) { return row.split('/').map(function (cell) { return cell.trim(); }); });
-        return '<table>' + lines.map(function (row, index) {
-          var tag = index === 0 ? 'th' : 'td';
-          return '<tr>' + row.map(function (cell) { return '<' + tag + '>' + text(cell) + '</' + tag + '>'; }).join('') + '</tr>';
-        }).join('') + '</table>';
-      }
-      if (kind === 'code') {
-        return '<pre>' + escape(rest.slice(1).join('\n')) + '</pre>';
-      }
-      if (kind === 'quote') {
-        return '<blockquote>' + text(rest.join(' | ')) + '</blockquote>';
-      }
-      return '<p>' + text(rest.join(' | ')) + '</p>';
-    }).join('');
-  }));
+    return '<p>' + text(rest.join(' | ')) + '</p>';
+  }).join('');
+}));
 
-  // A requirement of a use case, a rule of an element, or a grant of an access rule, as a card in the section of what holds it, which
-  // draws the heading: `item` and `kind`, its kind tile, `R` when none, `name`, `status`, `at`, where it applies, `text`, its statement,
-  // its fields, `label | value`, and its body, `blocks`, as <win-item-body> takes them
-  customElements.define('win-requirement-card', component(function (element) {
-    var status = attribute(element, 'status');
-    var blocks = attribute(element, 'blocks');
-    element.innerHTML = '<div class="card"><div class="head">' + rich('[' + attribute(element, 'kind', 'R') + '] ' + attribute(element, 'item')) +
-      '<span class="name">' + escape(attribute(element, 'name')) + '</span>' +
-      (status ? '<win-status-badge status="' + escape(status) + '"></win-status-badge>' : '') +
-      (attribute(element, 'at') ? '<span class="at">at ' + rich(attribute(element, 'at')) + '</span>' : '') + '</div>' +
-      (attribute(element, 'text') ? '<p class="text">' + rich(attribute(element, 'text')) + '</p>' : '') +
-      '<dl>' + rows(attribute(element, 'fields')).map(function (cells) {
-        return '<dt>' + escape(cells[0]) + '</dt><dd>' + rich(cells[1] || '') + '</dd>';
-      }).join('') + '</dl>' +
-      (blocks ? '<win-item-body blocks="' + escape(blocks) + '"></win-item-body>' : '') + '</div>';
-  }));
-
-  // A file of a project on its page, read-only: `size`, `warning`, the text of a warning over it, such as that the file is too large and
-  // only its first megabyte shows, or that it is not text, and `text`, its lines, each `\n`, numbered from `first`, 1 unless given, in a gutter, in mono, as written
-  customElements.define('win-file-view', component(function (element) {
-    var warning = attribute(element, 'warning');
-    var lines = attribute(element, 'text').split('\\n');
-    var first = Number(attribute(element, 'first', '1')) || 1;
-    element.innerHTML = (warning ? '<p class="warning">' + icon('warning') + '<span>' + escape(warning) + '</span></p>' : '') +
-      '<div class="lines"><pre class="gutter">' + lines.map(function (line, index) { return String(index + first); }).join('\n') + '</pre><pre class="text">' +
-      escape(lines.join('\n')) + '</pre></div>';
-  }));
-
-  // A section of a page that lists items or groups: its title, its count, its head, and its rows; None when it has none
-  customElements.define('win-item-table', component(function (element) {
-    var cells = rows(attribute(element, 'rows'));
-    var head = list(attribute(element, 'head').split('|').join(';'));
-    element.innerHTML = section(attribute(element, 'heading'), element.hasAttribute('count') ? attribute(element, 'count') : String(cells.length),
-      cells.length ? table(head, cells) : '<p class="none">None.</p>');
-  }));
-
-  // The fields of a model element, `field | type | note`, its identity first, the key of the table
-  customElements.define('win-fields-table', component(function (element) {
-    var cells = rows(attribute(element, 'fields'));
-    element.innerHTML = section('Fields', String(cells.length), '<table><tr><th>Field</th><th>Type</th><th>Note</th></tr>' + cells.map(function (row, index) {
-      return '<tr><td class="field">' + (index === 0 && element.hasAttribute('identity') ? icon('key') : '') + escape(row[0]) + '</td><td>' + rich(row[1] || '') + '</td><td class="note">' + rich(row[2] || '') + '</td></tr>';
-    }).join('') + '</table>');
-  }));
-
-  // The bar of the sections of a page, `name | count`, the one that `emphasis` names in bold; it stays over the page as the page scrolls, a
-  // click on a section goes to it, unfolded, and marks it, and the section in view is marked, the last whose top is under the bar; at its
-  // end, the icon Collapse all folds every section of the page to its head, and Expand all, while every one is folded, unfolds them all,
-  // what is inside them, such as the extensions of Paths, as it was
-  customElements.define('win-page-sections', component(function (element) {
-    var emphasis = attribute(element, 'emphasis');
-    var picked = null;
-    element.innerHTML = rows(attribute(element, 'sections')).map(function (cells, index) {
-      return '<a data-section="' + escape(cells[0]) + '"' + (cells[0] === emphasis ? ' class="emphasis"' : '') + (index === 0 ? ' aria-current="location"' : '') +
-        ' title="Go to ' + escape(cells[0]) + '">' + escape(cells[0]) + (cells[1] ? ' <span class="count">' + escape(cells[1]) + '</span>' : '') + '</a>';
-    }).join('') + '<span class="all" role="button" tabindex="0" title="Collapse all sections" aria-label="Collapse all sections">' + icon('collapse-all') + '</span>';
-    var toggle = element.querySelector('.all');
-    function sections() {
-      return Array.prototype.slice.call(scroller(element).querySelectorAll('win-page-section'));
-    }
-    function folded() {
-      var all = sections();
-      return all.length > 0 && all.every(function (section) { return section.hasAttribute('collapsed'); });
-    }
-    // The toggle shows what it does next, after any click on the page, as a click on the head of a section or on a pill changes it
-    function label() {
-      var expand = folded();
-      var text = expand ? 'Expand all sections' : 'Collapse all sections';
-      toggle.innerHTML = icon(expand ? 'expand-all' : 'collapse-all');
-      toggle.setAttribute('title', text);
-      toggle.setAttribute('aria-label', text);
-    }
-    toggle.addEventListener('click', function () {
-      var shut = !folded();
-      sections().forEach(function (section) { fold(section, shut); });
-    });
-    toggle.addEventListener('keydown', function (event) {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        toggle.click();
-      }
-    });
-    document.addEventListener('click', label);
-    function mark() {
-      var page = scroller(element);
-      var shown = picked;
-      if (!shown) {
-        var limit = under(page) + 24;
-        page.querySelectorAll('win-page-section').forEach(function (section) {
-          if (within(page, section) <= limit) {
-            shown = section;
-          }
-        });
-      }
-      element.querySelectorAll('a').forEach(function (link, index) {
-        var on = shown ? link.getAttribute('data-section') === shown.getAttribute('heading') : index === 0;
-        if (on) {
-          link.setAttribute('aria-current', 'location');
-        } else {
-          link.removeAttribute('aria-current');
-        }
-      });
-    }
-    element.addEventListener('click', function (event) {
-      var link = event.target.closest('a[data-section]');
-      var target = null;
-      scroller(element).querySelectorAll('win-page-section').forEach(function (section) {
-        if (link && section.getAttribute('heading') === link.getAttribute('data-section')) {
-          target = section;
-        }
-      });
-      if (target) {
-        fold(target, false);
-        picked = target;
-        go(element, target);
-        mark();
-      }
-    });
-    // The section picked stays marked while the page scrolls to it, until the analyst scrolls or clicks
-    ['wheel', 'keydown', 'mousedown', 'touchstart'].forEach(function (name) {
-      document.addEventListener(name, function () {
-        picked = null;
-      }, true);
-    });
-    document.addEventListener('scroll', function (event) {
-      if (event.target === scroller(element) || (event.target === document && scroller(element) === document.scrollingElement)) {
-        mark();
-      }
-    }, true);
-  }));
-
-  // A section of a page, around what is in it: its head, a twisty, its heading in capitals, its count, and its action; the heading that
-  // what is in it draws is hidden. A click on the head, or Enter or Space on its twisty, folds it or unfolds it; `emphasis` marks the
-  // section that the page is about, under a thick rule, its heading larger; and the action of Paths, the icon Collapse extensions, its
-  // name in `action`, folds every extension in it, and is Expand extensions while they are all folded, which unfolds them
-  customElements.define('win-page-section', component(function (element) {
-    var heading = attribute(element, 'heading');
-    var action = attribute(element, 'action');
-    var head = document.createElement('div');
-    head.className = 'head';
-    head.innerHTML = '<span class="tw" role="button" tabindex="0" aria-expanded="' + !element.hasAttribute('collapsed') + '" aria-label="Fold ' + escape(heading) + '">' +
-      icon('twisty-open') + '</span><h2>' + escape(heading) + '</h2>' +
-      (attribute(element, 'count') ? '<span class="count">' + escape(attribute(element, 'count')) + '</span>' : '') +
-      (action ? '<span class="act" role="button" tabindex="0" title="' + escape(action) + '" aria-label="' + escape(action) + '">' + icon('collapse-all') + '</span>' : '');
-    element.insertBefore(head, element.firstChild);
-    function extensions() {
-      return Array.prototype.slice.call(element.querySelectorAll('win-uc-path:not([main])'));
-    }
-    function folded() {
-      var all = extensions();
-      return all.length > 0 && all.every(function (path) { return path.hasAttribute('collapsed'); });
-    }
-    function act() {
-      var all = !folded();
-      extensions().forEach(function (path) { fold(path, all); });
-    }
-    element.addEventListener('click', function (event) {
-      if (event.target.closest('.act') && event.target.closest('win-page-section') === element) {
-        act();
-      } else if (event.target.closest('.head') === head) {
-        fold(element, !element.hasAttribute('collapsed'));
-      }
-      var button = head.querySelector('.act');
-      if (button) {
-        var expand = folded();
-        var text = expand ? action.replace(/^Collapse/, 'Expand') : action;
-        button.innerHTML = icon(expand ? 'expand-all' : 'collapse-all');
-        button.setAttribute('title', text);
-        button.setAttribute('aria-label', text);
-      }
-    });
-    head.addEventListener('keydown', function (event) {
-      if ((event.key === 'Enter' || event.key === ' ') && event.target.closest('.tw, .act')) {
-        event.preventDefault();
-        event.target.click();
-      }
-    });
-  }));
-
-  // The conditions of a use case, `name | text`: its precondition and its guarantees, each by a dot, the one of the success guarantee green
-  customElements.define('win-uc-conditions', component(function (element) {
-    element.innerHTML = '<dl>' + rows(attribute(element, 'rows')).map(function (cells) {
-      return '<dt' + (/^success/i.test(cells[0]) ? ' class="success"' : '') + '>' + escape(cells[0]) + '</dt><dd>' + prose(cells[1] || '') + '</dd>';
+// --- components/ItemHeader.js
+// The head of a page: the kind line, the ID and the name, its status and its star, its description, and its fields, `label | value`
+customElements.define('win-item-header', component(function (element) {
+  var place = rows(attribute(element, 'place'))[0];
+  var kind = attribute(element, 'kind');
+  var version = attribute(element, 'version');
+  var status = attribute(element, 'status');
+  element.innerHTML = '<div class="kindline">' + (kind === 'folder' || kind === 'dir' ? icon('folder') : kind === 'file' ? icon('file') : '<win-kind-tile kind="' + escape(kind) + '"></win-kind-tile>') +
+    '<span>' + escape(attribute(element, 'kind-name')) + '</span>' +
+    (place ? '<span class="chip"><win-kind-tile kind="' + escape(place[0]) + '"></win-kind-tile><span>' + escape(place[1]) + '</span></span>' : '') +
+    (attribute(element, 'product') ? '<span>· ' + escape(attribute(element, 'product')) + '</span>' : '') +
+    (version ? '<span>· SpecsHub ' + escape(version) + '</span>' : '') +
+    '<span class="file">' + escape(attribute(element, 'file')) + '</span></div>' +
+    '<h1><span class="id">' + escape(attribute(element, 'item')) + '</span><span class="name">' + escape(attribute(element, 'name')) + '</span>' +
+    (status ? '<win-status-badge status="' + escape(status) + '"></win-status-badge>' : '') +
+    '<span class="acts">' + (element.hasAttribute('action') ? '<span class="btn">' + icon('popout') + escape(attribute(element, 'action')) + '</span>' : '') +
+    (kind === 'dir' || kind === 'file' ? '' : '<span class="star' + (element.hasAttribute('starred') ? ' on' : '') + '">' + icon(element.hasAttribute('starred') ? 'star-on' : 'star') + '</span>') + '</span></h1>' +
+    (attribute(element, 'description') ? '<p class="desc">' + rich(attribute(element, 'description')) + '</p>' : '') +
+    '<dl>' + rows(attribute(element, 'fields')).map(function (cells) {
+      return '<dt>' + escape(cells[0]) + '</dt><dd>' + rich(cells[1] || '') + '</dd>';
     }).join('') + '</dl>';
-  }));
+}));
 
-  // The heading of the extensions of a use case, under its main path: `heading`, its `count`, and a `hint`
-  customElements.define('win-uc-subhead', component(function (element) {
-    element.innerHTML = '<h3>' + escape(attribute(element, 'heading')) + '</h3><span class="count">' + escape(attribute(element, 'count')) + '</span>' +
-      (attribute(element, 'hint') ? '<span class="hint">' + escape(attribute(element, 'hint')) + '</span>' : '');
-  }));
+// --- components/ItemTable.js
+// A section of a page that lists items or groups: its title, its count, its head, and its rows; None when it has none
+customElements.define('win-item-table', component(function (element) {
+  var cells = rows(attribute(element, 'rows'));
+  var head = list(attribute(element, 'head').split('|').join(';'));
+  element.innerHTML = section(attribute(element, 'heading'), element.hasAttribute('count') ? attribute(element, 'count') : String(cells.length),
+    cells.length ? table(head, cells) : '<p class="none">None.</p>');
+}));
 
-  // A path of a use case, as a card: `path`, its label, `main` for the main one, `condition`, `upstreams`, `at`, the step where it starts,
-  // `*` for any step, `ending`, success, fail, or back, `back-to`, `applies-in`, `applies-when`, and its `steps`, `label | text | interaction contexts |
-  // outcomes`, in whose text `// TODO(Maxim):` marks an open question; on the main path, `branches`, its extensions, `step | label | ending |
-  // back to | condition`, a chip each under the step where it starts, those of `*` in its head, coloured by how it ends. A click on a chip
-  // goes to the card of its extension, unfolded, and one on the head of a path folds it, or unfolds it
-  customElements.define('win-uc-path', component(function (element) {
-    var main = element.hasAttribute('main');
-    var ending = attribute(element, 'ending');
-    var at = attribute(element, 'at');
-    var steps = rows(attribute(element, 'steps'));
-    var branches = rows(attribute(element, 'branches'));
-    function chip(cells) {
-      var how = cells[2] === 'back' ? '↩ ' + cells[3] : cells[2] === 'fail' ? '✕' : '✓';
-      var tip = cells[1] + ' ' + (cells[4] || '') + ': ' + (cells[2] === 'back' ? 'back to step ' + cells[3] : cells[2]);
-      return '<a class="branch ' + escape(cells[2]) + '" data-path="' + escape(cells[1]) + '" title="' + escape(tip) + '"><b>' + escape(cells[1]) + '</b> ' + escape(how) + '</a>';
+// --- components/KindTile.js
+// A kind tile: the letters of the kind of an item, in the colours of its realm
+customElements.define('win-kind-tile', component(function (element) {
+  element.textContent = attribute(element, 'kind');
+}));
+
+// --- components/ManageMenu.js
+// The Manage menu of the gear, with its submenu Themes open when `open` names it
+customElements.define('win-manage-menu', component(function (element) {
+  function choices(title, names, on) {
+    return '<div class="group">' + escape(title) + '</div>' + names.map(function (name) {
+      return '<div class="item">' + (name === on ? icon('check') : '<span class="gap"></span>') + escape(name) + '</div>';
+    }).join('');
+  }
+  var open = attribute(element, 'open') === 'Themes';
+  element.innerHTML = '<div class="menu"><div class="item">Output</div><div class="item">Open Log Folder</div><div class="sep"></div><div class="item' + (open ? ' on' : '') +
+    '">Themes' + icon('twisty') + '</div><div class="sep"></div><div class="item">Check for Updates</div></div>' +
+    (open ? '<div class="menu sub">' + choices('Look', ['Warm', 'Code editor'], attribute(element, 'look', 'Warm')) +
+      choices('Appearance', ['System', 'Light', 'Dark'], attribute(element, 'appearance', 'System')) +
+      choices('Folder icons', ['Muted', 'Tinted'], attribute(element, 'icons', 'Muted')) + '</div>' : '');
+}));
+
+// --- components/Notification.js
+// A notification at the bottom right: its icon, its message, the command it gives to copy, and its close button
+customElements.define('win-notification', component(function (element) {
+  var command = attribute(element, 'command');
+  element.innerHTML = icon('info') + '<div class="message"><p>' + escape(attribute(element, 'message')) + '</p>' +
+    (command ? '<p class="command"><code>' + escape(command) + '</code><span class="btn">Copy</span></p>' : '') + '</div>' + icon('close');
+}));
+
+// --- components/PageSection.js
+// A section of a page, around what is in it: its head, a twisty, its heading in capitals, its count, and its action; the heading that
+// what is in it draws is hidden. A click on the head, or Enter or Space on its twisty, folds it or unfolds it; `emphasis` marks the
+// section that the page is about, under a thick rule, its heading larger; and the action of Paths, the icon Collapse extensions, its
+// name in `action`, folds every extension in it, and is Expand extensions while they are all folded, which unfolds them
+customElements.define('win-page-section', component(function (element) {
+  var heading = attribute(element, 'heading');
+  var action = attribute(element, 'action');
+  var head = document.createElement('div');
+  head.className = 'head';
+  head.innerHTML = '<span class="tw" role="button" tabindex="0" aria-expanded="' + !element.hasAttribute('collapsed') + '" aria-label="Fold ' + escape(heading) + '">' +
+    icon('twisty-open') + '</span><h2>' + escape(heading) + '</h2>' +
+    (attribute(element, 'count') ? '<span class="count">' + escape(attribute(element, 'count')) + '</span>' : '') +
+    (action ? '<span class="act" role="button" tabindex="0" title="' + escape(action) + '" aria-label="' + escape(action) + '">' + icon('collapse-all') + '</span>' : '');
+  element.insertBefore(head, element.firstChild);
+  function extensions() {
+    return Array.prototype.slice.call(element.querySelectorAll('win-uc-path:not([main])'));
+  }
+  function folded() {
+    var all = extensions();
+    return all.length > 0 && all.every(function (path) { return path.hasAttribute('collapsed'); });
+  }
+  function act() {
+    var all = !folded();
+    extensions().forEach(function (path) { fold(path, all); });
+  }
+  element.addEventListener('click', function (event) {
+    if (event.target.closest('.act') && event.target.closest('win-page-section') === element) {
+      act();
+    } else if (event.target.closest('.head') === head) {
+      fold(element, !element.hasAttribute('collapsed'));
     }
-    function from(step) {
-      return branches.filter(function (cells) { return cells[0] === step; });
+    var button = head.querySelector('.act');
+    if (button) {
+      var expand = folded();
+      var text = expand ? action.replace(/^Collapse/, 'Expand') : action;
+      button.innerHTML = icon(expand ? 'expand-all' : 'collapse-all');
+      button.setAttribute('title', text);
+      button.setAttribute('aria-label', text);
     }
-    var any = from('*');
-    var counted = steps.length + ' ' + (steps.length === 1 ? 'step' : 'steps');
-    element.innerHTML = '<div class="head"><span class="tw" role="button" tabindex="0" aria-expanded="' + !element.hasAttribute('collapsed') + '" aria-label="Fold the path">' +
-      icon('twisty-open') + '</span><span class="label">' + escape(attribute(element, 'path')) + '</span>' +
-      (attribute(element, 'condition') ? '<span class="cond">' + prose(attribute(element, 'condition')) + '</span>' : '') +
-      (attribute(element, 'upstreams') ? '<span class="ups">(' + prose(attribute(element, 'upstreams')) + ')</span>' : '') +
-      (any.length ? '<span class="anystep">at any step ' + any.map(chip).join('') + '</span>' : '') +
-      '<span class="at">' + (main ? counted : at === '*' ? 'at any step' : 'at step ' + escape(at)) + '</span>' +
-      '<win-status-badge status="' + escape(ending) + '"' + (ending === 'back' ? ' label="back to ' + escape(attribute(element, 'back-to')) + '"' : '') + '></win-status-badge></div>' +
-      (attribute(element, 'applies-in') ? '<div class="applies">applies in ' + prose(attribute(element, 'applies-in')) + '</div>' : '') +
-      (attribute(element, 'applies-when') ? '<div class="applies">applies when ' + prose(attribute(element, 'applies-when')) + '</div>' : '') +
-      '<ol>' + steps.map(function (cells) {
-        var contexts = list((cells[2] || '').split(',').join(';'));
-        var meta = (contexts.length ? '<span>in ' + contexts.map(function (context) { return rich('[IC] ' + context); }).join(' ') + '</span>' : '') +
-          (cells[3] ? '<span>outcome ' + prose(cells[3]) + '</span>' : '');
-        var starting = from(cells[0]);
-        return '<li data-step="' + escape(cells[0]) + '"><span class="n">' + escape(cells[0]) + '</span><span class="text">' + prose(cells[1] || '') + '</span>' +
-          (meta ? '<span class="meta">' + meta + '</span>' : '') + (starting.length ? '<span class="branches">' + starting.map(chip).join('') + '</span>' : '') + '</li>';
-      }).join('') + '</ol>';
-    element.addEventListener('click', function (event) {
-      var link = event.target.closest('.branch');
-      if (link) {
-        var target = null;
-        scroller(element).querySelectorAll('win-uc-path').forEach(function (path) {
-          if (path.getAttribute('path') === link.getAttribute('data-path')) {
-            target = path;
-          }
-        });
-        if (target) {
-          fold(target, false);
-          go(element, target);
+  });
+  head.addEventListener('keydown', function (event) {
+    if ((event.key === 'Enter' || event.key === ' ') && event.target.closest('.tw, .act')) {
+      event.preventDefault();
+      event.target.click();
+    }
+  });
+}));
+
+// --- components/PageSections.js
+// The bar of the sections of a page, `name | count`, the one that `emphasis` names in bold; it stays over the page as the page scrolls, a
+// click on a section goes to it, unfolded, and marks it, and the section in view is marked, the last whose top is under the bar; at its
+// end, the icon Collapse all folds every section of the page to its head, and Expand all, while every one is folded, unfolds them all,
+// what is inside them, such as the extensions of Paths, as it was
+customElements.define('win-page-sections', component(function (element) {
+  var emphasis = attribute(element, 'emphasis');
+  var picked = null;
+  element.innerHTML = rows(attribute(element, 'sections')).map(function (cells, index) {
+    return '<a data-section="' + escape(cells[0]) + '"' + (cells[0] === emphasis ? ' class="emphasis"' : '') + (index === 0 ? ' aria-current="location"' : '') +
+      ' title="Go to ' + escape(cells[0]) + '">' + escape(cells[0]) + (cells[1] ? ' <span class="count">' + escape(cells[1]) + '</span>' : '') + '</a>';
+  }).join('') + '<span class="all" role="button" tabindex="0" title="Collapse all sections" aria-label="Collapse all sections">' + icon('collapse-all') + '</span>';
+  var toggle = element.querySelector('.all');
+  function sections() {
+    return Array.prototype.slice.call(scroller(element).querySelectorAll('win-page-section'));
+  }
+  function folded() {
+    var all = sections();
+    return all.length > 0 && all.every(function (section) { return section.hasAttribute('collapsed'); });
+  }
+  // The toggle shows what it does next, after any click on the page, as a click on the head of a section or on a pill changes it
+  function label() {
+    var expand = folded();
+    var text = expand ? 'Expand all sections' : 'Collapse all sections';
+    toggle.innerHTML = icon(expand ? 'expand-all' : 'collapse-all');
+    toggle.setAttribute('title', text);
+    toggle.setAttribute('aria-label', text);
+  }
+  toggle.addEventListener('click', function () {
+    var shut = !folded();
+    sections().forEach(function (section) { fold(section, shut); });
+  });
+  toggle.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      toggle.click();
+    }
+  });
+  document.addEventListener('click', label);
+  function mark() {
+    var page = scroller(element);
+    var shown = picked;
+    if (!shown) {
+      var limit = under(page) + 24;
+      page.querySelectorAll('win-page-section').forEach(function (section) {
+        if (within(page, section) <= limit) {
+          shown = section;
         }
-        return;
-      }
-      if (event.target.closest('.head') && event.target.closest('win-uc-path') === element) {
-        fold(element, !element.hasAttribute('collapsed'));
-      }
-    });
-    element.querySelector('.head').addEventListener('keydown', function (event) {
-      if ((event.key === 'Enter' || event.key === ' ') && event.target.closest('.tw')) {
-        event.preventDefault();
-        fold(element, !element.hasAttribute('collapsed'));
+      });
+    }
+    element.querySelectorAll('a').forEach(function (link, index) {
+      var on = shown ? link.getAttribute('data-section') === shown.getAttribute('heading') : index === 0;
+      if (on) {
+        link.setAttribute('aria-current', 'location');
+      } else {
+        link.removeAttribute('aria-current');
       }
     });
-  }));
+  }
+  element.addEventListener('click', function (event) {
+    var link = event.target.closest('a[data-section]');
+    var target = null;
+    scroller(element).querySelectorAll('win-page-section').forEach(function (section) {
+      if (link && section.getAttribute('heading') === link.getAttribute('data-section')) {
+        target = section;
+      }
+    });
+    if (target) {
+      fold(target, false);
+      picked = target;
+      go(element, target);
+      mark();
+    }
+  });
+  // The section picked stays marked while the page scrolls to it, until the analyst scrolls or clicks
+  ['wheel', 'keydown', 'mousedown', 'touchstart'].forEach(function (name) {
+    document.addEventListener(name, function () {
+      picked = null;
+    }, true);
+  });
+  document.addEventListener('scroll', function (event) {
+    if (event.target === scroller(element) || (event.target === document && scroller(element) === document.scrollingElement)) {
+      mark();
+    }
+  }, true);
+}));
 
-  // The links of an item, `context | kind | ID | name | upstream`
-  customElements.define('win-trace-links', component(function (element) {
-    var cells = rows(attribute(element, 'links'));
-    element.innerHTML = section('Links', String(cells.length), '<table><tr><th>Context</th><th>ID</th><th>Name</th><th>Upstream</th></tr>' + cells.map(function (row) {
-      return '<tr><td class="context">' + escape(row[0]) + '</td><td>' + rich('[' + row[1] + '] ' + row[2]) + '</td><td>' + escape(row[3]) + '</td><td class="upstream">' + escape(row[4]) + '</td></tr>';
-    }).join('') + '</table>');
-  }));
+// --- components/PageWindow.js
+// A page of a product that the checker writes, in a window of its own beside the main one: its title, and the page, here a stand-in
+// of an anatomy, its switches, its drawing, and the tip of a part pinned
+customElements.define('win-page-window', component(function (element) {
+  element.innerHTML = '<div class="title"><span>' + escape(attribute(element, 'caption')) + '</span>' + icon('minimize') + icon('maximize') + icon('close') + '</div>' +
+    '<div class="page"><p class="crumb">' + escape(attribute(element, 'channel')) + ' · interaction context</p><p class="switches">' +
+    list(attribute(element, 'switches')).map(function (name, index) { return '<span' + (index === 0 ? ' class="on"' : '') + '>' + escape(name) + '</span>'; }).join('') +
+    '</p><h3>' + escape(attribute(element, 'heading')) + '</h3><div class="screen"><i></i><i></i><i class="pinned"></i><i></i></div>' +
+    '<div class="tip"><b>' + escape(attribute(element, 'part')) + '</b><span>' + escape(attribute(element, 'tip')) + '</span></div></div>';
+}));
 
-  // The drawing of an interaction context or a component: its named drawings or its places after the heading, the switches of the
-  // themes and the layouts, the zoom, the button of its anatomy, and with `map` the one of the navigation map; in a section, which draws the
-  // heading, these in a bar over the drawing; then the screen of the product in its frame, here a stand-in, and what it is drawn from
-  customElements.define('win-drawing', component(function (element) {
-    var drawings = list(attribute(element, 'drawings'));
-    var themes = list(attribute(element, 'themes'));
-    var layouts = list(attribute(element, 'layouts'));
-    var tools = (drawings.length > 1 ? segment(drawings, attribute(element, 'drawing', drawings[0])) : '') + '<span class="switches">' +
-      (themes.length > 1 ? '<span class="switch">Theme' + segment(themes, attribute(element, 'theme', themes[0])) + '</span>' : '') +
-      (layouts.length > 1 ? '<span class="switch">Layout' + segment(layouts, attribute(element, 'layout', layouts[0])) + '</span>' : '') +
-      '<span class="switch">Zoom' + segment(['Fit', '−', attribute(element, 'zoom', '100') + '%', '+'], 'Fit') + '</span>' +
-      '<span class="btn">' + icon('popout') + 'Anatomy</span>' + (element.hasAttribute('map') ? '<span class="btn">' + icon('popout') + 'Navigation map</span>' : '') + '</span>';
-    element.innerHTML = (element.closest('win-page-section') ? '<div class="bar">' + tools + '</div>' : '<h2>Drawing' + tools + '</h2>') +
-      '<div class="frame"><div class="screen"><div class="nav"></div><div class="list"><i></i><i></i><i></i><i></i></div><div class="tiles"><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div>' +
-      '<p class="from">Drawn from ' + escape(attribute(element, 'from')) + '</p>';
-  }));
-
-  // The parts of an interaction context, `component | does | steps | shows`
-  customElements.define('win-parts-table', component(function (element) {
-    var cells = rows(attribute(element, 'parts'));
-    element.innerHTML = section('Parts', String(cells.length), '<table><tr><th>Component</th><th>Does</th><th>Steps</th><th>Shows</th></tr>' + cells.map(function (row) {
-      return '<tr><td>' + rich('[CMP] ' + row[0]) + '</td><td class="does">' + escape(row[1]) + '</td><td class="steps">' + rich(row[2] || '') + '</td><td>' + rich(row[3] || '') + '</td></tr>';
-    }).join('') + '</table>');
-  }));
-
-  // The panel under the editor: its tabs, the bar of the one open, and its lines; the open questions, `item | who | question`, the problems,
-  // `place | rule | message`, or the log, `time | level | message`
-  customElements.define('win-panel', component(function (element) {
-    var tab = attribute(element, 'tab', 'Open questions');
-    var cells = rows(attribute(element, 'lines'));
-    var bar = tab === 'Output'
-      ? segment(['This run', 'Last hour', 'Today', '7 days'], 'This run') + '<span class="label">Levels</span>' + segment(['All', 'Warnings', 'Errors'], 'All') + '<span class="btn">Copy</span>'
-      : tab === 'Open questions'
-        ? '<span class="label">Who</span>' + segment(['All', 'Maxim'], attribute(element, 'who', 'All')) + '<span class="box">' + icon('filter') + '<span class="hint">Filter</span></span>'
-        : '';
-    element.innerHTML = '<div class="head">' + ['Problems', 'Open questions', 'Output'].map(function (name) {
-      return '<span class="tab' + (name === tab ? ' on' : '') + '">' + escape(name) + (name !== 'Output' && name === tab ? ' <span class="count">' + cells.length + '</span>' : '') + '</span>';
-    }).join('') + '<span class="bar">' + bar + '</span>' + icon('close') + '</div><div class="lines">' + cells.map(function (row) {
-      var level = tab === 'Output' ? ' ' + escape(String(row[1]).toLowerCase()) : '';
-      return '<div class="line' + level + '">' + row.map(function (cell, index) {
-        return '<span class="c' + index + '">' + rich(cell) + '</span>';
-      }).join('') + '</div>';
+// --- components/PanelTabs.js
+// The panel under the editor: its tabs, the bar of the one open, and its lines; the open questions, `item | who | question`, the problems,
+// `place | rule | message`, or the log, `time | level | message`
+customElements.define('win-panel', component(function (element) {
+  var tab = attribute(element, 'tab', 'Open questions');
+  var cells = rows(attribute(element, 'lines'));
+  var bar = tab === 'Output'
+    ? segment(['This run', 'Last hour', 'Today', '7 days'], 'This run') + '<span class="label">Levels</span>' + segment(['All', 'Warnings', 'Errors'], 'All') + '<span class="btn">Copy</span>'
+    : tab === 'Open questions'
+      ? '<span class="label">Who</span>' + segment(['All', 'Maxim'], attribute(element, 'who', 'All')) + '<span class="box">' + icon('filter') + '<span class="hint">Filter</span></span>'
+      : '';
+  element.innerHTML = '<div class="head">' + ['Problems', 'Open questions', 'Output'].map(function (name) {
+    return '<span class="tab' + (name === tab ? ' on' : '') + '">' + escape(name) + (name !== 'Output' && name === tab ? ' <span class="count">' + cells.length + '</span>' : '') + '</span>';
+  }).join('') + '<span class="bar">' + bar + '</span>' + icon('close') + '</div><div class="lines">' + cells.map(function (row) {
+    var level = tab === 'Output' ? ' ' + escape(String(row[1]).toLowerCase()) : '';
+    return '<div class="line' + level + '">' + row.map(function (cell, index) {
+      return '<span class="c' + index + '">' + rich(cell) + '</span>';
     }).join('') + '</div>';
-  }));
+  }).join('') + '</div>';
+}));
 
-  // The Manage menu of the gear, with its submenu Themes open when `open` names it
-  customElements.define('win-manage-menu', component(function (element) {
-    function choices(title, names, on) {
-      return '<div class="group">' + escape(title) + '</div>' + names.map(function (name) {
-        return '<div class="item">' + (name === on ? icon('check') : '<span class="gap"></span>') + escape(name) + '</div>';
-      }).join('');
+// --- components/PartsTable.js
+// The parts of an interaction context, `component | does | steps | shows`
+customElements.define('win-parts-table', component(function (element) {
+  var cells = rows(attribute(element, 'parts'));
+  element.innerHTML = section('Parts', String(cells.length), '<table><tr><th>Component</th><th>Does</th><th>Steps</th><th>Shows</th></tr>' + cells.map(function (row) {
+    return '<tr><td>' + rich('[CMP] ' + row[0]) + '</td><td class="does">' + escape(row[1]) + '</td><td class="steps">' + rich(row[2] || '') + '</td><td>' + rich(row[3] || '') + '</td></tr>';
+  }).join('') + '</table>');
+}));
+
+// --- components/RequirementCard.js
+// A requirement of a use case, a rule of an element, or a grant of an access rule, as a card in the section of what holds it, which
+// draws the heading: `item` and `kind`, its kind tile, `R` when none, `name`, `status`, `at`, where it applies, `text`, its statement,
+// its fields, `label | value`, and its body, `blocks`, as <win-item-body> takes them
+customElements.define('win-requirement-card', component(function (element) {
+  var status = attribute(element, 'status');
+  var blocks = attribute(element, 'blocks');
+  element.innerHTML = '<div class="card"><div class="head">' + rich('[' + attribute(element, 'kind', 'R') + '] ' + attribute(element, 'item')) +
+    '<span class="name">' + escape(attribute(element, 'name')) + '</span>' +
+    (status ? '<win-status-badge status="' + escape(status) + '"></win-status-badge>' : '') +
+    (attribute(element, 'at') ? '<span class="at">at ' + rich(attribute(element, 'at')) + '</span>' : '') + '</div>' +
+    (attribute(element, 'text') ? '<p class="text">' + rich(attribute(element, 'text')) + '</p>' : '') +
+    '<dl>' + rows(attribute(element, 'fields')).map(function (cells) {
+      return '<dt>' + escape(cells[0]) + '</dt><dd>' + rich(cells[1] || '') + '</dd>';
+    }).join('') + '</dl>' +
+    (blocks ? '<win-item-body blocks="' + escape(blocks) + '"></win-item-body>' : '') + '</div>';
+}));
+
+// --- components/SpecSearch.js
+// The search of the tree: by Names or by Contents, and its box, with the `count` of what it found at its end
+customElements.define('win-spec-search', component(function (element) {
+  var mode = attribute(element, 'mode', 'Names');
+  var text = attribute(element, 'text');
+  var count = attribute(element, 'count');
+  // `busy`: a search runs, or the files are listed, a short bar moving along the bottom edge of the box
+  var busy = element.hasAttribute('busy') ? '<span class="busy"><span></span></span>' : '';
+  element.innerHTML = segment(['Names', 'Contents'], mode) + '<span class="box' + (text ? ' on' : '') + '">' + icon('filter') + busy +
+    (text ? '<span>' + escape(text) + '</span>' : '<span class="hint">' + (mode === 'Names' ? 'Find items, rules, and files by name' : 'Search the text of the items and the files') + '</span>') +
+    (text && count ? '<span class="found">' + escape(count) + '</span>' : '') + '</span>';
+  var stroke = element.querySelector('.busy span');
+  if (stroke && stroke.animate) {
+    stroke.animate([{ left: '-30%' }, { left: '100%' }], { duration: 1000, easing: 'ease-in-out', iterations: Infinity });
+  }
+}));
+
+// --- components/SpecTree.js
+// The tree: the hub, the product shown, its line Products with Collapse all after its count, as VS Code has Collapse Folders on the line
+// of the root of its tree, and its rows, `depth | kind | id | name | end`; a group is `v` open or `>` closed, a line that a search of the
+// contents found is `line`, and the end is a count or the status of an item
+customElements.define('win-spec-tree', component(function (element) {
+  var selected = attribute(element, 'selected');
+  var match = attribute(element, 'match');
+  var collapse = 'Collapse all: the collections of the product, closed';
+  function marked(text) {
+    var safe = escape(text);
+    return match ? safe.split(escape(match)).join('<mark>' + escape(match) + '</mark>') : safe;
+  }
+  var html = '<div class="row hub">' + icon('spec-hub') + '<span>Specifications Hub</span></div>' +
+    '<div class="row products"><span>Products</span><span class="chip"><win-kind-tile kind="PRD"></win-kind-tile><span>' + escape(attribute(element, 'product')) +
+    '</span>' + icon('twisty-open') + '</span><span class="end"><span class="count">' + escape(attribute(element, 'count')) + '</span>' +
+    '<span class="collapse" role="button" title="' + collapse + '" aria-label="' + collapse + '">' + icon('collapse-all') + '</span></span></div>';
+  rows(attribute(element, 'rows')).forEach(function (cells) {
+    var depth = Number(cells[0]) || 0, kind = cells[1] || '', id = cells[2] || '', name = cells[3] || '', end = cells[4] || '';
+    var pad = '<span class="indent" style="--depth: ' + depth + '"></span>';
+    var tail = /^\d+$/.test(end) ? '<span class="count">' + end + '</span>' : end ? '<span class="dot ' + escape(end) + '"></span>' : '';
+    if (kind === 'line') {
+      html += '<div class="row line">' + pad + '<span>' + marked(id) + '</span></div>';
+    } else if (kind === 'v' || kind === '>') {
+      html += '<div class="row group">' + pad + icon(kind === 'v' ? 'twisty-open' : 'twisty') + icon('folder') + '<span>' + marked(id) + '</span><span class="end">' + tail + '</span></div>';
+    } else {
+      html += '<div class="row item' + (id === selected ? ' selected' : '') + '">' + pad + '<win-kind-tile kind="' + escape(kind) + '"></win-kind-tile><span class="id">' +
+        marked(id) + '</span><span class="name">' + marked(name) + '</span><span class="end">' + tail + '</span></div>';
     }
-    var open = attribute(element, 'open') === 'Themes';
-    element.innerHTML = '<div class="menu"><div class="item">Output</div><div class="item">Open Log Folder</div><div class="sep"></div><div class="item' + (open ? ' on' : '') +
-      '">Themes' + icon('twisty') + '</div><div class="sep"></div><div class="item">Check for Updates</div></div>' +
-      (open ? '<div class="menu sub">' + choices('Look', ['Warm', 'Code editor'], attribute(element, 'look', 'Warm')) +
-        choices('Appearance', ['System', 'Light', 'Dark'], attribute(element, 'appearance', 'System')) +
-        choices('Folder icons', ['Muted', 'Tinted'], attribute(element, 'icons', 'Muted')) + '</div>' : '');
-  }));
-
-  // A notification at the bottom right: its icon, its message, the command it gives to copy, and its close button
-  customElements.define('win-notification', component(function (element) {
-    var command = attribute(element, 'command');
-    element.innerHTML = icon('info') + '<div class="message"><p>' + escape(attribute(element, 'message')) + '</p>' +
-      (command ? '<p class="command"><code>' + escape(command) + '</code><span class="btn">Copy</span></p>' : '') + '</div>' + icon('close');
-  }));
-
-  // Find in the page, at the top right of the editor, over the page: its box, with the text of `text`, what it found, `3 of 12` or `No
-  // results`, the one before and the next, and its close; every match on the page marked, case aside and literal, by the CSS Custom
-  // Highlight API, the current one stronger, `current` of them, the first by default. As one types, it finds again; Enter or the next
-  // goes to the next, Shift+Enter or the one before to the one before, and Escape or its close closes it and its marks
-  customElements.define('win-find-bar', component(function (element) {
-    element.innerHTML = '<input type="text" spellcheck="false" autocomplete="off" placeholder="Find" aria-label="Find in the page">' +
-      '<span class="n"></span><span class="btn prev" role="button" title="Previous match (Shift+Enter)">' + icon('up') + '</span>' +
-      '<span class="btn next" role="button" title="Next match (Enter)">' + icon('down') + '</span>' +
-      '<span class="btn close" role="button" title="Close (Escape)">' + icon('close') + '</span>';
-    var input = element.querySelector('input');
-    var count = element.querySelector('.n');
-    var ranges = [], current = 0;
-    var supported = typeof Highlight !== 'undefined' && window.CSS && CSS.highlights;
-    input.value = attribute(element, 'text');
-    function find() {
-      var frame = element.closest('win-frame');
-      var page = frame && frame.querySelector('.page');
-      var needle = input.value.toLowerCase();
-      ranges = [];
-      if (page && needle) {
-        var walker = document.createTreeWalker(page, NodeFilter.SHOW_TEXT);
-        var nodes = [], starts = [], whole = '';
-        for (var node = walker.nextNode(); node; node = walker.nextNode()) {
-          if (node.parentElement && node.parentElement.closest('svg, input')) continue;
-          nodes.push(node);
-          starts.push(whole.length);
-          whole += node.data;
-        }
-        var lower = whole.toLowerCase();
-        var locate = function (offset) {
-          var at = 0;
-          while (at + 1 < starts.length && starts[at + 1] <= offset) at++;
-          return at;
-        };
-        for (var at = lower.indexOf(needle); at >= 0 && ranges.length < 2000; at = lower.indexOf(needle, at + needle.length)) {
-          var a = locate(at), b = locate(at + needle.length - 1);
-          var range = document.createRange();
-          range.setStart(nodes[a], at - starts[a]);
-          range.setEnd(nodes[b], at + needle.length - starts[b]);
-          ranges.push(range);
-        }
-      }
-      current = Math.min(current, Math.max(0, ranges.length - 1));
-      paint();
-    }
-    function paint() {
-      if (supported) {
-        CSS.highlights.set('win-find', new Highlight(...ranges));
-        if (ranges.length) CSS.highlights.set('win-find-current', new Highlight(ranges[current]));
-        else CSS.highlights.delete('win-find-current');
-      }
-      count.textContent = !input.value ? '' : ranges.length ? (current + 1) + ' of ' + ranges.length : 'No results';
-      element.classList.toggle('none', !!input.value && !ranges.length);
-    }
-    function step(by) {
-      if (!ranges.length) return;
-      current = (current + by + ranges.length) % ranges.length;
-      paint();
-      var target = ranges[current].startContainer.parentElement;
-      if (target) target.scrollIntoView({ block: 'center' });
-    }
-    function close() {
-      element.hidden = true;
-      if (supported) { CSS.highlights.delete('win-find'); CSS.highlights.delete('win-find-current'); }
-    }
-    input.addEventListener('input', function () { current = 0; find(); });
-    input.addEventListener('keydown', function (event) {
-      if (event.key === 'Enter') { event.preventDefault(); step(event.shiftKey ? -1 : 1); }
-      if (event.key === 'Escape') close();
-    });
-    element.querySelector('.prev').addEventListener('click', function () { step(-1); });
-    element.querySelector('.next').addEventListener('click', function () { step(1); });
-    element.querySelector('.close').addEventListener('click', close);
-    // Once the page of the frame is drawn
-    whenParsed(function () {
-      setTimeout(function () {
-        current = Math.max(0, (Number(attribute(element, 'current')) || 1) - 1);
-        find();
-      }, 50);
-    });
-  }));
-
-  // A page of a product that the checker writes, in a window of its own beside the main one: its title, and the page, here a stand-in
-  // of an anatomy, its switches, its drawing, and the tip of a part pinned
-  customElements.define('win-page-window', component(function (element) {
-    element.innerHTML = '<div class="title"><span>' + escape(attribute(element, 'caption')) + '</span>' + icon('minimize') + icon('maximize') + icon('close') + '</div>' +
-      '<div class="page"><p class="crumb">' + escape(attribute(element, 'channel')) + ' · interaction context</p><p class="switches">' +
-      list(attribute(element, 'switches')).map(function (name, index) { return '<span' + (index === 0 ? ' class="on"' : '') + '>' + escape(name) + '</span>'; }).join('') +
-      '</p><h3>' + escape(attribute(element, 'heading')) + '</h3><div class="screen"><i></i><i></i><i class="pinned"></i><i></i></div>' +
-      '<div class="tip"><b>' + escape(attribute(element, 'part')) + '</b><span>' + escape(attribute(element, 'tip')) + '</span></div></div>';
-  }));
-
-  // The glossary on a page, a table per section: its search, live, which starts with the text of `search`, and its terms,
-  // `section | name | entry`, by section, Product or a context, each section under its heading, collapsed when `collapsed` names it, and its
-  // table, Term and Definition, a term a row; in an entry, `{Refund}` is a link, and `// TODO(Maxim):` at its start a mark of its own. The
-  // name on a heading is a link to the page of its context, or to the Product page, which a drawing opens not; a click elsewhere on the
-  // heading, or Enter or Space on its twisty, collapses or expands its section, and one icon does it to every section, Collapse all while a
-  // section shown is open, and Expand all while every one is collapsed. As one types, the search narrows the rows to those whose name or
-  // entry holds the text, in any case, marks it in them, and counts them, the sections that hold one open and the others hidden; Esc or its
-  // × clears it, and the sections collapsed before it are collapsed again
-  customElements.define('win-glossary', component(function (element) {
-    var terms = rows(attribute(element, 'terms')).map(function (cells) {
-      return { section: cells[0] || '', name: cells[1] || '', entry: cells[2] || '' };
-    });
-    element.innerHTML = '<div class="search"><span class="box">' + icon('filter') +
-      '<input type="text" spellcheck="false" placeholder="Find a term by its name or a word of its definition" aria-label="Find a term">' +
-      '<span class="clear" role="button" aria-label="Clear the search">' + icon('close') + '</span></span><span class="count"></span>' +
-      '<span class="all" role="button" tabindex="0"></span>' +
-      '</div><div class="terms"></div>';
-    var input = element.querySelector('input');
-    var box = element.querySelector('.box');
-    var count = element.querySelector('.search > .count');
-    var toggler = element.querySelector('.search > .all');
-    var body = element.querySelector('.terms');
-    // The sections collapsed: those of the analyst, and, while a search holds a text, those collapsed since it last changed
-    var collapsed = {};
-    var searching = {};
-    list(attribute(element, 'collapsed')).forEach(function (name) {
-      collapsed[name] = true;
-    });
-
-    function state() {
-      return input.value.trim() ? searching : collapsed;
-    }
-
-    // The text, escaped, each place that holds the query, in any case, marked
-    function marked(text, query) {
-      if (!query) {
-        return escape(text);
-      }
-      var lower = text.toLowerCase(), needle = query.toLowerCase(), html = '', from = 0, at;
-      while ((at = lower.indexOf(needle, from)) >= 0) {
-        html += escape(text.slice(from, at)) + '<mark>' + escape(text.slice(at, at + needle.length)) + '</mark>';
-        from = at + needle.length;
-      }
-      return html + escape(text.slice(from));
-    }
-
-    // An entry: its `// TODO` mark, if any, then its text, its links in the accent
-    function entry(text, query) {
-      var todo = /^(\/\/ TODO(?:\([^)]*\))?:?)\s*(.*)$/.exec(text);
-      var rest = todo ? todo[2] : text;
-      return (todo ? '<span class="todo">' + marked(todo[1], query) + '</span> ' : '') + rest.split(/\{([^}]+)\}/).map(function (part, index) {
-        return index % 2 ? '<span class="ref">' + marked(part, query) + '</span>' : marked(part, query);
-      }).join('');
-    }
-
-    function draw() {
-      var query = input.value.trim();
-      var needle = query.toLowerCase();
-      var shown = terms.filter(function (term) {
-        return !query || (term.name + '\n' + term.entry.replace(/[{}]/g, '')).toLowerCase().indexOf(needle) >= 0;
-      });
-      var sections = [];
-      shown.forEach(function (term) {
-        if (sections.indexOf(term.section) < 0) {
-          sections.push(term.section);
-        }
-      });
-      var closed = state();
-      box.classList.toggle('on', input.value !== '');
-      count.textContent = query ? shown.length + ' of ' + terms.length : String(terms.length);
-      // Collapse all while a section shown is open, Expand all while every one is collapsed
-      var expand = sections.length > 0 && sections.every(function (name) { return closed[name]; });
-      var text = expand ? 'Expand all sections' : 'Collapse all sections';
-      toggler.innerHTML = icon(expand ? 'expand-all' : 'collapse-all');
-      toggler.setAttribute('data-act', expand ? 'expand' : 'collapse');
-      toggler.setAttribute('title', text);
-      toggler.setAttribute('aria-label', text);
-      body.innerHTML = shown.length ? sections.map(function (name) {
-        var under = shown.filter(function (term) { return term.section === name; });
-        var open = !closed[name];
-        var product = name === 'Product';
-        return '<section class="sec' + (open ? '' : ' collapsed') + '"><h2 class="head" data-section="' + escape(name) + '">' +
-          '<span class="tw" role="button" tabindex="0" aria-expanded="' + open + '" aria-label="' + (open ? 'Collapse ' : 'Expand ') + escape(name) + '">' +
-          icon(open ? 'twisty-open' : 'twisty') + '</span><win-kind-tile kind="' + (product ? 'PRD' : 'CTX') + '"></win-kind-tile>' +
-          '<a class="name" role="link" tabindex="0" title="' + (product ? 'Open the Product page' : 'Open the context ' + escape(name)) + '">' + escape(name) + '</a>' +
-          '<span class="count">' + under.length + '</span></h2>' +
-          (open ? '<table><colgroup><col class="name-col"><col></colgroup><thead><tr><th>Term</th><th>Definition</th></tr></thead><tbody>' +
-            under.map(function (term) {
-              return '<tr><td class="term">' + marked(term.name, query) + '</td><td class="def">' + entry(term.entry, query) + '</td></tr>';
-            }).join('') + '</tbody></table>' : '') + '</section>';
-      }).join('') : '<p class="none">None.</p>';
-    }
-
-    // Collapse or expand a section, its twisty focused again when the keyboard did it
-    function toggle(name, focus) {
-      var closed = state();
-      closed[name] = !closed[name];
-      draw();
-      if (focus) {
-        Array.prototype.forEach.call(body.querySelectorAll('.head'), function (head) {
-          if (head.getAttribute('data-section') === name) {
-            head.querySelector('.tw').focus();
-          }
-        });
-      }
-    }
-
-    // Collapse every section shown, or expand them all
-    function all(act) {
-      var closed = state();
-      Object.keys(closed).forEach(function (name) {
-        delete closed[name];
-      });
-      if (act === 'collapse') {
-        Array.prototype.forEach.call(body.querySelectorAll('.head'), function (head) {
-          closed[head.getAttribute('data-section')] = true;
-        });
-      }
-      draw();
-    }
-
-    function clear() {
-      input.value = '';
-      searching = {};
-      draw();
-    }
-
-    input.value = attribute(element, 'search');
-    input.addEventListener('input', function () {
-      searching = {};
-      draw();
-    });
-    input.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape') {
-        clear();
-      }
-    });
-    element.querySelector('.clear').addEventListener('click', function () {
-      clear();
-      input.focus();
-    });
-    toggler.addEventListener('click', function () {
-      all(toggler.getAttribute('data-act'));
-    });
-    toggler.addEventListener('keydown', function (event) {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        all(toggler.getAttribute('data-act'));
-      }
-    });
-    // A click on a heading collapses or expands its section, but on its name, a link
-    body.addEventListener('click', function (event) {
-      var head = event.target.closest('.head');
-      if (head && !event.target.closest('.name')) {
-        toggle(head.getAttribute('data-section'), false);
-      }
-    });
-    body.addEventListener('keydown', function (event) {
-      var twisty = event.target.closest('.tw');
-      if (twisty && (event.key === 'Enter' || event.key === ' ')) {
-        event.preventDefault();
-        toggle(twisty.closest('.head').getAttribute('data-section'), true);
-      }
-    });
-    draw();
-  }));
-})();
+  });
+  element.innerHTML = html;
+}));
 
 // SpecTree with the hub whole: a tree with `hub`, the name of the hub, is drawn by this, not by `win-spec-tree` above: the line of the hub, its name, and
 // Collapse all, then its rows, `depth | kind | id | name | end | open`: a row `section` a head of the hub, `s` a kind of the Library, `dv` or `d>`
@@ -1201,7 +1121,6 @@
     });
   }
 
-
   // The panel of the hub, whatever the tree shows: its lines of each tab kept whole in `data-problems` and `data-questions`, each starting
   // with its specification, `uspecs › ...`; the filter of each tab, `data-filter-problems` and `data-filter-questions`, a text that the
   // analyst types, or that a count of a row of the tree writes, `uspecs › `: a name and `›` take the lines of that specification alone, as
@@ -1290,4 +1209,113 @@
   } else {
     start();
   }
+})();
+
+// --- components/StatusBadge.js
+// A status, a word in its colour, or, with `label`, the words that say it, such as `back to 3` for the status `back`
+customElements.define('win-status-badge', component(function (element) {
+  element.textContent = attribute(element, 'label') || attribute(element, 'status');
+}));
+
+// --- components/TraceLinks.js
+// The links of an item, `context | kind | ID | name | upstream`
+customElements.define('win-trace-links', component(function (element) {
+  var cells = rows(attribute(element, 'links'));
+  element.innerHTML = section('Links', String(cells.length), '<table><tr><th>Context</th><th>ID</th><th>Name</th><th>Upstream</th></tr>' + cells.map(function (row) {
+    return '<tr><td class="context">' + escape(row[0]) + '</td><td>' + rich('[' + row[1] + '] ' + row[2]) + '</td><td>' + escape(row[3]) + '</td><td class="upstream">' + escape(row[4]) + '</td></tr>';
+  }).join('') + '</table>');
+}));
+
+// --- components/UseCaseConditions.js
+// The conditions of a use case, `name | text`: its precondition and its guarantees, each by a dot, the one of the success guarantee green
+customElements.define('win-uc-conditions', component(function (element) {
+  element.innerHTML = '<dl>' + rows(attribute(element, 'rows')).map(function (cells) {
+    return '<dt' + (/^success/i.test(cells[0]) ? ' class="success"' : '') + '>' + escape(cells[0]) + '</dt><dd>' + prose(cells[1] || '') + '</dd>';
+  }).join('') + '</dl>';
+}));
+
+// --- components/UseCasePath.js
+// A path of a use case, as a card: `path`, its label, `main` for the main one, `condition`, `upstreams`, `at`, the step where it starts,
+// `*` for any step, `ending`, success, fail, or back, `back-to`, `applies-in`, `applies-when`, and its `steps`, `label | text | interaction contexts |
+// outcomes`, in whose text `// TODO(Maxim):` marks an open question; on the main path, `branches`, its extensions, `step | label | ending |
+// back to | condition`, a chip each under the step where it starts, those of `*` in its head, coloured by how it ends. A click on a chip
+// goes to the card of its extension, unfolded, and one on the head of a path folds it, or unfolds it
+customElements.define('win-uc-path', component(function (element) {
+  var main = element.hasAttribute('main');
+  var ending = attribute(element, 'ending');
+  var at = attribute(element, 'at');
+  var steps = rows(attribute(element, 'steps'));
+  var branches = rows(attribute(element, 'branches'));
+  function chip(cells) {
+    var how = cells[2] === 'back' ? '↩ ' + cells[3] : cells[2] === 'fail' ? '✕' : '✓';
+    var tip = cells[1] + ' ' + (cells[4] || '') + ': ' + (cells[2] === 'back' ? 'back to step ' + cells[3] : cells[2]);
+    return '<a class="branch ' + escape(cells[2]) + '" data-path="' + escape(cells[1]) + '" title="' + escape(tip) + '"><b>' + escape(cells[1]) + '</b> ' + escape(how) + '</a>';
+  }
+  function from(step) {
+    return branches.filter(function (cells) { return cells[0] === step; });
+  }
+  var any = from('*');
+  var counted = steps.length + ' ' + (steps.length === 1 ? 'step' : 'steps');
+  element.innerHTML = '<div class="head"><span class="tw" role="button" tabindex="0" aria-expanded="' + !element.hasAttribute('collapsed') + '" aria-label="Fold the path">' +
+    icon('twisty-open') + '</span><span class="label">' + escape(attribute(element, 'path')) + '</span>' +
+    (attribute(element, 'condition') ? '<span class="cond">' + prose(attribute(element, 'condition')) + '</span>' : '') +
+    (attribute(element, 'upstreams') ? '<span class="ups">(' + prose(attribute(element, 'upstreams')) + ')</span>' : '') +
+    (any.length ? '<span class="anystep">at any step ' + any.map(chip).join('') + '</span>' : '') +
+    '<span class="at">' + (main ? counted : at === '*' ? 'at any step' : 'at step ' + escape(at)) + '</span>' +
+    '<win-status-badge status="' + escape(ending) + '"' + (ending === 'back' ? ' label="back to ' + escape(attribute(element, 'back-to')) + '"' : '') + '></win-status-badge></div>' +
+    (attribute(element, 'applies-in') ? '<div class="applies">applies in ' + prose(attribute(element, 'applies-in')) + '</div>' : '') +
+    (attribute(element, 'applies-when') ? '<div class="applies">applies when ' + prose(attribute(element, 'applies-when')) + '</div>' : '') +
+    '<ol>' + steps.map(function (cells) {
+      var contexts = list((cells[2] || '').split(',').join(';'));
+      var meta = (contexts.length ? '<span>in ' + contexts.map(function (context) { return rich('[IC] ' + context); }).join(' ') + '</span>' : '') +
+        (cells[3] ? '<span>outcome ' + prose(cells[3]) + '</span>' : '');
+      var starting = from(cells[0]);
+      return '<li data-step="' + escape(cells[0]) + '"><span class="n">' + escape(cells[0]) + '</span><span class="text">' + prose(cells[1] || '') + '</span>' +
+        (meta ? '<span class="meta">' + meta + '</span>' : '') + (starting.length ? '<span class="branches">' + starting.map(chip).join('') + '</span>' : '') + '</li>';
+    }).join('') + '</ol>';
+  element.addEventListener('click', function (event) {
+    var link = event.target.closest('.branch');
+    if (link) {
+      var target = null;
+      scroller(element).querySelectorAll('win-uc-path').forEach(function (path) {
+        if (path.getAttribute('path') === link.getAttribute('data-path')) {
+          target = path;
+        }
+      });
+      if (target) {
+        fold(target, false);
+        go(element, target);
+      }
+      return;
+    }
+    if (event.target.closest('.head') && event.target.closest('win-uc-path') === element) {
+      fold(element, !element.hasAttribute('collapsed'));
+    }
+  });
+  element.querySelector('.head').addEventListener('keydown', function (event) {
+    if ((event.key === 'Enter' || event.key === ' ') && event.target.closest('.tw')) {
+      event.preventDefault();
+      fold(element, !element.hasAttribute('collapsed'));
+    }
+  });
+}));
+
+// --- components/UseCaseSubhead.js
+// The heading of the extensions of a use case, under its main path: `heading`, its `count`, and a `hint`
+customElements.define('win-uc-subhead', component(function (element) {
+  element.innerHTML = '<h3>' + escape(attribute(element, 'heading')) + '</h3><span class="count">' + escape(attribute(element, 'count')) + '</span>' +
+    (attribute(element, 'hint') ? '<span class="hint">' + escape(attribute(element, 'hint')) + '</span>' : '');
+}));
+
+// --- components/Worksets.js
+// The bar of the tree, what filters what the tree shows: Starred only, the worksets, their menu, and a new one
+customElements.define('win-worksets', component(function (element) {
+  var active = attribute(element, 'active');
+  element.innerHTML = '<span class="btn' + (element.hasAttribute('starred') ? ' on' : '') + '">' +
+    icon(element.hasAttribute('starred') ? 'star-on' : 'star') + '</span><span class="sep"></span>' +
+    list(attribute(element, 'sets')).map(function (name) {
+      return '<span class="set' + (name === active ? ' on' : '') + '">' + escape(name) + '</span>';
+    }).join('') +
+    '<span class="btn menu">Worksets <span class="count">' + escape(attribute(element, 'count', '0')) + '</span>' + icon('twisty-open') + '</span><span class="btn">' + icon('plus') + '</span>';
+}));
 })();

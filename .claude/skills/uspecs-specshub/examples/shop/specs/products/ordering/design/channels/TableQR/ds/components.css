@@ -1,5 +1,87 @@
-/* The styles of the components of the QR app, a rule set per component, selected by its tag, with values from the tokens only */
+/* Written by `uspecs.py fix` from the parts in `components/`, `_shared` first, then each component by its name; edit the parts, never this file */
 
+/* --- components/ArticleTile.css */
+tqr-article-tile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--size-row);
+  border-bottom: var(--size-line) solid var(--color-line);
+}
+tqr-article-tile .name {
+  flex: 1;
+  font-weight: var(--font-strong);
+}
+tqr-article-tile .price {
+  font-variant-numeric: tabular-nums;
+}
+tqr-article-tile button {
+  min-height: var(--size-row);
+  padding: 0 var(--space-3);
+  border: var(--size-line) solid var(--color-accent);
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+}
+
+/* --- components/BillLines.css */
+tqr-bill-lines {
+  display: block;
+}
+tqr-bill-lines ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+tqr-bill-lines li {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  border-bottom: var(--size-line) solid var(--color-line);
+}
+tqr-bill-lines .article {
+  flex: 1;
+}
+tqr-bill-lines .paid {
+  color: var(--color-paid);
+  font-size: var(--font-small);
+}
+tqr-bill-lines .total {
+  display: flex;
+  justify-content: space-between;
+  padding-top: var(--space-2);
+  font-weight: var(--font-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- components/CartLines.css */
+tqr-cart-lines {
+  display: block;
+}
+tqr-cart-lines ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+tqr-cart-lines li {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  border-bottom: var(--size-line) solid var(--color-line);
+}
+tqr-cart-lines .article {
+  flex: 1;
+}
+tqr-cart-lines .total {
+  display: flex;
+  justify-content: space-between;
+  padding-top: var(--space-2);
+  font-weight: var(--font-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- components/Frame.css */
 tqr-frame {
   display: flex;
   flex-direction: column;
@@ -29,64 +111,7 @@ tqr-frame footer button {
   font: inherit;
 }
 
-tqr-article-tile {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--size-row);
-  border-bottom: var(--size-line) solid var(--color-line);
-}
-tqr-article-tile .name {
-  flex: 1;
-  font-weight: var(--font-strong);
-}
-tqr-article-tile .price {
-  font-variant-numeric: tabular-nums;
-}
-tqr-article-tile button {
-  min-height: var(--size-row);
-  padding: 0 var(--space-3);
-  border: var(--size-line) solid var(--color-accent);
-  border-radius: var(--radius-control);
-  background: none;
-  color: var(--color-accent);
-  font: inherit;
-}
-
-tqr-cart-lines,
-tqr-bill-lines {
-  display: block;
-}
-tqr-cart-lines ul,
-tqr-bill-lines ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-tqr-cart-lines li,
-tqr-bill-lines li {
-  display: flex;
-  gap: var(--space-2);
-  padding: var(--space-1) 0;
-  border-bottom: var(--size-line) solid var(--color-line);
-}
-tqr-cart-lines .article,
-tqr-bill-lines .article {
-  flex: 1;
-}
-tqr-bill-lines .paid {
-  color: var(--color-paid);
-  font-size: var(--font-small);
-}
-tqr-cart-lines .total,
-tqr-bill-lines .total {
-  display: flex;
-  justify-content: space-between;
-  padding-top: var(--space-2);
-  font-weight: var(--font-strong);
-  font-variant-numeric: tabular-nums;
-}
-
+/* --- components/TipChooser.css */
 tqr-tip-chooser {
   display: flex;
   gap: var(--space-2);

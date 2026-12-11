@@ -1,0 +1,23 @@
+/* The heading of the extensions, between the main path and them */
+win-uc-subhead {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: var(--space-5) 0 var(--space-2);
+}
+win-uc-subhead h3 {
+  margin: 0;
+  font: 600 var(--font-size-prose)/var(--leading-body) var(--font-sans);
+}
+win-uc-subhead .count {
+  color: var(--text-faint);
+  font-size: var(--font-size-small);
+}
+win-uc-subhead .hint {
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+}
+[data-theme="warm-light"] win-uc-subhead h3,
+[data-theme="warm-dark"] win-uc-subhead h3 {
+  font-family: var(--font-serif);
+}

@@ -1,5 +1,6 @@
-/* The styles of the components of the kitchen screen, by their tags, with values from the tokens only */
+/* Written by `uspecs.py fix` from the parts in `components/`, `_shared` first, then each component by its name; edit the parts, never this file */
 
+/* --- components/Frame.css */
 kit-frame {
   display: flex;
   flex-direction: column;
@@ -15,6 +16,7 @@ kit-frame header {
   font-size: var(--font-small);
 }
 
+/* --- components/Tickets.css */
 kit-tickets {
   display: flex;
   gap: var(--space-3);

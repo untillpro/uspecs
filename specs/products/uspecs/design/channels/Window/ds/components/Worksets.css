@@ -1,0 +1,37 @@
+win-worksets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-small);
+}
+win-worksets .btn,
+win-worksets .set {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--size-control);
+  padding: 0 var(--space-1-5);
+  border: var(--size-line) solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+}
+win-worksets .btn.on {
+  color: var(--star);
+}
+win-worksets .set {
+  border-radius: var(--radius-pill);
+}
+win-worksets .set.on {
+  border-color: var(--accent);
+  background: var(--accent-weak);
+  color: var(--accent);
+}
+win-worksets .sep {
+  width: var(--size-line);
+  height: var(--size-icon);
+  background: var(--line);
+}
+win-worksets .count {
+  color: var(--text-faint);
+}

@@ -1,0 +1,36 @@
+/* The styles of the components of the window of uspecsui, a rule set per component selected by its tag, after the theme of the page where it
+   differs, and every colour and size from the tokens; the warm look, `warm-light` and `warm-dark`, sets the editor as a sheet, pill chips, and
+   a serif for what is read */
+win-frame .i,
+win-worksets .i,
+win-spec-search .i,
+win-spec-tree .i,
+win-editor-tabs .i,
+win-item-header .i,
+win-fields-table .i,
+win-drawing .i,
+win-panel .i,
+win-glossary .i,
+win-manage-menu .i,
+win-notification .i,
+win-page-window .i,
+win-page-sections .i,
+win-page-section .i,
+win-uc-path .i {
+  flex: none;
+  width: var(--size-icon);
+  height: var(--size-icon);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* A count in the window, which the components that show one restyle: first, so that their rules come after it */
+win-frame .count {
+  padding: 0 var(--space-1-5);
+  border-radius: var(--radius-pill);
+  background: var(--warning-weak);
+  color: var(--warning);
+  font-size: var(--font-size-caps);
+}
