@@ -135,9 +135,10 @@ pub(super) fn path_card(model: &Model, state: State, path: usize, extensions: &[
     let from = item.file;
     let class = format!("sh-ucpath {tone}{}{}", if main { " main" } else { "" }, if folded { " folded" } else { "" });
     let foldable = fold.is_some();
+    let data_fold = fold.clone().unwrap_or_default();
     let (twisty, action) = if folded { ("twisty", "Expand") } else { ("twisty-open", "Collapse") };
     rsx! {
-        div { key: "{id}", id: "{id}", class: "{class}",
+        div { key: "{id}", id: "{id}", class: "{class}", "data-fold": "{data_fold}",
             div {
                 class: if foldable { "head fold" } else { "head" },
                 title: if foldable { "{action} the path" } else { "" },
@@ -159,7 +160,8 @@ pub(super) fn path_card(model: &Model, state: State, path: usize, extensions: &[
                 span { class: "at", "{at}" }
                 if !ending.is_empty() { span { class: "sh-badge {tone}", "{ending_text}" } }
             }
-            if !folded {
+            // Folded, its steps are drawn hidden, so that Find in the page counts them, and unfolds the path when it steps there
+            div { style: if folded { "display: none" } else { "display: contents" },
                 if !applies.is_empty() { div { class: "applies", "applies in " {rich(model, state, from, &applies)} } }
                 if !when.is_empty() { div { class: "applies", "applies when " {rich(model, state, from, &when)} } }
                 ol { class: "steps",

@@ -17,7 +17,7 @@
 <div class="anatomy-switches" id="anatomy-switches"></div>
 <h1>Item</h1>
 <p>The page of an item in a tab of the editor, where the analyst reads it: its kind, its context, and its product, its ID and its name, its status, and its star; its description and its fields, and its body, the text, the lists, the tables, and the code after them, under no heading of its own; then its sections, each under a rule, its heading in capitals and its count, folded by a click on its head: what its kind holds, the fields and the rules of an element, the rows of a lookup, the drawing and the parts of an interaction context, or the drawing of a component, alone, in each place that a drawing gives it, or the grants of an access rule, each rule or grant a card with its status, its fields, and its body; then its links, what links it, its open questions, and its problems; and over them, on a page of two sections or more, a bar of them, each with its count, which stays over the page as it scrolls, the section in view marked, and a click going to it, and the icon Collapse all at its end, which folds every section. The page of a use case has its conditions and its paths first among its sections: Conditions, its precondition and its guarantees; Paths, the section it is about, under a thick rule, its main path, a card, the extensions that start at a step as chips under it, a click going to one, then the extensions, a card each, its rail by how it ends, folded by a click on its head, and the icon Collapse extensions, at the right end of the head of Paths, folding them all; then its requirements, a card each, with where it applies. A tab is closed by its ×, and Back and Forward go through the pages seen.</p>
-<p class="anatomy-meta">Supports: <b>UC-4-2</b> System shows its page in the Tab that has it, or in the preview tab, which the next pick reuses, at its top, or at the mark or the match picked, makes a preview tab whose page is picked again a regular tab, and opens the Tree down to it; <b>UC-6-1</b> Analyst goes back or forward: by the keys of the system, `⌘[` and `⌘]` on macOS and `Alt+Left` and `Alt+Right` elsewhere, by a click on the buttons of the header, by those of a mouse, or by the menu of a right click on the page; <b>UC-6-2</b> System shows the page before, or after, or the page picked from the list of the history, in one history for the window: in its Tab, or in the preview tab when its tab was closed, at the scroll position it was left at; <b>UC-8-1</b> Analyst closes a Tab, by its ×, a middle click, or Close in the menu of its right click; <b>UC-8-2</b> System closes the Tab, and, when it was the active one, shows the tab used before it; <b>UC-9-1</b> Analyst stars an Item, a Group, a Product, a deliverable, a project, a rule set, or a rule, by the star of its row, of the head of its group, or of its page, or a section of the hub whole, Products, the Library, Deliverables, or Projects, by the star of its head; a placeholder of the Library has no star; <b>UC-9-2</b> System adds it to Starred, or takes it out when it is starred</p>
+<p class="anatomy-meta">Supports: <b>UC-4-2</b> System shows its page in the Tab that has it, or in the preview tab, which the next pick reuses, at its top, or at the mark or the match picked, makes a preview tab whose page is picked again a regular tab, and opens the Tree down to it; <b>UC-6-1</b> Analyst goes back or forward: by the keys of the system, `⌘[` and `⌘]` on macOS and `Alt+Left` and `Alt+Right` elsewhere, by a click on the buttons of the header, by those of a mouse, or by the menu of a right click on the page; <b>UC-6-2</b> System shows the page before, or after, or the page picked from the list of the history, in one history for the window: in its Tab, or in the preview tab when its tab was closed, at the scroll position it was left at; <b>UC-8-1</b> Analyst closes a Tab, by its ×, a middle click, or Close in the menu of its right click; <b>UC-8-2</b> System closes the Tab, and, when it was the active one, shows the tab used before it; <b>UC-9-1</b> Analyst stars an Item, a Group, a Product, a deliverable, a project, a rule set, or a rule, by the star of its row, of the head of its group, or of its page, or a section of the hub whole, Products, the Library, Deliverables, or Projects, by the star of its head; a placeholder of the Library has no star; <b>UC-9-2</b> System adds it to Starred, or takes it out when it is starred; <b>UC-20-2</b> System shows the box of Find at the top right of the editor, over the page, the focus in it, with the text selected on the page, if any, on one line, or the text it last had, selected; <b>UC-20-4</b> System marks every match of the text on the page of the active Tab, in any case and as written, a match over the words of colored code too, at most 2000, and shows the current one, the first at or under the top of the page in view, stronger and in view, and where it is among them, e.g. `3 of 12`, as the analyst types; <b>UC-20-6</b> System hides the box and the marks, and keeps its text for the next Find; <b>UC-20-4a1</b> System makes the next match current, by Enter, F3, or the button of the next, or the one before, by Shift+Enter, Shift+F3, or its button, after the last the first, and before the first the last, and shows it in view, its section or its path unfolded when it was folded; <b>UC-20-4b1</b> System shows No results, and the box in the colour of an error; <b>UC-20-4c1</b> System finds the text again on the page shown, and keeps the current match by its place among them</p>
 <p class="anatomy-meta">Leads to: <a href="Collection.html">Collection</a>, <a href="Product.html">Product</a>, <a href="Anatomy.html">Anatomy</a>, <a href="Glossary.html">Glossary</a></p>
 </header>
 <main class="anatomy-stage" id="anatomy-stage">
@@ -110,6 +110,24 @@
   </win-page-section>
 </win-frame>
 </div>
+<div class="anatomy-drawing" data-drawing="Find in the page" hidden>
+<win-frame product="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
+  <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
+  <win-spec-search></win-spec-search>
+  <win-spec-tree product="shop" count="42" selected="R-1" rows="0 | > | Goals and non-goals | | 2; 0 | v | Rules and requirements | | 5; 1 | AR | AR-1 | Staff and orders | approved; 1 | BR | BR-1 | An order goes to one kitchen | approved; 1 | R | R-1 | Pay by card | proposed; 0 | > | Contexts | | 24; 0 | GL | Glossary | | 8"></win-spec-tree>
+  <win-editor-tabs tabs="PRD | shop; R | R-1" active="R-1" crumbs="shop; Rules and requirements; R-1"></win-editor-tabs>
+  <win-find-bar text="card" current="2"></win-find-bar>
+  <win-item-header kind="R" kind-name="Requirement" product="shop" file="normative/R-1.md:1" item="R-1" name="Pay by card" status="proposed" description="A guest pays an order by card, online or at the counter." fields="upstreams | {G-1}"></win-item-header>
+  <win-item-body blocks="p | The cards that the shop takes, by where the order is paid:; table | Where it is paid / {Payment}.method | on the web shop / `Card` or `Wallet` | at the counter / `Card`; ul | A card that is declined leaves the order open, see {UC-2} and its Scenarios, [`UC-2.feature`](../../contexts/payment/verification/UC-2.feature) | The [tip](../../glossary.md#tip) goes on the card with the order | The {PaymentProvider} keeps the cards, and the shop none, as [PCI DSS](https://www.pcisecuritystandards.org/) asks; quote | Every card that the provider takes, from the first day (the brief of the shop); code | json | { &quot;method&quot;: &quot;Card&quot;, &quot;amount&quot;: 54.50 }; p | Visa and Mastercard first. // TODO(Maxim): which other cards? Proposed: American Express"></win-item-body>
+  <win-page-sections sections="Links | 3; Open questions | 1"></win-page-sections>
+  <win-page-section heading="Links" count="3">
+    <win-trace-links links="| G | G-1 | Sell online | yes; payment | E | Payment | Payment | ; payment | UC | UC-2 | Pay the order | "></win-trace-links>
+  </win-page-section>
+  <win-page-section heading="Open questions" count="1">
+    <win-item-table heading="Open questions" head="Question" rows="{Maxim}: which other cards? Proposed: American Express"></win-item-table>
+  </win-page-section>
+</win-frame>
+</div>
 <div class="anatomy-drawing" data-drawing="An interaction context" hidden>
 <win-frame product="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
   <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
@@ -180,6 +198,11 @@ const ANATOMY = {
    "name": "Window/EditorTabs",
    "is": "The tabs of the editor: a tab per page open, its kind tile and its label, the preview tab in italics, the active one on the canvas, with its edge in the accent and its close button, and a menu of its right click, Close, Close Others, Close to the Right, and Pin or Unpin, as VS Code has them; the pinned tabs first, each with a pin in place of its ×, and a tab dragged onto another moved there, its edge in the accent; and the breadcrumbs of the page under them.",
    "does": "the tabs of the pages open, the active one with its ×, the preview one in italics, and the breadcrumbs of the item, UC-4-2, UC-8-1, UC-8-2"
+  },
+  "win-find-bar": {
+   "name": "Window/FindBar",
+   "is": "The box of Find, at the top right of the editor, over the page, under the tabs, raised with its shadow: its text, outlined in the accent, or in the colour of an error when nothing matches; what it found, muted, `3 of 12`, or `No results`; the one before, the next, and its close, icons, each its name its tooltip. Every match on the page is marked on the weak ground of a warning, the current one on a warning, without changing the text of the page, as the CSS Custom Highlight API marks it.",
+   "does": "Find in the page, Ctrl+F: its box at the top right of the editor, what it found, `2 of 13`, every match on the page marked and the current one stronger, the one before and the next, by Enter and Shift+Enter or F3 and Shift+F3, unfolding a folded section or path to its match, and Escape closing it, UC-20-2, UC-20-4, UC-20-6, UC-20-4a1, UC-20-4b1, UC-20-4c1"
   },
   "win-item-header": {
    "name": "Window/ItemHeader",
@@ -259,6 +282,7 @@ const ANATOMY = {
   "An entity",
   "An access rule",
   "A requirement with a body",
+  "Find in the page",
   "An interaction context",
   "A component"
  ]

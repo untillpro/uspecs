@@ -35,6 +35,7 @@ mod glossary;
 mod hubpages;
 mod hubtree;
 mod files;
+mod find;
 mod links;
 mod menus;
 mod pages;
@@ -676,14 +677,15 @@ impl State {
 /// The lists of the files of the projects, each a number of its own, so that one that ends after a later one is dropped.
 static LISTS: AtomicU64 = AtomicU64::new(0);
 
-/// Lists the folders and the files of the Scope of every project again, off the UI thread.
+/// Lists the folders and the files of the Scope of every project again, off the UI thread, in the scope of the window, which owns the
+/// signals it sets.
 fn reindex(hub: Signal<Option<Arc<Hub>>>, mut file_index: Signal<Option<Arc<search::FileIndex>>>) {
     let Some(workspace) = hub.peek().as_ref().and_then(|hub| hub.workspace.clone()) else {
         file_index.set(None);
         return;
     };
     let list = LISTS.fetch_add(1, Ordering::Relaxed) + 1;
-    dioxus::core::spawn_forever(async move {
+    spawn(async move {
         let Ok(index) = tokio::task::spawn_blocking(move || search::index(&workspace)).await else { return };
         if LISTS.load(Ordering::Relaxed) == list && file_index.peek().as_deref() != Some(&index) {
             file_index.set(Some(Arc::new(index)));
@@ -920,6 +922,8 @@ pub fn App() -> Element {
             }
         });
     });
+    // Find in the page, Ctrl+F, and the search of the tree by contents, Ctrl+Shift+F
+    find::use_find(state);
     use_hook(move || {
         let (sender, mut receiver) = tokio::sync::mpsc::unbounded_channel::<Arc<Hub>>();
         let (changes, mut changed) = tokio::sync::mpsc::unbounded_channel::<Vec<PathBuf>>();

@@ -25,6 +25,7 @@ uspecsui path/to/spec
 - Every product of a specifications hub, one at a time, switched in the heading Products of the tree, each followed as it comes and goes
 - The model browser: the items of the root by folder, then each context with its model, its use cases, and its Scenarios; each with its status, its problems, and its `// TODO` marks
 - The search, in the same tree, over the hub: by names, the ID or the name of an item, a rule, a project, or a folder or a file of a project, or by contents, the text of an item or of a file of a project, with the lines that match under it, a line of a file opening it at the line; the files searched on several threads with the crates of ripgrep, what the Scope of the project takes and Git does not ignore
+- Find in the page, Ctrl+F: every match on the page of the active tab marked, Enter and Shift+Enter going through them, a folded section unfolded to its match; Ctrl+Shift+F the search of the tree by contents
 - The page of an item: its fields, with every link clickable; for an Entity, its states with the use cases that set them and those that need them; for a use case, its paths and steps; what it links, the upstreams marked, and what links it
 - The page of a product: the items by kind, every problem, and every open question, with the version of the format it is written in
 - SpecsHub 0.15; a specification of a newer version opens with a notice that uspecsui is behind

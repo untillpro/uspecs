@@ -14,6 +14,7 @@ The use cases of this context, each with what can go wrong.
 | [UC-17] | Open a page on its remote   | [`Analyst`]   | proposed |
 | [UC-18] | Arrange the tabs            | [`Analyst`]   | proposed |
 | [UC-19] | Find a term in the glossary | [`Analyst`]   | proposed |
+| [UC-20] | Find in the page            | [`Analyst`]   | proposed |
 
 [UC-4]: UC-4.md
 [`Analyst`]: ../../../actors/Analyst.md
@@ -24,3 +25,4 @@ The use cases of this context, each with what can go wrong.
 [UC-17]: UC-17.md
 [UC-18]: UC-18.md
 [UC-19]: UC-19.md
+[UC-20]: UC-20.md

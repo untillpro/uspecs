@@ -6,7 +6,7 @@ The tree of the side bar, where the analyst finds and picks what to read: the hu
   - [USPECSUI]
     - part: src/app.rs
 - status: approved
-- supports: [UC-4-1], [UC-4-1a1], [UC-4-1d1], [UC-4-1f1], [UC-5-1], [UC-5-2], [UC-5-1a1], [UC-5-1b1], [UC-9-1], [UC-9-2], [UC-9-1a1], [UC-10-1], [UC-10-2], [UC-10-1a1], [UC-10-1b1], [UC-10-1c1], [UC-10-1d1]
+- supports: [UC-4-1], [UC-4-1a1], [UC-4-1d1], [UC-4-1f1], [UC-5-1], [UC-5-2], [UC-5-1a1], [UC-5-1b1], [UC-9-1], [UC-9-2], [UC-9-1a1], [UC-10-1], [UC-10-2], [UC-10-1a1], [UC-10-1b1], [UC-10-1c1], [UC-10-1d1], [UC-20-1a1]
 - leads_to: [`Window/Item`], [`Window/Collection`], [`Window/Product`], [`Window/File`]
 
 ## Drawing
@@ -264,7 +264,7 @@ The tree of the side bar, where the analyst finds and picks what to read: the hu
 ## Parts
 
 - [`Window/Worksets`]: Starred only and the worksets of the hub, which may hold items of any product, the one shown in the accent, with their menu and a new one, [UC-9-1a1], [UC-10-1], [UC-10-1a1], [UC-10-1b1], [UC-10-1c1], [UC-10-1d1]; shows [`Workset`].name
-- [`Window/SpecSearch`]: the search of the tree, by names or by contents, of every section of the hub and of the files of the projects: a section with nothing found not shown, what it found at the end of its box, the files counted apart, `0 in 0 items · 5 in 3 files`, [UC-5-1], [UC-5-1a1]; shows [`Tree`].search
+- [`Window/SpecSearch`]: the search of the tree, by names or by contents, of every section of the hub and of the files of the projects: a section with nothing found not shown, what it found at the end of its box, the files counted apart, `0 in 0 items · 5 in 3 files`, [UC-5-1], [UC-5-1a1], focused by Contents by Ctrl+Shift+F, [UC-20-1a1]; shows [`Tree`].search
 - [`Window/SpecTree`]: the hub whole: its line with its name and Collapse all, which closes every row but the sections and the kinds of the Library; Collapse on a row with an open row under it, shown under the pointer, which closes it and what is under it; Products, a row per product with its collections, Library, Deliverables, and Projects, each a section that folds, with a star on its head that stars it whole; a project opens to Architecture, its Components and Subsystems, then Scope, and Rules, a link of Rules opening its rule set in the Library; a component opening to the folders and files of its paths, and Scope to those of the project, each folder read when first opened and each entry marked with its component, `· Hub`; the `?n` and `!n` of a row open the panel on it alone; what the search, Starred only, or the workset shows, in place, the folders and the files found under the Scope of their project, each under the folders over it, and, by contents, the lines of a file found under it, its number first, its match marked, a click opening the file at the line; a pick opens its page, with Ctrl in a new tab, [UC-5-1b1], [UC-4-1], [UC-4-1a1], [UC-4-1d1], [UC-4-1f1], [UC-5-2], [UC-9-1], [UC-9-2], [UC-10-2]; shows [`Item`].status
 - [`Window/EditorTabs`]: the preview tab of what was picked
 - [`Window/ItemHeader`]: the head of the page of what was picked: its kind, ID, name, status, description, and fields, such as what a rule applies to or the root of a project
@@ -292,6 +292,7 @@ The tree of the side bar, where the analyst finds and picks what to read: the hu
 [UC-10-1b1]: ../../../../contexts/worksets/uc/UC-10.md
 [UC-10-1c1]: ../../../../contexts/worksets/uc/UC-10.md
 [UC-10-1d1]: ../../../../contexts/worksets/uc/UC-10.md
+[UC-20-1a1]: ../../../../contexts/browse/uc/UC-20.md
 [`Window/Item`]: Item.md
 [`Window/Collection`]: Collection.md
 [`Window/Product`]: Product.md

@@ -529,6 +529,9 @@ pub(super) fn Browser() -> Element {
                 input {
                     id: "tree-search",
                     r#type: "text",
+                    autocomplete: "off",
+                    spellcheck: "false",
+                    "writingsuggestions": "false",
                     placeholder: "{placeholder}",
                     value: "{typed}",
                     oninput: move |event| text.set(event.value()),

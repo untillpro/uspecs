@@ -1397,6 +1397,66 @@ win-manage-menu .sep {
   background: var(--line);
 }
 
+/* Find in the page, at the top right of the editor, over the page, under its tabs; every match on the weak ground of a warning, the
+   current one on a warning */
+win-frame .editor:has(> win-find-bar) {
+  position: relative;
+}
+win-find-bar {
+  position: absolute;
+  right: var(--space-5);
+  margin-top: var(--space-2);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
+  border: var(--size-line) solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--raised);
+  box-shadow: var(--shadow-popover);
+}
+win-find-bar[hidden] {
+  display: none;
+}
+win-find-bar input {
+  width: var(--size-notification-w);
+  padding: var(--space-1) var(--space-2);
+  border: var(--size-line) solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--canvas);
+  color: var(--text);
+  font: inherit;
+  outline: none;
+}
+win-find-bar.none input {
+  border-color: var(--danger);
+}
+win-find-bar .n {
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+  white-space: nowrap;
+}
+win-find-bar .btn {
+  display: inline-grid;
+  place-items: center;
+  padding: var(--space-0-5);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+win-find-bar .btn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+win-frame ::highlight(win-find) {
+  background-color: var(--warning-weak);
+}
+win-frame ::highlight(win-find-current) {
+  background-color: var(--warning);
+  color: var(--chrome);
+}
+
 win-notification {
   position: absolute;
   right: var(--space-3);

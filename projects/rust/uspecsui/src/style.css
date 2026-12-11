@@ -1818,3 +1818,59 @@ table.sh-table td {
 .sh-file .hl-pr,
 .sh-file .hl-tg { color: var(--product); }
 .sh-file .hl-em { font-style: italic; }
+
+/* Find in the page: its box at the top right of the editor, over the page, as an editor has it, and its marks, every match on the weak
+   ground of a warning, the current one on a warning, as the search of the tree marks what it found */
+.sh-findbox {
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--raised);
+  box-shadow: var(--shadow-popover);
+}
+.sh-findbox[hidden] {
+  display: none;
+}
+.sh-findbox input {
+  width: 220px;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--canvas);
+  color: var(--text);
+  font: inherit;
+  outline: none;
+}
+.sh-findbox input:focus {
+  border-color: var(--accent);
+}
+.sh-findbox.none input {
+  border-color: var(--danger);
+}
+.sh-findbox .n {
+  min-width: 72px;
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+  white-space: nowrap;
+}
+.sh-findbox .sh-iconbtn svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+::highlight(sh-find) {
+  background-color: var(--warning-weak);
+}
+::highlight(sh-find-current) {
+  background-color: var(--warning);
+  color: var(--chrome);
+}

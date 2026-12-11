@@ -287,11 +287,12 @@ fn section_view(state: State, page: &str, section: Section) -> Element {
     let fold = fold_key(page, &section.id);
     let folded = state.sections.read().contains(&fold);
     let keyed = fold.clone();
+    let data_fold = fold.clone();
     let class = format!("sh-psec{}{}", if section.emphasis { " emphasis" } else { "" }, if folded { " folded" } else { "" });
     let (twisty, action) = if folded { ("twisty", "Expand") } else { ("twisty-open", "Collapse") };
     let Section { id, heading, count, action: act, body, .. } = section;
     rsx! {
-        section { key: "{id}", id: "{id}", class: "{class}",
+        section { key: "{id}", id: "{id}", class: "{class}", "data-fold": "{data_fold}",
             div { class: "head", onclick: move |_| state.toggle_folded(&fold),
                 span {
                     class: "tw",
@@ -311,8 +312,10 @@ fn section_view(state: State, page: &str, section: Section) -> Element {
                 span { class: "sh-count", "{count}" }
                 if let Some(act) = act { {act} }
             }
-            if !folded {
-                div { class: "sec-body", {body} }
+            // Folded, its body is drawn hidden, so that Find in the page counts what it holds, and unfolds it when it steps there; but a
+            // drawing, a frame of its own that Find does not read, which fits its width as it is drawn
+            if !folded || id != "sec-drawing" {
+                div { class: "sec-body", hidden: folded, {body} }
             }
         }
     }
