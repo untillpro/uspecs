@@ -528,44 +528,23 @@ fn part_page(draw: &Draw, key: &str, project: &Project, part: &str) -> Element {
         "architecture" => &["Components", "Subsystems", "Flows", "Exposes", "Uses"],
         _ => &[],
     };
-    let mut sections: Vec<Section> = titles
+    // Components and Subsystems drawn from the model, a line each, the rest of the sections as the file writes them
+    let sections: Vec<Section> = titles
         .iter()
         .filter_map(|title| doc.section(title))
-        .map(|section| Section::plain(format!("sec-{}", md_slug(&section.title)), section.title.clone(), count_of(&section.lines), markdown(draw, &doc.path, &section.lines)))
+        .map(|section| {
+            let id = format!("sec-{}", md_slug(&section.title));
+            match section.title.as_str() {
+                "Components" | "Subsystems" if part == "architecture" => {
+                    let subsystems = section.title == "Subsystems";
+                    let listed: Vec<&ws::Component> = project.components.iter().filter(|component| component.subsystem == subsystems).collect();
+                    Section::plain(id, section.title.clone(), listed.len(), components_list(draw, project, &listed))
+                }
+                _ => Section::plain(id, section.title.clone(), count_of(&section.lines), markdown(draw, &doc.path, &section.lines)),
+            }
+        })
         .collect();
-    if part == "architecture" && !project.components.is_empty() {
-        let state = draw.state;
-        let listed: Vec<(String, String, String, bool)> =
-            project.components.iter().map(|component| (component.name.clone(), component.paths.join(", "), component.what.clone(), component.subsystem)).collect();
-        let name = project.name.clone();
-        sections.insert(
-            0,
-            Section::plain(
-                "sec-parts",
-                "Its components and subsystems",
-                listed.len(),
-                rsx! {
-                    ul { class: "plain",
-                        for (component, paths, what, subsystem) in listed {
-                            {
-                                let page = Page::Hub(format!("project/{name}/architecture/{component}"));
-                                let code = if subsystem { "SUB" } else { "CMP" };
-                                rsx! {
-                                    li { key: "{component}",
-                                        span { class: "sh-kind project", "{code}" }
-                                        " "
-                                        a { class: "chip", onclick: move |event| state.click(&event, page.clone()), "{component}" }
-                                        if !paths.is_empty() { " " code { "{paths}" } }
-                                        span { class: "muted", " {what}" }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                },
-            ),
-        );
-    }
+    let mut sections = sections;
     if part == "rules" {
         sections.push(Section::plain("sec-rules", "Rules", project.rules().count(), project_rules(draw, project)));
     }
@@ -579,6 +558,47 @@ fn part_page(draw: &Draw, key: &str, project: &Project, part: &str) -> Element {
                 p { class: "sh-desc", "Under its root, " code { "{root}" } ", what its patterns take, as a " code { ".gitignore" } " reads them; the tree shows its folders and files." }
             }
             {sections_view(draw.state, key, sections)}
+        }
+    }
+}
+
+/// The components or the subsystems of a project, a line each: its tile, its name, a link to its page, each of its paths a chip, a
+/// file opening its page and a folder opening in the tree, then what it does, its code drawn.
+fn components_list(draw: &Draw, project: &Project, listed: &[&ws::Component]) -> Element {
+    let state = draw.state;
+    let workspace = draw.workspace;
+    rsx! {
+        ul { class: "plain sh-components",
+            for component in listed.iter() {
+                {
+                    let owner = format!("project/{}/architecture/{}", project.name, component.name);
+                    let page = Page::Hub(owner.clone());
+                    let (code, words) = if component.subsystem { ("SUB", "Subsystem") } else { ("CMP", "Component") };
+                    let name = component.name.clone();
+                    let paths: Vec<(String, bool)> = component
+                        .paths
+                        .iter()
+                        .map(|path| {
+                            let path = path.trim_start_matches("./");
+                            let dir = path.ends_with('/') || files::full_path(workspace, project, path).is_dir();
+                            (path.trim_end_matches('/').to_string(), dir)
+                        })
+                        .collect();
+                    rsx! {
+                        li { key: "{name}",
+                            span { class: "sh-kind project", title: "{words}", "{code}" }
+                            " "
+                            a { class: "chip", onclick: move |event| state.click(&event, page.clone()), "{name}" }
+                            for (path, dir) in paths.iter() {
+                                span { key: "{path}", class: "sh-cpath", " " {files::entry_link(state, &project.name, path, *dir, path, &owner)} }
+                            }
+                            if !component.what.is_empty() {
+                                span { class: "what", ": " {text(draw, &component.path, &component.what)} }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

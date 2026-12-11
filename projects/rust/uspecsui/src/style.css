@@ -1706,6 +1706,14 @@ article .muted {
 article ul.plain li {
   margin: 2px 0;
 }
+/* The components of an Architecture, a line each that wraps as text does, what it does after its paths */
+article ul.sh-components > li {
+  display: block;
+  line-height: 1.8;
+}
+article ul.sh-components .sh-cpath {
+  white-space: nowrap;
+}
 .sh-row .sh-count.mark {
   font-weight: 600;
   cursor: pointer;

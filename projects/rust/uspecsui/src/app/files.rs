@@ -161,7 +161,7 @@ pub(super) fn size_words(size: u64) -> String {
 
 /// A path of a component, by its path from the root of the project: a file a link to its page; a folder, which has no page, a link
 /// that opens it in the tree, under the component, `owner` the page of the component, with the rows over it.
-fn entry_link(state: State, project: &str, path: &str, dir: bool, label: &str, owner: &str) -> Element {
+pub(super) fn entry_link(state: State, project: &str, path: &str, dir: bool, label: &str, owner: &str) -> Element {
     let page = format!("project/{project}/{}/{path}", if dir { "dir" } else { "file" });
     let label = if dir { format!("{label}/") } else { label.to_string() };
     let owner = owner.to_string();

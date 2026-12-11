@@ -166,7 +166,7 @@ The page of a project shows its root, its stack, its owner, the rule sets it nam
 
 ### UC-4-R11: The page of the Architecture of a project
 
-The page of the Architecture of a project, or of a subsystem of it, shows its components, a line each, its name, its paths, and what it does; its subsystems, each linking its page once it has a file; its flows, the diagram of its `## Flows` drawn, its nodes its components, its subsystems, and its neighbours, a neighbour drawn dashed; and what the project uses.
+The page of the Architecture of a project, or of a subsystem of it, shows each component once, under Components or Subsystems as the file has it, a line each, its tile, its name, a link to its page, each of its paths a link of its own, a file to its page and a folder to its row in the tree, and what it does, its code drawn; its subsystems, each linking its page once it has a file; its flows, the diagram of its `## Flows` drawn, its nodes its components, its subsystems, and its neighbours, a neighbour drawn dashed; and what the project uses.
 
 - upstreams:
   - [Maxim]
