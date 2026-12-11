@@ -59,8 +59,8 @@ A design system of the [Library](LibrarySpecification.md), `design-systems/<name
 
 ### DesignSystem-BR-6: The bundles written from the parts
 
-`components.css` and `components.js` of a design system with components are written by the checker from its parts, never by hand, and are up to date: `_shared` first, then the part of each component in the order of their names, which is the order of its index, the scripts in one function; each opens with a line that says so. A part is beside the file of its component and named as it, `<Name>.css` or `<Name>.js`, or is `_shared.css` or `_shared.js` in `components/` itself; a design system with no components has no bundles and no parts.
+`components.css` and `components.js` of a design system with components are written by the checker from its parts, never by hand, and are up to date: `_shared` first, then the part of each component in the order of their names, which is the order of its index, the scripts in one function; each opens with a line that says so. A part is beside the file of its component and named as it, `<Name>.css` or `<Name>.js`, or is `_shared.css` or `_shared.js` in `components/` itself; a design system with no components has no bundles and no parts. As the script parts share one function, no two declare the same name at their top level, by `function`, `var`, `let`, `const`, or `class`, as one would replace the other, or stop the script.
 
 - checked_by: tool
-- violation: `components.css` edited by hand, or older than a change of a part; `TableQR/ds/components/Tip.css` with no `Tip.md`; `components.js` or `_shared.js` in a design system with no components
-- fix: the change made in the part, then `uspecs.py fix`, which writes the bundles; `Tip.css` named as its component, `TipChooser.css`; the bundles removed by `uspecs.py fix`, and `_shared.js` removed
+- violation: `components.css` edited by hand, or older than a change of a part; `TableQR/ds/components/Tip.css` with no `Tip.md`; `components.js` or `_shared.js` in a design system with no components; `function total` at the top of `BillLines.js` and of `CartLines.js`
+- fix: the change made in the part, then `uspecs.py fix`, which writes the bundles; `Tip.css` named as its component, `TipChooser.css`; the bundles removed by `uspecs.py fix`, and `_shared.js` removed; one of them renamed, or the function kept in `_shared.js` alone

@@ -26,6 +26,74 @@ def line_at(text: str, index: int) -> int:
     return text.count("\n", 0, index) + 1
 
 
+# A declaration of a name: `function name`, `class name`, or `var`, `let`, or `const name`
+DECLARATION: re.Pattern[str] = re.compile(r"\b(?:(function)\s*\*?\s*|(class)\s+|(var|let|const)\s+)([A-Za-z_$][\w$]*)")
+
+
+def starts_regex(text: str, index: int, last: str) -> bool:
+    """Whether a `/` at `index` starts a regular expression, not a division: after an operator, an opening bracket, a comma, or a keyword such as
+    `return`, as a value cannot stand there."""
+    if last == "" or last in "(,=:[!&|?{};+-*%<>~^":
+        return True
+    word: re.Match[str] | None = re.search(r"([A-Za-z_$][\w$]*)\s*$", text[:index])
+    return word is not None and word.group(1) in ("return", "typeof", "case", "in", "of", "delete", "void", "throw", "new", "else", "do")
+
+
+def top_level_names(text: str) -> list[tuple[str, str, int]]:
+    """The names that a script part declares at its own top level, outside any brace, parenthesis, or bracket, with the keyword and the line of
+    each; strings, template literals, regular expressions, and comments are skipped."""
+    depth: int = 0
+    plain: list[str] = []
+    last: str = ""
+    i: int = 0
+    while i < len(text):
+        char: str = text[i]
+        if char == "/" and not text.startswith("//", i) and not text.startswith("/*", i) and starts_regex(text, i, last):
+            j = i + 1
+            in_class: bool = False
+            while j < len(text) and text[j] != "\n" and (text[j] != "/" or in_class):
+                if text[j] == "\\":
+                    j += 1
+                elif text[j] == "[":
+                    in_class = True
+                elif text[j] == "]":
+                    in_class = False
+                j += 1
+            j += 1
+            while j < len(text) and text[j].isalpha():
+                j += 1
+            plain.append(" " * (j - i))
+            i, last = j, "a"
+            continue
+        if not char.isspace():
+            last = char
+        if text.startswith("//", i):
+            end: int = text.find("\n", i)
+            i = len(text) if end < 0 else end
+            continue
+        if text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            stop: int = len(text) if end < 0 else end + 2
+            plain.append(re.sub(r"[^\n]", " ", text[i:stop]))
+            i = stop
+            continue
+        if char in "'\"`":
+            j: int = i + 1
+            while j < len(text) and text[j] != char:
+                j += 2 if text[j] == "\\" else 1
+            plain.append(re.sub(r"[^\n]", " ", text[i : j + 1]))
+            i = j + 1
+            continue
+        if char in "{([":
+            depth += 1
+        elif char in "})]":
+            depth = max(0, depth - 1)
+        plain.append(char if depth == 0 or char == "\n" else " ")
+        i += 1
+    flat: str = "".join(plain)
+    return [(match.group(4), match.group(1) or match.group(2) or match.group(3), line_at(flat, match.start())) for match in DECLARATION.finditer(flat)]
+
+
 class Parts(Pages):
     """The checks of the parts of the design systems."""
 
@@ -60,10 +128,24 @@ class Parts(Pages):
                 self.check_style_part(part, own, tag, component)
             else:
                 self.check_script_part(part, own, tag, component)
+        self.check_part_names([part for part in parts if part.suffix == ".js"])
         scripted: set[Path] = {part for part in parts if part.suffix == ".js"}
         for tag, item in own.items():
             if item.file.with_suffix(".js") not in scripted:
                 self.error(item.file, item.line, "DesignSystem-BR-2", f"{item.qid} has no `{item.file.stem}.js` beside its file, the part that defines its custom element, `customElements.define('{tag}', …)`")
+
+    def check_part_names(self, scripts: list[Path]) -> None:
+        """No two script parts declare the same name at their top level, as they share the one function of `components.js`, where a `function` or
+        a `var` declared again wins silently, and a `let`, a `const`, or a `class` stops the script (DesignSystem-BR-6); reported at the later part,
+        in the order of the bundle."""
+        first: dict[str, Path] = {}
+        for path in scripts:
+            for name, keyword, line in top_level_names(path.read_text(encoding="utf-8")):
+                earlier: Path | None = first.get(name)
+                if earlier is None:
+                    first[name] = path
+                elif earlier != path:
+                    self.error(path, line, "DesignSystem-BR-6", f"`{keyword} {name}` is declared at the top of `{earlier.name}` too; the parts share one function in `{SCRIPTS}`, where one would replace the other, or stop the script; rename one, or keep it in `{SHARED_PART}.js` alone")
 
     def check_style_part(self, path: Path, own: dict[str, Item], tag: str | None, component: Item | None) -> None:
         """A style part selects its own component by its tag, `_shared.css` any component of its design system, with values from the tokens only
