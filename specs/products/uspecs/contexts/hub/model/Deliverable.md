@@ -11,6 +11,7 @@ What is delivered and runs, or is installed, such as a desktop app or a server, 
   - description: text(1000)
   - kind: string(40), e.g. `desktop app`
   - built_from*: [`Project`]
+  - built_by?: [`Project`], the project that builds and releases it, e.g. its DevOps project
 
 [`Hub`]: Hub.md
 [`Project`]: Project.md

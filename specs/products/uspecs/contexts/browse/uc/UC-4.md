@@ -16,7 +16,7 @@ The analyst opens the page of an item, of a group, or of a product, or of the Li
 ## main
 
 1. [`Analyst`] picks an [`Item`], a [`Group`], or a [`Product`], or the [`Library`], a [`RuleSet`], a rule of it, a [`Deliverable`], a [`Project`], or its Scope, its Architecture, or its Rules, a [`Component`] of it, or a folder or a file of it: a row of the tree, a link of a page, a crumb of the breadcrumbs, a line that the search found, or an [`OpenQuestion`] or a [`Problem`] in the panel
-2. System shows its page in the [`Tab`] that has it, or in the preview tab, which the next pick reuses, at its top, or at the mark or the match picked, makes a preview tab whose page is picked again a regular tab, and opens the [`Tree`] down to it ([Tab-BR-1], [UC-4-R1], [UC-4-R2], [UC-4-R3], [UC-4-R4], [UC-4-R7], [UC-4-R8], [UC-4-R9], [UC-4-R10], [UC-4-R11])
+2. System shows its page in the [`Tab`] that has it, or in the preview tab, which the next pick reuses, at its top, or at the mark or the match picked, makes a preview tab whose page is picked again a regular tab, and opens the [`Tree`] down to it ([Tab-BR-1], [UC-4-R1], [UC-4-R2], [UC-4-R3], [UC-4-R4], [UC-4-R7], [UC-4-R8], [UC-4-R9], [UC-4-R10], [UC-4-R13], [UC-4-R11])
    - outcomes: [`Tab`], [`Tree`].open
 
 - ending: success
@@ -158,7 +158,7 @@ The breadcrumbs of a rule start at the hub, then its place, then the kind, the r
 
 ### UC-4-R10: The page of a project
 
-The page of a project shows its root, its stack, its owner, the rule sets it names, and the deliverables built from it as its fields, then its sections, Scope, its root and its patterns, as a `.gitignore` reads them, Architecture, its components, its subsystems, and its flows, and Rules, the links to the rule sets of the Library that hold for it, each with its count of rules, then its own rules; and its sections of what it requires, its commands, its checks, what it exposes, and what it uses, as its file has them.
+The page of a project shows its root, its stack, its owner, the rule sets it names, the deliverables built from it, Deliverables, and those it builds and releases, Builds, each linked, as its fields, then its sections, Scope, its root and its patterns, as a `.gitignore` reads them, Architecture, its components, its subsystems, and its flows, and Rules, the links to the rule sets of the Library that hold for it, each with its count of rules, then its own rules; and its sections of what it requires, its commands, its checks, what it exposes, and what it uses, as its file has them.
 
 - upstreams:
   - [Maxim]
@@ -183,6 +183,14 @@ The page of a component shows its name, what it does, its project, its subsystem
 - status: approved
 
 A folder is read when it is first opened, in the tree or on a page, one level, its listing kept and read again when the folder changes; a file is read when its page opens; neither is read on the thread of the window, so that a large folder or a slow disk never stops it. The right-click menu of a folder or a file, in the tree and on its page, opens it on the remote, Open Folder on Remote or Open File on Remote, or in the editor of the system, Open in Editor.
+
+### UC-4-R13: The page of a deliverable
+
+The page of a deliverable shows its kind, how it is delivered, the projects it is built from, Built from, the project that builds and releases it, Built by, e.g. its DevOps project, each linked, and its builds, as its fields.
+
+- upstreams:
+  - [Maxim]
+- status: approved
 
 [G-1]: ../../../goals/G-1.md
 [USPECSUI]: ../../../origins/USPECSUI.md
@@ -209,6 +217,7 @@ A folder is read when it is first opened, in the tree or on a page, one level, i
 [UC-4-R8]: #uc-4-r8-the-page-of-a-use-case
 [UC-4-R9]: #uc-4-r9-the-pages-of-the-library-a-rule-set-and-a-rule
 [UC-4-R10]: #uc-4-r10-the-page-of-a-project
+[UC-4-R13]: #uc-4-r13-the-page-of-a-deliverable
 [UC-4-R11]: #uc-4-r11-the-page-of-the-architecture-of-a-project
 [Project-BR-1]: ../../hub/model/Project.md#project-br-1-a-link-names-the-rule-set-by-its-path
 [UC-4-R12]: #uc-4-r12-the-pages-of-a-component-a-folder-and-a-file

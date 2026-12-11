@@ -467,7 +467,7 @@ fn project_page(draw: &Draw, key: &str, project: &Project) -> Element {
         article {
             {head(tile("project", "PRJ", "Project"), "Project", "", &doc.path, &project.name, "", &status, page_star(draw, key))}
             if !doc.description.is_empty() { p { class: "sh-desc", {text(draw, &doc.path, &doc.description)} } }
-            {fields(draw, &doc.path, &doc.fields)}
+            {fields(draw, &doc.path, &[doc.fields.clone(), built_fields(&draw.workspace.deliverables, &doc.path)].concat())}
             {sections_view(draw.state, key, sections)}
         }
     }
@@ -736,6 +736,37 @@ fn pieces(line: &str) -> Vec<Piece> {
     found
 }
 
+/// The fields that the deliverables give the page of a project: those built from it, Deliverables, and those it builds and releases, Builds, by `built_by`, each linked.
+fn built_fields(deliverables: &[Doc], path: &str) -> Vec<(String, String)> {
+    let names = |field: &str| -> String {
+        let links: Vec<String> = deliverables
+            .iter()
+            .filter(|doc| {
+                let value = doc.field(field).unwrap_or_default();
+                pieces(value).iter().any(|piece| matches!(piece, Piece::Link(_, target) if resolve(&doc.path, target.split('#').next().unwrap_or_default()) == path))
+            })
+            .map(|doc| format!("[{}]({})", doc_name(doc), relative(path, &doc.path)))
+            .collect();
+        links.join(", ")
+    };
+    [("deliverables", "built_from"), ("builds", "built_by")]
+        .into_iter()
+        .map(|(key, field)| (key.to_string(), names(field)))
+        .filter(|(_, value)| !value.is_empty())
+        .collect()
+}
+
+/// The link from a file of the workspace to another, both from its root.
+fn relative(from: &str, to: &str) -> String {
+    let mut from: Vec<&str> = from.split('/').collect();
+    from.pop();
+    let to: Vec<&str> = to.split('/').collect();
+    let common = from.iter().zip(&to).take_while(|(a, b)| a == b).count();
+    let mut parts: Vec<&str> = vec![".."; from.len() - common];
+    parts.extend(&to[common..]);
+    parts.join("/")
+}
+
 /// A path from the root of the workspace, with `..` and `.` resolved, for a link of a file.
 fn resolve(from: &str, target: &str) -> String {
     let mut parts: Vec<&str> = from.split('/').collect();
@@ -815,5 +846,6 @@ mod tests {
         );
         assert_eq!(resolve("specs/library/_index.md", "code-rules/default/_index.md"), "specs/library/code-rules/default/_index.md");
         assert_eq!(resolve("specs/deliverables/u.md", "../projects/u/u.md"), "specs/projects/u/u.md");
+        assert_eq!(relative("specs/projects/u/u.md", "specs/deliverables/u.md"), "../../deliverables/u.md");
     }
 }

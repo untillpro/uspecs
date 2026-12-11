@@ -128,7 +128,7 @@ A specifications hub is a collection of specifications, its products, the delive
 - `uspecs.py branch <workspace> <branch>` starts a change: a worktree of the repository of the workspace on the branch, `<repo>/<branch>` in the profile, made from the checkout it is run in, with its repositories mounted, each linked to its default branch; `uspecs.py branch <workspace> <branch> <repo>...`, run in that worktree, gives the repositories that the change touches a worktree on the branch, `<repo>/<branch>`, and points their links to it; the name of the branch is given, never chosen; a slash in it is a folder; a clone of its own is not branched
 - `uspecs.py repos <workspace>` lists the repositories, the workspace's own first, `.`, how each is mounted, `link`, `branch <name>`, `clone`, or `not mounted`, and the projects in it; `uspecs.py repos <workspace> <name>`, or `uspecs.py repos <workspace> .`, the folders and files of that repository that no project covers
 - The checks of a project that read its code, its paths and its scope, run when the code is there; a repository that is not mounted is a note
-- Each level links the one under it alone: a product its deliverables, in its `deliverables.md`, a deliverable its projects, in `built_from`; a project links no deliverable and no product, a deliverable no product ([SpecificationsHub-BR-4](metamodel/SpecificationsHub.md#specificationshub-br-4-each-level-links-the-one-under-it-alone))
+- Each level links the one under it alone: a product its deliverables, in its `deliverables.md`, a deliverable its projects, in `built_from` and `built_by`; a project links no deliverable and no product, a deliverable no product ([SpecificationsHub-BR-4](metamodel/SpecificationsHub.md#specificationshub-br-4-each-level-links-the-one-under-it-alone))
 
 ## Deliverables
 
@@ -144,6 +144,7 @@ A deliverable is what is delivered and runs, or is installed, a file of `specs/d
   - kind: server_app
   - delivered: a Docker image, `shop/order-server`
   - built_from: [order-backend](../projects/order-backend/order-backend.md)
+  - built_by: [order-devops](../projects/order-devops/order-devops.md)
   ```
 
 - `deliverables.md` is `# Deliverables`, then `## Overview`, a section per concern with its flows, and `## Deliverables`, a line per deliverable, linked; a node of a flow is a deliverable, an actor, or an external system of the product, by its ID, or a node of the class `technology` ([ProductDeliverables-BR-1](metamodel/ProductDeliverables.md#productdeliverables-br-1-its-nodes-are-known)):

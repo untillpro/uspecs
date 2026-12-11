@@ -118,3 +118,11 @@ Feature: Open an item
     When the analyst picks CR-1 under default, under its topic
     Then its page shows the chip of its rule set, default, and the Library, its ID, its statement, and its status, its When and Applies to as its fields, and its Violation and its Fix
     And the breadcrumbs read shop, Library, Code rule sets, default, its topic, CR-1
+
+  @SC-54 @approved @UC-4-main @UC-4-R13 @UC-4-R10
+  Scenario: A deliverable names the project that builds it, and the project the deliverable
+    Given the deliverable uspecsui of the workspace uspecs, built from the project uspecsui, and built by the project uspecs3-devops
+    When the analyst picks uspecsui under Deliverables
+    Then its page shows Kind, Delivered, Built from uspecsui, Built by uspecs3-devops, and Builds, each project a link
+    And a click on uspecs3-devops shows the page of the project, whose fields show Builds uspecsui, a link to the deliverable
+    And the page of the project uspecsui shows Deliverables uspecsui

@@ -9,7 +9,7 @@ from pathlib import Path
 from .md import Bullet, Doc, Section, first_paragraph, parse_bullets, parse_doc, prose
 from .project import KEBAB, LINK, MAX_LABEL_ITEMS, Reporter, flowchart, label_items
 
-DELIVERABLE_BULLETS: list[str] = ["kind", "delivered", "built_from", "builds"]
+DELIVERABLE_BULLETS: list[str] = ["kind", "delivered", "built_from", "built_by", "builds"]
 DELIVERABLE_REQUIRED: frozenset[str] = frozenset({"kind", "delivered", "built_from"})
 DELIVERABLES_TITLE: str = "Deliverables"
 OVERVIEW: str = "Overview"
@@ -38,6 +38,7 @@ class Deliverable:
     kind: str
     built_from: list[tuple[str, int]]
     doc: Doc | None = None
+    built_by: tuple[str, int] | None = None
 
 
 def read_deliverable(file: Path, report: Reporter, kinds: frozenset[str]) -> Deliverable:
@@ -81,12 +82,20 @@ def read_deliverable(file: Path, report: Reporter, kinds: frozenset[str]) -> Del
                 report.error(file, built.line, "Deliverable-BR-1", f"each project of `built_from` is linked to its file: {part}")
             else:
                 deliverable.built_from.append((link.group(2), built.line))
+    if by := bullets.get("built_by"):
+        value = by.text.partition(":")[2].strip()
+        link = LINK.fullmatch(value)
+        if link is None:
+            report.error(file, by.line, "Deliverable-BR-1", f"`built_by` is one project, linked to its file: {value}")
+        else:
+            deliverable.built_by = (link.group(2), by.line)
     return deliverable
 
 
 def check_deliverable(deliverable: Deliverable, report: Reporter, projects: set[Path]) -> None:
-    """Each project of `built_from` is a project of the workspace."""
-    for target, line in deliverable.built_from:
+    """Each project of `built_from` and `built_by` is a project of the workspace."""
+    named: list[tuple[str, int]] = deliverable.built_from + ([deliverable.built_by] if deliverable.built_by else [])
+    for target, line in named:
         if (deliverable.file.parent / target.split("#")[0]).resolve() not in projects:
             report.error(deliverable.file, line, "Deliverable-BR-1", f"{target} names no project of the workspace")
 

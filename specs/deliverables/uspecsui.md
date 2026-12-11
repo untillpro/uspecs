@@ -5,4 +5,5 @@ The viewer of the specifications, a desktop app: it reads the model of a specifi
 - kind: desktop_app
 - delivered: the npm package `uspecsui`, for Windows on x64; and the prerelease `uspecsui-alpha` of the repository on GitHub, for Windows on x64 and for macOS on Apple Silicon, which `install.sh` installs
 - built_from: [uspecsui](../projects/uspecsui/uspecsui.md)
+- built_by: [uspecs3-devops](../projects/uspecs3-devops/uspecs3-devops.md)
 - builds: Windows on x64, macOS on Apple Silicon
