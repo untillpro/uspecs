@@ -200,3 +200,24 @@ The terms are in [metamodel/README.md](../metamodel/README.md) and [glossary.md]
 #### Caveats
 
 1. A BusinessRule is normative but is not a Requirement, as in Larman, the RUP, and Wiegers. A Requirement derived from it is
+
+### Levels of the hub
+
+#### Definitions in the industry
+
+- **RUP**: "traceability is the ability to trace a project element to other related project elements, especially those related to requirements": the types of requirements, the elements of the analysis and design models, and the tests; one purpose is to verify that the implementation fulfils all requirements
+- **arc42**: a black box may list its "Fulfilled requirements (if you need traceability to requirements)"
+
+#### Differences with our approach
+
+- **Direction**
+  - Ours: each level links the one under it alone: a product its deliverables, a deliverable its projects; a project links no deliverable and no product
+  - The RUP: requirements traced to the elements of design and of the implementation
+- **Grain**
+  - Ours: product, deliverable, project; no requirement links a component
+  - arc42: a requirement may be traced to a building block
+
+#### Caveats
+
+1. Which project implements a use case is not stated, only reached: the product, its `deliverables.md`, the deliverable, and its `built_from`
+2. A change of a project cannot tell from its specification which requirements it touches; the review of the change asks the product

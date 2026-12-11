@@ -1,6 +1,6 @@
 # Industry
 
-Summaries of the published sources that [elements.md](../elements.md) and [rules.md](../rules.md) compare the MetaModel with: what each source defines, and how it structures a specification.
+Summaries of the published sources that [elements.md](../elements/README.md) and [rules.md](../rules.md) compare the MetaModel with: what each source defines, and how it structures a specification.
 
 Start with the [Glossary](glossary.md): how the sources define five terms, use case, requirement, goal, constraint, and business rule, with the nuances that cut across them, and the terms of the design.
 
