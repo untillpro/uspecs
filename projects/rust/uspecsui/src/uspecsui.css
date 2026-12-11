@@ -773,6 +773,12 @@ svg.sh-i.lg{width:24px;height:24px;flex-basis:24px;stroke-width:1.5}
 .sh-find .n{margin-left:auto;color:var(--text-muted);font-size:11px;white-space:nowrap}
 .sh-find .ph{flex:1}
 .sh-find .x{width:20px;height:20px}
+/* The bar of the box while a search runs, or the files are listed: a short stroke moving along its bottom edge */
+.sh-find{position:relative}
+.sh-find .sh-busy{position:absolute;left:var(--space-1);right:var(--space-1);bottom:0;height:2px;overflow:hidden;pointer-events:none}
+.sh-find .sh-busy::before{content:"";position:absolute;top:0;bottom:0;width:30%;border-radius:1px;background:var(--accent);animation:sh-busy 1s ease-in-out infinite}
+@keyframes sh-busy{from{left:-30%}to{left:100%}}
+@media (prefers-reduced-motion:reduce){.sh-find .sh-busy::before{width:100%;left:0;animation:none;opacity:.5}}
 .sh-find svg{flex:0 0 14px;width:14px;height:14px}
 /* the text matched, in a row of the tree; a line of an item that matches in Contents, under its item */
 .sh-tree mark{border-radius:2px;background:var(--accent-weak);color:inherit}

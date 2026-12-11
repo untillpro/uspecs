@@ -382,6 +382,17 @@ pub(super) fn visible(view: &View, group: &Group, within: Within) -> (usize, boo
     (count, shown)
 }
 
+/// The time of a build of the tree, logged when it is dropped, if it filters.
+struct Timed(Instant, bool);
+
+impl Drop for Timed {
+    fn drop(&mut self) {
+        if self.1 {
+            tracing::info!("built the tree in {:.0} ms", self.0.elapsed().as_secs_f64() * 1000.0);
+        }
+    }
+}
+
 #[component]
 pub(super) fn Browser() -> Element {
     let state = use_context::<State>();
@@ -398,6 +409,8 @@ pub(super) fn Browser() -> Element {
     let by = *state.search_by.read();
     let mut text = if by == SearchBy::Names { state.filter } else { state.contents };
     let typed = text.read().clone();
+    // How long the tree takes to build while it filters, in the log, as the search by contents builds it again as its results come
+    let _timed = Timed(Instant::now(), !typed.is_empty());
     // The workset shown, whose items and groups the tree shows, with Starred only, if on
     let shown_set = state.worksets.read().shown().cloned();
     let filter = tree_filter(state);
@@ -460,9 +473,13 @@ pub(super) fn Browser() -> Element {
     shown |= hub_rows > 0 || files > 0;
     // With Starred only or a workset, what of the workspace each holds shows, the Library, a section, a deliverable, or a project
     shown |= hub_view.is_some() && filter.text.is_empty() && listed.as_ref().is_some_and(|sets| sets.iter().all(|set| !set.is_empty()));
-    // The files counted apart, `+` when the search stopped at its limit, and `…` while it runs
+    // The files counted apart, `+` when the search stopped at its limit
     let more = if file_found.capped { "+" } else { "" };
-    let running = if contents && (!file_found.done || file_found.text != filter.text) { "…" } else { "" };
+    // The bar of the box, while a search by contents runs, of the items or of the files, or while the files are listed, as after opening
+    let listing = *state.listing.read();
+    let items_running = contents && !filter.text.is_empty() && *state.found_for.read() != filter.text;
+    let files_running = contents && !filter.text.is_empty() && hub_view.is_some() && (!file_found.done || file_found.text != filter.text);
+    let busy = listing || items_running || files_running;
     let files_words = if files == 1 { "file" } else { "files" };
     let count = match by {
         SearchBy::Names if files > 0 => format!("{} · {files}{more} {files_words}", rows + hub_rows),
@@ -470,7 +487,7 @@ pub(super) fn Browser() -> Element {
         SearchBy::Contents => {
             let matches: usize = filter.found.values().map(|found| found.values().map(|found| found.matches(&filter.text)).sum::<usize>()).sum();
             // The files of a workspace alone, as a product alone has no projects
-            if hub_view.is_some() { format!("{matches} in {rows} items · {lines}{more} in {files} {files_words}{running}") } else { format!("{matches} in {rows} items") }
+            if hub_view.is_some() { format!("{matches} in {rows} items · {lines}{more} in {files} {files_words}") } else { format!("{matches} in {rows} items") }
         }
     };
     let placeholder = if by == SearchBy::Names { "Find items, rules, and files by name" } else { "Search the text of the items and the files" };
@@ -540,6 +557,9 @@ pub(super) fn Browser() -> Element {
                             text.set(String::new());
                         }
                     },
+                }
+                if busy {
+                    span { class: "sh-busy", role: "progressbar", aria_label: "Searching" }
                 }
                 if !typed.is_empty() {
                     span { class: "n", "{count}" }

@@ -203,9 +203,10 @@ struct State {
     filter: Signal<String>,
     search_by: Signal<SearchBy>,
     contents: Signal<String>,
-    /// What matches the search by contents, by product, then by the item whose page shows it; found again only when the hub or the
-    /// text changes.
-    found: Memo<Arc<HashMap<String, HashMap<usize, Found>>>>,
+    /// What matches the search by contents, by product, then by the item whose page shows it, found off the UI thread after a pause in
+    /// the typing; and the text, in lower case, it was found for, which differs from the text typed while a search runs.
+    found: Signal<Arc<HashMap<String, HashMap<usize, Found>>>>,
+    found_for: Signal<String>,
     /// The items whose lines that match in Contents are folded, by their qualified IDs.
     folded: Signal<HashSet<String>>,
     /// The groups of the browser that are open, by their paths; every group starts closed.
@@ -245,6 +246,8 @@ struct State {
     /// The folders and the files that match the search by names, and the files whose text matches the search by contents, found so far.
     by_name: Memo<Arc<search::FileFound>>,
     by_text: Signal<Arc<search::FileFound>>,
+    /// Whether the files of the projects of a workspace are being listed, as after opening, which the search of files waits for.
+    listing: Memo<bool>,
     /// The line of a file that a line found opens at: the key of the page of the file, the number of the line, and the text searched.
     file_line: Signal<Option<(String, usize, String)>>,
 }
@@ -779,16 +782,8 @@ pub fn App() -> Element {
     let filter = use_signal(|| saved.filter.clone());
     let search_by = use_signal(|| saved.search.by);
     let contents = use_signal(|| saved.search.contents.clone());
-    let found = use_memo(move || {
-        let hub = (*hub.read()).clone();
-        let text = contents.read().to_lowercase();
-        match hub {
-            Some(hub) if *search_by.read() == SearchBy::Contents && !text.is_empty() => {
-                Arc::new(hub.products.iter().map(|model| (name_of(model), search_contents(model, &text))).collect())
-            }
-            _ => Arc::new(HashMap::new()),
-        }
-    });
+    let found = use_signal(|| Arc::new(HashMap::<String, HashMap<usize, Found>>::new()));
+    let found_for = use_signal(String::new);
     let folded = use_signal(HashSet::<String>::new);
     let expanded = use_signal(|| saved.expanded.iter().chain(&start_open).cloned().collect::<HashSet<String>>());
     let panel = use_signal(|| saved.panel.tab);
@@ -822,6 +817,7 @@ pub fn App() -> Element {
         }
     });
     let by_text = use_signal(|| Arc::new(search::FileFound::default()));
+    let listing = use_memo(move || file_index.read().is_none() && hub.read().as_ref().is_some_and(|hub| hub.workspace.is_some()));
     let file_line = use_signal(|| None::<(String, usize, String)>);
     let state = use_context_provider(|| State {
         hub,
@@ -835,6 +831,7 @@ pub fn App() -> Element {
         search_by,
         contents,
         found,
+        found_for,
         folded,
         expanded,
         panel,
@@ -856,6 +853,7 @@ pub fn App() -> Element {
         loading,
         by_name,
         by_text,
+        listing,
         file_line,
     });
     let controls = use_context_provider(|| Controls {
@@ -983,31 +981,60 @@ pub fn App() -> Element {
         let _ = hub.read();
         reindex(hub, file_index);
     });
-    // The search by contents of the files: after a pause in the typing, on threads of its own, its results taken as they come; each
-    // change of the text, of the files listed, or of their text, stopping the search running
+    // The search by contents, of the items and of the files: after a pause in the typing, off the UI thread, the files on threads of
+    // their own, their results taken as they come; each change of the text, of the hub, of the files listed, or of their text, stopping
+    // the search running; what the last search found stays until this one finds, so that the tree does not flicker as one types
     use_effect(move || {
         let text = contents.read().to_lowercase();
         let by = *search_by.read();
         let index = (*file_index.read()).clone();
+        let searched_hub = (*hub.read()).clone();
         let _ = file_changes.read();
         let generation = search::GENERATION.fetch_add(1, Ordering::Relaxed) + 1;
-        let mut by_text = by_text;
-        let Some(index) = index.filter(|_| by == SearchBy::Contents && !text.is_empty()) else {
-            if !by_text.peek().projects.is_empty() || !by_text.peek().text.is_empty() {
-                by_text.set(Arc::new(search::FileFound::default()));
+        let (mut by_text, mut found, mut found_for) = (by_text, found, found_for);
+        if by != SearchBy::Contents || text.is_empty() {
+            if !found.peek().is_empty() {
+                found.set(Arc::new(HashMap::new()));
             }
-            return;
-        };
+            if !found_for.peek().is_empty() {
+                found_for.set(String::new());
+            }
+        }
+        let index = index.filter(|_| by == SearchBy::Contents && !text.is_empty());
+        if index.is_none() && (!by_text.peek().projects.is_empty() || !by_text.peek().text.is_empty()) {
+            by_text.set(Arc::new(search::FileFound::default()));
+        }
+        let Some(searched_hub) = searched_hub.filter(|_| by == SearchBy::Contents && !text.is_empty()) else { return };
         spawn(async move {
             tokio::time::sleep(Duration::from_millis(150)).await;
             if search::GENERATION.load(Ordering::Relaxed) != generation {
                 return;
             }
-            let (sender, mut batches) = tokio::sync::mpsc::unbounded_channel::<search::Batch>();
+            let mut batches = index.map(|index| {
+                let (sender, batches) = tokio::sync::mpsc::unbounded_channel::<search::Batch>();
+                let searched = text.clone();
+                std::thread::spawn(move || search::by_contents(&index, &searched, generation, |batch| {
+                    let _ = sender.send(batch);
+                }));
+                batches
+            });
+            // The items, on a thread of their own, while the files are searched
             let searched = text.clone();
-            std::thread::spawn(move || search::by_contents(&index, &searched, generation, |batch| {
-                let _ = sender.send(batch);
-            }));
+            let items = tokio::task::spawn_blocking(move || {
+                let started = Instant::now();
+                let items: HashMap<String, HashMap<usize, Found>> = searched_hub.products.iter().map(|model| (name_of(model), search_contents(model, &searched))).collect();
+                tracing::info!("searched the items of {} products for {searched:?} in {:.0} ms", searched_hub.products.len(), started.elapsed().as_secs_f64() * 1000.0);
+                items
+            })
+            .await;
+            if search::GENERATION.load(Ordering::Relaxed) != generation {
+                return;
+            }
+            if let Ok(items) = items {
+                found.set(Arc::new(items));
+                found_for.set(text.clone());
+            }
+            let Some(batches) = batches.as_mut() else { return };
             // What the last search found stays until this one finds something, so that the tree does not flicker as one types
             let mut found = search::FileFound::new(&text, generation);
             let mut shown = false;

@@ -187,6 +187,15 @@
   <win-file-view first="785" text="            onclick: move |event| {\n                let mut at = state.file_line;\n                at.set(Some((page.clone(), number, text.clone())));\n                state.click(&amp;event, Page::Hub(page.clone()));\n            },"></win-file-view>
 </win-frame>
 </div>
+<div class="anatomy-drawing" data-drawing="Searching by contents" hidden>
+<win-frame product="uspecs" questions="2" problems="0" stats="1 product · 284 items · 1 deliverable · 4 projects · 4 rules · 0 problems · 2 TODO">
+  <win-worksets sets="Viewer; Checker" count="2"></win-worksets>
+  <win-spec-search mode="Contents" text="file_lines" count="0 in 0 items · 5 in 3 files" busy></win-spec-search>
+  <win-spec-tree hub="uspecs" match="file_line" selected="hubtree.rs" rows="0 | section | Projects | | 4; 1 | PRJ | uspecsui | | | v; 2 | pv | Scope | projects/rust/uspecsui/ | 3; 3 | dv | src/ | |; 4 | dv | app/ | |; 5 | file | files.rs | |; 6 | hit | 328 | let wanted = state.file_line.read().clone(); 6 | hit | 331 | let mut at = state.file_line; 5 | file | hubtree.rs | |; 6 | hit | 787 | let mut at = state.file_line; 5 | file | mod.rs | |; 6 | hit | 248 | file_line: Signal&lt;Option&lt;(String, usize, String)&gt;&gt;,; 6 | hit | 850 | file_line,"></win-spec-tree>
+  <win-editor-tabs tabs="PRJ | uspecsui; file | uspecsui: src/app/hubtree.rs | preview" active="uspecsui: src/app/hubtree.rs" crumbs="uspecs; Projects; uspecsui; Scope; src/; app/; hubtree.rs"></win-editor-tabs>
+  <win-item-header kind="file" kind-name="File" place="PRJ | uspecsui" file="projects/rust/uspecsui/src/app/hubtree.rs" item="src/app/hubtree.rs" fields="Component | App; Size | 33 KB"></win-item-header>
+</win-frame>
+</div>
 <div class="anatomy-drawing" data-drawing="Components opened" hidden>
 <win-frame product="uspecs" questions="2" problems="0" stats="1 product · 284 items · 1 deliverable · 4 projects · 4 rules · 0 problems · 2 TODO">
   <win-worksets sets="Viewer; Checker" count="2"></win-worksets>
@@ -243,8 +252,8 @@ const ANATOMY = {
   },
   "win-spec-search": {
    "name": "Window/SpecSearch",
-   "is": "The search of the tree, under its bar: a switch, Names or Contents, and a box, always there, outlined in the accent while it holds a text.",
-   "does": "the search of the tree, by names or by contents, of every section of the hub and of the files of the projects: a section with nothing found not shown, what it found at the end of its box, the files counted apart, `0 in 0 items · 5 in 3 files`, UC-5-1, UC-5-1a1, focused by Contents by Ctrl+Shift+F, UC-20-1a1; shows Tree.search"
+   "is": "The search of the tree, under its bar: a switch, Names or Contents, and a box, always there, outlined in the accent while it holds a text, with a short bar moving along its bottom edge while a search runs.",
+   "does": "the search of the tree, by names or by contents, of every section of the hub and of the files of the projects: a section with nothing found not shown, what it found at the end of its box, the files counted apart, `0 in 0 items · 5 in 3 files`, what the last search found kept while the next runs, a bar moving along the bottom edge of its box while a search by contents runs or the files are listed, UC-5-1, UC-5-1a1, focused by Contents by Ctrl+Shift+F, UC-20-1a1; shows Tree.search"
   },
   "win-spec-tree": {
    "name": "Window/SpecTree",
@@ -307,6 +316,7 @@ const ANATOMY = {
   "A workset of the hub",
   "Searched by names",
   "Searched files",
+  "Searching by contents",
   "Components opened",
   "Scope opened",
   "Collapse on a row",
