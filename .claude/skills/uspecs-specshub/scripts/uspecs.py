@@ -240,6 +240,8 @@ def check_product(prd: Prd, tracing: Tracing, fix: bool, approve: bool, prefix: 
             print(f"fixed: {pages} file(s) of the design that uspecs.py writes, its tokens.css, its bundles, and its pages")
         if prd.write_overview():
             print(f"fixed: {prefix}{OVERVIEW}")
+        if marked := prd.mark_generated():
+            print(f"fixed: {marked} line(s) of .gitattributes, the files that uspecs.py writes marked as generated" + (f" of {prefix.rstrip('/')}" if prefix else ""))
     prd.check()
     for note in prd.notes:
         print(f"note: {prefix}{note}")

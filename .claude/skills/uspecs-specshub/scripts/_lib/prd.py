@@ -54,6 +54,7 @@ class Prd(Overview):
         self.check_design()
         self.check_glossary()
         self.check_overview()
+        self.check_marked()
         checked: set[int] = set()
         for doc, _ in self.listing:
             if id(doc) not in checked:

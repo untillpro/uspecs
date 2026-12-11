@@ -36,3 +36,4 @@ The rules across the elements of the MetaModel, one per file. The rules of one e
 | [BR-28](BR-28.md) | An _index.md says what it holds                              | tool, partly | writing an _index.md, or adding a subfolder                                  |
 | [BR-29](BR-29.md) | The version of the format                                    | tool         | creating a specification, or after the skill changes the format              |
 | [BR-30](BR-30.md) | A file is split by topic before it grows large               | agent        | adding to a file of a hub                                                    |
+| [BR-31](BR-31.md) | The files that the checker writes are marked as generated    | tool         | after every change, by the checker                                           |

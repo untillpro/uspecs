@@ -7,3 +7,35 @@
 
 # Linguist only affects GitHub's own UI (language bar, diff highlighting, file view highlighting). It's not used by git, editors, CI, or build tooling, so it's purely cosmetic/informational at the platform level.
 *.vsql linguist-language=SQL
+/specs/library/design-systems/uspecs/tokens.css linguist-generated=true
+/specs/library/design-systems/uspecs/.specshub/anatomy.css linguist-generated=true
+/specs/library/design-systems/uspecs/.specshub/anatomy.js linguist-generated=true
+/specs/products/uspecs/design/channels/Window/ds/components.css linguist-generated=true
+/specs/products/uspecs/design/channels/Window/ds/components.js linguist-generated=true
+/specs/products/uspecs/design/channels/Window/ic/Anatomy.html linguist-generated=true
+/specs/products/uspecs/design/channels/Window/ic/Collection.html linguist-generated=true
+/specs/products/uspecs/design/channels/Window/ic/File.html linguist-generated=true
+/specs/products/uspecs/design/channels/Window/ic/Glossary.html linguist-generated=true
+/specs/products/uspecs/design/channels/Window/ic/Item.html linguist-generated=true
+/specs/products/uspecs/design/channels/Window/ic/Manage.html linguist-generated=true
+/specs/products/uspecs/design/channels/Window/ic/Panel.html linguist-generated=true
+/specs/products/uspecs/design/channels/Window/ic/Product.html linguist-generated=true
+/specs/products/uspecs/design/channels/Window/ic/Tree.html linguist-generated=true
+/specs/products/uspecs/design/channels/Window/index.html linguist-generated=true
+/specs/products/uspecs/.overview.md linguist-generated=true
+/.claude/skills/uspecs-specshub/examples/shop/specs/library/design-systems/shop/tokens.css linguist-generated=true
+/.claude/skills/uspecs-specshub/examples/shop/specs/library/design-systems/shop/.specshub/anatomy.css linguist-generated=true
+/.claude/skills/uspecs-specshub/examples/shop/specs/library/design-systems/shop/.specshub/anatomy.js linguist-generated=true
+/.claude/skills/uspecs-specshub/examples/shop/specs/library/design-systems/shop/components.css linguist-generated=true
+/.claude/skills/uspecs-specshub/examples/shop/specs/library/design-systems/shop/components.js linguist-generated=true
+/.claude/skills/uspecs-specshub/examples/shop/specs/products/kitchen/design/channels/KitchenScreen/ds/components.css linguist-generated=true
+/.claude/skills/uspecs-specshub/examples/shop/specs/products/kitchen/design/channels/KitchenScreen/ds/components.js linguist-generated=true
+/.claude/skills/uspecs-specshub/examples/shop/specs/products/kitchen/design/channels/KitchenScreen/ic/Queue.html linguist-generated=true
+/.claude/skills/uspecs-specshub/examples/shop/specs/products/kitchen/design/channels/KitchenScreen/index.html linguist-generated=true
+/.claude/skills/uspecs-specshub/examples/shop/specs/products/kitchen/.overview.md linguist-generated=true
+/.claude/skills/uspecs-specshub/examples/shop/specs/products/ordering/design/channels/TableQR/ds/components.css linguist-generated=true
+/.claude/skills/uspecs-specshub/examples/shop/specs/products/ordering/design/channels/TableQR/ds/components.js linguist-generated=true
+/.claude/skills/uspecs-specshub/examples/shop/specs/products/ordering/design/channels/TableQR/ic/Bill.html linguist-generated=true
+/.claude/skills/uspecs-specshub/examples/shop/specs/products/ordering/design/channels/TableQR/ic/Menu.html linguist-generated=true
+/.claude/skills/uspecs-specshub/examples/shop/specs/products/ordering/design/channels/TableQR/index.html linguist-generated=true
+/.claude/skills/uspecs-specshub/examples/shop/specs/products/ordering/.overview.md linguist-generated=true

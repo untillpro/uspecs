@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 from .format import FIX_COMMAND, ACTORS, GLOSSARY, GLOSSARY_TITLE, GROUP_HEADING, index_name, KNOWLEDGE_WORDS, ORIGINS, OVERVIEW, PROPOSED, STATUS, SYSTEM, TYPE, UC_PARTS, WHEN, WHO
+from .generated import ATTRIBUTE, mark, unmarked
 from .items import Group, Index, Item, field_value
 from .md import LABEL, Doc, natural, prose, readme_title, table
 from .overview_sections import Sections
@@ -364,3 +365,19 @@ class Overview(Sections):
         root_doc: Doc | None = next((doc for doc in self.docs if doc.path == self.root / index_name()), None)
         if root_doc is not None and OVERVIEW not in (target.split("#")[0] for target, _ in root_doc.links):
             self.error(root_doc.path, 1, "BR-18", f"the root index links to {OVERVIEW}")
+
+    def generated_files(self) -> list[Path]:
+        """The files that the checker writes in full: those of the design, and `.overview.md`; the errors found on the way are not kept."""
+        reported: int = len(self.errors)
+        written, _ = self.generated_design()
+        del self.errors[reported:]
+        return [*written, self.root / OVERVIEW]
+
+    def check_marked(self) -> None:
+        """The files that the checker writes are marked as generated in `.gitattributes` of their repository (BR-31)."""
+        for path in unmarked(self.generated_files(), self.root):
+            self.error(path, 1, "BR-31", f"{path.name} is written by the checker, and not marked `{ATTRIBUTE}` in .gitattributes; run `{FIX_COMMAND}`")
+
+    def mark_generated(self) -> int:
+        """Mark the files that the checker writes as generated in `.gitattributes` of the repository; return how many lines changed."""
+        return mark(self.generated_files(), self.root, self.root)
