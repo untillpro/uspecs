@@ -219,5 +219,5 @@ The terms are in [metamodel/README.md](../metamodel/README.md) and [glossary.md]
 
 #### Caveats
 
-1. Which project implements a use case is not stated, only reached: the product, its `deliverables.md`, the deliverable, and its `built_from`
+1. Which project implements a use case is not stated, only reached: its channels, the deliverables of `deliverables.md` that provide them, and their `built_from`
 2. A change of a project cannot tell from its specification which requirements it touches; the review of the change asks the product

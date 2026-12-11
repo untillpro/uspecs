@@ -23,5 +23,5 @@ flowchart TD
 
 ## Deliverables
 
-- [kitchen-display](../../deliverables/kitchen-display.md): shows the queue of the tickets to the cook, and takes which are ready
+- [kitchen-display](../../deliverables/kitchen-display.md): shows the queue of the tickets to the cook, and takes which are ready; channels: KitchenScreen
 - [ordering-server](../../deliverables/ordering-server.md): keeps the orders placed at the tables as tickets, and which are ready

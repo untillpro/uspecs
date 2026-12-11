@@ -30,4 +30,4 @@ flowchart TD
 
 ## Deliverables
 
-- [uspecsui](../../deliverables/uspecsui.md): the window in which the analyst reads the specifications, and runs coding agents beside them
+- [uspecsui](../../deliverables/uspecsui.md): the window in which the analyst reads the specifications, and runs coding agents beside them; channels: Window

@@ -18,7 +18,7 @@ A diagram is a Mermaid `flowchart TD`, `LR` only for a chain of four nodes at mo
 | `title`                   | title   | `# Deliverables`                                                                                                                                      |
 | `overview`                | section | `## Overview`: what the product runs on, and how its deliverables work together, in a few paragraphs                                                 |
 | `flows`                   | section | A section each, `## <concern>`, between the overview and the deliverables: a sentence, then one Mermaid `flowchart`                                   |
-| `deliverables: Deliverable+` | section | `## Deliverables`, the last: a bullet per deliverable the product runs on, its ID linked to its file, then a colon and what it does for the product |
+| `deliverables: Deliverable+` | section | `## Deliverables`, the last: a bullet per deliverable the product runs on, its ID linked to its file, then a colon and what it does for the product, then `; channels:` and the channels of the product it provides, by their IDs, separated by commas, if any |
 
 ## Rules
 
@@ -37,3 +37,11 @@ No file of the product but `deliverables.md` links it, a deliverable, or a proje
 - checked_by: tool, partly
 - violation: a step of a use case that links `deliverables.md`; "the server app saves the order"
 - fix: "System saves the order"
+
+### ProductDeliverables-BR-3: Each channel is provided by a deliverable
+
+Each channel of the product is provided by one deliverable of `## Deliverables` at least, which names it after `; channels:` of its line, by its ID, as the use cases name the channels they run on, so that a use case leads to the deliverables that run it, and to the projects that build them; a deliverable that provides no channel of the product, such as a server that only another deliverable calls, names none. Checked when the product has `deliverables.md`.
+
+- checked_by: tool
+- violation: `- [ordering-server](...): takes the orders of the tables`, and no line names the channel `TableQR`; `; channels: QRApp`, no channel of the product
+- fix: `- [ordering-server](...): takes the orders of the tables; channels: TableQR, PaymentWebhook`

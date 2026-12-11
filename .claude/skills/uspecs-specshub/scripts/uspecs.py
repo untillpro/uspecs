@@ -404,6 +404,7 @@ def check_workspace(root: Path, fix: bool, approve: bool) -> int:
                 {item.id for item in prd.of_kind("Role", "RoleGroup")},
                 {item.id for item in prd.of_kind("ExternalSystem")},
                 [(doc.path, line, target) for doc in prd.docs for target, line in doc.links],
+                {item.id for item in prd.of_kind("Channel")},
             ))
             # A file of the Library is reported from the workspace, `specs/library/...`, once, though each product that names it reports it
             errors += [(posixpath.normpath(prefix + path), line_no, rule, message) for path, line_no, rule, message in prd.errors]

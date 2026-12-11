@@ -34,7 +34,7 @@ The hub that holds products: the hub itself, the deliverables, the projects with
 ### Differences with our approach
 
 - **What it is**
-  - Ours: what is delivered and runs or is installed, with its kind, how it is delivered, the projects it is built from, and the project that builds and releases it
+  - Ours: what is delivered and runs or is installed, with its kind, how it is delivered, the projects it is built from, and the project that builds and releases it; the product says which of its channels each provides
   - arc42: the infrastructure, and which building block runs where. SysML: a mapping between two models
 - **Environments**
   - Ours: none
@@ -46,7 +46,7 @@ The hub that holds products: the hub itself, the deliverables, the projects with
 ### Caveats
 
 1. Where a deliverable runs, its environments and its network, is not modelled. Mitigation: the docs of the project that builds and releases it, its `built_by`, e.g. a DevOps project
-2. A product names its deliverables, not the projects behind them: which project implements a use case is reached through a deliverable
+2. A product names its deliverables, not the projects behind them: which project implements a use case is reached through its channels, the deliverables that provide them, and their `built_from`
 
 ## ProjectSpecification and Subsystem
 
@@ -79,7 +79,7 @@ The hub that holds products: the hub itself, the deliverables, the projects with
 ### Caveats
 
 1. No architecture decisions: arc42 has a section for them. Mitigation: a decision that binds later changes is a rule of the project, in `code-rules/`; its reasons go in the docs of the code
-2. A project does not say which requirements of a product it fulfils, as a level links only the one under it; arc42 has it optional, "Fulfilled requirements". Mitigation: the deliverable that the product names, and its `built_from`
+2. A project does not say which requirements of a product it fulfils, as a level links only the one under it; arc42 has it optional, "Fulfilled requirements". Mitigation: the channels of a use case, the deliverables that provide them, and their `built_from`
 3. A line can drift from the code; the checker finds a path that no longer exists only when the code is mounted
 
 ## Issue

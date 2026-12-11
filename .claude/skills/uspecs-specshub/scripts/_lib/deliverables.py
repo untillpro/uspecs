@@ -21,12 +21,13 @@ FIELD: re.Pattern[str] = re.compile(r"([a-z_]+): ?(.*)")
 
 @dataclass
 class ProductFacts:
-    """What the checks of a workspace need of a product specification: its actors, its external systems, and the links of its files."""
+    """What the checks of a workspace need of a product specification: its actors, its external systems, the links of its files, and its channels."""
 
     folder: Path
     actors: set[str]
     externals: set[str]
     links: list[tuple[Path, int, str]] = field(default_factory=lambda: [])
+    channels: set[str] = field(default_factory=lambda: set[str]())
 
 
 @dataclass
@@ -100,6 +101,12 @@ def check_deliverable(deliverable: Deliverable, report: Reporter, projects: set[
             report.error(deliverable.file, line, "Deliverable-BR-1", f"{target} names no project of the workspace")
 
 
+def channels_of(line: str) -> list[str]:
+    """The channels that a line of `## Deliverables` names, after `; channels:`, separated by commas."""
+    found = re.search(r";\s*channels:\s*(.+)$", line)
+    return [name.strip().strip("`") for name in found.group(1).split(",") if name.strip()] if found else []
+
+
 def check_product_deliverables(facts: ProductFacts, report: Reporter, deliverables: dict[Path, Deliverable]) -> None:
     """`deliverables.md` of a product: its sections, its deliverables, and the nodes of its flows."""
     file: Path = facts.folder / "deliverables.md"
@@ -113,6 +120,7 @@ def check_product_deliverables(facts: ProductFacts, report: Reporter, deliverabl
     if not titles or titles[0] != OVERVIEW or titles[-1] != DELIVERABLES_TITLE:
         report.error(file, 1, "ProductDeliverables-BR-1", f"its sections are `## {OVERVIEW}`, then a section per concern with its flows, then `## {DELIVERABLES_TITLE}`")
     listed: dict[str, Deliverable] = {}
+    provided: set[str] = set()
     if titles and titles[-1] == DELIVERABLES_TITLE:
         section: Section = sections[-1]
         for index, line in prose(doc.lines[section.start : section.end]):
@@ -125,6 +133,13 @@ def check_product_deliverables(facts: ProductFacts, report: Reporter, deliverabl
                 report.error(file, number, "ProductDeliverables-BR-1", f"a line of `## {DELIVERABLES_TITLE}` is a deliverable of the workspace, its ID linked to its file, then a colon and what it does for the product: {line}")
             else:
                 listed[target.id] = target
+            # The channels of the product that it provides, after `; channels:`, by their IDs
+            for channel in channels_of(line):
+                provided.add(channel)
+                if channel not in facts.channels:
+                    report.error(file, number, "ProductDeliverables-BR-3", f"`{channel}` is no channel of the product")
+        for channel in sorted(facts.channels - provided):
+            report.error(file, section.line, "ProductDeliverables-BR-3", f"the channel {channel} is provided by no deliverable: name it in `; channels:` of the line of the deliverable that provides it")
     known: set[str] = set(listed) | facts.actors | facts.externals
     named: set[str] = set()
     for section in sections[1:-1]:

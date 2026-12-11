@@ -42,4 +42,4 @@ flowchart TD
 
 ## Deliverables
 
-- [ordering-server](../../deliverables/ordering-server.md): takes the orders and the payments of the tables
+- [ordering-server](../../deliverables/ordering-server.md): takes the orders and the payments of the tables; channels: TableQR, PaymentWebhook

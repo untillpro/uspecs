@@ -148,7 +148,7 @@ A deliverable is what is delivered and runs, or is installed, a file of `specs/d
   - built_by: [order-devops](../projects/order-devops/order-devops.md)
   ```
 
-- `deliverables.md` is `# Deliverables`, then `## Overview`, a section per concern with its flows, and `## Deliverables`, a line per deliverable, linked; a node of a flow is a deliverable, an actor, or an external system of the product, by its ID, or a node of the class `technology` ([ProductDeliverables-BR-1](metamodel/ProductDeliverables.md#productdeliverables-br-1-its-nodes-are-known)):
+- `deliverables.md` is `# Deliverables`, then `## Overview`, a section per concern with its flows, and `## Deliverables`, a line per deliverable, linked, then the channels of the product it provides, after `; channels:`, each channel provided by one at least ([ProductDeliverables-BR-3](metamodel/ProductDeliverables.md#productdeliverables-br-3-each-channel-is-provided-by-a-deliverable)); a node of a flow is a deliverable, an actor, or an external system of the product, by its ID, or a node of the class `technology` ([ProductDeliverables-BR-1](metamodel/ProductDeliverables.md#productdeliverables-br-1-its-nodes-are-known)):
 
   ````markdown
   # Deliverables
@@ -175,7 +175,7 @@ A deliverable is what is delivered and runs, or is installed, a file of `specs/d
 
   ## Deliverables
 
-  - [order-server](../../deliverables/order-server.md): takes the orders of the tables
+  - [order-server](../../deliverables/order-server.md): takes the orders of the tables; channels: TableQR
   ````
 
 ## Project specification
