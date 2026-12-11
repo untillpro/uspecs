@@ -773,6 +773,8 @@ svg.sh-i.lg{width:24px;height:24px;flex-basis:24px;stroke-width:1.5}
 .sh-find .n{margin-left:auto;color:var(--text-muted);font-size:11px;white-space:nowrap}
 .sh-find .ph{flex:1}
 .sh-find .x{width:20px;height:20px}
+/* The row at the end of the tree that counts the lines found, not shown */
+.sh-more{margin:var(--space-1) 0;padding:0 var(--space-2);color:var(--text-muted);font-size:12px}
 /* The bar of the box while a search runs, or the files are listed: a short stroke moving along its bottom edge */
 .sh-find{position:relative}
 .sh-find .sh-busy{position:absolute;left:var(--space-1);right:var(--space-1);bottom:0;height:2px;overflow:hidden;pointer-events:none}

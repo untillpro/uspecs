@@ -356,6 +356,9 @@ const SASH: f64 = 6.0;
 /// The longest between the two presses of a double click, as Windows has it by default.
 const DOUBLE_CLICK: Duration = Duration::from_millis(500);
 
+/// The pause in the typing after which a search by contents begins, so that it begins when one stops, not between two keys.
+const SEARCH_PAUSE: Duration = Duration::from_millis(300);
+
 /// What a star stars: an item, by its qualified ID, or a group of the tree, by its path.
 #[derive(Clone, Debug, PartialEq)]
 enum Star {
@@ -1006,7 +1009,7 @@ pub fn App() -> Element {
         }
         let Some(searched_hub) = searched_hub.filter(|_| by == SearchBy::Contents && !text.is_empty()) else { return };
         spawn(async move {
-            tokio::time::sleep(Duration::from_millis(150)).await;
+            tokio::time::sleep(SEARCH_PAUSE).await;
             if search::GENERATION.load(Ordering::Relaxed) != generation {
                 return;
             }
@@ -1030,33 +1033,37 @@ pub fn App() -> Element {
             if search::GENERATION.load(Ordering::Relaxed) != generation {
                 return;
             }
-            if let Ok(items) = items {
-                found.set(Arc::new(items));
-                found_for.set(text.clone());
-            }
-            let Some(batches) = batches.as_mut() else { return };
-            // What the last search found stays until this one finds something, so that the tree does not flicker as one types
-            let mut found = search::FileFound::new(&text, generation);
-            let mut shown = false;
-            while let Some(batch) = batches.recv().await {
-                if search::GENERATION.load(Ordering::Relaxed) != generation {
-                    return;
-                }
-                match batch {
-                    search::Batch::Hits(hits) => found.take(hits),
-                    search::Batch::Done { capped } => {
-                        found.done = true;
-                        found.capped = capped;
+            let Ok(items) = items else { return };
+            // The files, whole, then what both found, at once, so that the tree is built once a search; what the last search found
+            // stays until then
+            let mut files = None;
+            if let Some(batches) = batches.as_mut() {
+                let mut found_files = search::FileFound::new(&text, generation);
+                while let Some(batch) = batches.recv().await {
+                    if search::GENERATION.load(Ordering::Relaxed) != generation {
+                        return;
+                    }
+                    match batch {
+                        search::Batch::Hits(hits) => found_files.take(hits),
+                        search::Batch::Done { capped } => {
+                            found_files.done = true;
+                            found_files.capped = capped;
+                            break;
+                        }
                     }
                 }
-                let last = found.done;
-                if shown || last || !found.projects.is_empty() {
-                    by_text.set(Arc::new(found.clone()));
-                    shown = true;
+                if !found_files.done {
+                    return;
                 }
-                if last {
-                    break;
-                }
+                files = Some(found_files);
+            }
+            if search::GENERATION.load(Ordering::Relaxed) != generation {
+                return;
+            }
+            found.set(Arc::new(items));
+            found_for.set(text.clone());
+            if let Some(files) = files {
+                by_text.set(Arc::new(files));
             }
         });
     });

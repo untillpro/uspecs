@@ -171,7 +171,8 @@ pub(super) fn OutputPanel() -> Element {
 /// The filter of the tree, as its search, Starred only, and the workset shown set it; the panel lists what it leaves too.
 pub(super) fn tree_filter(state: State) -> Filter {
     let by = *state.search_by.read();
-    let typed = if by == SearchBy::Names { state.filter.read().clone() } else { state.contents.read().clone() };
+    // By contents, the text last searched, so that a key typed builds the tree again only once its search ends
+    let typed = if by == SearchBy::Names { state.filter.read().clone() } else { state.found_for.read().clone() };
     let starred = (*state.starred_only.read()).then(|| (state.stars.read().clone(), state.star_groups.read().clone()));
     let workset = state.worksets.read().shown().map(|set| (set.items.iter().cloned().collect(), set.groups.iter().cloned().collect()));
     Filter { text: typed.to_lowercase(), by, found: state.found.read().clone(), starred, workset }

@@ -827,7 +827,9 @@ fn found_rows(view: &HubView, project: &Project, hits: &[search::FileHit], depth
                 let Some(hit) = child.hit else { continue };
                 found.push(entry_row(view, project, &path, hit.dir, name, depth, false));
                 for line in &hit.lines {
-                    found.push(line_row(view, project, &path, line, depth + 1));
+                    if super::tree::take_line() {
+                        found.push(line_row(view, project, &path, line, depth + 1));
+                    }
                 }
                 continue;
             }
