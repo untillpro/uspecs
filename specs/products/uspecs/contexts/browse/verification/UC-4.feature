@@ -81,11 +81,29 @@ Feature: Open an item
     And Rules shows a link code-rules/default, then the topic Payments, and under it CR-1
     And a click on code-rules/default selects default under Code rule sets of the Library, opens the rows above it, and shows its page in the preview tab
 
-  @SC-47 @approved @UC-4-1d @UC-4-R11
-  Scenario: A component opens the Architecture of its project at its line
-    Given a project with the components Model, App, and Hub, and a diagram of its flows
-    When the analyst picks Hub under Architecture of the project in the tree
-    Then the preview tab shows the page of its Architecture, its components a line each, its flows drawn, and scrolls to the line of Hub, which it marks
+  @SC-47 @approved @UC-4-1d @UC-4-R11 @UC-4-R12
+  Scenario: A component opens its own page, with its folders and files
+    Given the project ordering-backend of the workspace shop, with the component Tabs, `tabs/`, and a diagram of its flows
+    When the analyst picks Tabs under Architecture of ordering-backend in the tree
+    Then the preview tab shows the page of Tabs: keeps the open tab of each table and its orders, ordering-backend, its path tabs/, and the folders and files of tabs/, each a link
+    And the row of Tabs opens to the folders and files of tabs/
+    And the page of the Architecture of ordering-backend shows Tabs a line, a link to its page
+
+  @SC-52 @approved @UC-4-1f @UC-4-R12
+  Scenario: A folder of the Scope opens when first opened, its entries marked with their components
+    Given the project ordering-backend, whose Scope leaves out tools/, with the components Server, `cmd/server/`, and Tabs, `tabs/`
+    When the analyst opens Scope of ordering-backend in the tree
+    Then it shows the folders and files of code/backend/, but tools/, tabs/ marked Tabs, and cmd/ marked with no component
+    And a click on the arrow of cmd/ reads cmd/ and opens it to server/, marked Server
+    And a click on cmd/ shows the page of the folder cmd/ in the preview tab, its folders and files each a link
+
+  @SC-53 @approved @UC-4-1f @UC-4-R12
+  Scenario: A file opens read-only, at most its first megabyte
+    Given the file tabs/tabs.go of ordering-backend, of 2 KB, and the file fixtures/menu.json, of 3 MB
+    When the analyst picks tabs.go under Tabs in the tree
+    Then the preview tab shows tabs/tabs.go, Tabs, 2 KB, and its text, read-only, with its line numbers
+    And a right click on it offers Open File on Remote and Open in Editor
+    And the page of fixtures/menu.json warns that it is too large, and shows its first megabyte alone
 
   @SC-48 @approved @UC-4-1e @UC-4-R9
   Scenario: The placeholder of an empty default says what it would hold
