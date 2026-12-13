@@ -1,10 +1,10 @@
 # Subsystem
 
-A part of a [ProjectSpecification](ProjectSpecification.md), recursive: it lists its components, its subsystems, and how they interact, its flows, the C3 view of C4 for its part; the project itself is the root subsystem, with the fields of a project on top. Not the [System](System.md), the product as the actor of a step.
+A part of a [ProjectSpecification](ProjectSpecification.md), recursive: it lists its components, its subsystems, and how they interact, its flows, the C3 view of C4 for its part; the root subsystem of a project is its [Architecture](Architecture.md), in the file of the project. Not the [System](System.md), the product as the actor of a step.
 
 An index, brief, for whoever develops the project: a line per component and per subsystem, its name, its path, and what it does, in about fifteen words; how it works is in the code and its docs. A part whose code holds two or more parts with responsibilities of their own is a subsystem, not a component (Subsystem-BR-7). A subsystem is a line of its parent until it has subsystems or flows of its own; then it is a file, `subsystems/<ID>.md` of the folder of the project, its ID in kebab-case, and the line of its parent links it.
 
-A component is a component of the code, as in C4, a line of `## Components`, never a file; not the [InteractionDesignComponent](InteractionDesignComponent.md) of a design system.
+A component is a [SubsystemComponent](SubsystemComponent.md), a component of the code, as in C4, a line of `## Components`, never a file; not the [InteractionDesignComponent](InteractionDesignComponent.md) of a design system.
 
 ## Fields
 
@@ -13,7 +13,7 @@ A component is a component of the code, as in C4, a line of `## Components`, nev
 | `name`                   | title   | Its name, e.g. `# Payments`                                                                                                                           |
 | `description`            | description | What it does, in a sentence or two                                                                                                                |
 | `path`                   | bullet  | Its folder, from the root of the project, in backticks, in the scope of the project                                                                   |
-| `components`             | section | `## Components`: a bullet per component: its name, its paths in backticks, from the root of the project, then a colon and what it does, e.g. ``- Orders, `orders/`: takes an order and keeps its lines`` |
+| `components: SubsystemComponent*` | section | `## Components`: a bullet per component, a [SubsystemComponent](SubsystemComponent.md): its name, its paths in backticks, from the root of the project, then a colon and what it does, e.g. ``- Orders, `orders/`: takes an order and keeps its lines`` |
 | `subsystems: Subsystem*` | section | `## Subsystems`: a bullet per subsystem in the same form, its name linked to its file once it has one                                                  |
 | `flows` (optional)       | section | `## Flows`: its interaction principle, then one Mermaid `flowchart TD`, see below; required with two parts or more                                   |
 

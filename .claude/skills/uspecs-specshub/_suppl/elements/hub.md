@@ -61,7 +61,7 @@ The hub that holds products: the hub itself, the deliverables, the projects with
   - Ours: one software project, by its root and its scope in a repository, a repository holding several
   - arc42: the system, whatever its repositories
 - **Its levels**
-  - Ours: the project is the root subsystem; a subsystem gets a file of its own once it has subsystems or flows of its own
+  - Ours: the Architecture of the project is the root subsystem; a subsystem gets a file of its own once it has subsystems or flows of its own
   - arc42: level 1 is the white box of the system, and each level opens some black boxes of the one above
 - **What a part says**
   - Ours: its name, its paths, and what it does, and only what one search of the code would not give

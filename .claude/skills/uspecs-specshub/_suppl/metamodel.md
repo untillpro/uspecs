@@ -236,6 +236,7 @@ classDiagram
   AccessRule *-- "1..*" EntityGrant : entity_grants
   ActionStep *-- "*" Outcome : outcomes
   Attribute *-- "*" Attribute : fields
+  ChannelDesign *-- "0..1" InteractionDesignSystem : extension
   Glossary *-- "*" Term : terms
   HTMLInteractionContext *-- "1..*" Part : parts
   LibrarySpecification *-- "*" RuleSet : product_spec_rules
@@ -246,8 +247,11 @@ classDiagram
   ProductDeliverables *-- "1..*" Deliverable : deliverables
   ProductDesign *-- "*" InteractionDesignSystem : ds
   ProductDesign *-- "*" ChannelDesign : channels
-  ProjectSpecification *-- "*" Subsystem : subsystems
+  ProjectSpecification *-- "0..1" RuleSet : spec_rules
+  ProjectSpecification *-- "0..1" RuleSet : own_code_rules
+  ProjectSpecification *-- "1" Architecture : architecture
   ProjectSpecification *-- "*" Issue : issues
+  Subsystem *-- "*" SubsystemComponent : components
   Subsystem *-- "*" Subsystem : subsystems
   TraceableItem *-- "*" Upstream : upstreams
   UseCase *-- "1..*" Path : paths
@@ -291,6 +295,7 @@ Grouped:
     - [UIComponent](../metamodel/UIComponent.md): A component of a user interface, e.g. a button, the lines of a bill, or the frame of an app: what it shows, its anatomy, and how it changes as a person uses it, its states, which its description says, styled from the tokens of its design system, a UIDesignSystem.
       - [HTMLComponent](../metamodel/HTMLComponent.md): A component of an HTMLDesignSystem, drawn by a custom element, its `tag`, defined in its script part, `<Name>.js` beside its file, and styled by the rule sets of its style part, `<Name>.css`, selected by that tag, with values from the tokens only, which the checker bundles into `components.js` and `components.css` of its design system; the components it draws itself, such as the icons of a button, are its `uses`, so that a change of one shows which others it reaches.
 - Other
+  - [Architecture](../metamodel/Architecture.md): The root Subsystem of a ProjectSpecification: its components, its subsystems, and its flows, how they interact with each other and with the projects and the systems it uses, the C3 view of C4 for the whole project.
   - [ChannelDesign](../metamodel/ChannelDesign.md): The design of one channel of the product: how a person or another system reaches the product through it, whatever its medium, a screen, an API, or a command line.
   - [Deliverable](../metamodel/Deliverable.md): What is delivered and runs, or is installed, as the container of C4 is, e.g. the web app of the guests, the server app, the mobile app of the staff, a desktop app, or a library released on its own that others take by its version.
   - [Glossary](../metamodel/Glossary.md): The glossary of a specification, `glossary.md` beside its root `_index.md`, optional: the important terms that its model does not define, such as a brand, a mode, a document, or an action, for a reader who meets them in its prose or its sources.
@@ -301,7 +306,8 @@ Grouped:
   - [ProductDesign](../metamodel/ProductDesign.md): How the product works, apart from what it does: its design systems, the design of each of its channels, and later its technical design.
   - [ProjectSpecification](../metamodel/ProjectSpecification.md): The specification of a software project, as a Go project or a Rust project is, not of a repository, which may hold several: defined by its scope, its root, a folder given by its path from the root of the uspecs workspace that holds its SpecificationsHub, and patterns in the syntax of `.gitignore` under that root.
   - [RuleSet](../metamodel/RuleSet.md): A folder of rules of one kind, a ProductSpecRuleSet of ProductSpecRules, a ProjectSpecRuleSet of ProjectSpecRules, or a CodeRuleSet of CodeRules: a rule set of the Library, named by its folder, e.g. `library/code-rules/security/`, which a product or a project takes by naming it, or, named `default`, which every product or project of its kind takes with nothing named; or the own rule set of a product, `spec-rules/` at its root, or of a project, `spec-rules/` and `code-rules/` of its folder, named by the product or the project.
-  - [Subsystem](../metamodel/Subsystem.md): A part of a ProjectSpecification, recursive: it lists its components, its subsystems, and how they interact, its flows, the C3 view of C4 for its part; the project itself is the root subsystem, with the fields of a project on top.
+  - [Subsystem](../metamodel/Subsystem.md): A part of a ProjectSpecification, recursive: it lists its components, its subsystems, and how they interact, its flows, the C3 view of C4 for its part; the root subsystem of a project is its Architecture, in the file of the project.
+  - [SubsystemComponent](../metamodel/SubsystemComponent.md): A component of the code of a Subsystem, as in C4: one unit of code with one responsibility behind one entry point, such as a module or a class with its helpers; a line of `## Components` of its subsystem, or of the file of its project for the Architecture, never a file of its own, its line in the form that ProjectSpecification-BR-1 checks, e.g. ``- Orders, `orders/`: takes an order and keeps its lines``.
   - [Term](../metamodel/Term.md): An important term of a specification that its model does not define, in its Glossary, unless the glossary takes the glossary of an ExternalSpec whole (Glossary-BR-3): a `###` with the term, under the `##` of its section, and its entry, e.g. `### Online payment` with "Paying from the phone of the guest through the payment provider, not at the POS (PRD 1.0)." It is no item.
   - [Upstream](../metamodel/Upstream.md): A link from an item to a TraceableItem upstream of it, written in the `upstreams` field of the item, see format.md.
 

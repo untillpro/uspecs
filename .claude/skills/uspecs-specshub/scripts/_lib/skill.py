@@ -158,12 +158,17 @@ def suppl_model(skill: Path) -> str:
             cells: list[str] = table_cells(row)
             if column := re.fullmatch(r"`(\w+)(?:: ([^`]+))?`(?: \((optional|derived)\))?", cells[0]):
                 columns.setdefault(element, []).append((column.group(1), column.group(2), cells[1], column.group(3)))
-            held: re.Match[str] | None = re.fullmatch(r"`(\w+): (\w+)([+*])`( \(optional\))?", cells[0])
+            held: re.Match[str] | None = re.fullmatch(r"`(\w+): (\w+)([+*]?)`( \(optional\))?", cells[0])
             # The collections of the ProductSpecification are in its Structure, not in the diagrams
             if held is None or held.group(2) not in files or element == "ProductSpecification":
                 continue
+            # A single element held is a part only in a folder or a section of its own; elsewhere it is a reference
+            if not held.group(3) and cells[1] not in ("folder", "section"):
+                continue
             if cells[1] in ("folder", "section", "list", "heading", "sub-bullet") or held.group(2) in STRUCTURES:
-                parts.setdefault(element, []).append((held.group(1), "1..*" if held.group(3) == "+" else "*", held.group(2)))
+                # A collection by its mark; a single element held, `1`, or `0..1` when optional
+                many: str = {"+": "1..*", "*": "*"}.get(held.group(3), "0..1" if held.group(4) else "1")
+                parts.setdefault(element, []).append((held.group(1), many, held.group(2)))
     graph: str = tracing_graph(model / TRACING_RULE.name)
     tracing: Tracing = load_tracing(model / TRACING_RULE.name)
     rule: Section = next(section for section in parse_doc(model / TRACING_RULE.name).sections if section.title.startswith("TraceableItem-BR-2:"))

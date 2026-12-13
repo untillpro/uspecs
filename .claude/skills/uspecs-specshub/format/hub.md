@@ -98,11 +98,11 @@ A deliverable is what is delivered and runs, or is installed, a file of `specs/d
 
 ## Project specification
 
-A project specification is the index of a software project for whoever develops it, brief, see [ProjectSpecification](../metamodel/ProjectSpecification.md), [Subsystem](../metamodel/Subsystem.md), and [Issue](../metamodel/Issue.md):
+A project specification is the index of a software project for whoever develops it, brief, see [ProjectSpecification](../metamodel/ProjectSpecification.md), [Architecture](../metamodel/Architecture.md), [Subsystem](../metamodel/Subsystem.md), [SubsystemComponent](../metamodel/SubsystemComponent.md), and [Issue](../metamodel/Issue.md):
 
 ```text
 <project>/
-  <project>.md           ProjectSpecification, the root subsystem
+  <project>.md           ProjectSpecification, with its Architecture, the root subsystem
   subsystems/
     payments.md          a Subsystem with subsystems or flows of its own
   issues/
