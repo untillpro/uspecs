@@ -107,16 +107,6 @@ li.focus {
   gap: var(--space-1);
 }
 
-.sh-links .counts,
-table.counts {
-  width: auto;
-}
-
-.sh-links .number {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
 .sh-links td {
   height: auto;
   min-height: 28px;

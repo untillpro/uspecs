@@ -3,17 +3,13 @@
 
 use super::*;
 
-/// The page of the product: its fields, its items by kind, its problems, and its open questions.
+/// The page of the product: its fields, its problems, and its open questions; its items are in the tree, not listed here.
 pub(in crate::app) fn home(model: &Model, state: State, gone: Option<&str>) -> Element {
     let title = model.product.as_ref().map_or(String::new(), |product| product.title.clone());
     let description = model.product.as_ref().map_or(String::new(), |product| product.description.clone());
     let fields = model.product.as_ref().map_or(Vec::new(), |product| product.fields.clone());
     let from = model.product.as_ref().map_or(0, |product| product.file);
     let glossary_file = model.glossary.as_ref().map_or(0, |glossary| glossary.file);
-    let mut kinds: BTreeMap<String, usize> = BTreeMap::new();
-    for item in &model.items {
-        *kinds.entry(spell(item.kind.name())).or_default() += 1;
-    }
     let root = model.root.display().to_string();
     let problem_count = model.problems.len();
     let todos: Vec<(usize, String)> = model.items.iter().enumerate().flat_map(|(index, item)| item.todos.iter().map(move |todo| (index, todo.clone()))).collect();
@@ -55,14 +51,6 @@ pub(in crate::app) fn home(model: &Model, state: State, gone: Option<&str>) -> E
             }
             if !description.is_empty() { p { class: "sh-desc", {rich(model, state, from, &description)} } }
             {fields_view(model, state, from, &fields)}
-            section { class: "sh-sec",
-                h2 { "Items" }
-                table { class: "sh-links counts",
-                    for (kind, count) in kinds {
-                        tr { key: "{kind}", td { "{kind}" } td { class: "number", "{count}" } }
-                    }
-                }
-            }
             section { class: "sh-sec",
                 h2 { "Problems" span { class: "sh-count", "{problem_count}" } }
                 if problem_count == 0 { p { class: "status", "None." } }

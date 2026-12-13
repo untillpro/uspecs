@@ -91,7 +91,7 @@ The page of an item lists what it and its parts link, and what links them, in tw
 
 ### UC-4-R3: The Product page
 
-The Product page shows the fields of the product, its items by kind, every problem, every open question, its star, and the version of the format it is written in, `SpecsHub 0.14`, marked when it is newer than uspecsui reads.
+The Product page shows the fields of the product, every problem, every open question, its star, and the version of the format it is written in, `SpecsHub 0.14`, marked when it is newer than uspecsui reads; not its items, which the tree shows.
 
 - upstreams:
   - [USPECSUI]
@@ -100,7 +100,7 @@ The Product page shows the fields of the product, its items by kind, every probl
 
 ### UC-4-R4: The page of a group
 
-The page of a collection, a topic, or a Context shows its title, the text of its index before its first `##`, its topics, each with the first sentence of what it holds and its number of items, then its items, each with its kind and its status.
+The page of a collection, a topic, or a Context shows its title, the text of its index before its first `##`, and its topics, each with the first sentence of what it holds and its number of items; not its items, which the tree shows under it, as no page lists the items that the tree shows.
 
 - upstreams:
   - [USPECSUI]
