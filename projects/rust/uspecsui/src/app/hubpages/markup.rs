@@ -3,19 +3,48 @@
 use super::*;
 use uspecs_model::{blocks, Block, ListItem};
 
-/// Lines of Markdown, as blocks: paragraphs, lists, tables, code, and quotes, each text with its links.
+/// Lines of Markdown, as blocks: paragraphs, lists, tables, code, and quotes, each text with its links; a `### ` heading in them, such
+/// as the diagram of a foundation part under `## Flows`, heads the blocks after it.
 pub(super) fn markdown(draw: &Draw, from: &str, lines: &[String]) -> Element {
     if lines.is_empty() {
         return rsx! {};
     }
-    let found = blocks(lines);
+    let parts = subsections(lines);
     rsx! {
         div { class: "sh-body",
-            for (position, block) in found.iter().enumerate() {
-                {block_of(draw, from, position, block)}
+            for (at, (heading, chunk)) in parts.iter().enumerate() {
+                div { key: "{at}", class: "sh-subsection",
+                    if let Some(heading) = heading {
+                        h3 { class: "sh-sub", {text(draw, from, heading)} }
+                    }
+                    for (position, block) in blocks(chunk).iter().enumerate() {
+                        {block_of(draw, from, position, block)}
+                    }
+                }
             }
         }
     }
+}
+
+/// Lines split at their `### ` headings, outside code: the lines before the first, with no heading, then each heading with its lines.
+fn subsections(lines: &[String]) -> Vec<(Option<String>, Vec<String>)> {
+    let mut found: Vec<(Option<String>, Vec<String>)> = vec![(None, Vec::new())];
+    let mut fenced = false;
+    for line in lines {
+        if line.trim_start().starts_with("```") {
+            fenced = !fenced;
+        }
+        match line.strip_prefix("### ") {
+            Some(heading) if !fenced => found.push((Some(heading.trim().to_string()), Vec::new())),
+            _ => {
+                if let Some((_, chunk)) = found.last_mut() {
+                    chunk.push(line.clone());
+                }
+            }
+        }
+    }
+    found.retain(|(heading, chunk)| heading.is_some() || chunk.iter().any(|line| !line.trim().is_empty()));
+    found
 }
 
 fn block_of(draw: &Draw, from: &str, position: usize, block: &Block) -> Element {
@@ -211,6 +240,16 @@ pub(super) fn text(draw: &Draw, from: &str, line: &str) -> Element {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn markdown_subsections() {
+        let lines: Vec<String> = ["Lead.", "```mermaid", "### not a heading", "```", "### Window", "What it is."].iter().map(|line| line.to_string()).collect();
+        let parts = subsections(&lines);
+        assert_eq!(parts.len(), 2);
+        assert_eq!(parts[0].0, None);
+        assert_eq!(parts[0].1.len(), 4);
+        assert_eq!(parts[1].0.as_deref(), Some("Window"));
+    }
 
     #[test]
     fn markdown_pieces() {

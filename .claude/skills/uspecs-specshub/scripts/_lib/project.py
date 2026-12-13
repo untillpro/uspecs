@@ -8,6 +8,8 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .flows import MAX_LABEL_ITEMS, arrows, flowchart, foundations, label_items
+from .format import FOUNDATION
 from .md import Bullet, Doc, Section, first_paragraph, parse_bullets, parse_doc, prose
 
 KEBAB: re.Pattern[str] = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -25,9 +27,6 @@ FIELD: re.Pattern[str] = re.compile(r"([a-z_]+): ?(.*)")
 TODO_MARK: re.Pattern[str] = re.compile(r"// TODO\([^)]+\): \S.*")
 GLOB_CHARS: re.Pattern[str] = re.compile(r"[*?\[]")
 # A node of a flowchart: its ID, then its shape and label, then its class
-NODE: re.Pattern[str] = re.compile(r"(\w+)\s*(\[\(\"[^\"]*\"\)\]|\[\[\"[^\"]*\"\]\]|\(\[\"[^\"]*\"\]\)|\[\"[^\"]*\"\])?(?::::(\w+))?")
-EDGE: re.Pattern[str] = re.compile(r"\s*-->(?:\|([^|]*)\|)?\s*")
-MAX_LABEL_ITEMS: int = 3
 # A line of `## Requires`: the tool, the command that `uspecs.py run` looks for, then what it is for
 TOOL: re.Pattern[str] = re.compile(r"(?P<name>[^,:`]+?)(?:, `(?P<command>[^`\s]+)`)?: (?P<what>.+)")
 # A line of `## Checks`: the command, what it covers, then its config file and the patterns of the files that trigger it
@@ -189,41 +188,6 @@ def list_files(folder: Path) -> list[str]:
             dirs[:] = [name for name in dirs if not name.startswith(".")]
             found += [(Path(current) / name).relative_to(folder).as_posix() for name in files]
         return sorted(found)
-
-
-def label_items(label: str) -> int:
-    """How many items the label of an edge names, `...` aside."""
-    return len([item for item in (part.strip() for part in label.split(",")) if item and item != "..."])
-
-
-def flowchart(lines: list[str], start: int, end: int) -> tuple[dict[str, tuple[str, str, str | None]], list[tuple[int, str]], set[str]]:
-    """The nodes of the Mermaid flowcharts of lines[start:end], each by its ID with its label, its shape, and its class; the labels of the edges, with their lines; and the IDs of the nodes that an edge links."""
-    nodes: dict[str, tuple[str, str, str | None]] = {}
-    labels: list[tuple[int, str]] = []
-    linked: set[str] = set()
-    inside: bool = False
-    for index in range(start, end):
-        line: str = lines[index].strip()
-        if line.startswith("```"):
-            inside = line.startswith("```mermaid")
-            continue
-        if not inside or not line or line.startswith(("flowchart", "graph", "classDef", "%%", "class ")):
-            continue
-        pieces: list[str | None] = EDGE.split(line)
-        for position, piece in enumerate(pieces):
-            if position % 2:
-                labels.append((index + 1, piece or ""))
-                continue
-            node = NODE.fullmatch((piece or "").strip())
-            if node is None:
-                continue
-            if len(pieces) > 1:
-                linked.add(node.group(1))
-            shape: str = node.group(2) or ""
-            label: str = re.sub(r"^[\[\(]+\"|\"[\]\)]+$", "", shape) if shape else node.group(1)
-            if node.group(1) not in nodes or shape:
-                nodes[node.group(1)] = (label, shape, node.group(3))
-    return nodes, labels, linked
 
 
 class Project:
@@ -489,7 +453,10 @@ class Project:
                 continue
             own: set[str] = {entry.name for entry in part.components + part.subsystems}
             parent: set[str] = {entry.name for entry in part.parent.components + part.parent.subsystems} if part.parent else set()
-            nodes, labels, linked = flowchart(part.doc.lines, section.start, section.end)
+            # `## Flows` with its subsections, a `### <Part>` per foundation part, up to the next `##`
+            end: int = next((other.line - 1 for other in part.doc.sections if other.line > section.line and other.level <= 2), len(part.doc.lines))
+            subsections: list[Section] = [other for other in part.doc.sections if section.line < other.line <= end and other.level == 3]
+            nodes, labels, linked = flowchart(part.doc.lines, section.start, end)
             for line_no, label in labels:
                 if label_items(label) > MAX_LABEL_ITEMS:
                     self.error(part.file, line_no, "Subsystem-BR-2", f"a label of an edge names {MAX_LABEL_ITEMS} items at most, then `...`: {label}")
@@ -507,6 +474,40 @@ class Project:
                     self.error(part.file, section.line, "Subsystem-BR-2", f"{name} is a component or a subsystem of the file, and no node of its diagram")
                 for node_id in sorted(set(nodes) - linked):
                     self.error(part.file, section.line, "Subsystem-BR-2", f"the node {node_id} has no edge: draw what it sends or receives, or remove it")
+            self.check_foundations(part, section, subsections, nodes, arrows(part.doc.lines, section.start, end), own)
+
+    def check_foundations(self, part: Part, section: Section, subsections: list[Section], nodes: dict[str, tuple[str, str, str | None]], drawn: list[tuple[int, str, str]], own: set[str]) -> None:
+        """One arrow per direction between two nodes, Subsystem-BR-2; each foundation part, Subsystem-BR-8, with a diagram of its own,
+        `### <name>`, which holds its arrows, and every arrow of a subsection one of its part."""
+        seen: dict[tuple[str, str], int] = {}
+        for line_no, sender, receiver in drawn:
+            if (sender, receiver) in seen:
+                self.error(part.file, line_no, "Subsystem-BR-2", f"a second arrow from {sender} to {receiver}, after line {seen[(sender, receiver)]}: one arrow per direction, its label what is sent")
+            else:
+                seen[(sender, receiver)] = line_no
+        parts: set[str] = {node_id for node_id, (label, _, _) in nodes.items() if all(name.strip() in own for name in label.split(","))}
+        found: dict[str, set[str]] = foundations(drawn, parts)
+
+        def under(line_no: int) -> Section | None:
+            return next((sub for sub in reversed(subsections) if sub.line < line_no), None)
+
+        for node_id, with_ in sorted(found.items()):
+            name: str = nodes[node_id][0]
+            own_section: Section | None = next((sub for sub in subsections if sub.title == name), None)
+            if own_section is None:
+                self.error(part.file, section.line, "Subsystem-BR-8", f"{name} has arrows with {len(with_)} of the {len(parts) - 1} other parts, more than {FOUNDATION} and a third of them: a foundation part, its arrows in a diagram of its own, `### {name}` under `## Flows`")
+                continue
+            for line_no, sender, receiver in drawn:
+                if node_id in (sender, receiver) and (where := under(line_no)) is not own_section and not (where is not None and nodes.get(sender if receiver == node_id else receiver, ("",))[0] == where.title):
+                    self.error(part.file, line_no, "Subsystem-BR-8", f"the arrow {sender} to {receiver} is of the foundation part {name}: in its diagram, `### {name}`, alone")
+        for sub in subsections:
+            node_id_of: str | None = next((node_id for node_id in found if nodes[node_id][0] == sub.title), None)
+            if node_id_of is None:
+                self.error(part.file, sub.line, "Subsystem-BR-8", f"`### {sub.title}` is no foundation part: only a part with arrows to more than {FOUNDATION} other parts, and to more than a third of them, has a diagram of its own")
+                continue
+            for line_no, sender, receiver in drawn:
+                if under(line_no) is sub and node_id_of not in (sender, receiver):
+                    self.error(part.file, line_no, "Subsystem-BR-8", f"the arrow {sender} to {receiver} is not of {sub.title}: in the main diagram")
 
     def check_uses(self, projects: dict[Path, Project]) -> None:
         """Each linked use is a project of the workspace; an unlinked one is marked `(external)`."""

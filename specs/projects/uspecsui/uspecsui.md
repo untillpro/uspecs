@@ -56,14 +56,12 @@ flowchart TD
   analyst -->|install.sh, then uspecsui| installer
   launcher -->|the folder to open| app
   installer -->|the folder to open| app
-  app -->|the folder, on a thread of its own| hub
+  app -->|the folder, on a thread of its own, the text searched| hub
   specs -->|the paths changed| hub
   hub -->|reads the workspace, Library, projects| specs
   hub -->|a product's folder| model
   model -->|reads a product's files| specs
-  hub -->|snapshots of the hub, the paths changed, off the UI thread| app
-  app -->|the text searched| hub
-  hub -->|matches, in batches, off the UI thread| app
+  hub -->|snapshots of the hub, matches, off the UI thread| app
   app -->|reads anatomy pages, design systems| specs
   app -->|the window, worksets, settings| state
   app -->|remote get-url origin, rev-parse| git

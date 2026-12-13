@@ -17,7 +17,32 @@ The window of the app: its tree of the hub, its tabs and pages, the drawings of 
 
 ## Flows
 
-The Window holds the state of the window, the signals of `State` and `Controls`, which every part reads as a context and changes; a page opens by `State::open`, which the Window places in a tab, and a part draws another inside its own, but never acts on another except through those signals. Only the Window takes the snapshots and the matches of the Hub, and saves the window to State; the Menus save the settings.
+The Window holds the state of the window, the signals of `State` and `Controls`, which every part reads as a context and changes; a page opens by `State::open`, which the Window places in a tab, and a part draws another inside its own, but never acts on another except through those signals. Only the Window takes the snapshots and the matches of the Hub, and saves the window to State; the Menus save the settings. The Window is a foundation part, with a diagram of its own.
+
+```mermaid
+flowchart TD
+  tree["Tree"]
+  pages["Pages"]
+  drawings["Drawings"]
+  menus["Menus"]
+  hub["Hub"]
+  state["State"]
+  specs[("Specifications")]:::technology
+  git["Git"]
+  npm["Npm"]
+  tree -->|ContextMenu, a right click on a row| menus
+  pages -->|a folder or a file of a project, off the UI thread| hub
+  pages -->|an interaction context, a component, a diagram| drawings
+  drawings -->|reads anatomy pages, design systems| specs
+  menus -->|Settings| state
+  menus -->|remote get-url origin, rev-parse| git
+  menus -->|the latest version asked| npm
+  classDef technology fill:#C9E7B7,color:#333
+```
+
+### Window
+
+What every other part opens a page through, and the one part that talks to the Hub and saves the window.
 
 ```mermaid
 flowchart TD
@@ -32,30 +57,17 @@ flowchart TD
   find["Find"]
   hub["Hub"]
   state["State"]
-  specs[("Specifications")]:::technology
-  git["Git"]
-  npm["Npm"]
   starters -->|the folder to open| window
-  window -->|the folder, on a thread of its own| hub
-  hub -->|snapshots of the hub, the paths changed, off the UI thread| window
-  window -->|the text searched| hub
-  hub -->|search::Batch, off the UI thread| window
+  window -->|the folder, the text searched| hub
+  hub -->|snapshots, search::Batch, off the UI thread| window
   window -->|state::Window, Layout, Status| state
   window -->|ContextMenu, a right click on the page or a tab| menus
   window -->|close the anatomy windows| drawings
   tree -->|Page, by State::open| window
-  tree -->|ContextMenu, a right click on a row| menus
   pages -->|Page, by State::open| window
-  pages -->|a folder or a file of a project, off the UI thread| hub
-  pages -->|an interaction context, a component, a diagram| drawings
   drawings -->|Page, by State::open| window
-  drawings -->|reads anatomy pages, design systems| specs
   panel -->|Page, by State::open| window
   menus -->|Back, Forward, a tab closed| window
-  menus -->|Settings| state
-  menus -->|remote get-url origin, rev-parse| git
-  menus -->|the latest version asked| npm
   worksets -->|state::Worksets, stars| window
   find -->|SearchBy::Contents, unfold:key| window
-  classDef technology fill:#C9E7B7,color:#333
 ```

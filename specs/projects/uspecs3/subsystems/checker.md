@@ -17,7 +17,7 @@
 - Specification, `.claude/skills/uspecs-specshub/scripts/_lib/prd.py`: `Prd`, the top of the stack, whose `check` runs every check of a product in its order
 - Marks, `.claude/skills/uspecs-specshub/scripts/_lib/generated.py`: the files that the checker writes marked as generated in `.gitattributes`, as `git check-attr` reads them
 - Workspace, `.claude/skills/uspecs-specshub/scripts/_lib/workspace.py`: `.uspecs/specshub.yml` and `repos.yml`, parsed by a YAML reader of its own, and the checks across the specifications
-- Projects, `.claude/skills/uspecs-specshub/scripts/_lib/project.py`: a project specification, its subsystems, issues, scope, and flows, and `Reporter`, which the Workspace and the Library report through
+- Projects, `.claude/skills/uspecs-specshub/scripts/_lib/project.py`, `.claude/skills/uspecs-specshub/scripts/_lib/flows.py`: a project specification, its subsystems, issues, scope, and flows, the nodes and arrows of their diagrams and their foundation parts in `flows.py`, and `Reporter`, which the Workspace and the Library report through
 - Deliverables, `.claude/skills/uspecs-specshub/scripts/_lib/deliverables.py`: the deliverables, and `deliverables.md` of each product, from the `ProductFacts` that the CLI gathers
 - Library, `.claude/skills/uspecs-specshub/scripts/_lib/library.py`: the rule sets of the Library and the own ones, which takes which, and `uspecs.py rules`
 - Run, `.claude/skills/uspecs-specshub/scripts/_lib/run.py`: `uspecs.py run`, the files changed mapped to the projects by their scopes, and their `## Checks` run
@@ -29,16 +29,13 @@
 
 ## Flows
 
-A product is one object, `Prd`, whose class stacks Loading, Fix, Checks, Design, Overview, and Specification, each a layer of mixins that calls the layers under it on the same object and never one above; a product never loads its workspace, nor the workspace a product: the CLI loads each, and hands the Workspace the `ProductFacts` of each product. No check prints: each reports an error that names its rule, and the CLI prints them, as Run and Mount print their own progress.
+A product is one object, `Prd`, whose class stacks Loading, Fix, Checks, Design, Overview, and Specification, each a layer of mixins that calls the layers under it on the same object and never one above; a product never loads its workspace, nor the workspace a product: the CLI loads each, and hands the Workspace the `ProductFacts` of each product. No check prints: each reports an error that names its rule, and the CLI prints them, as Run and Mount print their own progress. The CLI is a foundation part, with a diagram of its own.
 
 ```mermaid
 flowchart TD
-  agent(["Agent"])
-  tests["Tests"]
   metamodel["MetaModel"]
   format["Format"]
   example["Example"]
-  cli["CLI"]
   markdown["Markdown"]
   model["Model"]
   loading["Loading"]
@@ -61,10 +58,6 @@ flowchart TD
   specs[("Specifications")]:::technology
   git[["git"]]:::technology
   pyright[["Pyright"]]:::technology
-  agent -->|commands, a specification| cli
-  tests -->|uspecs.py reserve, against bare remotes| cli
-  cli -->|the folder of a product, Tracing| specification
-  specification -->|errors, notes, todos| cli
   specification -->|the checks, in order| checks
   specification -->|the check of the design| design
   specification -->|the check of .overview.md and its marks| overview
@@ -82,7 +75,6 @@ flowchart TD
   overview -->|.overview.md| specs
   overview -->|the files that the checker writes| marks
   marks -->|check-attr| git
-  cli -->|ProductFacts| workspace
   workspace -->|the folder of the Library| loading
   workspace -->|the folder of each project| projects
   workspace -->|each deliverable, ProductFacts| deliverables
@@ -90,22 +82,47 @@ flowchart TD
   deliverables -->|the lines of a flowchart| projects
   projects -->|ls-files| git
   library -->|## Rules of each index of a rule set| specs
-  cli -->|a Taker, IDs| library
-  cli -->|the Workspace, the projects, --base| run
   run -->|the files changed| projects
   run -->|diff --name-only| git
-  cli -->|the Workspace, the names, --pull| mount
   mount -->|clone --bare, worktree add| git
-  cli -->|the folders of the hub, SPECSHUB| migrate
   migrate -->|indexes renamed, links, versions, ...| specs
-  cli -->|the items, the series, the remote| reserve
   reserve -->|_uspecs-ids, by fetch and push| git
-  cli -->|a Prd, the words, IDs, ...| query
   query -->|reads, for uspecs.py metamodel| format
   query -->|reads the elements| metamodel
-  cli -->|SKILL_DIR, --fix| skill
   skill -->|reads the rule IDs of the checks, by ast| checks
   skill -->|reads, in the checks of the skill| example
   skill -->|--outputjson, by uvx| pyright
   classDef technology fill:#C9E7B7,color:#333
+```
+
+### CLI
+
+What the agent and the tests run: it parses the command, loads what it names, hands it to the part that does it, and prints what that part reports.
+
+```mermaid
+flowchart TD
+  agent(["Agent"])
+  tests["Tests"]
+  cli["CLI"]
+  specification["Specification"]
+  workspace["Workspace"]
+  library["Library"]
+  run["Run"]
+  mount["Mount"]
+  migrate["Migrate"]
+  reserve["Reserve"]
+  query["Query"]
+  skill["Skill"]
+  agent -->|commands, a specification| cli
+  tests -->|uspecs.py reserve, against bare remotes| cli
+  cli -->|the folder of a product, Tracing| specification
+  specification -->|errors, notes, todos| cli
+  cli -->|ProductFacts| workspace
+  cli -->|a Taker, IDs| library
+  cli -->|the Workspace, the projects, --base| run
+  cli -->|the Workspace, the names, --pull| mount
+  cli -->|the folders of the hub, SPECSHUB| migrate
+  cli -->|the items, the series, the remote| reserve
+  cli -->|a Prd, the words, IDs, ...| query
+  cli -->|SKILL_DIR, --fix| skill
 ```

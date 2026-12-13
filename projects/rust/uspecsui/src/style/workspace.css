@@ -61,7 +61,8 @@ article .sh-cpath code,
 article .sh-cpath .chip {
   font-family: var(--font-mono);
 }
-article h2.sh-sub {
+article h2.sh-sub,
+.sh-body h3.sh-sub {
   margin: var(--space-4) 0 var(--space-2);
   font-size: 13px;
   font-weight: 600;
@@ -196,4 +197,9 @@ table.sh-table td {
 ::highlight(sh-find-current) {
   background-color: var(--warning);
   color: var(--chrome);
+}
+
+/* A subsection of the Markdown of a page, such as the diagram of a foundation part under its flows, after the blocks before it */
+.sh-body .sh-subsection + .sh-subsection {
+  margin-top: var(--space-5);
 }

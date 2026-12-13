@@ -7,7 +7,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .md import Bullet, Doc, Section, first_paragraph, parse_bullets, parse_doc, prose
-from .project import KEBAB, LINK, MAX_LABEL_ITEMS, Reporter, flowchart, label_items
+from .flows import MAX_LABEL_ITEMS, flowchart, label_items
+from .project import KEBAB, LINK, Reporter
 
 DELIVERABLE_BULLETS: list[str] = ["kind", "delivered", "built_from", "built_by", "builds"]
 DELIVERABLE_REQUIRED: frozenset[str] = frozenset({"kind", "delivered", "built_from"})
