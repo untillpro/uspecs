@@ -1,5 +1,5 @@
 ---
-specshub: 0.19
+specshub: 0.20
 ---
 
 # Kiosk & QR Ordering Platform

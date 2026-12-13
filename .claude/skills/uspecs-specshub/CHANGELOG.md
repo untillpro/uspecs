@@ -2,6 +2,10 @@
 
 The versions of the specification format, `specshub`, that the skill writes, the newest first, each with what a specification has to do. The minor is raised for a new form that no specification breaks, the major for a change that makes specifications fail, once the format is at 1.0; before it, `0.x` raises the minor for both, and makes no promise.
 
+## 0.20
+
+- A Scenario has exactly one `When`, Scenario-BR-6, checked by the tool: the actions of the actor are `And` under it, and its checks come after it; a check between two actions becomes a Scenario of its own, of the step whose outcome it checks, Scenario-BR-3; run `check.py`, and split or rewrite each Scenario it reports
+
 ## 0.19
 
 - A condition has one form everywhere, UseCase-BR-15: `is`, with values joined by `or`, `is not`, `has` and `has no` for a field of several values, and `all of`, `any of`, or `none of` before a path through a collection; nothing written in the form of 0.18 changes; read the conditions written in words, e.g. "does not have the permission", and write those on a field in the form
