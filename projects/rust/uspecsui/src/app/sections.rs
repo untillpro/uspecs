@@ -124,12 +124,13 @@ pub(super) fn go_to(id: &str, section: &str, flash: bool) {
     let _ = document::eval(&format!("window.shGo && window.shGo({id}, {section}, {flash});"));
 }
 
-/// A section of the page of an item: its id on the page, its heading, its count, whether it is the section that the page is about, Paths
+/// A section of the page of an item: its id on the page, its heading, its count, none for a section that lists nothing, such as a
+/// diagram or a paragraph, whether it is the section that the page is about, Paths
 /// on the page of a use case, its action, what it holds, and whether it is folded until it is opened.
 pub(super) struct Section {
     pub(super) id: String,
     pub(super) heading: String,
-    pub(super) count: usize,
+    pub(super) count: Option<usize>,
     pub(super) emphasis: bool,
     pub(super) action: Option<Element>,
     pub(super) body: Element,
@@ -139,7 +140,12 @@ pub(super) struct Section {
 impl Section {
     /// A section with no action, which the page is not about.
     pub(super) fn plain(id: impl Into<String>, heading: impl Into<String>, count: usize, body: Element) -> Self {
-        Section { id: id.into(), heading: heading.into(), count, emphasis: false, action: None, body, folded_first: false }
+        Section { id: id.into(), heading: heading.into(), count: Some(count), emphasis: false, action: None, body, folded_first: false }
+    }
+
+    /// The same section with no count, as it lists nothing.
+    pub(super) fn uncounted(self) -> Self {
+        Section { count: None, ..self }
     }
 
     /// The same section, folded until it is opened.
@@ -250,7 +256,7 @@ pub(super) fn item_sections(model: &Model, state: State, index: usize) -> Elemen
 
 /// Sections of a page, by the key of the page: the bar of them, on a page of two or more, then each.
 pub(super) fn sections_view(state: State, page: &str, sections: Vec<Section>) -> Element {
-    let bar: Vec<(String, String, usize, bool, String)> =
+    let bar: Vec<(String, String, Option<usize>, bool, String)> =
         sections.iter().map(|section| (section.id.clone(), section.heading.clone(), section.count, section.emphasis, section.fold(page))).collect();
     let keys: Vec<String> = sections.iter().map(|section| section.fold(page)).collect();
     rsx! {
@@ -269,7 +275,7 @@ pub(super) fn sections_view(state: State, page: &str, sections: Vec<Section>) ->
 }
 
 /// A section in the bar: its name and its count, the one that the page is about in bold; a click opens the section and goes to it.
-fn bar_link(state: State, fold: String, id: String, heading: String, count: usize, emphasis: bool) -> Element {
+fn bar_link(state: State, fold: String, id: String, heading: String, count: Option<usize>, emphasis: bool) -> Element {
     rsx! {
         a {
             key: "{id}",
@@ -281,7 +287,9 @@ fn bar_link(state: State, fold: String, id: String, heading: String, count: usiz
                 go_to(&id, &id, false);
             },
             "{heading}"
-            span { class: "n", "{count}" }
+            if let Some(count) = count {
+                span { class: "n", "{count}" }
+            }
         }
     }
 }
@@ -335,7 +343,9 @@ fn section_view(state: State, page: &str, section: Section) -> Element {
                     {icon(twisty)}
                 }
                 h2 { "{heading}" }
-                span { class: "sh-count", "{count}" }
+                if let Some(count) = count {
+                    span { class: "sh-count", "{count}" }
+                }
                 if let Some(act) = act { {act} }
             }
             // Folded, its body is drawn hidden, so that Find in the page counts what it holds, and unfolds it when it steps there; but a

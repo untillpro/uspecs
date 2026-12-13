@@ -57,7 +57,7 @@ pub(super) fn doc_page(draw: &Draw, key: &str, doc: &Doc, kind: Element, words: 
     let sections: Vec<Section> = doc
         .sections
         .iter()
-        .map(|section| Section::plain(format!("sec-{}", md_slug(&section.title)), section.title.clone(), count_of(&section.lines), markdown(draw, &doc.path, &section.lines)))
+        .map(|section| markdown_section(draw, doc, section))
         .collect();
     rsx! {
         article {
@@ -69,6 +69,14 @@ pub(super) fn doc_page(draw: &Draw, key: &str, doc: &Doc, kind: Element, words: 
             {sections_view(draw.state, key, sections)}
         }
     }
+}
+
+/// A section of a Markdown file as it is: its count that of its bullets, none when it lists nothing, as `## Flows`, a diagram, or a
+/// paragraph.
+fn markdown_section(draw: &Draw, doc: &Doc, section: &ws::Section) -> Section {
+    let count = count_of(&section.lines);
+    let shown = Section::plain(format!("sec-{}", md_slug(&section.title)), section.title.clone(), count, markdown(draw, &doc.path, &section.lines));
+    if count == 0 { shown.uncounted() } else { shown }
 }
 
 /// The count of a section: its entries, the bullets at its left.
@@ -200,7 +208,7 @@ fn with_parts(draw: &Draw, project: &Project, parts: &[ws::Component], doc: &Doc
         listed.sort_by_key(|part| part.name.to_lowercase());
         return Some(Section::plain("sec-parts", "Parts", listed.len(), components_list(draw, project, &listed)).folded_first());
     }
-    Some(Section::plain(format!("sec-{}", md_slug(&section.title)), section.title.clone(), count_of(&section.lines), markdown(draw, &doc.path, &section.lines)))
+    Some(markdown_section(draw, doc, section))
 }
 
 /// The parts of a project or of a subsystem, components and subsystems, a line each: its tile, its name, a link to its page, each of its paths a chip, a
