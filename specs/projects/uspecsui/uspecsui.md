@@ -26,10 +26,11 @@ The viewer of the specifications, a desktop app in Rust with Dioxus, and its npm
 ## Components
 
 - Model, `crates/uspecs-model/`: reads a specification into its model, its items and their links; `tests/parity.rs` checks it against `uspecs.py`
-- Hub, `src/hub.rs`, `src/watch.rs`, `src/workspace.rs`, `src/search.rs`: the products of a folder, or of the workspace it is in, with its Library, its deliverables, and its projects, read off the UI thread, and read again when their files change; the files of the Scope of each project listed and searched on threads of their own, with the crates of ripgrep
+- Hub, `src/hub.rs`, `src/watch.rs`, `src/workspace.rs`, `src/workspace/`, `src/search.rs`: the products of a folder, or of the workspace it is in, with its Library, its deliverables, and its projects, read off the UI thread, and read again when their files change; the files of the Scope of each project listed and searched on threads of their own, with the crates of ripgrep
 - State, `src/state.rs`, `src/settings.rs`: what the app keeps between runs, and what the person chooses
 - Launcher, `npm/`, `scripts/`: the npm package, its launcher, and the staging of its app
 - Installer, `install/`: installs the alpha on Windows and on macOS
+- Packaging, `.cargo/`, `icons/`: what the builds that ship carry, the C runtime linked into the `.exe` of Windows, and the icons of the app, which `icons/build.sh` writes from their SVGs, with the `assets.css` of the design system of the Library
 
 ## Subsystems
 
@@ -44,6 +45,7 @@ flowchart TD
   analyst(["Analyst"])
   launcher["Launcher"]
   installer["Installer"]
+  packaging["Packaging"]
   app["App"]
   hub["Hub"]
   model["Model"]
@@ -64,6 +66,7 @@ flowchart TD
   hub -->|snapshots of the hub, matches, off the UI thread| app
   app -->|reads anatomy pages, design systems| specs
   app -->|the window, worksets, settings| state
+  packaging -->|assets.css, by icons/build.sh| specs
   app -->|remote get-url origin, rev-parse| git
   app -->|the latest version asked| npm
   model -->|a specification, by uv run in the parity test| uspecs3

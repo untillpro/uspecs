@@ -1,6 +1,6 @@
 # Project
 
-A software project of the hub, its specification read into three parts, as the tree opens it: its Architecture, the project as its root subsystem; its Scope, the files it is; and its Rules, what holds for its code.
+A software project of the hub, its specification read into three parts: its Architecture, the project as its root subsystem; its Scope, the files it is, which the tree shows under its components, and those at its root under the project; and its Rules, what holds for its code.
 
 - status: approved
 - type: Entity

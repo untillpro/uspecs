@@ -72,3 +72,11 @@ Every change of a project passes its `## Checks` before it is called done. `uspe
 - checked_by: tool
 - violation: a change of `payments/bill.go` of `order-backend`, and `go vet ./...` of its `## Checks` fails; `## Requires` names ``Go, `go` `` and `go` is not on the PATH
 - fix: the code fixed until `uspecs.py run` passes; Go installed
+
+### ProjectSpecification-BR-6: Its components cover its scope
+
+Every file of the scope in a folder under the root is in a component or a subsystem, of the project or of a subsystem of it, by a path that names it, its folder, or a pattern that matches it; the files right at the root are the project's own, its manifests, its lock files, its license, its README, and are in none. So the components are the map of the code, and the tree of uspecsui shows them alone. Checked when the code is there.
+
+- checked_by: tool
+- violation: `tools/fixtures.go` of `order-backend`, in its scope, in no component
+- fix: a component Fixtures, `tools/`, or `!tools/` in the scope when it is no part of the project

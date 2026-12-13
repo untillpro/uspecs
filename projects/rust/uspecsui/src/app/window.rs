@@ -21,17 +21,12 @@ fn reindex(hub: Signal<Option<Arc<Hub>>>, mut file_index: Signal<Option<Arc<sear
     });
 }
 
-/// A key of a folder of a project, `project/<p>/dir/<path>`, which has no page: the Scope of its project, and the rows of the tree
-/// that open down to the folder, the folder too.
-fn folder_scope(key: &str) -> Option<(String, Vec<String>)> {
+/// A key of a folder of a project, `project/<p>/dir/<path>`, which has no page: the Scope of its project, the page shown, and the key
+/// itself, whose rows of the tree, down to the component whose path holds the folder, open when the workspace is read.
+fn folder_scope(key: &str) -> Option<(String, String)> {
     let rest = key.strip_prefix("project/")?;
-    let (project, path) = rest.split_once("/dir/")?;
-    let mut open = vec![hubtree::section_key("Projects"), hubtree::ws_key(&format!("project/{project}")), hubtree::ws_key(&format!("project/{project}/scope"))];
-    let names: Vec<&str> = path.split('/').collect();
-    for count in 1..=names.len() {
-        open.push(hubtree::ws_key(&format!("project/{project}/dir/{}", names[..count].join("/"))));
-    }
-    Some((format!("project/{project}/scope"), open))
+    let (project, _) = rest.split_once("/dir/")?;
+    Some((format!("project/{project}/scope"), key.to_string()))
 }
 
 #[component]
@@ -69,7 +64,7 @@ pub fn App() -> Element {
             first
         });
         active = tabs.iter().position(|tab| tab.page == shown_page).unwrap_or(0);
-        let mut start_open: Vec<String> = Vec::new();
+        let mut start_open: Option<String> = None;
         // The tabs pinned first, in their order, as a state written by hand may not have them; the active tab where it went
         let shown = tabs[active].page.clone();
         tabs.sort_by_key(|tab| !tab.pinned);
@@ -79,8 +74,8 @@ pub fn App() -> Element {
             let hub_page = ["library", "deliverable/", "project/"].iter().any(|start| key.starts_with(start));
             // A folder, which has no page, the Scope of its project, the folder open in the tree
             let page = match folder_scope(key) {
-                Some((scope, open)) => {
-                    start_open = open;
+                Some((scope, folder)) => {
+                    start_open = Some(folder);
                     Page::Hub(scope)
                 }
                 None if hub_page => Page::Hub(key.clone()),
@@ -110,7 +105,9 @@ pub fn App() -> Element {
     let found = use_signal(|| Arc::new(HashMap::<String, HashMap<usize, Found>>::new()));
     let found_for = use_signal(String::new);
     let folded = use_signal(HashSet::<String>::new);
-    let expanded = use_signal(|| saved.expanded.iter().chain(&start_open).cloned().collect::<HashSet<String>>());
+    let expanded = use_signal(|| saved.expanded.iter().cloned().collect::<HashSet<String>>());
+    // A folder of --open, its rows opened once the workspace is read, as the components over it are known only then
+    let mut open_folder = use_signal(|| start_open.clone());
     let panel = use_signal(|| saved.panel.tab);
     let todo_who = use_signal(|| saved.panel.who.clone());
     let todo_text = use_signal(|| saved.panel.todo_text.clone());
@@ -449,7 +446,14 @@ pub fn App() -> Element {
         }
         let mut expanded = state.expanded;
         // The groups down to it open, and the sections and the kinds of the Library down to it, closed by a key of their own, too
-        let shown = reveal(&hub, &page);
+        let mut shown = reveal(&hub, &page);
+        let folder = open_folder.peek().clone();
+        if let Some(folder) = folder
+            && hub.workspace.is_some()
+        {
+            shown.extend(hubtree::hub_reveal(&hub, &folder));
+            open_folder.set(None);
+        }
         let missing: Vec<String> = shown.iter().filter(|key| !expanded.peek().contains(*key)).cloned().collect();
         let closed: Vec<String> = shown.iter().map(|key| format!("{CLOSED}{key}")).filter(|key| expanded.peek().contains(key)).collect();
         if !missing.is_empty() || !closed.is_empty() {

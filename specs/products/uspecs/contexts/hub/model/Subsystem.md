@@ -1,6 +1,6 @@
 # Subsystem
 
-A part of a project, recursive, as the C3 view of C4 has it: its components, its subsystems, and the flows between them; a line of its parent until it has subsystems or flows of its own, then a file, and a row under the Architecture of its project.
+A part of a project, recursive, as the C3 view of C4 has it: its components, its subsystems, and the flows between them; a line of its parent until it has subsystems or flows of its own, then a file; a row of the tree, under its project or its subsystem, as a component is.
 
 - status: approved
 - type: ValueObject

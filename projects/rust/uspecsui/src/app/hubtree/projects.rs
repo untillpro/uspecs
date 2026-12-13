@@ -1,5 +1,5 @@
-//! The sections Deliverables and Projects of the tree of a hub: each project with its scope, its components, its architecture, and
-//! its rules, and the folders, the files, and the lines found of its scope.
+//! The sections Deliverables and Projects of the tree of a hub: each project as its root subsystem, the files at the root of its
+//! scope, then its parts, components and subsystems by name, with their folders and files, then its rules, and the folders, the files, and the lines found of its scope.
 
 use super::*;
 
@@ -34,7 +34,7 @@ pub(in crate::app) fn deliverables_section(view: &HubView) -> Element {
     }
 }
 
-/// The projects: each with its scope, its architecture, and its own rules; those it takes from the Library are links on its page.
+/// The projects: each with the files at the root of its scope, its parts, and its own rules; those it takes from the Library are links on its page.
 pub(in crate::app) fn projects_section(view: &HubView) -> Element {
     let shown: Vec<&Project> = view
         .workspace
@@ -71,29 +71,27 @@ fn project_view(view: &HubView, project: &Project) -> Element {
     let searching = view.searching();
     let whole = view.hit(&[&project.name]);
     let file_hits = view.file_hits(project);
-    let components: Vec<&ws::Component> = project.components.iter().filter(|component| whole || component_hits(view, component)).collect();
+    let components = project.components.iter().filter(|component| whole || component_hits(view, component));
     let rules_count = project.rules().count();
     rsx! {
         div { key: "{key}", class: "group",
             {ws_row_menu(view, &format!("{key}-row"), 1, Some((key.clone(), open)), tile("project", "PRJ", "Project"), &project.name, "", None, &status, Some(Page::Hub(page.clone())), "", true, "", None, view.fold(open, Some(&key), project_keys(project), &project.name))}
             if open {
-                // What the project is first, then where its files are, then what holds for its code
-                if !components.is_empty() || (!searching && !project.components.is_empty()) {
-                    {part_view(view, project, "architecture", "Architecture", "", project.components.len(), groups_view(view, project, &format!("{page}/architecture"), &components, 3))}
-                }
-                // Searched, the folders and the files that match, under the folders over them, rather than what is at its root
+                // As its root subsystem: the files at the root of its scope, then its parts, its folders under them, then what holds for
+                // its code; searched, the folders and the files that match, under the folders over them, rather than the files at its root
                 if searching && !file_hits.is_empty() {
-                    {part_view(view, project, "scope", "Scope", &project.root, file_hits.len(), found_rows(view, project, file_hits, 3))}
+                    {found_rows(view, project, file_hits, 2)}
                 } else if !searching || whole {
-                    {part_view(view, project, "scope", "Scope", &project.root, project.scope.len(), rsx! {
-                        for entry in project.scope.iter() {
-                            {entry_row(view, project, entry.trim_end_matches('/'), entry.ends_with('/'), entry.trim_end_matches('/'), 3, true)}
-                        }
-                    })}
+                    for entry in project.scope.iter().filter(|entry| !entry.ends_with('/')) {
+                        {entry_row(view, project, entry, false, entry, 2, true)}
+                    }
+                }
+                for component in by_name(components) {
+                    {component_view(view, project, component, 2)}
                 }
                 if !searching || whole || project.rules().any(|rule| view.rule_hit(rule)) {
                     // Its own rules alone: those it takes from the Library are links on its page, not rows here
-                    {part_view(view, project, "rules", "Rules", "", rules_count, rsx! {
+                    {part_view(view, project, "rules", "Rules", rules_count, rsx! {
                         for own in project.own.iter() {
                             for topic in own.topics.iter() {
                                 {topic_view(view, &page, &[page.as_str()], topic, 3)}
@@ -106,44 +104,34 @@ fn project_view(view: &HubView, project: &Project) -> Element {
     }
 }
 
-/// Whether a component, or one of its parts, holds the text searched.
-fn component_hits(view: &HubView, component: &ws::Component) -> bool {
-    view.hit(&[&component.name, &component.what]) || component.parts.iter().any(|part| component_hits(view, part))
+/// Components and subsystems together, by name, case aside, as a subsystem lists its parts.
+fn by_name<'a>(parts: impl Iterator<Item = &'a ws::Component>) -> Vec<&'a ws::Component> {
+    let mut parts: Vec<&ws::Component> = parts.collect();
+    parts.sort_by_key(|part| part.name.to_lowercase());
+    parts
 }
 
-/// Components, then Subsystems, of the Architecture of a project or of a subsystem, `owner` its page: each a row as a kind of the
-/// Library is, open until closed, with its count, a click opening or closing it, as it opens no page; an empty one left out.
-fn groups_view(view: &HubView, project: &Project, owner: &str, components: &[&ws::Component], depth: usize) -> Element {
-    let groups: Vec<(String, &str, Vec<&ws::Component>)> = [(false, "Components"), (true, "Subsystems")]
-        .into_iter()
-        .map(|(subsystems, title)| (group_key(owner, subsystems), title, components.iter().copied().filter(|component| component.subsystem == subsystems).collect::<Vec<_>>()))
-        .filter(|(.., picked)| !picked.is_empty())
-        .collect();
-    rsx! {
-        for (key, title, picked) in groups {
-            div { key: "{key}", class: "group",
-                {
-                    let open = view.unshut(&key);
-                    rsx! {
-                        {ws_row(view, &format!("{key}-row"), depth, Some((format!("{CLOSED}{key}"), open)), file_icon("folder"), "", title, Some(picked.len()), "", None, "cat kind")}
-                        if open {
-                            for component in picked {
-                                {component_view(view, project, component, depth + 1)}
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
+/// Whether a component, or one of its parts, holds the text searched.
+fn component_hits(view: &HubView, component: &ws::Component) -> bool {
+    let hit = |one: &ws::Component| view.hit(&[&one.name, &one.what]);
+    hit(component) || part_hits(component, &hit)
+}
+
+/// Whether a part of a subsystem, at any depth, is what `hit` finds, so that, searched, the subsystem opens by itself to show it.
+fn part_hits(component: &ws::Component, hit: &dyn Fn(&ws::Component) -> bool) -> bool {
+    component.parts.iter().any(|part| hit(part) || part_hits(part, hit))
 }
 
 /// A component or a subsystem of a project: its row, which opens its page, and, open, the folders and the files of its paths, then
-/// its own components and subsystems, of a subsystem with a file.
+/// its parts, components and subsystems together, by name, of a subsystem with a file.
 fn component_view(view: &HubView, project: &Project, component: &ws::Component, depth: usize) -> Element {
     let page = format!("project/{}/architecture/{}", project.name, component.name);
     let key = ws_key(&page);
-    let open = view.opened(&key);
+    // Searched, a subsystem opens by itself when a part of it matches, to that part alone, unless it matches itself; its own open
+    // state again once the search is cleared
+    let searched = view.searching() && part_hits(component, &|one: &ws::Component| view.hit(&[&one.name, &one.what]));
+    let whole = !view.searching() || view.hit(&[&component.name, &component.what]);
+    let open = view.opened(&key) || searched;
     let (code, words) = if component.subsystem { ("SUB", "Subsystem") } else { ("CMP", "Component") };
     let toggle = (!component.paths.is_empty() || !component.parts.is_empty()).then(|| (key.clone(), open));
     let mut under = Vec::new();
@@ -153,14 +141,16 @@ fn component_view(view: &HubView, project: &Project, component: &ws::Component, 
         div { key: "{key}", class: "group",
             {ws_row_menu(view, &format!("{key}-row"), depth, toggle, tile("project", code, words), &component.name, &component.what, None, "", Some(Page::Hub(page.clone())), "", false, "", None, fold)}
             if open {
-                for path in component.paths.iter() {
+                for path in component.paths.iter().filter(|_| whole || !searched) {
                     {
                         let path = path.trim_start_matches("./");
                         let dir = path.ends_with('/') || !path.rsplit('/').next().unwrap_or(path).contains('.');
                         entry_row(view, project, path.trim_end_matches('/'), dir, path.trim_end_matches('/'), depth + 1, false)
                     }
                 }
-                {groups_view(view, project, &page, &component.parts.iter().collect::<Vec<_>>(), depth + 1)}
+                for part in by_name(component.parts.iter().filter(|part| whole || component_hits(view, part))) {
+                    {component_view(view, project, part, depth + 1)}
+                }
             }
         }
     }
@@ -168,7 +158,7 @@ fn component_view(view: &HubView, project: &Project, component: &ws::Component, 
 
 /// A folder or a file of a project, by its path from the root of the project, its label as the tree shows it: a folder opening to
 /// what it holds, read when it first opens, by a click, as it has no page of its own, its right-click menu that of the folder; a file
-/// opening its page; under Scope, `marks`, each with the component it is of.
+/// opening its page; at the root of the project, `marks`, each with the component it is of.
 pub(in crate::app) fn entry_row(view: &HubView, project: &Project, path: &str, dir: bool, label: &str, depth: usize, marks: bool) -> Element {
     let kind = if dir { "dir" } else { "file" };
     let page = format!("project/{}/{kind}/{path}", project.name);
@@ -190,29 +180,18 @@ pub(in crate::app) fn entry_row(view: &HubView, project: &Project, path: &str, d
     }
 }
 
-/// A part of a project, Scope, Architecture, or Rules: its row, which opens its page, and, open, what it holds.
-fn part_view(view: &HubView, project: &Project, part: &str, title: &str, what: &str, count: usize, body: Element) -> Element {
+/// Rules of a project: its row, which opens its page, and, open, its own topics. Its Architecture and its Scope have pages, from its
+/// project page, but no rows: its parts are rows of the project, as of its root subsystem, its folders under the parts whose paths
+/// name them, and its files at its root under the project.
+fn part_view(view: &HubView, project: &Project, part: &str, title: &str, count: usize, body: Element) -> Element {
     let page = format!("project/{}/{part}", project.name);
     let key = ws_key(&page);
-    let open = view.opened(&key) || (view.searching() && (part != "scope" || !view.file_hits(project).is_empty()));
-    let label = if what.is_empty() { title.to_string() } else { format!("{title} · {what}") };
-    // What opens under it: the components and their folders, the folders, or its own topics
-    let under = match part {
-        "architecture" => {
-            let mut keys = Vec::new();
-            for component in project.components.iter() {
-                keys.push(ws_key(&format!("project/{}/architecture/{}", project.name, component.name)));
-                component_keys(project, component, &mut keys);
-            }
-            keys
-        }
-        "scope" => vec![ws_key(&format!("project/{}/dir/", project.name))],
-        _ => topic_keys(project.own.iter().flat_map(|set| set.topics.iter())),
-    };
+    let open = view.opened(&key) || view.searching();
+    let under = topic_keys(project.own.iter().flat_map(|set| set.topics.iter()));
     let fold = view.fold(open, Some(&key), under, title);
     rsx! {
         div { key: "{key}", class: "group",
-            {ws_row_menu(view, &format!("{key}-row"), 2, Some((key.clone(), open)), file_icon("folder"), "", &label, Some(count), "", Some(Page::Hub(page.clone())), "cat part", false, "", None, fold)}
+            {ws_row_menu(view, &format!("{key}-row"), 2, Some((key.clone(), open)), file_icon("folder"), "", title, Some(count), "", Some(Page::Hub(page.clone())), "cat part", false, "", None, fold)}
             if open { {body} }
         }
     }
@@ -329,5 +308,25 @@ pub(in crate::app) fn DirRows(project: String, dir: String, depth: usize, marks:
         },
         Some(Loaded::Failed(why)) => rsx! { div { class: "sh-row cat muted", style: "padding-left: {indent}px", title: "{why}", "Not read" } },
         Some(Loaded::File(..)) => rsx! {},
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn named(name: &str, parts: Vec<ws::Component>) -> ws::Component {
+        ws::Component { name: name.into(), subsystem: !parts.is_empty(), parts, ..Default::default() }
+    }
+
+    #[test]
+    fn a_subsystem_opens_to_a_part_found_at_any_depth() {
+        let app = named("App", vec![named("Window", vec![named("Tabs", Vec::new())]), named("Find", Vec::new())]);
+        let finds = |text: &'static str| move |one: &ws::Component| one.name.to_lowercase().contains(text);
+        assert!(part_hits(&app, &finds("tabs")));
+        assert!(part_hits(&app, &finds("find")));
+        // Not by its own name, nor by a part of another
+        assert!(!part_hits(&app, &finds("app")));
+        assert!(!part_hits(&named("Hub", Vec::new()), &finds("tabs")));
     }
 }

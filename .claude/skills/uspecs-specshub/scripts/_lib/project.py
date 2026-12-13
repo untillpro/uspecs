@@ -550,6 +550,43 @@ class Project:
             elif not GLOB_CHARS.search(rel) and not self.scope.holds(rel, (root / rel).is_dir()):
                 self.error(file, line, "ProjectSpecification-BR-3", f"`{path}` is out of the scope of {self.id}")
 
+    def check_coverage(self) -> None:
+        """Every file of the scope in a folder is in a component or a subsystem, by a path that names it, its folder, or a pattern; the
+        files right at the root are the project's own; each gap named once, by the highest folder that no component covers any of."""
+        root: Path | None = self.root
+        if root is None or not root.is_dir():
+            return
+        self.scoped_files()
+        files: list[str] = [rel for rel in self.files or [] if "/" in rel]
+        paths: list[str] = [path.strip().removeprefix("./").strip("/") for part in self.parts for entry in part.components + part.subsystems for path in entry.paths]
+        patterns: list[re.Pattern[str]] = [pattern_regex(path)[0] for path in paths if GLOB_CHARS.search(path)]
+        plain: list[str] = [path for path in paths if path and not GLOB_CHARS.search(path)]
+
+        def covered(rel: str) -> bool:
+            folders: list[str] = ["/".join(rel.split("/")[: count + 1]) for count in range(rel.count("/") + 1)]
+            return any(rel == path or rel.startswith(path + "/") for path in plain) or any(pattern.fullmatch(prefix) for pattern in patterns for prefix in folders)
+
+        gaps: list[str] = [rel for rel in files if not covered(rel)]
+        if not gaps:
+            return
+        open_: set[str] = set(gaps)
+        named: list[str] = []
+        for rel in gaps:
+            pieces: list[str] = rel.split("/")
+            # The highest folder over it of which no file is covered, or the file itself
+            name: str = rel
+            for count in range(1, len(pieces)):
+                folder: str = "/".join(pieces[:count]) + "/"
+                if all(other in open_ for other in files if other.startswith(folder)):
+                    name = folder
+                    break
+            if name not in named:
+                named.append(name)
+        section: Section | None = self.main.sections.get("Components")
+        line: int = section.line if section else 1
+        for name in named:
+            self.error(self.file, line, "ProjectSpecification-BR-6", f"`{name}`, in the scope of {self.id}, is in no component or subsystem: a component for it, a path added to one, or `!{name}` in the scope when it is no part of the project")
+
     def scoped_files(self) -> list[Path]:
         """The files of its code in its scope, absolute; none when the code is not there."""
         root: Path | None = self.root

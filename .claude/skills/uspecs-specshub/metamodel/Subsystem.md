@@ -54,7 +54,7 @@ Each node of the diagrams of a file is a component or a subsystem of the file or
 
 ### Subsystem-BR-3: Only what a search would not find
 
-The index is for whoever develops the project, an agent first, and each line of it can drift, so a line earns its place only when one search of the code would not give it: how the parts are wired, where a part is, a command or a rule that is not obvious, a trap. No list that a search or a folder reproduces, no line numbers, no counts, no versions but in the files that hold them; a component whose name and folder say what it does is not listed.
+The index is for whoever develops the project, an agent first, and each line of it can drift, so a line earns its place only when one search of the code would not give it: how the parts are wired, where a part is, a command or a rule that is not obvious, a trap. No list that a search or a folder reproduces, no line numbers, no counts, no versions but in the files that hold them; a component whose name and folder say what it does is listed all the same, as the components cover the scope ([ProjectSpecification-BR-6](ProjectSpecification.md#projectspecification-br-6-its-components-cover-its-scope)), in a short line.
 
 - checked_by: agent
 - violation: the screens of a folder listed one by one; `orders.go:120-180`; "85 steps"

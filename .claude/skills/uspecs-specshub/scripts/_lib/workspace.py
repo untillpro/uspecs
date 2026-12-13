@@ -404,6 +404,7 @@ class Workspace(Reporter):
                 self.error(project.file, project.root_line, "ProjectSpecification-BR-3", f"`{project.root_rel}` is no folder of the workspace")
                 continue
             project.check_paths()
+            project.check_coverage()
         self.check_overlaps()
         return written
 

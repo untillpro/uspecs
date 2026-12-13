@@ -91,6 +91,7 @@ flowchart TD
   query -->|reads the elements| metamodel
   skill -->|reads the rule IDs of the checks, by ast| checks
   skill -->|reads, in the checks of the skill| example
+  skill -->|_suppl/metamodel.md, the links of each README.md| metamodel
   skill -->|--outputjson, by uvx| pyright
   classDef technology fill:#C9E7B7,color:#333
 ```

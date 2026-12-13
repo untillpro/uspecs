@@ -30,8 +30,8 @@ The plugin uspecs3 of Claude Code, with every skill it publishes: for now `uspec
 
 ## Components
 
-- MetaModel, `.claude/skills/uspecs-specshub/metamodel/`, `.claude/skills/uspecs-specshub/rules/`: the types of SpecsHub, each a file with its fields and its rules, and the rules across them
-- Format, `.claude/skills/uspecs-specshub/format.md`: how a specification is written in files
+- MetaModel, `.claude/skills/uspecs-specshub/metamodel/`, `.claude/skills/uspecs-specshub/rules/`, `.claude/skills/uspecs-specshub/_suppl/`: the types of SpecsHub, each a file with its fields and its rules, and the rules across them; in `_suppl/`, for people alone, as `SKILL.md` does not link it, the MetaModel next to the industry and the sources it draws on
+- Format, `.claude/skills/uspecs-specshub/format.md`, `.claude/skills/uspecs-specshub/format/`, `.claude/skills/uspecs-specshub/glossary.md`, `.claude/skills/uspecs-specshub/CHANGELOG.md`: how a specification is written in files, the terms it does not define, and the versions of the format, each with what a specification has to do
 - Procedures, `.claude/skills/uspecs-specshub/SKILL.md`, `.claude/skills/uspecs-specshub/guides/`: what the agent does to create, change, and check a specification
 - Example, `.claude/skills/uspecs-specshub/examples/`: a workspace that every change is checked on
 - Plugin, `.claude/.claude-plugin/`, `.claude-plugin/`: the manifest of the plugin and of the marketplace
@@ -61,7 +61,7 @@ flowchart TD
   plugin -->|the skill, by its folder| procedures
   agent -->|reads, then the Format and the MetaModel they link| procedures
   agent -->|commands, a specification| checker
-  checker -->|reads types, fields, rules| metamodel
+  checker -->|reads types, rules; writes _suppl/metamodel.md| metamodel
   checker -->|reads, for uspecs.py metamodel| format
   checker -->|reads, in the checks of the skill| example
   tests -->|uspecs.py reserve, against bare remotes| checker

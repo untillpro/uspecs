@@ -15,8 +15,8 @@ The page of a file of a project in a tab of the editor, where the analyst reads 
 <win-frame product="uspecs" questions="2" problems="0" stats="1 product · 284 items · 1 deliverable · 4 projects · 4 rules · 0 problems · 2 TODO">
   <win-worksets sets="Viewer; Checker" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
-  <win-spec-tree hub="uspecs" selected="src/watch.rs" closed="Products; Library; Deliverables" rows="0 | section | Products | | 1; 1 | PRD | uspecs | | 284 | >; 0 | section | Library | | 3; 0 | section | Deliverables | | 1; 1 | DLV | uspecsui | desktop app | approved; 0 | section | Projects | | 4; 1 | PRJ | uspecsui | | | v; 2 | pv | Architecture | | 6; 3 | v | Components | | 4; 4 | CMP | Model | reads a specification | | >; 4 | CMP | App | the window | | >; 4 | CMP | Hub | the products of a folder | | v; 5 | file | src/hub.rs | |; 5 | file | src/watch.rs | |; 5 | file | src/workspace.rs | |; 4 | CMP | State | kept between runs | | >; 2 | p> | Scope | projects/rust/uspecsui/ | 9; 2 | p> | Rules | | 1"></win-spec-tree>
-  <win-editor-tabs tabs="PRJ | uspecsui; file | uspecsui: src/watch.rs | preview" active="uspecsui: src/watch.rs" crumbs="uspecs; Projects; uspecsui; Architecture; Hub; watch.rs"></win-editor-tabs>
+  <win-spec-tree hub="uspecs" selected="src/watch.rs" closed="Products; Library; Deliverables" rows="0 | section | Products | | 1; 1 | PRD | uspecs | | 284 | >; 0 | section | Library | | 3; 0 | section | Deliverables | | 1; 1 | DLV | uspecsui | desktop app | approved; 0 | section | Projects | | 4; 1 | PRJ | uspecsui | | | v; 2 | file | Cargo.toml | |; 2 | file | Dioxus.toml | |; 2 | file | README.md | |; 2 | CMP | App | the window | | >; 2 | CMP | Hub | the products of a folder | | v; 3 | file | src/hub.rs | |; 3 | file | src/watch.rs | |; 3 | file | src/workspace.rs | |; 2 | CMP | Model | reads a specification | | >; 2 | CMP | State | kept between runs | | >; 2 | p> | Rules | | 1"></win-spec-tree>
+  <win-editor-tabs tabs="PRJ | uspecsui; file | uspecsui: src/watch.rs | preview" active="uspecsui: src/watch.rs" crumbs="uspecs; Projects; uspecsui; Hub; watch.rs"></win-editor-tabs>
   <win-item-header kind="file" kind-name="File" place="PRJ | uspecsui" file="projects/rust/uspecsui/src/watch.rs" item="src/watch.rs" fields="Component | Hub; Size | 6 KB"></win-item-header>
   <win-file-view text="//! Watches the folders of the hub, and reads them again when their files change.\n\nuse std::path::Path;\n\n/// Whether an event of the file system concerns the hub: a file of a folder of its configuration, or the configuration itself.\nfn is_relevant(root: &amp;Path, path: &amp;Path) -&gt; bool {\n    path.starts_with(root)\n}"></win-file-view>
 </win-frame>
@@ -28,9 +28,9 @@ The page of a file of a project in a tab of the editor, where the analyst reads 
 <win-frame product="uspecs" questions="2" problems="0" stats="1 product · 284 items · 1 deliverable · 4 projects · 4 rules · 0 problems · 2 TODO">
   <win-worksets sets="Viewer; Checker" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
-  <win-spec-tree hub="uspecs" selected="menu.json" closed="Products; Library; Deliverables" rows="0 | section | Products | | 1; 1 | PRD | uspecs | | 284 | >; 0 | section | Library | | 3; 0 | section | Deliverables | | 1; 1 | DLV | uspecsui | desktop app | approved; 0 | section | Projects | | 4; 1 | PRJ | uspecs3 | | | v; 2 | p> | Architecture | | 7; 2 | pv | Scope | ./ | 3; 3 | dv | fixtures/ | |; 4 | file | menu.json | |; 2 | p> | Rules | | 0"></win-spec-tree>
-  <win-editor-tabs tabs="PRJ | uspecs3; file | uspecs3: fixtures/menu.json | preview" active="uspecs3: fixtures/menu.json" crumbs="uspecs; Projects; uspecs3; Scope; fixtures/; menu.json"></win-editor-tabs>
-  <win-item-header kind="file" kind-name="File" place="PRJ | uspecs3" file="fixtures/menu.json" item="fixtures/menu.json" fields="Component | none; Size | 3.2 MB"></win-item-header>
+  <win-spec-tree hub="uspecs" selected="menu.json" closed="Products; Library; Deliverables" rows="0 | section | Products | | 1; 1 | PRD | uspecs | | 284 | >; 0 | section | Library | | 3; 0 | section | Deliverables | | 1; 1 | DLV | uspecsui | desktop app | approved; 0 | section | Projects | | 4; 1 | PRJ | uspecs3 | | | v; 2 | CMP | Example | checked on every change | | v; 3 | dv | fixtures/ | |; 4 | file | menu.json | |; 2 | p> | Rules | | 0"></win-spec-tree>
+  <win-editor-tabs tabs="PRJ | uspecs3; file | uspecs3: fixtures/menu.json | preview" active="uspecs3: fixtures/menu.json" crumbs="uspecs; Projects; uspecs3; Example; fixtures/; menu.json"></win-editor-tabs>
+  <win-item-header kind="file" kind-name="File" place="PRJ | uspecs3" file="fixtures/menu.json" item="fixtures/menu.json" fields="Component | Example; Size | 3.2 MB"></win-item-header>
   <win-file-view warning="The file is too large: 3.2 MB, its first megabyte alone shown. Open it in the editor to read it whole." text="{\n  &quot;menu&quot;: [\n    { &quot;id&quot;: 1, &quot;name&quot;: &quot;Espresso&quot;, &quot;price&quot;: 2.4 },\n    { &quot;id&quot;: 2, &quot;name&quot;: &quot;Cappuccino&quot;, &quot;price&quot;: 3.1 },"></win-file-view>
 </win-frame>
 ```
@@ -39,8 +39,8 @@ The page of a file of a project in a tab of the editor, where the analyst reads 
 
 - [`Window/Worksets`]: the bar of the tree, over it
 - [`Window/SpecSearch`]: the search of the tree, empty
-- [`Window/SpecTree`]: the tree, open down to the file, under its component or under Scope, its row selected, [UC-4-1f1]
-- [`Window/EditorTabs`]: the preview tab of the file, and its breadcrumbs, the hub, the project, its part, its component or its folders, and the file, [UC-4-1f1]
+- [`Window/SpecTree`]: the tree, open down to the file, under its component, or under the project for a file at the root of its Scope, its row selected, [UC-4-1f1]
+- [`Window/EditorTabs`]: the preview tab of the file, and its breadcrumbs, by its components: the hub, the project, each subsystem over its component, its component, the path of the component and its folders down to it, and the file, [UC-4-1f1]
 - [`Window/ItemHeader`]: the head of the file: its path, its project, its component, and its size, [UC-4-1f1]
 - [`Window/FileView`]: the text of the file, read-only, its lines numbered, or the warning that it is too large, over its first megabyte, or that it is not text, [UC-4-1f1]
 

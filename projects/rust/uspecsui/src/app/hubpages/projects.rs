@@ -79,8 +79,8 @@ fn count_of(lines: &[String]) -> usize {
 pub(super) fn project_page(draw: &Draw, key: &str, project: &Project) -> Element {
     let doc = &project.doc;
     let status = doc.field("status").unwrap_or_default().to_string();
-    // In the order of the tree: Architecture, its components, subsystems, and flows, first; then Scope; then the rest of the file, as it
-    // has them; then Rules; the file itself keeps `## Scope` first
+    // Its Architecture first, its parts, components and subsystems together, then its flows; then Scope; then the rest of the file, as
+    // it has them; then Rules; the file itself keeps `## Scope` first
     let rank = |title: &str| match title {
         "Components" | "Subsystems" | "Flows" => 0,
         "Scope" => 1,
@@ -88,10 +88,8 @@ pub(super) fn project_page(draw: &Draw, key: &str, project: &Project) -> Element
     };
     let mut ordered: Vec<&ws::Section> = doc.sections.iter().collect();
     ordered.sort_by_key(|section| rank(&section.title));
-    let mut sections: Vec<Section> = ordered
-        .into_iter()
-        .map(|section| Section::plain(format!("sec-{}", md_slug(&section.title)), section.title.clone(), count_of(&section.lines), markdown(draw, &doc.path, &section.lines)))
-        .collect();
+    let mut parted = false;
+    let mut sections: Vec<Section> = ordered.into_iter().filter_map(|section| with_parts(draw, project, &project.components, doc, section, &mut parted)).collect();
     sections.push(Section::plain("sec-rules", "Rules", project.rules().count(), project_rules(draw, project)));
     rsx! {
         article {
@@ -147,22 +145,9 @@ pub(super) fn part_page(draw: &Draw, key: &str, project: &Project, part: &str) -
         "architecture" => &["Components", "Subsystems", "Flows", "Exposes", "Uses"],
         _ => &[],
     };
-    // Components and Subsystems drawn from the model, a line each, the rest of the sections as the file writes them
-    let sections: Vec<Section> = titles
-        .iter()
-        .filter_map(|title| doc.section(title))
-        .map(|section| {
-            let id = format!("sec-{}", md_slug(&section.title));
-            match section.title.as_str() {
-                "Components" | "Subsystems" if part == "architecture" => {
-                    let subsystems = section.title == "Subsystems";
-                    let listed: Vec<&ws::Component> = project.components.iter().filter(|component| component.subsystem == subsystems).collect();
-                    Section::plain(id, section.title.clone(), listed.len(), components_list(draw, project, &listed))
-                }
-                _ => Section::plain(id, section.title.clone(), count_of(&section.lines), markdown(draw, &doc.path, &section.lines)),
-            }
-        })
-        .collect();
+    // Its parts drawn from the model, a line each, the rest of the sections as the file writes them
+    let mut parted = false;
+    let sections: Vec<Section> = titles.iter().filter_map(|title| doc.section(title)).filter_map(|section| with_parts(draw, project, &project.components, doc, section, &mut parted)).collect();
     let mut sections = sections;
     if part == "rules" {
         sections.push(Section::plain("sec-rules", "Rules", project.rules().count(), project_rules(draw, project)));
@@ -174,34 +159,21 @@ pub(super) fn part_page(draw: &Draw, key: &str, project: &Project, part: &str) -
             {head(tile("project", "PRJ", "Project"), "Project", title, &file, &project.name, title, "", rsx! {})}
             // Scope: its root and its patterns, which say what it takes; its folders and files are in the tree
             if part == "scope" {
-                p { class: "sh-desc", "Under its root, " code { "{root}" } ", what its patterns take, as a " code { ".gitignore" } " reads them; the tree shows its folders and files." }
+                p { class: "sh-desc", "Under its root, " code { "{root}" } ", what its patterns take, as a " code { ".gitignore" } " reads them; the tree shows its folders under the components whose paths name them, and the files at its root under the project." }
             }
             {sections_view(draw.state, key, sections)}
         }
     }
 }
 
-/// The page of a subsystem with a file of its own: its file as the Architecture of a project, its description, its fields, its
-/// components and its subsystems, a line each, its flows drawn, then the rest of its sections, as the file has them.
+/// The page of a subsystem with a file of its own: its file as the Architecture of a project, its description, its fields, its parts,
+/// a line each, its flows drawn, then the rest of its sections, as the file has them.
 pub(super) fn subsystem_page(draw: &Draw, key: &str, project: &Project, component: &ws::Component, doc: &Doc) -> Element {
     let state = draw.state;
     let project_page = Page::Hub(format!("project/{}", project.name));
     let name = project.name.clone();
-    let sections: Vec<Section> = doc
-        .sections
-        .iter()
-        .map(|section| {
-            let id = format!("sec-{}", md_slug(&section.title));
-            match section.title.as_str() {
-                "Components" | "Subsystems" => {
-                    let subsystems = section.title == "Subsystems";
-                    let listed: Vec<&ws::Component> = component.parts.iter().filter(|part| part.subsystem == subsystems).collect();
-                    Section::plain(id, section.title.clone(), listed.len(), components_list(draw, project, &listed))
-                }
-                _ => Section::plain(id, section.title.clone(), count_of(&section.lines), markdown(draw, &doc.path, &section.lines)),
-            }
-        })
-        .collect();
+    let mut parted = false;
+    let sections: Vec<Section> = doc.sections.iter().filter_map(|section| with_parts(draw, project, &component.parts, doc, section, &mut parted)).collect();
     let place = rsx! {
         a { class: "chip", onclick: move |event| state.click(&event, project_page.clone()), "{name}" }
     };
@@ -217,7 +189,21 @@ pub(super) fn subsystem_page(draw: &Draw, key: &str, project: &Project, componen
     }
 }
 
-/// The components or the subsystems of a project, a line each: its tile, its name, a link to its page, each of its paths a chip, a
+/// A section of the file of a project or of a subsystem, as the page shows it: its Components and its Subsystems one section, Parts,
+/// where the first of them is, `parted` once it is shown, its parts a line each, by name, case aside; any other as the file writes it.
+fn with_parts(draw: &Draw, project: &Project, parts: &[ws::Component], doc: &Doc, section: &ws::Section, parted: &mut bool) -> Option<Section> {
+    if matches!(section.title.as_str(), "Components" | "Subsystems") {
+        if std::mem::replace(parted, true) {
+            return None;
+        }
+        let mut listed: Vec<&ws::Component> = parts.iter().collect();
+        listed.sort_by_key(|part| part.name.to_lowercase());
+        return Some(Section::plain("sec-parts", "Parts", listed.len(), components_list(draw, project, &listed)));
+    }
+    Some(Section::plain(format!("sec-{}", md_slug(&section.title)), section.title.clone(), count_of(&section.lines), markdown(draw, &doc.path, &section.lines)))
+}
+
+/// The parts of a project or of a subsystem, components and subsystems, a line each: its tile, its name, a link to its page, each of its paths a chip, a
 /// file opening its page and a folder opening in the tree, then what it does, its code drawn.
 fn components_list(draw: &Draw, project: &Project, listed: &[&ws::Component]) -> Element {
     let state = draw.state;
