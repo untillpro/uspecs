@@ -19,8 +19,6 @@ pub(super) struct Group {
     pub(super) head: Option<usize>,
     /// The Feature, in `Model::features`, whose Scenarios are its rows.
     pub(super) feature: Option<usize>,
-    /// The page that its title opens, apart from its own: of a design system of the Library that the product takes, under its Design.
-    pub(super) opens: Option<Page>,
     pub(super) rows: Vec<usize>,
     pub(super) children: Vec<Group>,
 }
@@ -298,7 +296,8 @@ pub(super) fn groups(model: &Model) -> Vec<Group> {
 }
 
 /// A product in the tree, which has no row of its own: its groups, under the heading Products, each by its key, its product before
-/// its path, `shop:actors/guests`; its own key, which a star on its Product page stars, shows it whole.
+/// its path, `shop:actors/guests`; its own key, which a star on its Product page stars, shows it whole. What it takes from the Library has
+/// no row: its pages link it.
 pub(super) fn product_group(model: &Model) -> Group {
     fn named(mut group: Group, name: &str) -> Group {
         group.key = format!("{name}:{}", group.key);
@@ -307,7 +306,7 @@ pub(super) fn product_group(model: &Model) -> Group {
     }
     let name = name_of(model);
     let children = groups(model).into_iter().map(|group| named(group, &name)).collect();
-    Group { key: product_key(&name), title: product_title(model), head: None, feature: None, opens: None, rows: Vec::new(), children }
+    Group { key: product_key(&name), title: product_title(model), head: None, feature: None, rows: Vec::new(), children }
 }
 
 pub(super) fn collection_group(model: &Model, path: &str, rows: &HashMap<&str, Vec<usize>>) -> Option<Group> {
@@ -321,7 +320,7 @@ pub(super) fn collection_group(model: &Model, path: &str, rows: &HashMap<&str, V
             .map(|(context, item)| {
                 let key = format!("contexts/{}", item.id);
                 let children = CONTEXT_COLLECTIONS.iter().filter_map(|name| collection_group(model, &format!("{key}/{name}"), rows)).collect();
-                Group { key, title: item.id.clone(), head: Some(context), feature: None, opens: None, rows: Vec::new(), children }
+                Group { key, title: item.id.clone(), head: Some(context), feature: None, rows: Vec::new(), children }
             })
             .collect()
     } else if path == DESIGN_CHANNELS {
@@ -344,9 +343,6 @@ pub(super) fn collection_group(model: &Model, path: &str, rows: &HashMap<&str, V
         // By their names, but the design systems before the channels, as the format has them
         subfolders.sort_by_key(|subfolder| (!subfolder.starts_with("design/ds/"), natural(subfolder)));
         children.extend(subfolders.into_iter().filter_map(|subfolder| collection_group(model, subfolder, rows)));
-        if path == "design" {
-            children.extend(library_systems(model));
-        }
         children.extend(feature_nodes(model, path));
         children
     };
@@ -361,7 +357,7 @@ pub(super) fn collection_group(model: &Model, path: &str, rows: &HashMap<&str, V
         (None, Some(index)) => index.title.clone(),
         (None, None) => path.rsplit('/').next().unwrap_or(path).to_string(),
     };
-    Some(Group { key: path.to_string(), title, head: None, feature: None, opens: None, rows: own, children })
+    Some(Group { key: path.to_string(), title, head: None, feature: None, rows: own, children })
 }
 
 /// A group of the items of a folder, as the README.md of the folder writes it, which the tree shows as a folder: its name as written, the
@@ -370,26 +366,7 @@ pub(super) fn group_node(model: &Model, group: &uspecs_model::Group, rows: &Hash
     let mut children: Vec<Group> = group.groups.iter().map(|inner| group_node(model, inner, rows)).collect();
     children.extend(feature_nodes(model, &group.path));
     let own = rows.get(group.path.as_str()).cloned().unwrap_or_default();
-    Group { key: group.path.clone(), title: group.name.clone(), head: None, feature: None, opens: None, rows: own, children }
-}
-
-/// The design systems of the Library that the product takes, `- ds:` of its design, after its own, by their names: each a row that
-/// opens its page in the Library, as its files are not of the product.
-fn library_systems(model: &Model) -> Vec<Group> {
-    let mut systems: Vec<&Design> = model.designs.iter().filter(|design| design.of == (DesignOf::System { library: true })).collect();
-    systems.sort_by_key(|design| natural(&design.name));
-    systems
-        .into_iter()
-        .map(|design| Group {
-            key: format!("design/library/{}", design.name),
-            title: design.name.clone(),
-            head: None,
-            feature: None,
-            opens: Some(Page::Hub(format!("library/design-systems/{}", design.name))),
-            rows: Vec::new(),
-            children: Vec::new(),
-        })
-        .collect()
+    Group { key: group.path.clone(), title: group.name.clone(), head: None, feature: None, rows: own, children }
 }
 
 /// The folder of the channel designs, whose index the checker writes, with the groups of the channels.
@@ -400,7 +377,7 @@ pub(super) const DESIGN_CHANNELS: &str = "design/channels";
 pub(super) fn channel_group_node(model: &Model, group: &uspecs_model::Group, rows: &HashMap<&str, Vec<usize>>) -> Group {
     let mut children: Vec<Group> = group.groups.iter().map(|inner| channel_group_node(model, inner, rows)).collect();
     children.extend(group.keys.iter().filter_map(|channel| collection_group(model, &format!("{DESIGN_CHANNELS}/{channel}"), rows)));
-    Group { key: group.path.clone(), title: group.name.clone(), head: None, feature: None, opens: None, rows: Vec::new(), children }
+    Group { key: group.path.clone(), title: group.name.clone(), head: None, feature: None, rows: Vec::new(), children }
 }
 
 /// The keys of the groups and of the groups within them.
@@ -421,7 +398,7 @@ pub(super) fn feature_nodes(model: &Model, place: &str) -> Vec<Group> {
         .map(|(at, feature)| {
             let key = feature_key(model, at);
             let title = if feature.name.is_empty() { key.rsplit('/').next().unwrap_or_default().to_string() } else { feature.name.clone() };
-            Group { key, title, head: None, feature: Some(at), opens: None, rows: feature.scenarios.clone(), children: Vec::new() }
+            Group { key, title, head: None, feature: Some(at), rows: feature.scenarios.clone(), children: Vec::new() }
         })
         .collect()
 }

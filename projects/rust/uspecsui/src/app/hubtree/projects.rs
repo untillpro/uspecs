@@ -34,7 +34,7 @@ pub(in crate::app) fn deliverables_section(view: &HubView) -> Element {
     }
 }
 
-/// The projects: each with its scope, its architecture, and its rules, those it takes from the Library as links to them.
+/// The projects: each with its scope, its architecture, and its own rules; those it takes from the Library are links on its page.
 pub(in crate::app) fn projects_section(view: &HubView) -> Element {
     let shown: Vec<&Project> = view
         .workspace
@@ -72,16 +72,7 @@ fn project_view(view: &HubView, project: &Project) -> Element {
     let whole = view.hit(&[&project.name]);
     let file_hits = view.file_hits(project);
     let components: Vec<&ws::Component> = project.components.iter().filter(|component| whole || component_hits(view, component)).collect();
-    // The rule sets it takes from the Library, the defaults with them, each a link to its page
-    let mut taken: Vec<String> = Vec::new();
-    for (kind, field) in [("project-spec-rules", "project_spec_rule_sets"), ("code-rules", "code_rule_sets")] {
-        for set in view.workspace.taken(kind, &project.doc.names(field)) {
-            if !set.empty {
-                taken.push(format!("{kind}/{}", set.name));
-            }
-        }
-    }
-    let rules_count = taken.len() + project.rules().count();
+    let rules_count = project.rules().count();
     rsx! {
         div { key: "{key}", class: "group",
             {ws_row_menu(view, &format!("{key}-row"), 1, Some((key.clone(), open)), tile("project", "PRJ", "Project"), &project.name, "", None, &status, Some(Page::Hub(page.clone())), "", true, "", None, view.fold(open, Some(&key), project_keys(project), &project.name))}
@@ -101,12 +92,8 @@ fn project_view(view: &HubView, project: &Project) -> Element {
                     })}
                 }
                 if !searching || whole || project.rules().any(|rule| view.rule_hit(rule)) {
+                    // Its own rules alone: those it takes from the Library are links on its page, not rows here
                     {part_view(view, project, "rules", "Rules", "", rules_count, rsx! {
-                        if !searching || whole {
-                            for set in taken.iter() {
-                                {ws_row(view, &format!("{page}/rules/{set}"), 3, None, file_icon("link"), "", set, None, "", Some(Page::Hub(format!("library/{set}"))), "cat link")}
-                            }
-                        }
                         for own in project.own.iter() {
                             for topic in own.topics.iter() {
                                 {topic_view(view, &page, &[page.as_str()], topic, 3)}

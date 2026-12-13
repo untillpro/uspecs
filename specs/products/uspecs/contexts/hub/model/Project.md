@@ -23,16 +23,17 @@ A software project of the hub, its specification read into three parts, as the t
 
 ### Project-BR-1: A link names the rule set by its path
 
-Under Rules of a project, each rule set of the Library that holds for it is a link named by its path in the Library, such as `code-rules/default` or `code-rules/python`, so that two rule sets of one name and two kinds are told apart; a link to a rule set whose folder does not exist is not shown; its own topics and rules follow, and the count of Rules is that of its own rules alone.
+Under Rules of the page of a project, each rule set of the Library that holds for it is a link named by its path in the Library, such as `code-rules/default` or `code-rules/python`, so that two rule sets of one name and two kinds are told apart, as [Library-BR-2] has every link to the Library; a rule set whose folder does not exist, or that has no rules, is not listed. Under Rules in the tree are its own topics and rules alone, and the count of Rules is that of its own rules.
 
 - upstreams:
   - [Maxim]
 - status: approved
 
-A rule is in one place in the tree, its rule set: a link opens the rule set where it lives, so that the rows of a rule never repeat under each project that it holds for.
+A rule is in one place in the tree, its rule set: a link of the page opens the rule set where it lives, so that the rows of a rule never repeat under each project that it holds for.
 
 [`Hub`]: Hub.md
 [`Component`]: Component.md
 [`Subsystem`]: Subsystem.md
 [`RuleSet`]: RuleSet.md
+[Library-BR-2]: Library.md#library-br-2-what-is-taken-from-the-library-is-a-link-of-the-page-that-takes-it
 [Maxim]: ../../../origins/Maxim.md

@@ -103,11 +103,6 @@ customElements.define('win-spec-tree', component(function (element) {
           (name ? '<span class="cmp">· ' + escape(name) + '</span>' : '') + '<span class="end"></span></div>';
       } else if (kind === 'hit') {
         html += '<div class="row hit" data-depth="' + depth + '" title="Opens the file at line ' + escape(id) + '">' + pad + '<span class="lno">' + escape(id) + '</span><span>' + marked(name) + '</span></div>';
-      } else if (kind === 'ln') {
-        var target = end, faint = /^RS-p/.test(target);
-        html += '<div class="row item link' + (faint ? ' empty' : '') + '" data-depth="' + depth + '" data-target="' + escape(target) + '" title="Opens ' + escape(id) +
-          ' in the Library">' + pad + icon('link') + '<win-kind-tile kind="RS"></win-kind-tile><span class="id">' + marked(id) + '</span><span class="name">' + escape(name) +
-          '</span><span class="end"></span></div>';
       } else if (kind === 'RS-psr' || kind === 'RS-pjsr') {
         html += '<div class="row item empty' + (kind + ' ' + id === selected ? ' selected' : '') + '" data-depth="' + depth + '" data-key="' + escape(kind + ' ' + id) + '">' + pad + '<win-kind-tile kind="RS"></win-kind-tile><span class="id">' +
           escape(id) + '</span><span class="name">' + escape(name) + '</span><span class="end"></span></div>';
@@ -151,11 +146,6 @@ customElements.define('win-spec-tree', component(function (element) {
         scope(panelOf(tree.closest('win-frame')), mark.getAttribute('data-scope'), mark.getAttribute('data-tab'));
         return;
       }
-      var link = event.target.closest('.row.link');
-      if (link) {
-        jump(tree, link.getAttribute('data-target'));
-        return;
-      }
       var component = event.target.closest('.row.item');
       if (component && /^CMP /.test(component.getAttribute('data-key') || '')) {
         line(tree, component);
@@ -175,27 +165,6 @@ customElements.define('win-spec-tree', component(function (element) {
     if (svg) {
       svg.innerHTML = ICON[open ? 'twisty-open' : 'twisty'];
     }
-  }
-
-  // A link of the Rules of a project: the rule set it names selected where it lives, in the Library, every row above it opened
-  function jump(tree, key) {
-    var rows = Array.prototype.slice.call(tree.querySelectorAll('.row'));
-    var at = rows.findIndex(function (row) { return row.getAttribute('data-key') === key; });
-    if (at < 0) {
-      return;
-    }
-    rows.forEach(function (row) { row.classList.remove('selected'); });
-    rows[at].classList.add('selected');
-    var depth = Number(rows[at].getAttribute('data-depth'));
-    for (var i = at - 1; i >= 0 && depth > 0; i--) {
-      var above = Number(rows[i].getAttribute('data-depth'));
-      if (above < depth) {
-        set(rows[i], true);
-        depth = above;
-      }
-    }
-    show(tree);
-    rows[at].scrollIntoView({ block: 'nearest' });
   }
 
   // A component is a line of `## Components`, never a file: its row selected, and its line on the page of the architecture marked and scrolled to

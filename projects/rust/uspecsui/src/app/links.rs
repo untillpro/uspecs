@@ -1,7 +1,8 @@
 //! The inline links of a text, `[text](target)`, each opening what its target names, resolved from the file of the text as `uspecs.py`
 //! resolves the links of a file: a page outside in the browser of the system, the glossary at a term or at a section, an item, a Feature,
 //! a folder, or the Product page; one that names what the model does not know opens nothing, and shows its path as its tooltip. And the
-//! `url` of an origin, a page outside too. An inline link is no link of the model: the item that holds it links nothing by it.
+//! `url` of an origin, a page outside too. An inline link is no link of the model: the item that holds it links nothing by it. And the
+//! links to what a product or a project takes from the Library, on its page, drawn the same for both; the tree has no row of them.
 
 use super::*;
 use uspecs_model::Target;
@@ -103,6 +104,52 @@ fn glossary_link(model: &Model, state: State, position: usize, label: Element, c
         }
     }
 }
+
+/// The page in the Library of what a specification takes from there, by its path in the Library, `<kind>/<name>`, e.g.
+/// `code-rules/python` or `design-systems/shop`.
+pub(super) fn library_page(path: &str) -> Page {
+    Page::Hub(format!("library/{path}"))
+}
+
+/// The tip of what a specification takes from the Library, by its path there: a design system by its name, a rule set by its path, and
+/// what a click does.
+pub(super) fn library_tip(path: &str) -> String {
+    match path.split_once('/') {
+        Some(("design-systems", name)) => format!("The design system {name} of the Library: a click opens it there"),
+        _ => format!("The rule set {path} of the Library: a click opens it there"),
+    }
+}
+
+/// A link on a page to what a specification takes from the Library, by its path there, the same for a product and for a project: the icon
+/// of a link, then a chip with its label, which opens its page in the Library; and a note after it, muted, if any, such as how many rules
+/// it holds.
+pub(super) fn library_chip(state: State, path: &str, label: &str, note: &str) -> Element {
+    let target = library_page(path);
+    let tip = library_tip(path);
+    rsx! {
+        span { class: "fi", {icon("link")} }
+        " "
+        a { class: "chip", title: "{tip}", onclick: move |event| state.click(&event, target.clone()), "{label}" }
+        if !note.is_empty() { span { class: "muted", " {note}" } }
+    }
+}
+
+/// The paths in the Library of the rule sets that a product takes, `product-spec-rules/<name>`: those its `product_spec_rule_sets`
+/// names, and the default, which holds for every product, as `Workspace::taken` has them, those with rules alone, each with how many it
+/// holds. None outside a workspace, which has no Library.
+pub(super) fn product_sets(workspace: Option<&Workspace>, model: &Model) -> Option<Vec<(String, usize)>> {
+    let named: Vec<String> = model
+        .product
+        .as_ref()
+        .and_then(|product| product.fields.iter().find(|field| field.key == PRODUCT_SETS))
+        .map_or_else(Vec::new, |field| field.value.split(',').map(|name| name.trim().trim_matches('`').to_string()).filter(|name| !name.is_empty()).collect());
+    let taken = workspace?.taken(PRODUCT_RULES, &named).into_iter().map(|set| (format!("{PRODUCT_RULES}/{}", set.name), set.rules().count()));
+    Some(taken.filter(|(_, rules)| *rules > 0).collect())
+}
+
+/// The kind of the Library of the rule sets of a product, and the field of the root of a product that names those it takes.
+pub(super) const PRODUCT_RULES: &str = "product-spec-rules";
+pub(super) const PRODUCT_SETS: &str = "product_spec_rule_sets";
 
 /// The key of a place of the glossary in `State::glossary_at`: the glossary of its product, then the anchor, e.g. `shop:glossary#course`.
 pub(super) fn glossary_place(product: &str, anchor: &str) -> String {

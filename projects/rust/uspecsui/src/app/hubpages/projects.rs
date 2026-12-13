@@ -103,30 +103,28 @@ pub(super) fn project_page(draw: &Draw, key: &str, project: &Project) -> Element
     }
 }
 
-/// The rules of a project: the rule sets it takes from the Library, each a link to its page, then its own.
+/// The rules of a project: the rule sets it takes from the Library, those with rules, each a link to its page, then its own.
 fn project_rules(draw: &Draw, project: &Project) -> Element {
     let state = draw.state;
     let mut taken: Vec<(String, usize, bool)> = Vec::new();
     for (kind, field) in [("project-spec-rules", "project_spec_rule_sets"), ("code-rules", "code_rule_sets")] {
-        for set in draw.workspace.taken(kind, &project.doc.names(field)) {
+        for set in draw.workspace.taken(kind, &project.doc.names(field)).into_iter().filter(|set| set.rules().next().is_some()) {
             taken.push((format!("{kind}/{}", set.name), set.rules().count(), set.name == "default"));
         }
     }
     let holder = format!("project/{}", project.name);
     let own: Vec<Rule> = project.rules().cloned().collect();
     rsx! {
-        p { class: "sh-desc", "From the Library, each opening its rule set there:" }
-        ul { class: "plain",
-            for (set, rules, default) in taken {
-                {
-                    let page = Page::Hub(format!("library/{set}"));
-                    let what = format!("{rules} rule{}{}", if rules == 1 { "" } else { "s" }, if default { ", holds for every project" } else { ", named by the project" });
-                    rsx! {
-                        li { key: "{set}",
-                            span { class: "fi", {icon("link")} }
-                            " "
-                            a { class: "chip", onclick: move |event| state.click(&event, page.clone()), "{set}" }
-                            span { class: "muted", " {what}" }
+        if !taken.is_empty() {
+            dl { class: "sh-fields",
+                dt { "Library rule sets" }
+                dd {
+                    ul { class: "plain",
+                        for (set, rules, default) in taken {
+                            {
+                                let what = format!("{rules} rule{}{}", if rules == 1 { "" } else { "s" }, if default { ", holds for every project" } else { ", named by the project" });
+                                rsx! { li { key: "{set}", {library_chip(state, &set, &set, &what)} } }
+                            }
                         }
                     }
                 }

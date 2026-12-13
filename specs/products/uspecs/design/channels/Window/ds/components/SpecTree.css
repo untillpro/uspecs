@@ -133,17 +133,12 @@ win-spec-tree .row.item.empty .name {
 win-spec-tree .row.item.empty win-kind-tile {
   opacity: .55;
 }
-win-spec-tree .row.part .name,
-win-spec-tree .row.link .name {
+win-spec-tree .row.part .name {
   color: var(--text-muted);
   margin-left: var(--space-1-5);
 }
-win-spec-tree .row.link,
 win-spec-tree .row.dir {
   cursor: pointer;
-}
-win-spec-tree .row.link > svg.i {
-  color: var(--text-muted);
 }
 win-spec-tree .row.file > svg.i,
 win-spec-tree .row.dir > svg.i:last-of-type {

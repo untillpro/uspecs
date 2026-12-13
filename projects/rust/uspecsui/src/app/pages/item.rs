@@ -7,7 +7,12 @@ use super::*;
 pub(in crate::app) fn home(model: &Model, state: State, gone: Option<&str>) -> Element {
     let title = model.product.as_ref().map_or(String::new(), |product| product.title.clone());
     let description = model.product.as_ref().map_or(String::new(), |product| product.description.clone());
-    let fields = model.product.as_ref().map_or(Vec::new(), |product| product.fields.clone());
+    let mut fields = model.product.as_ref().map_or(Vec::new(), |product| product.fields.clone());
+    // The rule sets it takes from the Library, each a link to it there, in a workspace, which has one, in place of their field
+    let sets = product_sets(state.hub.read().as_ref().and_then(|hub| hub.workspace.as_deref()), model);
+    if sets.is_some() {
+        fields.retain(|field| field.key != PRODUCT_SETS);
+    }
     let from = model.product.as_ref().map_or(0, |product| product.file);
     let glossary_file = model.glossary.as_ref().map_or(0, |glossary| glossary.file);
     let root = model.root.display().to_string();
@@ -50,7 +55,7 @@ pub(in crate::app) fn home(model: &Model, state: State, gone: Option<&str>) -> E
                 }
             }
             if !description.is_empty() { p { class: "sh-desc", {rich(model, state, from, &description)} } }
-            {fields_view(model, state, from, &fields)}
+            {fields_with(model, state, from, &fields, taken_rows(state, sets.unwrap_or_default()))}
             section { class: "sh-sec",
                 h2 { "Problems" span { class: "sh-count", "{problem_count}" } }
                 if problem_count == 0 { p { class: "status", "None." } }
@@ -74,6 +79,28 @@ pub(in crate::app) fn home(model: &Model, state: State, gone: Option<&str>) -> E
             }
         }
     }
+}
+
+/// The rule sets of the Library that a product takes, by their paths there, with how many rules each holds: a row of its fields, each a
+/// link to it there, as a project lists its own; none when it takes none with rules.
+fn taken_rows(state: State, sets: Vec<(String, usize)>) -> Option<Element> {
+    if sets.is_empty() {
+        return None;
+    }
+    Some(rsx! {
+        dt { key: "{PRODUCT_SETS}-term", "Library rule sets" }
+        dd {
+            ul { class: "plain",
+                for (path, rules) in sets {
+                    {
+                        let default = path.ends_with("/default");
+                        let note = format!("{rules} rule{}{}", if rules == 1 { "" } else { "s" }, if default { ", holds for every product" } else { ", named by the product" });
+                        rsx! { li { key: "{path}", {library_chip(state, &path, &path, &note)} } }
+                    }
+                }
+            }
+        }
+    })
 }
 
 pub(in crate::app) fn item_page(model: &Model, state: State, index: usize) -> Element {

@@ -64,6 +64,16 @@ pub(super) fn collection_page(model: &Model, state: State, path: &str) -> Elemen
         Some((_, of)) => [vec![of.description.clone(), String::new()], of.text.clone()].concat(),
         None => model.index_by_path.get(path).map_or(Vec::new(), |&index| model.indexes[index].text.clone()),
     };
+    // The design of the product names the design systems of the Library that it takes, `- ds:`, which its page shows as a row of links,
+    // Library design systems, as everything taken from the Library is shown, and not as text
+    let taken: Vec<String> = if path == "design" {
+        let mut names: Vec<String> = model.designs.iter().filter(|design| design.of == (DesignOf::System { library: true })).map(|design| design.name.clone()).collect();
+        names.sort_by_key(|name| natural(name));
+        names
+    } else {
+        Vec::new()
+    };
+    let text: Vec<String> = if taken.is_empty() { text } else { text.into_iter().filter(|line| !line.starts_with("- ds:")).collect() };
     let file = match of_folder {
         Some((index, of)) => format!("{}/README.md:{}", index.path, of.line),
         None => path.to_string(),
@@ -111,6 +121,18 @@ pub(super) fn collection_page(model: &Model, state: State, path: &str) -> Elemen
                     }
                 }
             }
+            if !taken.is_empty() {
+                dl { class: "sh-fields",
+                    dt { "Library design systems" }
+                    dd {
+                        ul { class: "plain",
+                            for name in taken {
+                                li { key: "{name}", {library_chip(state, &format!("design-systems/{name}"), &name, "")} }
+                            }
+                        }
+                    }
+                }
+            }
             match design {
                 Some(design) => rsx! { {design_view(model, state, design)} },
                 None => rsx! { {text_view(model, state, from, &text)} },
@@ -148,7 +170,7 @@ pub(super) fn design_view(model: &Model, state: State, design: &Design) -> Eleme
             for field in design.fields.iter() {
                 if field.key == "ds" {
                     dt { key: "{field.key}-term", "Design system" }
-                    dd { {system_link(model, state, field.value.trim())} }
+                    dd { {ds_link(model, state, field.value.trim())} }
                 } else {
                     {field_row(model, state, from, field)}
                 }
@@ -156,6 +178,20 @@ pub(super) fn design_view(model: &Model, state: State, design: &Design) -> Eleme
             {more}
         }
         {body_view(model, state, from, &design.body)}
+    }
+}
+
+/// The design systems that `- ds:` of a design names, separated by commas, each a link, `system_link`: one of the Library, which the
+/// product takes, a link to it there, as everything taken from the Library is; one of the product, a link to its folder.
+fn ds_link(model: &Model, state: State, value: &str) -> Element {
+    let names: Vec<String> = value.split(',').map(|name| name.trim().trim_matches('`').to_string()).filter(|name| !name.is_empty()).collect();
+    rsx! {
+        for (at, name) in names.into_iter().enumerate() {
+            span { key: "{name}",
+                if at > 0 { ", " }
+                {system_link(model, state, &name)}
+            }
+        }
     }
 }
 

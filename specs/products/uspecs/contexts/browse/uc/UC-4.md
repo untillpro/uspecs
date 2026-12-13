@@ -35,9 +35,9 @@ The analyst opens the page of an item, of a group, or of a product, or of the Li
 
 - ending: success
 
-## 1c. The analyst picks a link of the Rules of a project
+## 1c. The analyst picks a link to the Library on the page of a product or a project
 
-1. System selects the [`RuleSet`] that the link names in the Library, opens the [`Tree`] down to it, and shows its page in the preview [`Tab`] ([Project-BR-1], [UC-4-R9])
+1. System selects the [`RuleSet`] or the design system that the link names in the Library, opens the [`Tree`] down to it, and shows its page in the preview [`Tab`] ([Library-BR-2], [Project-BR-1], [UC-4-R9])
    - outcomes: [`Tab`], [`Tree`].open
 
 - ending: success
@@ -91,7 +91,7 @@ The page of an item lists what it and its parts link, and what links them, in tw
 
 ### UC-4-R3: The Product page
 
-The Product page shows the fields of the product, every problem, every open question, its star, and the version of the format it is written in, `SpecsHub 0.14`, marked when it is newer than uspecsui reads; not its items, which the tree shows.
+The Product page shows the fields of the product, the rule sets of the Library it takes among them, those with rules, each a link ([Library-BR-2]), every problem, every open question, its star, and the version of the format it is written in, `SpecsHub 0.14`, marked when it is newer than uspecsui reads; not its items, which the tree shows.
 
 - upstreams:
   - [USPECSUI]
@@ -158,7 +158,7 @@ The breadcrumbs of a rule start at the hub, then its place, then the kind, the r
 
 ### UC-4-R10: The page of a project
 
-The page of a project shows its root, its stack, its owner, the rule sets it names, the deliverables built from it, Deliverables, and those it builds and releases, Builds, each linked, as its fields, then its sections in the order of the tree, Architecture first, its components, its subsystems, and its flows, then Scope, its root and its patterns, as a `.gitignore` reads them, then the rest of its file, and Rules last, the links to the rule sets of the Library that hold for it, each with its count of rules, then its own rules; its sections of what it requires, its commands, its checks, what it exposes, and what it uses being the rest, as its file has them; its file keeps `## Scope` first, as the format has it.
+The page of a project shows its root, its stack, its owner, the rule sets it names, the deliverables built from it, Deliverables, and those it builds and releases, Builds, each linked, as its fields, then its sections in the order of the tree, Architecture first, its components, its subsystems, and its flows, then Scope, its root and its patterns, as a `.gitignore` reads them, then the rest of its file, and Rules last, the links to the rule sets of the Library that hold for it and have rules, each with its count of rules, then its own rules; its sections of what it requires, its commands, its checks, what it exposes, and what it uses being the rest, as its file has them; its file keeps `## Scope` first, as the format has it.
 
 - upstreams:
   - [Maxim]
@@ -219,6 +219,7 @@ The page of a deliverable shows its kind, how it is delivered, the projects it i
 [UC-4-R10]: #uc-4-r10-the-page-of-a-project
 [UC-4-R13]: #uc-4-r13-the-page-of-a-deliverable
 [UC-4-R11]: #uc-4-r11-the-page-of-the-architecture-of-a-project
+[Library-BR-2]: ../../hub/model/Library.md#library-br-2-what-is-taken-from-the-library-is-a-link-of-the-page-that-takes-it
 [Project-BR-1]: ../../hub/model/Project.md#project-br-1-a-link-names-the-rule-set-by-its-path
 [UC-4-R12]: #uc-4-r12-the-pages-of-a-component-and-a-file
 [Library-BR-1]: ../../hub/model/Library.md#library-br-1-its-kinds-and-their-defaults-always

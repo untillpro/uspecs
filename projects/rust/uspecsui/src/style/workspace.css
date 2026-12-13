@@ -1,5 +1,5 @@
 /* The tree of a workspace: the name of the hub; the sections, which open and close; a topic muted; an empty default in italics; the
-   rows of a project, its parts, its folders and files, and its links to the rule sets of the Library */
+   rows of a project, its parts, its folders and files */
 .sh-row.hub .hub-name {
   color: var(--text-muted);
   overflow: hidden;
@@ -22,10 +22,6 @@
 .sh-row.dir > .nm {
   cursor: default;
   color: var(--text-muted);
-}
-.sh-row.link > .nm {
-  font-family: var(--font-mono);
-  font-size: 12px;
 }
 article .muted {
   color: var(--text-muted);

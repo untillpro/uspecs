@@ -19,20 +19,23 @@ pub(super) fn design_place(model: &Model, state: State, design: &str) -> Element
 pub(super) fn system_page(model: &Model, name: &str) -> Option<Page> {
     let system = model.design_system(name)?;
     Some(match system.of {
-        DesignOf::System { library: true } => Page::Hub(format!("library/design-systems/{name}")),
+        DesignOf::System { library: true } => library_page(&format!("design-systems/{name}")),
         _ => collection_page_of(model, &system.folder),
     })
 }
 
-/// A link to the page of a design system, by its name, `Design system <name>`, with the icon of a design system; its name alone when the
-/// product has no design system of that name.
+/// A link to the page of a design system, by its name: of the product, with the icon of a design system; of the Library, which the
+/// product takes, a link to it there, as everything taken from the Library is; its name alone when the product has no design system of
+/// that name.
 pub(super) fn system_link(model: &Model, state: State, name: &str) -> Element {
     let Some(open) = system_page(model, name) else {
         return rsx! { span { "{name}" } };
     };
-    let tip = if matches!(open, Page::Hub(_)) { "A design system of the Library" } else { "A design system of the product" };
+    if matches!(open, Page::Hub(_)) {
+        return library_chip(state, &format!("design-systems/{name}"), name, "");
+    }
     rsx! {
-        a { class: "chip", title: "{tip}", onclick: move |event| state.click(&event, open.clone()),
+        a { class: "chip", title: "A design system of the product", onclick: move |event| state.click(&event, open.clone()),
             span { class: "fi product", {icon("design-system")} }
             span { class: "sh-ref", "{name}" }
         }
