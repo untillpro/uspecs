@@ -112,6 +112,48 @@ The page of an item in a tab of the editor, where the analyst reads it: its kind
 </win-frame>
 ```
 
+### A diagram
+
+```html
+<win-frame product="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
+  <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
+  <win-spec-search></win-spec-search>
+  <win-spec-tree product="shop" count="42" selected="R-1" rows="0 | > | Goals and non-goals | | 2; 0 | v | Rules and requirements | | 5; 1 | AR | AR-1 | Staff and orders | approved; 1 | BR | BR-1 | An order goes to one kitchen | approved; 1 | R | R-1 | Pay by card | proposed; 0 | > | Contexts | | 24; 0 | GL | Glossary | | 8"></win-spec-tree>
+  <win-editor-tabs tabs="PRD | shop; R | R-1" active="R-1" crumbs="shop; Rules and requirements; R-1"></win-editor-tabs>
+  <win-item-header kind="R" kind-name="Requirement" product="shop" file="normative/R-1.md:1" item="R-1" name="Pay by card" status="proposed" description="A guest pays an order by card, online or at the counter." fields="upstreams | {G-1}"></win-item-header>
+  <win-item-body blocks="p | The cards that the shop takes, by where the order is paid:; table | Where it is paid / {Payment}.method | on the web shop / `Card` or `Wallet` | at the counter / `Card`; ul | A card that is declined leaves the order open, see {UC-2} and its Scenarios, [`UC-2.feature`](../../contexts/payment/verification/UC-2.feature) | The [tip](../../glossary.md#tip) goes on the card with the order | The {PaymentProvider} keeps the cards, and the shop none, as [PCI DSS](https://www.pcisecuritystandards.org/) asks; quote | Every card that the provider takes, from the first day (the brief of the shop); code | json | { &quot;method&quot;: &quot;Card&quot;, &quot;amount&quot;: 54.50 }; p | Visa and Mastercard first. // TODO(Maxim): which other cards? Proposed: American Express"></win-item-body>
+  <win-diagram></win-diagram>
+  <win-page-sections sections="Links | 3; Open questions | 1"></win-page-sections>
+  <win-page-section heading="Links" count="3">
+    <win-trace-links links="| G | G-1 | Sell online | yes; payment | E | Payment | Payment | ; payment | UC | UC-2 | Pay the order | "></win-trace-links>
+  </win-page-section>
+  <win-page-section heading="Open questions" count="1">
+    <win-item-table heading="Open questions" head="Question" rows="{Maxim}: which other cards? Proposed: American Express"></win-item-table>
+  </win-page-section>
+</win-frame>
+```
+
+### A diagram, expanded
+
+```html
+<win-frame product="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
+  <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
+  <win-spec-search></win-spec-search>
+  <win-spec-tree product="shop" count="42" selected="R-1" rows="0 | > | Goals and non-goals | | 2; 0 | v | Rules and requirements | | 5; 1 | AR | AR-1 | Staff and orders | approved; 1 | BR | BR-1 | An order goes to one kitchen | approved; 1 | R | R-1 | Pay by card | proposed; 0 | > | Contexts | | 24; 0 | GL | Glossary | | 8"></win-spec-tree>
+  <win-editor-tabs tabs="PRD | shop; R | R-1" active="R-1" crumbs="shop; Rules and requirements; R-1"></win-editor-tabs>
+  <win-item-header kind="R" kind-name="Requirement" product="shop" file="normative/R-1.md:1" item="R-1" name="Pay by card" status="proposed" description="A guest pays an order by card, online or at the counter." fields="upstreams | {G-1}"></win-item-header>
+  <win-item-body blocks="p | The cards that the shop takes, by where the order is paid:; table | Where it is paid / {Payment}.method | on the web shop / `Card` or `Wallet` | at the counter / `Card`; ul | A card that is declined leaves the order open, see {UC-2} and its Scenarios, [`UC-2.feature`](../../contexts/payment/verification/UC-2.feature) | The [tip](../../glossary.md#tip) goes on the card with the order | The {PaymentProvider} keeps the cards, and the shop none, as [PCI DSS](https://www.pcisecuritystandards.org/) asks; quote | Every card that the provider takes, from the first day (the brief of the shop); code | json | { &quot;method&quot;: &quot;Card&quot;, &quot;amount&quot;: 54.50 }; p | Visa and Mastercard first. // TODO(Maxim): which other cards? Proposed: American Express"></win-item-body>
+  <win-diagram expanded></win-diagram>
+  <win-page-sections sections="Links | 3; Open questions | 1"></win-page-sections>
+  <win-page-section heading="Links" count="3">
+    <win-trace-links links="| G | G-1 | Sell online | yes; payment | E | Payment | Payment | ; payment | UC | UC-2 | Pay the order | "></win-trace-links>
+  </win-page-section>
+  <win-page-section heading="Open questions" count="1">
+    <win-item-table heading="Open questions" head="Question" rows="{Maxim}: which other cards? Proposed: American Express"></win-item-table>
+  </win-page-section>
+</win-frame>
+```
+
 ### Find in the page
 
 ```html
@@ -186,6 +228,7 @@ The page of an item in a tab of the editor, where the analyst reads it: its kind
 - [`Window/FindBar`]: Find in the page, Ctrl+F: its box at the top right of the editor, what it found, `2 of 13`, every match on the page marked and the current one stronger, the one before and the next, by Enter and Shift+Enter or F3 and Shift+F3, unfolding a folded section or path to its match, and Escape closing it, [UC-20-2], [UC-20-4], [UC-20-6], [UC-20-4a1], [UC-20-4b1], [UC-20-4c1]
 - [`Window/ItemHeader`]: names the item, its kind, its context, and its status, with its description and its fields, and stars it, [UC-4-2], [UC-9-1], [UC-9-2]; shows [`Item`].status
 - [`Window/ItemBody`]: the body of the item: right after its fields, under no heading of its own, its links opening their items, its inline links what they name, a term or a section the glossary at it, a Feature or a folder its page, and a page outside the browser, and its open questions marked, [UC-4-2]; shows [`Item`].(body, open_questions)
+- [`Window/Diagram`]: a block of Mermaid of a body drawn as its diagram, its tools on a hover, Expand and Copy, and expanded over the window, fit to it, zoomed by the wheel and moved by a drag, [UC-4-2]
 - [`Window/PageSections`]: the sections of the page of an item of two sections or more: each with its count, over the page as it scrolls, the one in view marked, a click going to it, unfolded, and the icon Collapse all sections, which folds every section to its head, or Expand all sections, which unfolds them, [UC-4-2]
 - [`Window/PageSection`]: a section of the page of an item: Fields, Rules, Entity grants, Channel grants, Drawing, Parts, Links, Linked by, or Open questions, and on the page of a use case Conditions, Paths, and Requirements, folded by a click on its head, and Paths with the icon Collapse extensions, which folds the extensions, or Expand extensions, which unfolds them, [UC-4-2]
 - [`Window/UseCaseConditions`]: the precondition and the guarantees of the use case, [UC-4-2]

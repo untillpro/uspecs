@@ -112,7 +112,7 @@ fn component_hits(view: &HubView, component: &ws::Component) -> bool {
 }
 
 /// Components, then Subsystems, of the Architecture of a project or of a subsystem, `owner` its page: each a row as a kind of the
-/// Library is, open until closed, with its count, opening to its own; an empty one left out.
+/// Library is, open until closed, with its count, a click opening or closing it, as it opens no page; an empty one left out.
 fn groups_view(view: &HubView, project: &Project, owner: &str, components: &[&ws::Component], depth: usize) -> Element {
     let groups: Vec<(String, &str, Vec<&ws::Component>)> = [(false, "Components"), (true, "Subsystems")]
         .into_iter()
@@ -125,7 +125,7 @@ fn groups_view(view: &HubView, project: &Project, owner: &str, components: &[&ws
                 {
                     let open = view.unshut(&key);
                     rsx! {
-                        {ws_row(view, &format!("{key}-row"), depth, Some((format!("{CLOSED}{key}"), open)), file_icon("folder"), "", title, Some(picked.len()), "", Some(Page::Hub(owner.to_string())), "cat kind")}
+                        {ws_row(view, &format!("{key}-row"), depth, Some((format!("{CLOSED}{key}"), open)), file_icon("folder"), "", title, Some(picked.len()), "", None, "cat kind")}
                         if open {
                             for component in picked {
                                 {component_view(view, project, component, depth + 1)}

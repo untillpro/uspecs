@@ -38,6 +38,114 @@ win-frame .count {
   font-size: var(--font-size-caps);
 }
 
+/* --- components/Diagram.css */
+win-diagram {
+  display: block;
+}
+win-diagram .drawn {
+  position: relative;
+  margin: var(--space-3) 0 0;
+}
+win-diagram .drawn > svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+win-diagram .flow .node {
+  fill: var(--accent-weak);
+  stroke: var(--accent);
+}
+win-diagram .flow .edge {
+  fill: none;
+  stroke: var(--text-muted);
+}
+win-diagram .flow .head {
+  fill: var(--text-muted);
+}
+win-diagram .flow .label {
+  fill: var(--hover);
+}
+win-diagram .flow text {
+  fill: var(--text);
+  font: var(--font-size-small) var(--font-sans);
+  text-anchor: middle;
+}
+win-diagram .flow text.small {
+  font-size: var(--font-size-kind);
+}
+win-diagram .tools,
+win-diagram .overlay .bar {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  display: flex;
+  gap: var(--space-0-5);
+  padding: var(--space-0-5);
+  border: var(--size-line) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--raised);
+}
+win-diagram .tools {
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+win-diagram .drawn:hover .tools,
+win-diagram .tools:focus-within {
+  opacity: 1;
+}
+win-diagram .overlay .bar {
+  top: var(--space-2);
+  right: var(--space-2);
+  z-index: 1;
+}
+win-diagram .tool {
+  display: inline-grid;
+  place-items: center;
+  padding: var(--space-0-5);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+win-diagram .tool:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+win-diagram .overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: var(--scrim);
+}
+win-diagram .overlay[hidden] {
+  display: none;
+}
+win-diagram .overlay .panel {
+  position: absolute;
+  inset: var(--space-6);
+  overflow: hidden;
+  border: var(--size-line) solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+  box-shadow: var(--shadow-popover);
+}
+win-diagram .overlay .view {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+}
+win-diagram .overlay .view svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
 /* --- components/Drawing.css */
 win-drawing {
   display: block;

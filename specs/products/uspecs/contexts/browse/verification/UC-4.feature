@@ -89,6 +89,13 @@ Feature: Open an item
     And the row of Tabs opens to the folders and files of tabs/
     And the page of the Architecture of ordering-backend shows Tabs a line, a link to its page
 
+  @SC-64 @approved @UC-4-1d @UC-4-R11
+  Scenario: A subsystem with a file opens its own Architecture, with its flows
+    Given the project ordering-backend of the workspace shop, with the subsystem Payments, `subsystems/payments.md`, its components Bill and Provider, and a diagram of its flows
+    When the analyst picks Payments under Subsystems of ordering-backend in the tree
+    Then the preview tab shows the page of Payments: a subsystem of ordering-backend, a link, its description, its path payments/, Bill and Provider a line each, and its Flows, its principle and its diagram drawn
+    And a click on Subsystems in the tree opens or closes it, and opens no page
+
   @SC-52 @approved @UC-4-1f @UC-4-R12
   Scenario: A folder of the Scope opens when first opened, its entries marked with their components
     Given the project ordering-backend, whose Scope leaves out tools/, with the components Server, `cmd/server/`, and Tabs, `tabs/`
@@ -136,3 +143,14 @@ Feature: Open an item
     Then the Flows show the diagram, centred and no wider than the page, in the theme of Mermaid of the appearance, default or dark, as GitHub draws it, and Specifications in the fill of technology
     And a switch of the appearance draws the diagram again in its theme
     And the page of the item shows the text of the block as code, and under it, muted, The diagram could not be drawn, and why
+
+  @SC-65 @approved @UC-4-main @UC-4-R14
+  Scenario: A diagram expands over the window
+    Given the Architecture of uspecsui open, its Flows drawn
+    When the analyst points at the diagram
+    Then Expand and Copy show at its top right
+    When the analyst clicks Expand
+    Then the diagram shows over the window, fit to it, with Zoom out, Zoom in, Fit, Copy, and its close
+    And the wheel zooms it at the pointer, a drag moves it, and Fit fits it again
+    And Escape closes it, as its close and a click outside it do
+    And Copy puts the text of the block on the clipboard, and shows a check for a moment

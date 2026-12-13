@@ -181,6 +181,42 @@ pub(super) fn part_page(draw: &Draw, key: &str, project: &Project, part: &str) -
     }
 }
 
+/// The page of a subsystem with a file of its own: its file as the Architecture of a project, its description, its fields, its
+/// components and its subsystems, a line each, its flows drawn, then the rest of its sections, as the file has them.
+pub(super) fn subsystem_page(draw: &Draw, key: &str, project: &Project, component: &ws::Component, doc: &Doc) -> Element {
+    let state = draw.state;
+    let project_page = Page::Hub(format!("project/{}", project.name));
+    let name = project.name.clone();
+    let sections: Vec<Section> = doc
+        .sections
+        .iter()
+        .map(|section| {
+            let id = format!("sec-{}", md_slug(&section.title));
+            match section.title.as_str() {
+                "Components" | "Subsystems" => {
+                    let subsystems = section.title == "Subsystems";
+                    let listed: Vec<&ws::Component> = component.parts.iter().filter(|part| part.subsystem == subsystems).collect();
+                    Section::plain(id, section.title.clone(), listed.len(), components_list(draw, project, &listed))
+                }
+                _ => Section::plain(id, section.title.clone(), count_of(&section.lines), markdown(draw, &doc.path, &section.lines)),
+            }
+        })
+        .collect();
+    let place = rsx! {
+        a { class: "chip", onclick: move |event| state.click(&event, project_page.clone()), "{name}" }
+    };
+    rsx! {
+        article {
+            {head(tile("project", "SUB", "Subsystem"), "Subsystem", "", &doc.path, &component.name, "", "", page_star(draw, key))}
+            p { class: "sh-desc", "A subsystem of " {place} }
+            if !doc.description.is_empty() { p { class: "sh-desc", {text(draw, &doc.path, &doc.description)} } }
+            {fields(draw, &doc.path, &doc.fields)}
+            {markdown(draw, &doc.path, &doc.intro)}
+            {sections_view(state, key, sections)}
+        }
+    }
+}
+
 /// The components or the subsystems of a project, a line each: its tile, its name, a link to its page, each of its paths a chip, a
 /// file opening its page and a folder opening in the tree, then what it does, its code drawn.
 fn components_list(draw: &Draw, project: &Project, listed: &[&ws::Component]) -> Element {

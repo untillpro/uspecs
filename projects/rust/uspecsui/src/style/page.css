@@ -177,11 +177,104 @@ li.focus {
   margin: var(--space-3) 0 0;
 }
 
-.sh-diagram svg {
+.sh-diagram {
+  position: relative;
+}
+
+.sh-diagram > svg {
   display: block;
   max-width: 100%;
   height: auto;
   margin: 0 auto;
+}
+
+/* The tools of a diagram, at its top right, shown on a hover, as GitHub has them; its overlay over the window, its panel nearly the
+   window, its bar at its top right, the diagram moved by a drag */
+.sh-diagram-tools {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  display: flex;
+  gap: var(--space-0-5);
+  padding: var(--space-0-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--raised);
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+
+.sh-diagram:hover .sh-diagram-tools,
+.sh-diagram-tools:focus-within {
+  opacity: 1;
+}
+
+.sh-diagram-tool {
+  display: inline-grid;
+  place-items: center;
+  padding: var(--space-0-5);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.sh-diagram-tool:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.sh-diagram-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: var(--scrim);
+}
+
+.sh-diagram-panel {
+  position: relative;
+  width: calc(100vw - 48px);
+  height: calc(100vh - 48px);
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+  box-shadow: var(--shadow-popover);
+}
+
+.sh-diagram-bar {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  z-index: 1;
+  display: flex;
+  gap: var(--space-0-5);
+  padding: var(--space-0-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--raised);
+}
+
+.sh-diagram-view {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+}
+
+.sh-diagram-view.moving {
+  cursor: grabbing;
+}
+
+.sh-diagram-view svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  transform-origin: 0 0;
 }
 
 .sh-diagram .sh-diagram-note {

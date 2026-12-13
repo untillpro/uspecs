@@ -286,6 +286,8 @@ pub struct Component {
     pub line: usize,
     pub subsystem: bool,
     pub parts: Vec<Component>,
+    /// The file of a subsystem with a file of its own, `subsystems/<ID>.md`, which its page draws as the Architecture of a project.
+    pub doc: Option<Doc>,
 }
 
 /// A project: its file, its folder, the entries of its scope, its components, and its own rules, `code-rules/` and `spec-rules/` of its

@@ -180,7 +180,10 @@ pub(super) fn hub_page(hub: &Hub, state: State, key: &str) -> Element {
         Some(ws::Place::Deliverable(doc)) => doc_page(&draw, key, doc, tile("work", "DLV", "Deliverable"), "Deliverable", provided(&draw, doc_name(doc))),
         Some(ws::Place::Project(project)) => project_page(&draw, key, project),
         Some(ws::Place::Part(project, part)) => part_page(&draw, key, project, part),
-        Some(ws::Place::Component(project, component)) => component_page(state, workspace, project, component),
+        Some(ws::Place::Component(project, component)) => match &component.doc {
+            Some(doc) => subsystem_page(&draw, key, project, component, doc),
+            None => component_page(state, workspace, project, component),
+        },
         // A folder has no page; a key of one, of a tab left by an older build or of `--open`, shows the Scope of its project, the
         // folder open in the tree
         Some(ws::Place::Dir(project, _)) => part_page(&draw, &format!("project/{}/scope", project.name), project, "scope"),

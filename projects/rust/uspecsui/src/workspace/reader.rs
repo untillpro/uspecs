@@ -86,12 +86,15 @@ fn components_of(root: &Path, file: &Path, doc: &Doc, depth: usize) -> Vec<Compo
                 Some((name, rest)) => (name, rest.split(')').next()),
                 None => (first, None),
             };
-            let parts = match (target, depth < 8) {
+            let (parts, own) = match (target, depth < 8) {
                 (Some(target), true) => {
                     let sub = file.parent().map(|parent| join(parent, target)).unwrap_or_default();
-                    read(root, &sub).map(|sub_doc| components_of(root, &sub, &sub_doc, depth + 1)).unwrap_or_default()
+                    match read(root, &sub) {
+                        Some(sub_doc) => (components_of(root, &sub, &sub_doc, depth + 1), Some(sub_doc)),
+                        None => (Vec::new(), None),
+                    }
                 }
-                _ => Vec::new(),
+                _ => (Vec::new(), None),
             };
             found.push(Component {
                 name: name.to_string(),
@@ -101,6 +104,7 @@ fn components_of(root: &Path, file: &Path, doc: &Doc, depth: usize) -> Vec<Compo
                 line: section.first + offset,
                 subsystem: title == "Subsystems",
                 parts,
+                doc: own,
             });
         }
     }
