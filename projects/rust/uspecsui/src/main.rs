@@ -158,9 +158,10 @@ fn main() -> ExitCode {
         .with_custom_index(index)
         .with_menu(None);
     // A debug build, which no `dx` bundles, has no icon of its own embedded, and Dioxus would draw its own; the release takes the .ico
-    // that `dx build` embeds
+    // that `dx build` embeds. The tile, as Windows draws the window icon in the task bar, where an icon fills its place; macOS draws no
+    // window icon
     #[cfg(debug_assertions)]
-    let config = match dioxus::desktop::icon_from_memory(include_bytes!("../icons/icon.png")) {
+    let config = match dioxus::desktop::icon_from_memory(include_bytes!("../icons/icon-tile.png")) {
         Ok(icon) => config.with_icon(icon),
         Err(error) => {
             tracing::warn!("the icon of the window was not read: {error}");
