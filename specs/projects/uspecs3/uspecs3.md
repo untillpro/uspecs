@@ -18,6 +18,7 @@ The plugin uspecs3 of Claude Code, with every skill it publishes: for now `uspec
 ## Requires
 
 - uv, `uv`: runs `uspecs.py` and the tests, the version of Python in the header of each script
+- Git, `git`: read and written by `uspecs.py`, the files tracked, the changes, the clones of the hub, and the IDs reserved
 - Pyright: run by `uspecs.py skill` through `uvx`, its settings in `scripts/pyrightconfig.json`
 
 ## Checks
@@ -32,10 +33,42 @@ The plugin uspecs3 of Claude Code, with every skill it publishes: for now `uspec
 - MetaModel, `.claude/skills/uspecs-specshub/metamodel/`, `.claude/skills/uspecs-specshub/rules/`: the types of SpecsHub, each a file with its fields and its rules, and the rules across them
 - Format, `.claude/skills/uspecs-specshub/format.md`: how a specification is written in files
 - Procedures, `.claude/skills/uspecs-specshub/SKILL.md`, `.claude/skills/uspecs-specshub/guides/`: what the agent does to create, change, and check a specification
-- Checker, `.claude/skills/uspecs-specshub/scripts/`: `uspecs.py` and its modules; every check names the rule it checks
 - Example, `.claude/skills/uspecs-specshub/examples/`: a workspace that every change is checked on
 - Plugin, `.claude/.claude-plugin/`, `.claude-plugin/`: the manifest of the plugin and of the marketplace
 - Tests, `projects/uspecs/tests/`: `uspecs.py reserve` against bare remotes of their own
+
+## Subsystems
+
+- [Checker](subsystems/checker.md), `.claude/skills/uspecs-specshub/scripts/`: `uspecs.py` and its modules, which check, fix, and query specifications; every check names the rule it checks
+
+## Flows
+
+Only the Checker and the Tests run: every other part is files that the agent follows and the Checker reads, so an arrow to one of them is a read; the Checker is reached only by running `uspecs.py`, and nothing calls the Example.
+
+```mermaid
+flowchart TD
+  agent(["Agent"])
+  plugin["Plugin"]
+  procedures["Procedures"]
+  format["Format"]
+  metamodel["MetaModel"]
+  checker["Checker"]
+  example["Example"]
+  tests["Tests"]
+  git[["git"]]:::technology
+  pyright[["Pyright"]]:::technology
+  agent -->|installs, by the marketplace| plugin
+  plugin -->|the skill, by its folder| procedures
+  agent -->|reads, then the Format and the MetaModel they link| procedures
+  agent -->|commands, a specification| checker
+  checker -->|reads types, fields, rules| metamodel
+  checker -->|reads, for uspecs.py metamodel| format
+  checker -->|reads, in the checks of the skill| example
+  tests -->|uspecs.py reserve, against bare remotes| checker
+  checker -->|ls-files, diff, clone, ...| git
+  checker -->|--outputjson, by uvx| pyright
+  classDef technology fill:#C9E7B7,color:#333
+```
 
 ## Exposes
 

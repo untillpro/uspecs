@@ -6,29 +6,20 @@ import re
 from collections import Counter
 from pathlib import Path
 
-from .checks_scopes import ScopeChecks
+from .checks_glossary import GlossaryChecks
 from .format import (
     FIX_COMMAND,
     ACTORS, ATTRIBUTE, CHANNEL_ACTORS, CHANNEL_GRANTS, WHEN, CONTENTS, DECIDED, DESIGN, ELEMENT_TYPES,
-    EXPOSES, GENERATED, ITEMS, GLOSSARY, GLOSSARY_PRODUCT, GLOSSARY_TITLE, LANGUAGE, LEGACY, LIFECYCLE, LOWER_KEBAB,
+    EXPOSES, GENERATED, ITEMS, LANGUAGE, LEGACY, LIFECYCLE, LOWER_KEBAB,
     NAME_REQUIRED, ORIGINS, PASCAL, PLAIN_WORD, PREFIXES, RENAMED_FIELDS, STATED, STATUS,
     TRACEABLE, TRANSITION, TRANSITIONS_OF, TYPE, UC_PARTS, UPPER_KEBAB, UPSTREAMS, VERIFIED, WHO,
 )
 from .items import Field, Item, field_value
-from .md import LABEL, LINK_LIST, Doc, Section, parse_doc
+from .md import LABEL, LINK_LIST, Doc, Section
 from .model import CHANGELOG, DERIVED, ENUMS, FIELDS, MODEL, REQUIRED, SPECSHUB, changes_since, version_key
 
 
-# The entry of a term that is a link alone, `[Deliverable](../skill/glossary.md#deliverable)`
-EXTERNAL_ENTRY: re.Pattern[str] = re.compile(r"\[[^\]]+\]\(([^)\s]+)\)")
-
-
-def glossary_key(name: str) -> str:
-    """A term or the name of an item as the glossary compares them: lowercase, with no spaces, hyphens, or underscores."""
-    return re.sub(r"[\s_-]", "", name).lower()
-
-
-class Checker(ScopeChecks):
+class Checker(GlossaryChecks):
     """The checks of a specification."""
 
     def check_version(self) -> bool:
@@ -65,7 +56,7 @@ class Checker(ScopeChecks):
             elif self.glossary is not None and "#" in target and not re.match(r"[a-z]+:", target):
                 file, _, anchor = target.partition("#")
                 into: Path = (doc.path.parent / file).resolve() if file else doc.path.resolve()
-                if into == self.glossary.path.resolve() and anchor not in {section.anchor for section in self.glossary.sections}:
+                if into == self.glossary.path.resolve() and anchor not in self.glossary_anchors:
                     self.error(doc.path, line, "Glossary-BR-2", f"the link to {target} names no heading of the glossary")
         if self.targets(doc) != doc.defs:
             self.error(doc.path, len(doc.lines), "BR-10", f"the link definitions at the end are not up to date; run `{FIX_COMMAND}`")
@@ -223,80 +214,6 @@ class Checker(ScopeChecks):
         todos: int = len(item.todos) + sum(len(path.todos) for path in item.paths)
         if todos:
             self.item_error(item, "SpecificationItem-BR-12", f"an approved item has no `// TODO`; {item.qid} has {todos}")
-
-    def check_glossary(self) -> None:
-        """The glossary: its title, `# Glossary`; a `##` per section, `Product` first, then contexts by their IDs, each once; a `###` per term within
-        a section (Glossary-BR-1); each term once in its section, with an entry (Term-BR-1), and none the name of a LanguageItem, which the model
-        defines (Term-BR-2); and who answers each of its `// TODO` marks (BR-23)."""
-        doc = self.glossary
-        if doc is None:
-            return
-        if not doc.sections or doc.sections[0].level != 1 or doc.sections[0].title != GLOSSARY_TITLE:
-            self.error(doc.path, 1, "Glossary-BR-1", f"the glossary starts with its title, `# {GLOSSARY_TITLE}`")
-        contexts: set[str] = {item.id for item in self.of_kind("Context")}
-        sections: list[str] = []
-        for heading in doc.sections[1:]:
-            if heading.level == 2:
-                if heading.title != GLOSSARY_PRODUCT and heading.title not in contexts:
-                    self.error(doc.path, heading.line, "Glossary-BR-1", f"a section of the glossary is `## {GLOSSARY_PRODUCT}`, or the ID of a context; `{heading.title}` is neither")
-                elif heading.title in sections:
-                    self.error(doc.path, heading.line, "Glossary-BR-1", f"the section `{heading.title}` is in the glossary twice")
-                elif heading.title == GLOSSARY_PRODUCT and sections:
-                    self.error(doc.path, heading.line, "Glossary-BR-1", f"`## {GLOSSARY_PRODUCT}` is the first section of the glossary")
-                sections.append(heading.title)
-            elif heading.level > 3 or (heading.level == 3 and not sections):
-                self.error(doc.path, heading.line, "Glossary-BR-1", "a term of the glossary is a `###` under the `##` of its section, and its entry has no heading of its own")
-        defined: dict[str, Item] = {}
-        for item in self.items:
-            if item.kind in LANGUAGE:
-                for name in (item.id, item.name or ""):
-                    if name:
-                        defined.setdefault(glossary_key(name), item)
-        seen: set[tuple[str | None, str]] = set()
-        for term in self.terms:
-            key: str = glossary_key(term.name)
-            if (term.section, key) in seen:
-                self.error(doc.path, term.line, "Term-BR-1", f"the term {term.name} is in the section `{term.section}` twice")
-            seen.add((term.section, key))
-            if not any(line.strip() for line in term.body):
-                self.error(doc.path, term.line, "Term-BR-1", f"the term {term.name} has an entry: its definition, the link of the item it names otherwise, the link of its heading in an external glossary, or a `// TODO`")
-            self.check_external_term(doc, term.name, term.line, term.body)
-            item: Item | None = defined.get(key) or defined.get(key.removesuffix("s"))
-            if item is not None:
-                self.error(doc.path, term.line, "Term-BR-2", f"the term {term.name} names [`{item.qid}`], which the model defines; the glossary holds the terms that the model does not define")
-            for text in term.todos:
-                who: re.Match[str] | None = WHO.match(text)
-                answers: Item | None = self.resolve(who.group(1)) if who is not None else None
-                if answers is None or answers.kind != "Stakeholder":
-                    self.error(doc.path, term.line, "BR-23", f"a `// TODO` names the Stakeholder who answers it, as `// TODO([Stakeholder]): question?`; the term {term.name} has `// TODO: {text[:50]}`")
-
-    def check_external_term(self, doc: Doc, name: str, line: int, body: list[str]) -> None:
-        """A term whose entry is a link alone to a file outside the specification, or a URL, links the heading of the term in a glossary of an
-        ExternalSpec of the specification: under its `url`, a folder of the same repository, the file `glossary.md` there and its heading, or
-        a URL at its commit (Term-BR-4)."""
-        entry: list[str] = [text.strip() for text in body if text.strip()]
-        found: re.Match[str] | None = EXTERNAL_ENTRY.fullmatch(entry[0]) if len(entry) == 1 else None
-        if found is None:
-            return
-        target: str = found.group(1)
-        url: bool = re.match(r"[a-z]+:", target) is not None
-        file, _, anchor = target.partition("#")
-        resolved: Path | None = None if url else (doc.path.parent / file).resolve()
-        if resolved is not None and resolved.is_relative_to(self.root.resolve()):
-            return
-        specs: list[str] = [value for spec in self.of_kind("ExternalSpec") if (value := field_value(spec, "url")) is not None]
-        if url:
-            owner: str | None = next((value for value in specs if target.startswith(value.rstrip("/") + "/")), None)
-        else:
-            owner = next((value for value in specs if not re.match(r"[a-z]+:", value) and resolved is not None
-                          and resolved.is_relative_to((self.root / value).resolve())), None)
-        if owner is None:
-            self.error(doc.path, line, "Term-BR-4", f"the term {name} links {target}, which is in no ExternalSpec of the specification; its `url` is the folder or the URL at a commit that holds the glossary")
-            return
-        if Path(file).name != GLOSSARY or not anchor:
-            self.error(doc.path, line, "Term-BR-4", f"the term {name} links a heading of a glossary, `{GLOSSARY}#<term>`; {target} is not one")
-        elif resolved is not None and (not resolved.is_file() or anchor not in {section.anchor for section in parse_doc(resolved).sections}):
-            self.error(doc.path, line, "Term-BR-4", f"the term {name} links {target}, which names no heading of that glossary")
 
     def check_todo_who(self, item: Item) -> None:
         for text in item.todos:

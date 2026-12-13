@@ -60,6 +60,8 @@ class ItemLoader:
         # The glossary, `glossary.md`, if any, and its terms, which are no items
         self.glossary: Doc | None = None
         self.terms: list[Term] = []
+        # The link of the glossary of an ExternalSpec that the glossary takes whole, if it does, with its line (Glossary-BR-3)
+        self.glossary_link: tuple[int, str] | None = None
 
     # --- reporting
 

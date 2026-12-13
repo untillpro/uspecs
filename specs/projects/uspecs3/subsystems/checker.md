@@ -1,0 +1,111 @@
+# Checker
+
+`uspecs.py` and its modules: it checks, fixes, and queries a specification or a workspace, mounts and branches its repositories, runs the checks of its projects, reserves IDs, and checks the skill itself.
+
+- path: `.claude/skills/uspecs-specshub/scripts/`
+
+## Components
+
+- CLI, `.claude/skills/uspecs-specshub/scripts/uspecs.py`, `.claude/skills/uspecs-specshub/scripts/_lib/__init__.py`: a command each, `check` when none is named; `check_product` loads a `Prd` again after each approve and fix, and `migrate_indexes` runs before anything is loaded
+- Markdown, `.claude/skills/uspecs-specshub/scripts/_lib/md.py`: `parse_doc`, a file into its headings, bullets, links, and link definitions, for every other part
+- Model, `.claude/skills/uspecs-specshub/scripts/_lib/model.py`, `.claude/skills/uspecs-specshub/scripts/_lib/format.py`: the MetaModel read once, at import, `MODEL` and `Tracing`, and the format as constants, among them `MODEL_MAP` of `uspecs.py metamodel`
+- Loading, `.claude/skills/uspecs-specshub/scripts/_lib/items.py`, `.claude/skills/uspecs-specshub/scripts/_lib/load_items.py`, `.claude/skills/uspecs-specshub/scripts/_lib/load_design.py`, `.claude/skills/uspecs-specshub/scripts/_lib/load.py`: the files of a product into `Item`, with its fields and upstreams, and `error`, which every layer above reports through
+- Fix, `.claude/skills/uspecs-specshub/scripts/_lib/fix.py`: `resolve`, the item that a link names, for the layers above, and the link definitions and `## Contents` that `fix` writes
+- Checks, `.claude/skills/uspecs-specshub/scripts/_lib/checks_model.py`, `.claude/skills/uspecs-specshub/scripts/_lib/checks_tables.py`, `.claude/skills/uspecs-specshub/scripts/_lib/checks_steps.py`, `.claude/skills/uspecs-specshub/scripts/_lib/checks_scopes.py`, `.claude/skills/uspecs-specshub/scripts/_lib/checks_glossary.py`, `.claude/skills/uspecs-specshub/scripts/_lib/checks.py`: the checks of the items of a product, a layer per concern, in that order, and `approve`
+- Design, `.claude/skills/uspecs-specshub/scripts/_lib/design_tokens.py`, `.claude/skills/uspecs-specshub/scripts/_lib/design_pages.py`, `.claude/skills/uspecs-specshub/scripts/_lib/design_parts.py`, `.claude/skills/uspecs-specshub/scripts/_lib/design.py`, `.claude/skills/uspecs-specshub/scripts/anatomy/`: the checks of the design, and the files it writes, `tokens.css`, the bundles, and the anatomy pages, with the viewer of `anatomy/` written beside them
+- Overview, `.claude/skills/uspecs-specshub/scripts/_lib/overview_sections.py`, `.claude/skills/uspecs-specshub/scripts/_lib/overview.py`: `.overview.md` of a product, written and checked, and the list of every file that the checker writes
+- Specification, `.claude/skills/uspecs-specshub/scripts/_lib/prd.py`: `Prd`, the top of the stack, whose `check` runs every check of a product in its order
+- Marks, `.claude/skills/uspecs-specshub/scripts/_lib/generated.py`: the files that the checker writes marked as generated in `.gitattributes`, as `git check-attr` reads them
+- Workspace, `.claude/skills/uspecs-specshub/scripts/_lib/workspace.py`: `.uspecs/specshub.yml` and `repos.yml`, parsed by a YAML reader of its own, and the checks across the specifications
+- Projects, `.claude/skills/uspecs-specshub/scripts/_lib/project.py`: a project specification, its subsystems, issues, scope, and flows, and `Reporter`, which the Workspace and the Library report through
+- Deliverables, `.claude/skills/uspecs-specshub/scripts/_lib/deliverables.py`: the deliverables, and `deliverables.md` of each product, from the `ProductFacts` that the CLI gathers
+- Library, `.claude/skills/uspecs-specshub/scripts/_lib/library.py`: the rule sets of the Library and the own ones, which takes which, and `uspecs.py rules`
+- Run, `.claude/skills/uspecs-specshub/scripts/_lib/run.py`: `uspecs.py run`, the files changed mapped to the projects by their scopes, and their `## Checks` run
+- Mount, `.claude/skills/uspecs-specshub/scripts/_lib/mount.py`: `uspecs.py mount` and `uspecs.py branch`, a bare clone per URL in the profile, worktrees, and the links of `.repos/`
+- Migrate, `.claude/skills/uspecs-specshub/scripts/_lib/migrate.py`, `.claude/skills/uspecs-specshub/scripts/_lib/migrate_design.py`: the files of an older version of the format rewritten, before `fix` and `approve` load them
+- Reserve, `.claude/skills/uspecs-specshub/scripts/_lib/reserve.py`: the next numbers of a series, on the branch `_uspecs-ids` of the remote, pushed with a lease, retried on a race
+- Query, `.claude/skills/uspecs-specshub/scripts/_lib/query.py`: `uspecs.py metamodel`, `index`, `find`, and `show`, which change nothing
+- Skill, `.claude/skills/uspecs-specshub/scripts/_lib/skill.py`, `.claude/skills/uspecs-specshub/scripts/pyrightconfig.json`: `uspecs.py skill`, the rules of the skill against the rule IDs that the checks report, read from the code by `ast`, its links, and Pyright
+
+## Flows
+
+A product is one object, `Prd`, whose class stacks Loading, Fix, Checks, Design, Overview, and Specification, each a layer of mixins that calls the layers under it on the same object and never one above; a product never loads its workspace, nor the workspace a product: the CLI loads each, and hands the Workspace the `ProductFacts` of each product. No check prints: each reports an error that names its rule, and the CLI prints them, as Run and Mount print their own progress.
+
+```mermaid
+flowchart TD
+  agent(["Agent"])
+  tests["Tests"]
+  metamodel["MetaModel"]
+  format["Format"]
+  example["Example"]
+  cli["CLI"]
+  markdown["Markdown"]
+  model["Model"]
+  loading["Loading"]
+  fix["Fix"]
+  checks["Checks"]
+  design["Design"]
+  overview["Overview"]
+  specification["Specification"]
+  marks["Marks"]
+  workspace["Workspace"]
+  projects["Projects"]
+  deliverables["Deliverables"]
+  library["Library"]
+  run["Run"]
+  mount["Mount"]
+  migrate["Migrate"]
+  reserve["Reserve"]
+  query["Query"]
+  skill["Skill"]
+  specs[("Specifications")]:::technology
+  git[["git"]]:::technology
+  pyright[["Pyright"]]:::technology
+  agent -->|commands, a specification| cli
+  tests -->|uspecs.py reserve, against bare remotes| cli
+  cli -->|the folder of a product, Tracing| specification
+  specification -->|errors, notes, todos| cli
+  specification -->|the checks, in order| checks
+  specification -->|the check of the design| design
+  specification -->|the check of .overview.md and its marks| overview
+  markdown -->|reads the Markdown files| specs
+  markdown -->|Doc, Section, Bullet| loading
+  model -->|reads types, fields, rules| metamodel
+  model -->|MODEL, Tracing| loading
+  model -->|MODEL, FIELDS, ENUMS| checks
+  loading -->|Item, Doc, ...| checks
+  loading -->|the items of the design, Drawing| design
+  fix -->|the item that a link names| checks
+  fix -->|link definitions, ## Contents| specs
+  design -->|the files of the design| overview
+  design -->|tokens.css, bundles, anatomy pages| specs
+  overview -->|.overview.md| specs
+  overview -->|the files that the checker writes| marks
+  marks -->|check-attr| git
+  cli -->|ProductFacts| workspace
+  workspace -->|the folder of the Library| loading
+  workspace -->|the folder of each project| projects
+  workspace -->|each deliverable, ProductFacts| deliverables
+  workspace -->|the folder of the Library, each Taker| library
+  deliverables -->|the lines of a flowchart| projects
+  projects -->|ls-files| git
+  library -->|## Rules of each index of a rule set| specs
+  cli -->|a Taker, IDs| library
+  cli -->|the Workspace, the projects, --base| run
+  run -->|the files changed| projects
+  run -->|diff --name-only| git
+  cli -->|the Workspace, the names, --pull| mount
+  mount -->|clone --bare, worktree add| git
+  cli -->|the folders of the hub, SPECSHUB| migrate
+  migrate -->|indexes renamed, links, versions, ...| specs
+  cli -->|the items, the series, the remote| reserve
+  reserve -->|_uspecs-ids, by fetch and push| git
+  cli -->|a Prd, the words, IDs, ...| query
+  query -->|reads, for uspecs.py metamodel| format
+  query -->|reads the elements| metamodel
+  cli -->|SKILL_DIR, --fix| skill
+  skill -->|reads the rule IDs of the checks, by ast| checks
+  skill -->|reads, in the checks of the skill| example
+  skill -->|--outputjson, by uvx| pyright
+  classDef technology fill:#C9E7B7,color:#333
+```

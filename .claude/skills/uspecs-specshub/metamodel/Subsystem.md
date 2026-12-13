@@ -1,8 +1,8 @@
 # Subsystem
 
-A part of a [ProjectSpecification](ProjectSpecification.md), recursive: it lists its components, its subsystems, and the flows between them, the C3 view of C4 for its part; the project itself is the root subsystem, with the fields of a project on top. Not the [System](System.md), the product as the actor of a step.
+A part of a [ProjectSpecification](ProjectSpecification.md), recursive: it lists its components, its subsystems, and how they interact, its flows, the C3 view of C4 for its part; the project itself is the root subsystem, with the fields of a project on top. Not the [System](System.md), the product as the actor of a step.
 
-An index, brief, for whoever develops the project: a line per component and per subsystem, its name, its path, and what it does, in about fifteen words; how it works is in the code and its docs. A subsystem is a line of its parent until it has subsystems or flows of its own; then it is a file, `subsystems/<ID>.md` of the folder of the project, its ID in kebab-case, and the line of its parent links it.
+An index, brief, for whoever develops the project: a line per component and per subsystem, its name, its path, and what it does, in about fifteen words; how it works is in the code and its docs. A part whose code holds two or more parts with responsibilities of their own is a subsystem, not a component (Subsystem-BR-7). A subsystem is a line of its parent until it has subsystems or flows of its own; then it is a file, `subsystems/<ID>.md` of the folder of the project, its ID in kebab-case, and the line of its parent links it.
 
 A component is a component of the code, as in C4, a line of `## Components`, never a file; not the [InteractionDesignComponent](InteractionDesignComponent.md) of a design system.
 
@@ -15,15 +15,18 @@ A component is a component of the code, as in C4, a line of `## Components`, nev
 | `path`                   | bullet  | Its folder, from the root of the project, in backticks, in the scope of the project                                                                   |
 | `components`             | section | `## Components`: a bullet per component: its name, its paths in backticks, from the root of the project, then a colon and what it does, e.g. ``- Orders, `orders/`: takes an order and keeps its lines`` |
 | `subsystems: Subsystem*` | section | `## Subsystems`: a bullet per subsystem in the same form, its name linked to its file once it has one                                                  |
-| `flows` (optional)       | section | `## Flows`: an optional sentence, then one Mermaid `flowchart TD`, see below                                                                          |
+| `flows` (optional)       | section | `## Flows`: its interaction principle, then one Mermaid `flowchart TD`, see below; required with two parts or more                                   |
 
 ## Flows
 
-A diagram shows flows alone: its nodes are defined above it, so it carries no links and no descriptions.
+`## Flows` describes how the parts of a project or a subsystem interact. It opens with its interaction principle, one or two sentences that hold for every interaction between its parts, drawn or not, e.g. "Modules never call each other: a step calls an extension point, and the extensions declared on it run". A Mermaid `flowchart TD` follows, an arrow per interaction from the sender to the receiver, labelled by what is sent, and by how it is sent where that is not evident, e.g. `async`, `by QName`, `off the UI thread`. The diagram is representative, not exhaustive: it shows the interactions that a reader needs to find their way, and the code is authoritative for the rest; nothing may be inferred from the absence of an arrow, except what the principle states.
+
+A project or a subsystem with two parts or more, its components and its subsystems together, has `## Flows`. The nodes of the diagram are defined above it, so it carries no links and no descriptions.
 
 - `flowchart TD`, top down; `LR` only for a chain of four nodes at most
 - A node is a component or a subsystem of the file, several in one node, their names joined by commas, when they do the same; or a neighbour: a component or a subsystem of its parent, a project or an external system of `## Uses` of the project; or a store, a device, or an actor
-- An edge `A -->|what it carries| B`, a line each, named by what it carries, never by a function; a label names three items at most, and a longer list ends with `...`, e.g. `onOrderPlaced, onBillClosed, onShiftReport, ...`, a sample, never the full list
+- Every component and subsystem of the file is a node, and every node has an edge at least
+- An edge `A -->|what is sent| B`, a line each, from the sender to the receiver, labelled by what is sent, a message, a command, an event, or data, by its name in the code where it has one; a label names three items at most, and a longer list ends with `...`, e.g. `onOrderPlaced, onBillClosed, onShiftReport, ...`, a sample, never the full list
 - No subgraphs and no styling, but the notation of the C3 view:
   - Code, the components and the subsystems: a plain box, `orders["Orders"]`
   - Technology, in the green of the technology layer of ArchiMate, `classDef technology fill:#C9E7B7,color:#333`: a store a cylinder, `db[("SQLite")]:::technology`, a device or infrastructure a double-edged box, `printer[["Printer"]]:::technology`
@@ -33,19 +36,19 @@ A diagram shows flows alone: its nodes are defined above it, so it carries no li
 
 ### Subsystem-BR-1: A flow lives in the smallest subsystem that holds both its ends
 
-A flow between two parts is drawn in the subsystem that holds both, the deepest such, never in its parent too; a flow to a neighbour is drawn in the subsystem whose component it starts or ends at.
+A flow between two parts is drawn in the subsystem that holds both, the deepest such, never in its parent too. A flow that crosses the border of a subsystem is drawn at both levels: in the parent, to or from the subsystem as one node; in the subsystem, to or from its part that sends or receives it, the other end a neighbour.
 
 - checked_by: agent
-- violation: the flow between the renderers and the drivers of Printing drawn in the root of the project
-- fix: drawn in Printing alone
+- violation: the flow between the renderers and the drivers of Printing drawn in the root of the project; the Server sends shares to Payments in the root, and Payments does not draw the Server
+- fix: the first drawn in Printing alone; the Server a neighbour in Payments, its arrow to Bill, the part that takes the shares
 
 ### Subsystem-BR-2: Its nodes are defined above it
 
-Each node of the diagram of a file is a component or a subsystem of the file or of its parent, a project or an external system of `## Uses` of the project, a technology node, or an actor; each component and subsystem of the file is a node of its diagram, if it has one; a label of an edge names three items at most, and `...` after them.
+Each node of the diagram of a file is a component or a subsystem of the file or of its parent, a project or an external system of `## Uses` of the project, a technology node, or an actor; each component and subsystem of the file is a node of its diagram, and each node has an edge at least; a label of an edge names three items at most, and `...` after them.
 
 - checked_by: tool
-- violation: a node `Cache` that the file does not list; an edge `onOrderPlaced, onBillClosed, onShiftReport, onRefund`
-- fix: `Cache` listed under `## Components`, or the node removed; `onOrderPlaced, onBillClosed, onShiftReport, ...`
+- violation: a node `Cache` that the file does not list; a component `Audit` with no node; a node `Kitchen` with no edge; an edge `onOrderPlaced, onBillClosed, onShiftReport, onRefund`
+- fix: `Cache` listed under `## Components`, or the node removed; a node for `Audit`; an edge of what `Kitchen` sends or receives; `onOrderPlaced, onBillClosed, onShiftReport, ...`
 
 ### Subsystem-BR-3: Only what a search would not find
 
@@ -54,3 +57,35 @@ The index is for whoever develops the project, an agent first, and each line of 
 - checked_by: agent
 - violation: the screens of a folder listed one by one; `orders.go:120-180`; "85 steps"
 - fix: the folder named once; the file and the function; no count
+
+### Subsystem-BR-4: Parts that interact have flows
+
+A project or a subsystem with two parts or more, its components and its subsystems together, has `## Flows`.
+
+- checked_by: tool
+- violation: a project with the components Server, Tabs, and Kitchen, and no `## Flows`
+- fix: `## Flows`, with its principle and a diagram in which each of the three has an edge
+
+### Subsystem-BR-5: The flows state their principle
+
+`## Flows` opens with the principle that governs the interactions of its parts, including what never happens, so that an interaction not drawn is either covered by the principle or found in the code.
+
+- checked_by: agent
+- violation: `## Flows` that opens with the diagram; a principle "The parts work together"
+- fix: "The Server alone takes the calls from outside; the other parts never call each other but through the Tabs"
+
+### Subsystem-BR-6: An arrow is an interaction of the code
+
+Each arrow matches an interaction in the code, from the sender to the receiver, labelled by what is sent, a message, a command, an event, or data, by its name in the code where it has one.
+
+- checked_by: agent
+- violation: an arrow `tabs -->|handleOrder| kitchen`, the name of a function; an arrow from the Kitchen to the Tabs, when the Tabs call the Kitchen; an arrow between two parts that never interact
+- fix: `tabs -->|OrderPlaced| kitchen`, the event that the Tabs send; the arrow from the Tabs to the Kitchen; the arrow removed
+
+### Subsystem-BR-7: A part with parts of its own is a subsystem
+
+A part whose code holds two or more parts with responsibilities of their own, that a developer needs to tell apart to find their way, is a subsystem, not a component; a component is one unit of code with one responsibility behind one entry point, such as a module or a class with its helpers. A subsystem is a line of its parent while its parts are plain from its folder, and a file when they are not.
+
+- checked_by: agent
+- violation: a component App, `src/app/`, that holds the window, the tree, the pages, and the menus
+- fix: the subsystem App, `subsystems/app.md`, with its parts and its flows

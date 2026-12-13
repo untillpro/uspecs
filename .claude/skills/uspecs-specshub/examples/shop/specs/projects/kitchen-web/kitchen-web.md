@@ -22,6 +22,23 @@ The web app of the kitchen screen: it polls the queue of the tickets from the or
 
 ## Subsystems
 
+## Flows
+
+Screen never calls the backend: Queue alone does, and Screen draws what Queue returns, every five seconds and after a ticket is marked ready.
+
+```mermaid
+flowchart TD
+  cook(["Cook"])
+  screen["Screen"]
+  queue["Queue"]
+  backend["ordering-backend"]
+  cook -->|a touch on a ticket| screen
+  screen -->|a refresh asked, an order ready| queue
+  queue -->|the tickets asked, an order ready, by HTTP| backend
+  backend -->|Ticket, oldest first| queue
+  queue -->|Ticket, the last when stale| screen
+```
+
 ## Issues
 
 ## Uses

@@ -1,6 +1,6 @@
 # Term
 
-An important term of a specification that its model does not define, in its [Glossary](Glossary.md): a `###` with the term, under the `##` of its section, and its entry, e.g. `### Online payment` with "Paying from the phone of the guest through the payment provider, not at the POS (PRD 1.0)." It is no item.
+An important term of a specification that its model does not define, in its [Glossary](Glossary.md), unless the glossary takes the glossary of an ExternalSpec whole ([Glossary-BR-3](Glossary.md#glossary-br-3-a-glossary-taken-whole)): a `###` with the term, under the `##` of its section, and its entry, e.g. `### Online payment` with "Paying from the phone of the guest through the payment provider, not at the POS (PRD 1.0)." It is no item.
 
 ## Fields
 

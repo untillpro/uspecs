@@ -143,7 +143,7 @@ def check_product_deliverables(facts: ProductFacts, report: Reporter, deliverabl
     known: set[str] = set(listed) | facts.actors | facts.externals
     named: set[str] = set()
     for section in sections[1:-1]:
-        nodes, labels = flowchart(doc.lines, section.start, section.end)
+        nodes, labels, _ = flowchart(doc.lines, section.start, section.end)
         for line_no, label in labels:
             if label_items(label) > MAX_LABEL_ITEMS:
                 report.error(file, line_no, "ProductDeliverables-BR-1", f"a label of an edge names {MAX_LABEL_ITEMS} items at most, then `...`: {label}")

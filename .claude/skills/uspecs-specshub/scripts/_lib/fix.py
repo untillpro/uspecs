@@ -9,7 +9,7 @@ from pathlib import Path
 from .format import (
     FIX_COMMAND,
     index_name,
-    CHANNEL_DS_FILES, CHANNELS, COMPONENT_KINDS, CONTENTS, CONTENTS_ORDER, DESIGN, DESIGN_FOLDER, DS, DS_FILES, IC_KINDS, GENERATED, GLOSSARY, GLOSSARY_SENTENCE, GLOSSARY_TITLE, ITEMS, LEGACY, LEGACY_DESCRIPTIONS, NAMED, NAVIGATION, NAVIGATION_SENTENCE, OVERVIEW, OVERVIEW_SENTENCE,
+    CHANNEL_DS_FILES, CHANNELS, COMPONENT_KINDS, CONTENTS, CONTENTS_ORDER, DESIGN, DESIGN_FOLDER, DS, DS_FILES, IC_KINDS, GENERATED, GLOSSARY, GLOSSARY_SENTENCE, GLOSSARY_TAKEN_SENTENCE, GLOSSARY_TITLE, ITEMS, LEGACY, LEGACY_DESCRIPTIONS, NAMED, NAVIGATION, NAVIGATION_SENTENCE, OVERVIEW, OVERVIEW_SENTENCE,
     RENAMED_FIELDS, SECTIONS, STATUS, STATUS_KINDS, TOKENS, TOKENS_CSS, TRACEABLE, TYPE, TYPE_WORDS, UNGROUPED,
 )
 from .items import Group, Index, Item, field_value, groups_of, variants_of
@@ -93,7 +93,7 @@ class Fixer(Loader):
         )
         result: list[tuple[str, str, str]] = [("Overview", OVERVIEW, OVERVIEW_SENTENCE)] if folder == self.root else []
         if folder == self.root and (folder / GLOSSARY).is_file():
-            result.append((GLOSSARY_TITLE, GLOSSARY, GLOSSARY_SENTENCE))
+            result.append((GLOSSARY_TITLE, GLOSSARY, GLOSSARY_SENTENCE if self.glossary_link is None else GLOSSARY_TAKEN_SENTENCE))
         if any(folder == system.file.parent for system in self.design_systems):
             # tokens.css is listed with the tokens it is written from, before the checker writes it
             result += [(name, name, held) for name, held in DS_FILES.items() if (folder / (TOKENS if name == TOKENS_CSS else name)).is_file()]

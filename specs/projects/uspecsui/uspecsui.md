@@ -26,11 +26,51 @@ The viewer of the specifications, a desktop app in Rust with Dioxus, and its npm
 ## Components
 
 - Model, `crates/uspecs-model/`: reads a specification into its model, its items and their links; `tests/parity.rs` checks it against `uspecs.py`
-- App, `src/app/`: the window, its tree of the hub, tabs, pages, panel, menus, and worksets
 - Hub, `src/hub.rs`, `src/watch.rs`, `src/workspace.rs`, `src/search.rs`: the products of a folder, or of the workspace it is in, with its Library, its deliverables, and its projects, read off the UI thread, and read again when their files change; the files of the Scope of each project listed and searched on threads of their own, with the crates of ripgrep
 - State, `src/state.rs`, `src/settings.rs`: what the app keeps between runs, and what the person chooses
 - Launcher, `npm/`, `scripts/`: the npm package, its launcher, and the staging of its app
 - Installer, `install/`: installs the alpha on Windows and on macOS
+
+## Subsystems
+
+- [App](subsystems/app.md), `src/app/`, `src/main.rs`, `src/anatomy.rs`, `src/remote.rs`, `src/log.rs`, `src/icons.rs`, `src/style/`, `src/vendor/`, `src/uspecsui.css`: the window, its tree of the hub, tabs, pages, drawings, panel, menus, and worksets
+
+## Flows
+
+The App never reads the specifications itself, except the anatomy pages and the styles of the design systems that its drawings load: the Hub reads them off the UI thread and sends it snapshots of the hub.
+
+```mermaid
+flowchart TD
+  analyst(["Analyst"])
+  launcher["Launcher"]
+  installer["Installer"]
+  app["App"]
+  hub["Hub"]
+  model["Model"]
+  state["State"]
+  specs[("Specifications")]:::technology
+  uspecs3["uspecs3"]
+  git["Git"]
+  npm["Npm"]
+  analyst -->|npx uspecsui| launcher
+  analyst -->|install.sh, then uspecsui| installer
+  launcher -->|the folder to open| app
+  installer -->|the folder to open| app
+  app -->|the folder, on a thread of its own| hub
+  specs -->|the paths changed| hub
+  hub -->|reads the workspace, Library, projects| specs
+  hub -->|a product's folder| model
+  model -->|reads a product's files| specs
+  hub -->|snapshots of the hub, the paths changed, off the UI thread| app
+  app -->|the text searched| hub
+  hub -->|matches, in batches, off the UI thread| app
+  app -->|reads anatomy pages, design systems| specs
+  app -->|the window, worksets, settings| state
+  app -->|remote get-url origin, rev-parse| git
+  app -->|the latest version asked| npm
+  model -->|a specification, by uv run in the parity test| uspecs3
+  classDef technology fill:#C9E7B7,color:#333
+```
 
 ## Exposes
 

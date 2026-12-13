@@ -236,7 +236,7 @@ classDiagram
   AccessRule *-- "1..*" EntityGrant : entity_grants
   ActionStep *-- "*" Outcome : outcomes
   Attribute *-- "*" Attribute : fields
-  Glossary *-- "1..*" Term : terms
+  Glossary *-- "*" Term : terms
   HTMLInteractionContext *-- "1..*" Part : parts
   LibrarySpecification *-- "*" RuleSet : product_spec_rules
   LibrarySpecification *-- "*" RuleSet : project_spec_rules
@@ -301,8 +301,8 @@ Grouped:
   - [ProductDesign](../metamodel/ProductDesign.md): How the product works, apart from what it does: its design systems, the design of each of its channels, and later its technical design.
   - [ProjectSpecification](../metamodel/ProjectSpecification.md): The specification of a software project, as a Go project or a Rust project is, not of a repository, which may hold several: defined by its scope, its root, a folder given by its path from the root of the uspecs workspace that holds its SpecificationsHub, and patterns in the syntax of `.gitignore` under that root.
   - [RuleSet](../metamodel/RuleSet.md): A folder of rules of one kind, a ProductSpecRuleSet of ProductSpecRules, a ProjectSpecRuleSet of ProjectSpecRules, or a CodeRuleSet of CodeRules: a rule set of the Library, named by its folder, e.g. `library/code-rules/security/`, which a product or a project takes by naming it, or, named `default`, which every product or project of its kind takes with nothing named; or the own rule set of a product, `spec-rules/` at its root, or of a project, `spec-rules/` and `code-rules/` of its folder, named by the product or the project.
-  - [Subsystem](../metamodel/Subsystem.md): A part of a ProjectSpecification, recursive: it lists its components, its subsystems, and the flows between them, the C3 view of C4 for its part; the project itself is the root subsystem, with the fields of a project on top.
-  - [Term](../metamodel/Term.md): An important term of a specification that its model does not define, in its Glossary: a `###` with the term, under the `##` of its section, and its entry, e.g. `### Online payment` with "Paying from the phone of the guest through the payment provider, not at the POS (PRD 1.0)." It is no item.
+  - [Subsystem](../metamodel/Subsystem.md): A part of a ProjectSpecification, recursive: it lists its components, its subsystems, and how they interact, its flows, the C3 view of C4 for its part; the project itself is the root subsystem, with the fields of a project on top.
+  - [Term](../metamodel/Term.md): An important term of a specification that its model does not define, in its Glossary, unless the glossary takes the glossary of an ExternalSpec whole (Glossary-BR-3): a `###` with the term, under the `##` of its section, and its entry, e.g. `### Online payment` with "Paying from the phone of the guest through the payment provider, not at the POS (PRD 1.0)." It is no item.
   - [Upstream](../metamodel/Upstream.md): A link from an item to a TraceableItem upstream of it, written in the `upstreams` field of the item, see format.md.
 
 ## Language

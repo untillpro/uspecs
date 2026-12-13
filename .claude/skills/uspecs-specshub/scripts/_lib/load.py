@@ -16,7 +16,7 @@ from .format import (
 from .items import Field, Item, OutcomeRef, Term, todo_texts
 from .load_design import DesignLoader
 from .md import (
-    FIELD_LINE, FIELD_TEXT, LABEL, TRAILING_LINKS, Bullet, Doc, Section,
+    FIELD_LINE, FIELD_TEXT, INLINE_LINK, LABEL, TRAILING_LINKS, Bullet, Doc, Section,
 )
 
 
@@ -59,6 +59,15 @@ class Loader(DesignLoader):
     def load_glossary(self, path: Path) -> None:
         """`glossary.md`: a `###` per term, each under the `##` section it belongs to; its terms are no items (Glossary-BR-1)."""
         self.glossary = self.doc(path)
+        # Its text before its first `##`: a line that is the link of a `glossary.md` alone takes that glossary whole (Glossary-BR-3)
+        sections: list[Section] = self.glossary.sections
+        first: int = sections[0].start if sections and sections[0].level == 1 else 0
+        last: int = next((section.line - 1 for section in sections if section.level > 1), len(self.glossary.lines))
+        for index, line in enumerate(self.glossary.lines[first:last]):
+            found: re.Match[str] | None = INLINE_LINK.fullmatch(line.strip())
+            if found is not None and Path(found.group(1).partition("#")[0]).name == GLOSSARY:
+                self.glossary_link = (first + index + 1, found.group(1))
+                break
         section: str | None = None
         for heading in self.glossary.sections[1:]:
             if heading.level == 2:

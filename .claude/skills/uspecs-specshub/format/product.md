@@ -148,7 +148,17 @@ The [example](../examples/shop/specs/products/ordering/.coverage.md) of the skil
 
 ## Glossary
 
-`glossary.md`, optional, beside the root `_index.md`, holds the important terms that the model does not define, for a reader who meets them in the prose or the sources ([Glossary](../metamodel/Glossary.md)): a `##` per section, `## Product` first, then a context each, by its ID, and a `###` per [Term](../metamodel/Term.md), which is no item. A term that a use case reads or writes is a ModelElement instead ([Term-BR-3](../metamodel/Term.md#term-br-3-neither-data-nor-behaviour)). A term that a source defines in a glossary of its own, e.g. the terms of SpecsHub in the glossary of the skill, has as its entry the link of its heading there, alone, in a glossary of an ExternalSpec of the specification, whose `url` holds it, a folder of the same repository or a URL at a commit ([Term-BR-4](../metamodel/Term.md#term-br-4-a-term-of-an-external-glossary)).
+`glossary.md`, optional, beside the root `_index.md`, holds the important terms that the model does not define, for a reader who meets them in the prose or the sources ([Glossary](../metamodel/Glossary.md)): a `##` per section, `## Product` first, then a context each, by its ID, and a `###` per [Term](../metamodel/Term.md), which is no item. A term that a use case reads or writes is a ModelElement instead ([Term-BR-3](../metamodel/Term.md#term-br-3-neither-data-nor-behaviour)). A term that a source defines in a glossary of its own, e.g. the terms of SpecsHub in the glossary of the skill, has as its entry the link of its heading there, alone, in a glossary of an ExternalSpec of the specification, whose `url` holds it, a folder of the same repository or a URL at a commit ([Term-BR-4](../metamodel/Term.md#term-br-4-a-term-of-an-external-glossary)). A glossary may take the glossary of an ExternalSpec whole: its title, its description, and the link of that `glossary.md` alone, with no anchor, under the `url` of the ExternalSpec, and no section or term of its own ([Glossary-BR-3](../metamodel/Glossary.md#glossary-br-3-a-glossary-taken-whole)):
+
+```markdown
+# Glossary
+
+The important terms of the specification that its model does not define, taken whole from the glossary of an ExternalSpec.
+
+[The glossary of uspecs-specshub](../../../.claude/skills/uspecs-specshub/glossary.md)
+```
+
+Otherwise it has its own sections and terms:
 
 ```markdown
 # Glossary
@@ -174,4 +184,4 @@ Ordering before the guest is at the venue, to pick the order up when it is ready
 
 - An entry is the definition of the term, in a sentence or two, with where it comes from; the link of the item that the term names otherwise, alone; or a `// TODO` while the sources do not say
 - An action is defined in a sentence with the link of its use case, never its steps
-- Prose writes a term plainly, and may link its heading, `[order ahead](glossary.md#order-ahead)`; the checker checks that the heading exists
+- Prose writes a term plainly, and may link its heading, `[order ahead](glossary.md#order-ahead)`; the checker checks that the heading exists, in the glossary taken when the glossary takes one whole

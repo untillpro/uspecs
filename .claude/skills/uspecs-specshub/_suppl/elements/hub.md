@@ -70,7 +70,7 @@ The hub that holds products: the hub itself, the deliverables, the projects with
   - Ours: `## Exposes` and `## Uses`, of the project as a whole
   - arc42: those of each black box
 - **Its behaviour**
-  - Ours: flows, a Mermaid diagram each, only where the wiring is not plain from the code
+  - Ours: flows, how the parts interact, in each project and subsystem with two parts or more: a principle that holds for every interaction, then a Mermaid diagram of the interactions a reader needs, from sender to receiver, representative, not exhaustive
   - arc42: scenarios at run time, chosen for their architectural relevance
 - **Checks**
   - Ours: `## Requires`, `## Commands`, and `## Checks`, which `uspecs.py run` runs for every change

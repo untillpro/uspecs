@@ -42,27 +42,31 @@ The tools that generate its fixtures are no part of it.
 
 ## Flows
 
+The Server only wires the parts and routes each request of the two APIs to the part that handles it; only the POS client talks to the POS, and only [Payments](subsystems/payments.md) to the payment provider.
+
 ```mermaid
 flowchart TD
   guest(["Table guest"])
+  display(["Kitchen display"])
   server["Server"]
   tabs["Tabs"]
+  kitchen["Kitchen"]
   payments["Payments"]
   posclient["POS client"]
-  kitchen["Kitchen"]
-  display(["Kitchen display"])
   pos["POS"]
-  guest -->|orders, payments| server
-  server -->|orders| tabs
+  psp["Payment provider"]
+  guest -->|orders, shares| server
+  display -->|the queue asked, ready| server
+  server -->|orders, by route| tabs
+  server -->|shares, by route| payments
+  server -->|the queue asked, ready, by route| kitchen
   tabs -->|orders| posclient
-  tabs -->|tickets| kitchen
-  server -->|tickets, ready| display
-  display -->|ready| server
-  server -->|ready| kitchen
-  server -->|shares| payments
+  tabs -->|Ticket| kitchen
+  kitchen -->|Ticket, oldest first| display
   payments -->|paid lines| posclient
+  payments -->|charges| psp
+  psp -->|their results, by webhook| payments
   posclient -->|orders, paid lines| pos
-  pos -->|bill| posclient
 ```
 
 ## Issues

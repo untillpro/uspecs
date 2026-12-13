@@ -196,10 +196,11 @@ def label_items(label: str) -> int:
     return len([item for item in (part.strip() for part in label.split(",")) if item and item != "..."])
 
 
-def flowchart(lines: list[str], start: int, end: int) -> tuple[dict[str, tuple[str, str, str | None]], list[tuple[int, str]]]:
-    """The nodes of the Mermaid flowcharts of lines[start:end], each by its ID with its label, its shape, and its class; and the labels of the edges, with their lines."""
+def flowchart(lines: list[str], start: int, end: int) -> tuple[dict[str, tuple[str, str, str | None]], list[tuple[int, str]], set[str]]:
+    """The nodes of the Mermaid flowcharts of lines[start:end], each by its ID with its label, its shape, and its class; the labels of the edges, with their lines; and the IDs of the nodes that an edge links."""
     nodes: dict[str, tuple[str, str, str | None]] = {}
     labels: list[tuple[int, str]] = []
+    linked: set[str] = set()
     inside: bool = False
     for index in range(start, end):
         line: str = lines[index].strip()
@@ -208,18 +209,21 @@ def flowchart(lines: list[str], start: int, end: int) -> tuple[dict[str, tuple[s
             continue
         if not inside or not line or line.startswith(("flowchart", "graph", "classDef", "%%", "class ")):
             continue
-        for position, piece in enumerate(EDGE.split(line)):
+        pieces: list[str | None] = EDGE.split(line)
+        for position, piece in enumerate(pieces):
             if position % 2:
                 labels.append((index + 1, piece or ""))
                 continue
-            node = NODE.fullmatch(piece.strip())
+            node = NODE.fullmatch((piece or "").strip())
             if node is None:
                 continue
+            if len(pieces) > 1:
+                linked.add(node.group(1))
             shape: str = node.group(2) or ""
             label: str = re.sub(r"^[\[\(]+\"|\"[\]\)]+$", "", shape) if shape else node.group(1)
             if node.group(1) not in nodes or shape:
                 nodes[node.group(1)] = (label, shape, node.group(3))
-    return nodes, labels
+    return nodes, labels, linked
 
 
 class Project:
@@ -473,15 +477,19 @@ class Project:
                     self.error(doc.path, line, "ProjectSpecification-BR-1", f"{target} names no file")
 
     def check_flows(self) -> None:
-        """The nodes of each diagram are defined above it, and the labels of its edges name three items at most."""
+        """A file with two parts or more has flows; the nodes of each diagram are defined above it, each has an edge, and the labels of its edges name three items at most."""
         uses: set[str] = {entry.name for entry in self.uses}
         for part in self.parts:
             section: Section | None = part.sections.get("Flows")
             if section is None:
+                count: int = len(part.components) + len(part.subsystems)
+                if count >= 2:
+                    title: Section | None = part.doc.sections[0] if part.doc.sections else None
+                    self.error(part.file, title.line if title else 1, "Subsystem-BR-4", f"it has {count} parts, components and subsystems, and no `## Flows`: its principle, then a `flowchart TD` of how they interact")
                 continue
             own: set[str] = {entry.name for entry in part.components + part.subsystems}
             parent: set[str] = {entry.name for entry in part.parent.components + part.parent.subsystems} if part.parent else set()
-            nodes, labels = flowchart(part.doc.lines, section.start, section.end)
+            nodes, labels, linked = flowchart(part.doc.lines, section.start, section.end)
             for line_no, label in labels:
                 if label_items(label) > MAX_LABEL_ITEMS:
                     self.error(part.file, line_no, "Subsystem-BR-2", f"a label of an edge names {MAX_LABEL_ITEMS} items at most, then `...`: {label}")
@@ -497,6 +505,8 @@ class Project:
             if nodes:
                 for name in sorted(own - named):
                     self.error(part.file, section.line, "Subsystem-BR-2", f"{name} is a component or a subsystem of the file, and no node of its diagram")
+                for node_id in sorted(set(nodes) - linked):
+                    self.error(part.file, section.line, "Subsystem-BR-2", f"the node {node_id} has no edge: draw what it sends or receives, or remove it")
 
     def check_uses(self, projects: dict[Path, Project]) -> None:
         """Each linked use is a project of the workspace; an unlinked one is marked `(external)`."""

@@ -161,6 +161,8 @@ SPEC_RULES: str = "spec-rules"
 GLOSSARY_TITLE: str = "Glossary"
 GLOSSARY_PRODUCT: str = "Product"
 GLOSSARY_SENTENCE: str = "The important terms of the specification that its model does not define, by the context they belong to."
+# What `## Contents` says of a glossary that takes the glossary of an ExternalSpec whole, see model/Glossary.md, Glossary-BR-3
+GLOSSARY_TAKEN_SENTENCE: str = "The important terms of the specification that its model does not define, taken whole from the glossary of an ExternalSpec."
 ROOT_ENTRIES: frozenset[str] = frozenset(PREFIXED) | frozenset(TYPED) | {GLOSSARY, "channels", "variations", "model", "journeys", "contexts", "design", DELIVERABLES, SPEC_RULES}
 # The design: `design/`, its design systems, a folder each in `ds/`, and its `channels/`; in the folder of a channel, its navigation map, the extension
 # of its design system, `ds/`, and its interaction contexts in `ic/` with their pages, which the checker writes; the design systems of the Library are

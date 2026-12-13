@@ -11,13 +11,18 @@ Settles the bill of a table: splits what is outstanding into shares, adds the ti
 
 ## Flows
 
+Bill never talks to the payment provider: it asks Provider to charge a share, and Provider takes the result by a webhook, and charges a refused share again itself.
+
 ```mermaid
 flowchart TD
+  server["Server"]
   bill["Bill"]
   provider["Provider"]
+  posclient["POS client"]
   psp["Payment provider"]
-  bill -->|charge| provider
-  provider -->|charge| psp
-  psp -->|webhook| provider
-  provider -->|paid, refused| bill
+  server -->|shares, by route| bill
+  bill -->|a share to charge| provider
+  bill -->|paid lines| posclient
+  provider -->|a charge| psp
+  psp -->|its result, by webhook| provider
 ```
