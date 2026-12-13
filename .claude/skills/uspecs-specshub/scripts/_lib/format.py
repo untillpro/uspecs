@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import re
 
+from .model import MODEL
+
 UPSTREAMS: str = "upstreams"
 TODO: str = "// TODO"
 # Where the proposed answer starts in the text of a `// TODO` mark
@@ -95,8 +97,17 @@ ACTORS: frozenset[str] = frozenset({"Role", "RoleGroup", "ExternalSystem"})
 # The kinds of actor that act as a Role: a Role, and a RoleGroup, which stands for each of its members
 ROLES: frozenset[str] = frozenset({"Role", "RoleGroup"})
 LANGUAGE: frozenset[str] = ACTORS | {"Actor", "ModelElement", "Context", "Channel", "Variation"}
+# The bases of the classes that the `_index.md` of a channel design and of a design system says in `- type:` (BR-24), and the classes that the fix
+# command writes in the files of the design of 0.21, which had none
+CHANNEL_DESIGN: str = "ChannelDesign"
+DESIGN_SYSTEM: str = "InteractionDesignSystem"
+DEFAULT_CHANNEL_DESIGN: str = "UIChannelDesign"
+DEFAULT_DESIGN_SYSTEM: str = "HTMLDesignSystem"
+# The concrete classes of the items of the design, an interaction context and a component, each told by the class of the design system of its channel
+IC_KINDS: frozenset[str] = frozenset(MODEL.concrete("InteractionContext"))
+COMPONENT_KINDS: frozenset[str] = frozenset(MODEL.concrete("InteractionDesignComponent"))
 # The items of the design of the product, named and linked in backticks as LanguageItems are, but always by their qualified ID, and traced
-DESIGN: frozenset[str] = frozenset({"Shell", "InteractionContext", "DesignComponent"})
+DESIGN: frozenset[str] = IC_KINDS | COMPONENT_KINDS
 # The kinds whose items are linked in backticks
 NAMED: frozenset[str] = LANGUAGE | DESIGN
 # The kinds that an approved item of needs a VerificationCase, BR-5; a ChannelGrant too, when it has a `when`
@@ -151,13 +162,22 @@ GLOSSARY_TITLE: str = "Glossary"
 GLOSSARY_PRODUCT: str = "Product"
 GLOSSARY_SENTENCE: str = "The important terms of the specification that its model does not define, by the context they belong to."
 ROOT_ENTRIES: frozenset[str] = frozenset(PREFIXED) | frozenset(TYPED) | {GLOSSARY, "channels", "variations", "model", "journeys", "contexts", "design", DELIVERABLES, SPEC_RULES}
-# The design: `design/`, the design system that its channels share, `ds/`, with its files, and its `channels/`; in the folder of a channel of kind
-# `ui`, its Shell, its navigation map, its own design system `ds/`, and its interaction contexts in `ic/` with their pages, which the checker writes
+# The design: `design/`, its design systems, a folder each in `ds/`, and its `channels/`; in the folder of a channel, its navigation map, the extension
+# of its design system, `ds/`, and its interaction contexts in `ic/` with their pages, which the checker writes; the design systems of the Library are
+# in `design-systems/` of its folder
 DESIGN_FOLDER: str = "design"
 CHANNELS: str = "channels"
 DS: str = "ds"
 IC: str = "ic"
-SHELL: str = "Shell"
+LIBRARY_SYSTEMS: str = "design-systems"
+# The fields of the `_index.md` of a design system and of a channel design, read from the MetaModel by their class; the extension of a channel has
+# its frame alone
+FRAME: str = "frame"
+THEMES: str = "themes"
+LAYOUTS: str = "layouts"
+# The layout that a UI channel design opens in, one of the layouts of its design system
+LAYOUT_FIELD: str = "layout"
+START_FIELD: str = "start"
 TOKENS: str = "tokens.resolver.json"
 TOKENS_CSS: str = "tokens.css"
 # The bundles of a design system, which `uspecs.py fix` writes from the parts in `components/`: `<Name>.css` and `<Name>.js` beside
@@ -174,7 +194,7 @@ VIEWER_CSS: str = "anatomy.css"
 VIEWER_JS: str = "anatomy.js"
 COMPONENTS: str = "components"
 NAVIGATION: str = "index.html"
-# The files of the shared design system, with what `## Contents` says of each; `tokens.css` and the bundles are written by the checker, and `assets.css`
+# The files of a design system, with what `## Contents` says of each; `tokens.css` and the bundles are written by the checker, and `assets.css`
 # is optional; a design system with no components has no bundles
 DS_FILES: dict[str, str] = {
     ASSETS: "The fonts and the images of the components, such as the icon font, with the names of its glyphs, and the logo of an app, embedded as data URIs, or a font linked where it is published.",
@@ -183,11 +203,11 @@ DS_FILES: dict[str, str] = {
     STYLES: "The styles of the components, by their tags, with values from the tokens only, written by the checker from the parts in components/.",
     SCRIPTS: "The custom element of each component, a classic script, written by the checker from the parts in components/.",
 }
-# The files of the design system of a channel, which takes the tokens of the shared one
+# The files of the extension of a channel, which takes the tokens of the design system it extends
 CHANNEL_DS_FILES: dict[str, str] = {name: held for name, held in DS_FILES.items() if name not in (TOKENS, TOKENS_CSS)}
 # What the anatomy pages say of the navigation map of a channel, in `## Contents` of its index
 NAVIGATION_SENTENCE: str = "The navigation map of the channel: where it starts, and where each interaction context leads, written by the checker."
-# A custom element in a drawing, its name and the start of its tag; the tag of a component; a start of a shell; a part of an interaction context
+# A custom element in a drawing, its name and the start of its tag; the tag of a component; a start of a channel design; a part of an interaction context
 CUSTOM_ELEMENT: re.Pattern[str] = re.compile(r"<([a-z][a-z0-9]*(?:-[a-z0-9]+)+)(?=[\s/>])")
 # A custom element in a drawing with the attribute `title`, which the browser shows as a tooltip over all of it
 TITLED_ELEMENT: re.Pattern[str] = re.compile(r"<([a-z][a-z0-9]*(?:-[a-z0-9]+)+)(?=[\s/>])[^>]*?\stitle\s*=")
@@ -217,8 +237,6 @@ SECTIONS: dict[str, str] = {
     "AccessRule": "Access rules",
     "Knowledge": "Knowledge",
     "Review": "Reviews",
-    "Shell": "Shell",
-    "InteractionContext": "Interaction contexts",
 }
 # The sections of a index that the checker writes
 GENERATED: frozenset[str] = frozenset({CONTENTS, ITEMS, UNGROUPED, *SECTIONS.values()})
@@ -245,12 +263,12 @@ DESCRIPTIONS: dict[str, str] = {
     "context model": "The terms of the language of this context, which its use cases act on.",
     "context uc": "The use cases of this context, each with what can go wrong.",
     "context verification": "The Scenarios of the use cases of this context.",
-    "design": "How the product works, apart from what it does: the design system of its channels, and the design of each.",
-    "design channels": "The design of each channel of the product, a folder named by the channel.",
-    "design ds": "What the channels of kind `ui` share: their foundations, their tokens, with the values of each channel, and the components they share.",
+    "design": "How the product works, apart from what it does: its design systems, and the design of each of its channels.",
+    "design channels": "The design of each channel of the product, a folder named by the channel, in the groups of its channels.",
+    "design ds": "What the channels that draw with this design system share: their foundations, their tokens, with the values of each channel, and their components.",
     "design components": "A component is a reusable part of the screens of the channels, drawn by a custom element and styled from the tokens.",
-    "design channel": "The shell of this channel, its design system, and its interaction contexts, with its navigation map.",
-    "design channel ds": "The components of this channel, which its interaction contexts draw with those of the shared design system.",
+    "design channel": "The design of this channel, the design system it draws with, and its interaction contexts, with its navigation map.",
+    "design channel ds": "The extension of the design system of this channel: the components that this channel alone draws, and its frame.",
     "design ic": "An interaction context is a place where a person does a set of related tasks, drawn with its anatomy.",
 }
 # The sentences of the skill that the checker wrote before, which it replaces with those of DESCRIPTIONS that define the terms, and no sentence an author wrote
@@ -268,6 +286,11 @@ LEGACY_DESCRIPTIONS: dict[str, str] = {
     "The shell of this channel and its interaction contexts, each a place where a person does a set of related tasks, with its anatomy.": DESCRIPTIONS["design channel"],
     "How the product works, apart from what it does: the design of its channels.": DESCRIPTIONS["design"],
     "The design of each channel of the product, a folder named by the channel, and the design system that the channels of kind `ui` share, `ds/`.": DESCRIPTIONS["design channels"],
+    "How the product works, apart from what it does: the design system of its channels, and the design of each.": DESCRIPTIONS["design"],
+    "The design of each channel of the product, a folder named by the channel.": DESCRIPTIONS["design channels"],
+    "What the channels of kind `ui` share: their foundations, their tokens, with the values of each channel, and the components they share.": DESCRIPTIONS["design ds"],
+    "The shell of this channel, its design system, and its interaction contexts, with its navigation map.": DESCRIPTIONS["design channel"],
+    "The components of this channel, which its interaction contexts draw with those of the shared design system.": DESCRIPTIONS["design channel ds"],
 }
 # What `## Contents` says of the overview, which has no description of its own
 OVERVIEW_SENTENCE: str = "The whole specification on one page, written from its files."
@@ -379,11 +402,13 @@ MODEL_MAP: dict[str, tuple[list[str], list[str]]] = {
     "Coverage": ([], ["Coverage"]),
     "Glossary": (["Glossary", "Term"], ["Glossary"]),
     "Term": (["Term", "Glossary"], ["Glossary"]),
-    "Design": (["Design", "ChannelDesign", "UIDesign", "DesignItem", "Channel"], ["Files", "Design"]),
-    "DesignSystem": (["DesignSystem", "Token", "DesignComponent", "DesignItem"], ["Design"]),
-    "DesignComponent": (["DesignComponent", "DesignItem", "DesignSystem", "Upstream"], ["Design"]),
-    "Shell": (["Shell", "DesignItem", "UIDesign", "InteractionContext", "Upstream"], ["Design"]),
-    "InteractionContext": (["InteractionContext", "Part", "DesignItem", "Shell", "DesignComponent", "Upstream"], ["Design"]),
+    "ProductDesign": (["ProductDesign", "ChannelDesign", "UIChannelDesign", "DesignItem", "Channel", "InteractionDesignSystem"], ["Files", "Design"]),
+    "ChannelDesign": (["ChannelDesign", "UIChannelDesign", "InteractionDesignSystem", "InteractionContext"], ["Design"]),
+    "UIChannelDesign": (["UIChannelDesign", "ChannelDesign", "UIDesignSystem", "UIInteractionContext"], ["Design"]),
+    "InteractionDesignSystem": (["InteractionDesignSystem", "UIDesignSystem", "HTMLDesignSystem", "Token", "InteractionDesignComponent", "DesignItem"], ["Design"]),
+    "HTMLDesignSystem": (["HTMLDesignSystem", "UIDesignSystem", "InteractionDesignSystem", "Token", "HTMLComponent"], ["Design"]),
+    "HTMLComponent": (["HTMLComponent", "UIComponent", "InteractionDesignComponent", "DesignItem", "HTMLDesignSystem", "Upstream"], ["Design"]),
+    "HTMLInteractionContext": (["HTMLInteractionContext", "UIInteractionContext", "InteractionContext", "Part", "DesignItem", "HTMLComponent", "Upstream"], ["Design"]),
     "Deliverable": (["Deliverable", "ProductDeliverables"], ["Workspace", "Deliverables"]),
     "ProductDeliverables": (["ProductDeliverables", "Deliverable"], ["Deliverables"]),
     "ProjectSpecification": (["ProjectSpecification", "Subsystem", "Issue"], ["Workspace", "Project specification"]),

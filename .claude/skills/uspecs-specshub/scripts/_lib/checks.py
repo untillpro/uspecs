@@ -16,7 +16,7 @@ from .format import (
 )
 from .items import Field, Item, field_value
 from .md import LABEL, LINK_LIST, Doc, Section, parse_doc
-from .model import CHANGELOG, DERIVED, ENUMS, FIELDS, REQUIRED, SPECSHUB, changes_since, version_key
+from .model import CHANGELOG, DERIVED, ENUMS, FIELDS, MODEL, REQUIRED, SPECSHUB, changes_since, version_key
 
 
 # The entry of a term that is a link alone, `[Deliverable](../skill/glossary.md#deliverable)`
@@ -163,7 +163,7 @@ class Checker(ScopeChecks):
             self.check_applies_when(item, value)
             return
         if field_type == "starts":
-            # The starts of a Shell, checked with the rest of the design (Shell-BR-1)
+            # The starts of a channel design, checked with the rest of the design (ChannelDesign-BR-3)
             return
         if field_type in ("attributes", "transitions"):
             pattern: re.Pattern[str] = ATTRIBUTE if field_type == "attributes" else TRANSITION
@@ -208,7 +208,7 @@ class Checker(ScopeChecks):
                 self.error(item.file, value.line, "SpecificationItem-BR-9", f"`{key}` is {'a link' if field_type.startswith('ref:') else 'links separated by commas'}")
             for label in labels:
                 target: Item | None = self.resolve(label)
-                if target is not None and target.kind not in kinds:
+                if target is not None and not any(MODEL.is_a(target.kind, kind) for kind in kinds):
                     self.error(item.file, value.line, "SpecificationItem-BR-9", f"`{key}` names a {target.kind}; it names a {' or '.join(kinds)}")
 
     def status_of(self, item: Item) -> str | None:

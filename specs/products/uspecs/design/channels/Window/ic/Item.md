@@ -139,7 +139,7 @@ The page of an item in a tab of the editor, where the analyst reads it: its kind
 <win-frame product="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
   <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
-  <win-spec-tree product="shop" count="42" selected="Checkout" rows="0 | v | Design | | 6; 1 | > | Design system | | 2; 1 | v | Channels | | 4; 2 | v | Web | | 4; 3 | v | Interaction contexts | | 2; 4 | IC | Checkout | | proposed; 4 | IC | Menu | | proposed; 3 | SHL | Shell | | proposed"></win-spec-tree>
+  <win-spec-tree product="shop" count="42" selected="Checkout" rows="0 | v | Design | | 6; 1 | > | Design system | | 2; 1 | v | Channels | | 4; 2 | v | Web | | 4; 3 | v | Interaction contexts | | 2; 4 | IC | Checkout | | proposed; 4 | IC | Menu | | proposed"></win-spec-tree>
   <win-editor-tabs tabs="PRD | shop; UC | UC-1; IC | Web/Checkout" active="Web/Checkout" crumbs="shop; Design; Channels; Web; Interaction contexts; Web/Checkout"></win-editor-tabs>
   <win-item-header kind="IC" kind-name="Interaction context" place="CH | Web" product="shop" file="design/channels/Web/ic/Checkout.md:1" item="Web/Checkout" status="proposed" description="Where the guest checks the order and pays it." fields="supports | {UC-1-2}; leads to | {Web/Paid}"></win-item-header>
   <win-page-sections sections="Drawing | 2; Parts | 2; Links | 2"></win-page-sections>
@@ -147,7 +147,7 @@ The page of an item in a tab of the editor, where the analyst reads it: its kind
     <win-drawing drawings="Open; Paid" themes="light; dark" zoom="64" map from="design/ds and design/channels/Web/ds, profile Web"></win-drawing>
   </win-page-section>
   <win-page-section heading="Parts" count="2">
-    <win-parts-table parts="Web/OrderLines | the lines of the order | {UC-1-2} | {Order}.lines; ds/PrimaryButton | pays the order | {UC-1-2} | "></win-parts-table>
+    <win-parts-table parts="Web/OrderLines | the lines of the order | {UC-1-2} | {Order}.lines; shop/PrimaryButton | pays the order | {UC-1-2} | "></win-parts-table>
   </win-page-section>
   <win-page-section heading="Links" count="2">
     <win-trace-links links="| IC | Web/Paid | | ; sales | STP | UC-1-2 | The guest confirms the order | "></win-trace-links>

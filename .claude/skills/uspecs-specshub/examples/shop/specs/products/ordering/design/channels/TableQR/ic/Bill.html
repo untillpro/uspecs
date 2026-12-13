@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-profile="TableQR" data-theme="light">
+<html lang="en" data-profile="TableQR" data-theme="light" data-layout="phone">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -22,6 +22,8 @@
 <p class="anatomy-meta">Leads to: <a href="Menu.html">Menu</a></p>
 </header>
 <main class="anatomy-stage" id="anatomy-stage">
+<div class="anatomy-device">
+<div class="anatomy-screen" style="width:390px;height:844px">
 <div class="anatomy-drawing" data-drawing="Open">
 <tqr-frame venue="Café Lumen" table="12">
   <tqr-bill-lines lines="Flat white | 2 | 6.80 | ; Croissant | 2 | 5.60 | ; Orange juice | 1 | 4.20 |" total="16.60" paid="0.00" outstanding="16.60"></tqr-bill-lines>
@@ -35,6 +37,8 @@
   <tqr-tip-chooser presets="5%, 10%, 15%" chosen="10%"></tqr-tip-chooser>
   <primary-button label="Pay 14.52"></primary-button>
 </tqr-frame>
+</div>
+</div>
 </div>
 </main>
 <h2 class="anatomy-sub">Parts</h2>
@@ -60,7 +64,7 @@ const ANATOMY = {
    "does": "adds a tip to the payment, UC-TAB-3-3; shows Tip.(amount, basis)"
   },
   "primary-button": {
-   "name": "ds/PrimaryButton",
+   "name": "shop/PrimaryButton",
    "is": "The one main action of a screen, a button across its width, in the accent.",
    "does": "pays the full outstanding amount, with the tip, UC-TAB-3-2"
   }
@@ -69,7 +73,20 @@ const ANATOMY = {
   "light",
   "dark"
  ],
- "layouts": [],
+ "layouts": [
+  "phone",
+  "tablet"
+ ],
+ "sizes": {
+  "phone": [
+   390,
+   844
+  ],
+  "tablet": [
+   820,
+   1180
+  ]
+ },
  "drawings": [
   "Open",
   "Partly paid by another guest"

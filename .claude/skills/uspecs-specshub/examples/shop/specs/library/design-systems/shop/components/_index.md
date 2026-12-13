@@ -4,8 +4,8 @@ A component is a reusable part of the screens of the channels, drawn by a custom
 
 ## Items
 
-| ID                   | Name           | Tag              | Status   |
-| -------------------- | -------------- | ---------------- | -------- |
-| [`ds/PrimaryButton`] | Primary button | `primary-button` | proposed |
+| ID                     | Name           | Tag              | Status   |
+| ---------------------- | -------------- | ---------------- | -------- |
+| [`shop/PrimaryButton`] | Primary button | `primary-button` | proposed |
 
-[`ds/PrimaryButton`]: PrimaryButton.md
+[`shop/PrimaryButton`]: PrimaryButton.md

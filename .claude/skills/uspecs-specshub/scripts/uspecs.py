@@ -332,7 +332,7 @@ def migrate_indexes(root: Path) -> None:
                     folders.append(root / path.strip("/"))
         repos: YamlValue = keys["repos"][0] if "repos" in keys else DEFAULT_REPOS
         skip = {(root / (repos if isinstance(repos, str) else DEFAULT_REPOS).strip("/")).resolve()}
-    indexes, links, versions, rules, systems = migrate(root, folders, skip, config, SPECSHUB)
+    indexes, links, versions, rules, systems, channels, designs = migrate(root, folders, skip, config, SPECSHUB)
     named: str | None = add_hub_name(config) if config else None
     if named:
         print(f"fixed: `name: {named}` added to {SPECSHUB_YML}, the name of the hub, which names the counters of its IDs")
@@ -342,6 +342,10 @@ def migrate_indexes(root: Path) -> None:
         print(f"fixed: the rules of {rules} file(s) of rule sets put under `## Rules`")
     if systems:
         print(f"fixed: the `ds` of the shells of {systems} product(s) moved into `design/{index_name()}`")
+    if channels:
+        print(f"fixed: `kind` dropped from {channels} channel(s), as a channel has a design of its own class since 0.22")
+    if designs:
+        print(f"fixed: the design of {designs} product(s) or design system(s) of the Library migrated to 0.22: `- type:` and `- ds:` written, `Shell.md` moved into the indexes, and the design system of a product in `design/ds/<name>/`")
 
 
 def run_workspace(root: Path, names: list[str], base: str | None) -> int:

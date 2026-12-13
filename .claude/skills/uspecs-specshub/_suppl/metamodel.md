@@ -9,8 +9,10 @@ The ProductSpecification and what it holds, from the fields of the MetaModel wri
 - [ProductSpecification](../metamodel/ProductSpecification.md)
   - model: [Model](../metamodel/Model.md) (optional)
   - contexts: [Context](../metamodel/Context.md)*
-  - design: [Design](../metamodel/Design.md) (optional)
-    - channels: [ChannelDesign](../metamodel/ChannelDesign.md)* (UIDesign)
+  - design: [ProductDesign](../metamodel/ProductDesign.md) (optional)
+    - ds: [InteractionDesignSystem](../metamodel/InteractionDesignSystem.md)* (UIDesignSystem)
+    - channels: [ChannelDesign](../metamodel/ChannelDesign.md)* (UIChannelDesign)
+      - extension: [InteractionDesignSystem](../metamodel/InteractionDesignSystem.md) (optional) (UIDesignSystem)
   - spec_rules: [RuleSet](../metamodel/RuleSet.md) (optional)
 
 ## Foundation
@@ -51,6 +53,10 @@ classDiagram
     applies_in?
     applies_when?
   }
+  class InteractionContext {
+    supports: ActionStep[]
+    leads_to: InteractionContext[]
+  }
   SpecificationItem <|-- AgentRule
   SpecificationItem <|-- LanguageItem
   SpecificationItem <|-- TraceableItem
@@ -62,6 +68,10 @@ classDiagram
   TraceableItem <|-- Requirement
   TraceableItem <|-- Step
   TraceableItem <|-- VerificationCase
+  DesignItem <|-- InteractionContext
+  DesignItem <|-- InteractionDesignComponent
+  InteractionContext <|-- UIInteractionContext
+  InteractionDesignComponent <|-- UIComponent
   TraceableItem *-- "*" Upstream : upstreams
   ModelElement *-- "*" BusinessRule : rules
   note for SpecificationItem "qualified_id derived"
@@ -75,12 +85,16 @@ classDiagram
 - [TraceableItem](../metamodel/TraceableItem.md): A SpecificationItem that takes part in links, e.g. a ProductRequirement or a Path.
 - [Actor](../metamodel/Actor.md): Someone or something that acts in a step of a use case.
 - [ModelElement](../metamodel/ModelElement.md): A term of the language of a context, or of the Model of the product: what use cases act on.
-- [DesignItem](../metamodel/DesignItem.md): An item of the design of the product, which says how one of its channels works, apart from what the product does: a Shell, an InteractionContext, or a DesignComponent.
+- [DesignItem](../metamodel/DesignItem.md): An item of the design of the product, which says how one of its channels works, apart from what the product does: an InteractionContext, or an InteractionDesignComponent, each of the concrete class that the design system of its channel tells, e.g. an HTMLInteractionContext and an HTMLComponent.
 - [Goal](../metamodel/Goal.md): What the product is for, or is not for: a ProductGoal or a ProductNonGoal.
 - [Origin](../metamodel/Origin.md): Who or what a TraceableItem comes from: a Stakeholder or an ExternalSpec.
 - [Requirement](../metamodel/Requirement.md): A "shall" statement, narrower than Wiegers' usage, functional or non-functional: what the product does or is, its architecture and its UI and UX included, as Wiegers, the RUP, Larman, and arc42 count a constraint among the requirements.
 - [Step](../metamodel/Step.md): One line of a path.
 - [VerificationCase](../metamodel/VerificationCase.md): The means of verification; its result is a `Verdict`, `pass` or `fail`.
+- [InteractionContext](../metamodel/InteractionContext.md): A place in a channel where a person or another system does a set of related tasks, e.g. the bill of a table, which the guest reads and pays from; the term comes from usage-centered design.
+- [InteractionDesignComponent](../metamodel/InteractionDesignComponent.md): A reusable part of what the channels of a design system show or offer, e.g. the lines of a bill, a button, or the frame of an app.
+- [UIInteractionContext](../metamodel/UIInteractionContext.md): An interaction context of a channel with a user interface, a UIChannelDesign: a screen, or a part of one, where a person does a set of related tasks, drawn in the frame of its channel.
+- [UIComponent](../metamodel/UIComponent.md): A component of a user interface, e.g. a button, the lines of a bill, or the frame of an app: what it shows, its anatomy, and how it changes as a person uses it, its states, which its description says, styled from the tokens of its design system, a UIDesignSystem.
 
 ## Tracing
 
@@ -126,9 +140,16 @@ graph TD
   end
 
   subgraph DesignItem
-    Shell
-    InteractionContext
-    DesignComponent
+    subgraph InteractionContext
+      subgraph UIInteractionContext
+        HTMLInteractionContext
+      end
+    end
+    subgraph InteractionDesignComponent
+      subgraph UIComponent
+        HTMLComponent
+      end
+    end
   end
 
   Origin -->|sources| ProductGoal
@@ -184,9 +205,8 @@ classDiagram
   TraceableItem <|-- Step
   TraceableItem <|-- UseCase
   TraceableItem <|-- VerificationCase
-  DesignItem <|-- DesignComponent
   DesignItem <|-- InteractionContext
-  DesignItem <|-- Shell
+  DesignItem <|-- InteractionDesignComponent
   Goal <|-- ProductGoal
   Goal <|-- ProductNonGoal
   Origin <|-- ExternalSpec
@@ -197,6 +217,10 @@ classDiagram
   Step <|-- ReferenceStep
   VerificationCase <|-- Review
   VerificationCase <|-- Scenario
+  InteractionContext <|-- UIInteractionContext
+  InteractionDesignComponent <|-- UIComponent
+  UIInteractionContext <|-- HTMLInteractionContext
+  UIComponent <|-- HTMLComponent
   class Behavior
   <<interface>> Behavior
   Behavior <|.. UseCase
@@ -212,15 +236,16 @@ classDiagram
   AccessRule *-- "1..*" EntityGrant : entity_grants
   ActionStep *-- "*" Outcome : outcomes
   Attribute *-- "*" Attribute : fields
-  Design *-- "*" ChannelDesign : channels
   Glossary *-- "1..*" Term : terms
-  InteractionContext *-- "1..*" Part : parts
+  HTMLInteractionContext *-- "1..*" Part : parts
   LibrarySpecification *-- "*" RuleSet : product_spec_rules
   LibrarySpecification *-- "*" RuleSet : project_spec_rules
   LibrarySpecification *-- "*" RuleSet : code_rules
   Outcome *-- "*" Attribute : fields
   Path *-- "1..*" Step : steps
   ProductDeliverables *-- "1..*" Deliverable : deliverables
+  ProductDesign *-- "*" InteractionDesignSystem : ds
+  ProductDesign *-- "*" ChannelDesign : channels
   ProjectSpecification *-- "*" Subsystem : subsystems
   ProjectSpecification *-- "*" Issue : issues
   Subsystem *-- "*" Subsystem : subsystems
@@ -257,19 +282,23 @@ Grouped:
 - [VerificationCase](../metamodel/VerificationCase.md): The means of verification; its result is a `Verdict`, `pass` or `fail`.
   - [Review](../metamodel/Review.md): The review of items that no Scenario can test, such as a requirement on the architecture or on the UI and UX, the wording of a screen, or a compliance text, by one of the three methods of verification that are not a test, after ISO 29148 and Wiegers: inspection, analysis, or demonstration.
   - [Scenario](../metamodel/Scenario.md): A Gherkin scenario in a Feature, a `.feature` file, that tests behavior or a quantified NFR.
-- [DesignItem](../metamodel/DesignItem.md): An item of the design of the product, which says how one of its channels works, apart from what the product does: a Shell, an InteractionContext, or a DesignComponent.
-  - [DesignComponent](../metamodel/DesignComponent.md): A reusable part of the screens of the channels of kind `ui`, e.g. the lines of a bill, a button, or the frame of an app.
-  - [InteractionContext](../metamodel/InteractionContext.md): A place in a channel of kind `ui` where a person does a set of related tasks, e.g. the bill of a table, which the guest reads and pays from; the term comes from usage-centered design.
-    - [Part](../metamodel/Part.md): A DesignComponent placed in an interaction context: a bullet of its `## Parts`, the link to the component, then `: ` and what it does there, the steps of use cases it does, and the fields of the model it shows, e.g. ``- [`TableQR/BillLines`]: the lines of the bill, [UC-TAB-2-2]; shows [`BillLine`].(article, quantity, price)``.
-  - [Shell](../metamodel/Shell.md): The frame of a channel of kind `ui`: what stays around its interaction contexts, its layout and its navigation, and where the channel starts.
+- [DesignItem](../metamodel/DesignItem.md): An item of the design of the product, which says how one of its channels works, apart from what the product does: an InteractionContext, or an InteractionDesignComponent, each of the concrete class that the design system of its channel tells, e.g. an HTMLInteractionContext and an HTMLComponent.
+  - [InteractionContext](../metamodel/InteractionContext.md): A place in a channel where a person or another system does a set of related tasks, e.g. the bill of a table, which the guest reads and pays from; the term comes from usage-centered design.
+    - [UIInteractionContext](../metamodel/UIInteractionContext.md): An interaction context of a channel with a user interface, a UIChannelDesign: a screen, or a part of one, where a person does a set of related tasks, drawn in the frame of its channel.
+      - [HTMLInteractionContext](../metamodel/HTMLInteractionContext.md): An interaction context of a channel that draws with an HTMLDesignSystem, which supports it: its drawing puts together the components of the design system of its channel and of its extension, custom elements of HTML, with example content, and its parts say what each does there and the fields of the model that it shows.
+        - [Part](../metamodel/Part.md): A component placed in an HTMLInteractionContext, an HTMLComponent: a bullet of its `## Parts`, the link to the component, then `: ` and what it does there, the steps of use cases it does, and the fields of the model it shows, e.g. ``- [`TableQR/BillLines`]: the lines of the bill, [UC-TAB-2-2]; shows [`BillLine`].(article, quantity, price)``.
+  - [InteractionDesignComponent](../metamodel/InteractionDesignComponent.md): A reusable part of what the channels of a design system show or offer, e.g. the lines of a bill, a button, or the frame of an app.
+    - [UIComponent](../metamodel/UIComponent.md): A component of a user interface, e.g. a button, the lines of a bill, or the frame of an app: what it shows, its anatomy, and how it changes as a person uses it, its states, which its description says, styled from the tokens of its design system, a UIDesignSystem.
+      - [HTMLComponent](../metamodel/HTMLComponent.md): A component of an HTMLDesignSystem, drawn by a custom element, its `tag`, defined in its script part, `<Name>.js` beside its file, and styled by the rule sets of its style part, `<Name>.css`, selected by that tag, with values from the tokens only, which the checker bundles into `components.js` and `components.css` of its design system; the components it draws itself, such as the icons of a button, are its `uses`, so that a change of one shows which others it reaches.
 - Other
-  - [ChannelDesign](../metamodel/ChannelDesign.md): The design of one channel of the product: how a person or another system reaches the product through it.
+  - [ChannelDesign](../metamodel/ChannelDesign.md): The design of one channel of the product: how a person or another system reaches the product through it, whatever its medium, a screen, an API, or a command line.
   - [Deliverable](../metamodel/Deliverable.md): What is delivered and runs, or is installed, as the container of C4 is, e.g. the web app of the guests, the server app, the mobile app of the staff, a desktop app, or a library released on its own that others take by its version.
-  - [Design](../metamodel/Design.md): How the product works, apart from what it does: the design system of its channels, the design of each, and later its technical design.
   - [Glossary](../metamodel/Glossary.md): The glossary of a specification, `glossary.md` beside its root `_index.md`, optional: the important terms that its model does not define, such as a brand, a mode, a document, or an action, for a reader who meets them in its prose or its sources.
+  - [InteractionDesignSystem](../metamodel/InteractionDesignSystem.md): The components that channels draw with, and what they share, such as the tokens of a UI: of any medium, a screen, an API, or a game.
   - [Issue](../metamodel/Issue.md): A problem found in the code of a ProjectSpecification, until it is fixed: not a rule, which says what must hold, and not a task, which a tracker holds.
   - [LibrarySpecification](../metamodel/LibrarySpecification.md): What the products and the projects of a SpecificationsHub share, each taking only what it names: rule sets, several of each kind, and the design systems that their channels name.
   - [ProductDeliverables](../metamodel/ProductDeliverables.md): The C2 view of a product, in C4 terms: what the product runs on, and how its parts work together, `deliverables.md` at the root of the product specification, beside `design/`, in the folder of a ProductSpecification of a SpecificationsHub.
+  - [ProductDesign](../metamodel/ProductDesign.md): How the product works, apart from what it does: its design systems, the design of each of its channels, and later its technical design.
   - [ProjectSpecification](../metamodel/ProjectSpecification.md): The specification of a software project, as a Go project or a Rust project is, not of a repository, which may hold several: defined by its scope, its root, a folder given by its path from the root of the uspecs workspace that holds its SpecificationsHub, and patterns in the syntax of `.gitignore` under that root.
   - [RuleSet](../metamodel/RuleSet.md): A folder of rules of one kind, a ProductSpecRuleSet of ProductSpecRules, a ProjectSpecRuleSet of ProjectSpecRules, or a CodeRuleSet of CodeRules: a rule set of the Library, named by its folder, e.g. `library/code-rules/security/`, which a product or a project takes by naming it, or, named `default`, which every product or project of its kind takes with nothing named; or the own rule set of a product, `spec-rules/` at its root, or of a project, `spec-rules/` and `code-rules/` of its folder, named by the product or the project.
   - [Subsystem](../metamodel/Subsystem.md): A part of a ProjectSpecification, recursive: it lists its components, its subsystems, and the flows between them, the C3 view of C4 for its part; the project itself is the root subsystem, with the fields of a project on top.
@@ -311,7 +340,7 @@ Grouped:
   - [Role](../metamodel/Role.md): A user class: people who use the product in one way, e.g. `KioskGuest`; a persona, an invented representative of one, has no element.
   - [RoleGroup](../metamodel/RoleGroup.md): A named set of Roles that perform the same use cases, e.g. `FrontOfHouse`, with `Waiter` and `Host`: the one primary actor of a use case that several Roles perform, and the actor of its steps.
   - [System](../metamodel/System.md): The product, as the actor of a step, e.g. "System closes the [`Bill`]".
-- [Channel](../metamodel/Channel.md): A medium that the product provides, through which an Actor, a Role or an ExternalSystem, reaches it, or sees what it does, such as a web page, an API, or the use of an app by one kind of user; a channel is a use, not an app, and one app may hold several channels, each with its actors, its shell, and its design, the app named in their descriptions.
+- [Channel](../metamodel/Channel.md): A medium that the product provides, through which an Actor, a Role or an ExternalSystem, reaches it, or sees what it does, such as a web page, an API, or the use of an app by one kind of user; a channel is a use, not an app, and one app may hold several channels, each with its actors and its design, the app named in their descriptions.
 - [Context](../metamodel/Context.md): A boundary within which one model and its language are consistent: every term inside it has exactly one meaning.
 - [ModelElement](../metamodel/ModelElement.md): A term of the language of a context, or of the Model of the product: what use cases act on.
   - [Entity](../metamodel/Entity.md): A ModelElement with identity: people tell one from another, whether or not it changes, e.g. a feedback that is never edited, a receipt, or a log entry.
@@ -328,9 +357,9 @@ Grouped:
 
 - [BuiltInTypes](../metamodel/BuiltInTypes.md): The types that the type of an Attribute, or the `format` of a simple type, starts with (Attribute-BR-2, SimpleType-BR-1).
 - [CodeRule](../metamodel/CodeRule.md): A AgentRule about the code of a project, `CR-n`, which an agent applies when it writes the code and checks when it reads it: what no check of the project catches.
-- [DesignSystem](../metamodel/DesignSystem.md): The DesignComponents that the channels of kind `ui` draw, with their styles and their scripts.
 - [Feature](../metamodel/Feature.md): A Gherkin `.feature` file: its `Feature:` line, and its Scenarios.
 - [Grouped](../metamodel/Grouped.md): Items of a type, in a folder: its items are files of the folder, its groups are headers of its _index.md, and its subfolders are Grouped of their own.
+- [HTMLDesignSystem](../metamodel/HTMLDesignSystem.md): A UI design system whose components are custom elements of HTML, with their styles and their scripts, which the checker bundles, and whose interaction contexts are drawn in HTML, HTMLInteractionContexts.
 - [Model](../metamodel/Model.md): The ModelElements that two or more contexts use alike, e.g. `Money`.
 - [Normative](../metamodel/Normative.md): The items that state what the product must do: the BusinessRules, the ProductRequirements and the UCRequirements, the AccessRules with their entity grants, and the channel grants of the channels.
 - [ProductSpecification](../metamodel/ProductSpecification.md): The specification of a product, the root of a product specification, held by its root `_index.md`.
@@ -340,4 +369,5 @@ Grouped:
 - [SpecificationsHub](../metamodel/SpecificationsHub.md): A collection of specifications: the products, the deliverables they run on, and the projects that build them; a specification of specifications, which links each level to the one under it alone.
 - [Token](../metamodel/Token.md): A named value of the design, such as a colour, a size, or a font, which the styles of the components take in place of a value of their own: a design token, "the single source of truth to name and store a design decision", as the Design Tokens Community Group of the W3C defines it.
 - [Transition](../metamodel/Transition.md): A move of a lifecycle of an entity from one state to another, written as a sub-bullet of its `transitions of <field>`; its states are values of the Enum of that field, see Entity.
-- [UIDesign](../metamodel/UIDesign.md): The design of a channel of kind `ui`: its Shell, `Shell.md`, its design system, `ds/`, with the DesignComponents of the channel, and its InteractionContexts, a file each in `ic/`; its `_index.md` indexes its Shell, and `ic/_index.md` its interaction contexts with their anatomy.
+- [UIChannelDesign](../metamodel/UIChannelDesign.md): The design of a channel with a user interface, such as an app or a web page: the UIDesignSystem it draws with, its extension, `ds/`, with the components of the channel and its frame, if any, and its interaction contexts, a file each in `ic/`, with their anatomy.
+- [UIDesignSystem](../metamodel/UIDesignSystem.md): A design system of user interfaces: the foundations of the screens of the channels that draw with it, its colour, its type, its space, its shape, and its icons, the Tokens that hold their values, and the components of a UI.

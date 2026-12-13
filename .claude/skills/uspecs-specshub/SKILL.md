@@ -2,7 +2,7 @@
 name: uspecs-specshub
 description: Edit and apply specifications written in SpecsHub, a typed language for the specifications of products and of the software projects that implement them -- typed items in a fixed folder format, which a checker verifies. Use it when someone wants to create, change, check, read, or apply the specification of a product or of a software project.
 metadata:
-  specshub: "0.21"
+  specshub: "0.22"
 ---
 
 # SpecsHub
@@ -29,7 +29,7 @@ Read what the task needs, when it needs it; never the whole skill first.
   - Check one: [Check](guides/check.md)
   - Close its open questions: [Open questions](guides/open-questions.md)
   - Meet what the MetaModel cannot express: [Gaps of the model](guides/gaps.md)
-  - Design how a channel works, its shell, its interaction contexts, and the design system: [Design](guides/design.md)
+  - Design how a channel works, its interaction contexts, and its design systems: [Design](guides/design.md)
   - Answer a question from one: [Read](guides/read.md)
   - Write the specification of a software project, keep it current, or work in its code by it, its rules and its checks: [Project](guides/project.md)
 - For a top-level word of SpecsHub, such as a specification, the MetaModel, a numbered item, or a series: the [glossary](glossary.md)
@@ -39,7 +39,7 @@ Read what the task needs, when it needs it; never the whole skill first.
   uv run {skill}/scripts/uspecs.py metamodel UseCase BusinessRule
   ```
 
-  The kinds: ProductSpecification, Stakeholder, ExternalSpec, ProductGoal, ProductNonGoal, Role, RoleGroup, ExternalSystem, Channel, Variation, Context, ModelElement, UseCase, BusinessRule, ProductRequirement, AccessRule, Knowledge, Scenario, Feature, Review, Coverage, for `.coverage.md`, Glossary and Term, for `glossary.md`; for the design, Design, DesignSystem, DesignComponent, Shell, and InteractionContext; and for the hub, SpecificationsHub, Deliverable, ProductDeliverables, ProjectSpecification, Subsystem, Issue, LibrarySpecification, RuleSet, ProductSpecRule, ProjectSpecRule, and CodeRule
+  The kinds: ProductSpecification, Stakeholder, ExternalSpec, ProductGoal, ProductNonGoal, Role, RoleGroup, ExternalSystem, Channel, Variation, Context, ModelElement, UseCase, BusinessRule, ProductRequirement, AccessRule, Knowledge, Scenario, Feature, Review, Coverage, for `.coverage.md`, Glossary and Term, for `glossary.md`; for the design, ProductDesign, UIChannelDesign, HTMLDesignSystem, HTMLComponent, and HTMLInteractionContext, the concrete classes, with ChannelDesign and InteractionDesignSystem, which show their abstract bases; and for the hub, SpecificationsHub, Deliverable, ProductDeliverables, ProjectSpecification, Subsystem, Issue, LibrarySpecification, RuleSet, ProductSpecRule, ProjectSpecRule, and CodeRule
 - For the map of a specification, every folder of items with its groups, each by its path, with its header and its count; then for the rows of a folder or of a group, one line per item, with its ID, type, status, file, and name, 100 a page, `--page 2` for the next; list the files of a folder so, never by a pattern of files, nor by reading its _index.md whole ([Grouped](metamodel/Grouped.md)):
 
   ```bash

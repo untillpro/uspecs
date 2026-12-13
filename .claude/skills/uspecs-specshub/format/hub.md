@@ -173,7 +173,7 @@ specs/library/
       <topic>.md            # <topic>, then ## Rules, and a ### heading per rule under it
   project-spec-rules/<rule set>/     ProjectSpecRuleSet, PJSR-n
   code-rules/<rule set>/             CodeRuleSet, CR-n
-  design-systems/<name>/             the design systems that the channels name, each as `design/ds/` of a product
+  design-systems/<name>/             the design systems that the products take, each as `design/ds/<name>/` of a product
 ```
 
 - The rule set `default` of each kind holds for every product or project of that kind with nothing named, `product-spec-rules/default/` for every product, `project-spec-rules/default/` and `code-rules/default/` for every project, and is never named ([LibrarySpecification-BR-4](../metamodel/LibrarySpecification.md#libraryspecification-br-4-default-holds-for-all))
@@ -195,6 +195,6 @@ specs/library/
   - fix: the token read from the secrets of the CI, and revoked
   ```
 
-- A design system of the Library is the shared design system of each product that names it in `- ds: <name>` of `design/_index.md`, in place of its `design/ds/`, see [Design](design.md#design) and [Design-BR-2](../metamodel/Design.md#design-br-2-it-names-a-design-system-of-the-library-once); its tokens have a profile per channel of kind `ui` of each such product, and the themes and the layouts their shells name, and it links no item of a product, its components with no upstreams of one ([DesignSystem-BR-5](../metamodel/DesignSystem.md#designsystem-br-5-one-of-the-library-links-no-product)); the checker writes its `tokens.css` whole, the same for each product
+- A design system of the Library, `design-systems/<name>/`, its class in `- type:` of its `_index.md`, e.g. `HTMLDesignSystem` ([BR-24](../rules/BR-24.md)), serves each product that takes it, listed in `- ds: <name>, <name>` of its `design/_index.md`, and each channel design of those products that names it, `- ds: <name>`, see [Design](design.md#design) and [ProductDesign-BR-2](../metamodel/ProductDesign.md#productdesign-br-2-the-design-systems-of-the-library-it-takes); its tokens have a profile per UI channel that draws with it, of each such product, and the themes and the layouts it names, and it links no item of a product, its components with no upstreams of one ([InteractionDesignSystem-BR-1](../metamodel/InteractionDesignSystem.md#interactiondesignsystem-br-1-one-of-the-library-links-no-product)); the checker writes its `tokens.css` whole, the same for each product
 - `uspecs.py rules <product or project>` prints the approved rules that hold for it, a line each, its own rule sets first; `uspecs.py rules <path> security/CR-1 ...` prints those rules in full, and an ID that does not hold, or is not approved, is an error
 - `uspecs.py reserve <rule set> CR` reserves the next number of a rule set, after the highest that its files hold, its counter keyed by the hub, e.g. `ordering/library/code-rules/security/CR`; the checker writes, for a workspace, `## Rules` of the index of every rule set ([RuleSet-BR-1](../metamodel/RuleSet.md#ruleset-br-1-its-files))

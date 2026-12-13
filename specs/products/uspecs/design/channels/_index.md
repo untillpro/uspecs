@@ -1,9 +1,11 @@
 # Channels
 
-The design of each channel of the product, a folder named by the channel.
+The design of each channel of the product, a folder named by the channel, in the groups of its channels.
 
-The window is the one channel of kind `ui`; the command line and the package on npm are of kind `cli`, with no design of their own.
+The window is the one channel with a design; the command line and the package on npm have no design of their own.
 
-## Contents
+## Items
 
-- [Window](Window/_index.md): the shell of this channel, its design system, and its interaction contexts, with its navigation map
+| Channel                      | Type            | Design systems   |
+| ---------------------------- | --------------- | ---------------- |
+| [`Window`](Window/_index.md) | UIChannelDesign | uspecs, extended |

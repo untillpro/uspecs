@@ -3,7 +3,6 @@
 A touch screen on the wall of the kitchen.
 
 - status: approved
-- kind: ui
 
 ## Channel grants
 

@@ -14,6 +14,9 @@ TRACING_RULE: Path = SKILL_DIR / "metamodel" / "TraceableItem.md"
 ENUM_TYPES: str = "EnumTypes.md"
 # The kind of item that uspecs.py gives an element of the MetaModel, when the two names differ
 KIND_OF_ELEMENT: dict[str, str] = {"UseCase": "UC"}
+ELEMENT_OF_KIND: dict[str, str] = {kind: element for element, kind in KIND_OF_ELEMENT.items()}
+# The words of the description of an element that make it abstract, an element with no instance of its own
+ABSTRACT: re.Pattern[str] = re.compile(r"\bIt is abstract\b")
 # The structures that a field holds, written as sub-bullets or links, and how uspecs.py checks them
 STRUCTURES: dict[str, str] = {
     "Upstream": "upstreams", "Attribute": "attributes", "Value": "names", "Transition": "transitions", "Variant": "variants", "Group": "groups", "Scope": "scope",
@@ -91,12 +94,47 @@ class FieldRow:
 
 @dataclass
 class Model:
-    """What uspecs.py reads from the MetaModel: the enum types, and the fields of each kind of item."""
+    """What uspecs.py reads from the MetaModel: the enum types, the fields of each kind of item, the element that each element extends, the
+    abstract elements, and all the rows of each element, inherited ones included, to read a field written `class`, or narrowed by a type."""
 
     enums: dict[str, frozenset[str]]
     fields: dict[str, dict[str, str]]
     required: dict[str, frozenset[str]]
     derived: dict[str, frozenset[str]]
+    parents: dict[str, str]
+    abstract: frozenset[str]
+    rows: dict[str, dict[str, FieldRow]]
+
+    def is_a(self, kind: str, element: str) -> bool:
+        """Whether a kind of item, or an element, is the element or extends it, e.g. HTMLInteractionContext an InteractionContext."""
+        current: str | None = ELEMENT_OF_KIND.get(kind, kind)
+        wanted: str = ELEMENT_OF_KIND.get(element, element)
+        while current is not None:
+            if current == wanted:
+                return True
+            current = self.parents.get(current)
+        return False
+
+    def concrete(self, base: str) -> list[str]:
+        """The concrete elements that are the base or extend it, by name, e.g. UIChannelDesign under ChannelDesign."""
+        return sorted(element for element in self.rows if element not in self.abstract and self.is_a(element, base))
+
+    def class_of(self, name: str, base: str) -> str | None:
+        """Why a name that a file writes in `- type:` is no concrete element that extends a base, or None when it is one (BR-24)."""
+        if name not in self.rows:
+            return f"`{name}` is no class of the MetaModel; the classes are {', '.join(self.concrete(base)) or 'none'}"
+        if not self.is_a(name, base):
+            return f"`{name}` does not extend {base}; the classes are {', '.join(self.concrete(base))}"
+        if name in self.abstract:
+            return f"`{name}` is abstract; the classes under it are {', '.join(self.concrete(name)) or 'none'}"
+        return None
+
+    def held(self, element: str, field: str) -> str | None:
+        """The element that a field of an element holds, as its table writes its type, inherited or narrowed, e.g. `HTMLComponent` for the
+        `components: Grouped<HTMLComponent>` of an HTMLDesignSystem, or `HTMLInteractionContext` for its `supports`, written `class`."""
+        row: FieldRow | None = self.rows.get(element, {}).get(field)
+        found: re.Match[str] | None = re.search(r"(\w+)[+*]?>?$", (row.type or "").strip()) if row is not None else None
+        return found.group(1) if found is not None else None
 
 
 def field_spec(type_text: str | None, enums: dict[str, frozenset[str]]) -> str:
@@ -121,12 +159,17 @@ def load_model(model: Path) -> Model:
             enums[match.group(1)] = frozenset(re.findall(r"`([a-z_]+)`", match.group(2)))
     parents: dict[str, str] = {}
     rows: dict[str, list[FieldRow]] = {}
+    abstract: set[str] = set()
     for path in sorted(model.glob("*.md")):
         if path.name in ("README.md", ENUM_TYPES):
             continue
         doc: Doc = parse_doc(path)
         element: str = path.stem
         rows[element] = []
+        # The description, before the first `##`, says whether the element is abstract
+        head: list[str] = doc.lines[: doc.sections[1].line - 1] if len(doc.sections) > 1 else doc.lines
+        if ABSTRACT.search(" ".join(head)):
+            abstract.add(element)
         for line in doc.lines:
             if extends := re.fullmatch(r"- extends: \[(\w+)\]\(\w+\.md\)", line):
                 parents[element] = extends.group(1)
@@ -149,14 +192,16 @@ def load_model(model: Path) -> Model:
     fields_of: dict[str, dict[str, str]] = {}
     required: dict[str, frozenset[str]] = {}
     derived: dict[str, frozenset[str]] = {}
+    all_rows: dict[str, dict[str, FieldRow]] = {}
     for element in rows:
         kind: str = KIND_OF_ELEMENT.get(element, element)
         own: dict[str, FieldRow] = effective(element)
+        all_rows[element] = own
         bullets: list[FieldRow] = [row for row in own.values() if row.written == "bullet" and not row.derived]
         fields_of[kind] = {row.name: field_spec(row.type, enums) for row in bullets}
         required[kind] = frozenset(row.name for row in bullets if not row.optional and not (row.type or "").endswith("*"))
         derived[kind] = frozenset(row.name for row in own.values() if row.derived)
-    return Model(enums, fields_of, required, derived)
+    return Model(enums, fields_of, required, derived, parents, frozenset(abstract), all_rows)
 
 def version_key(version: str) -> tuple[int, ...]:
     """A version of the specification format, `major.minor`, as numbers to compare."""

@@ -1,6 +1,7 @@
 """The migration that the checker runs before it loads a specification: the index of each folder renamed to the name of the index of the hub, `_index.md`
-unless `index:` of `.uspecs/specshub.yml` names `README.md` (BR-11), with the links that name them, the version raised from 0.20, the rules of each file of a rule set put under `## Rules`, and the design system of the Library that the shells
-of a product name moved into `design/_index.md`; and `name:` added to `specshub.yml` with none, from the folder of the root of the hub."""
+unless `index:` of `.uspecs/specshub.yml` names `README.md` (BR-11), with the links that name them, the version raised from 0.20 or 0.21, the rules of each file of a rule set put under `## Rules`, the design system of the Library that the shells
+of a product name moved into `design/_index.md`, and the design of 0.21 migrated to the classes of 0.22, see migrate_design.py; and `name:` added to
+`specshub.yml` with none, from the folder of the root of the hub."""
 
 from __future__ import annotations
 
@@ -11,12 +12,13 @@ from pathlib import Path
 
 from .format import INDEX_NAMES, index_name
 from .library import RULES_SECTION, rule_set_at
+from .migrate_design import migrate_design
 
 # A link of Markdown, inline, `[label](target)`, or a definition, `[label]: target`
 LINK_TARGET: re.Pattern[str] = re.compile(r"(\]\(|\]: )([^)\s]+)")
-# The version that the migration raises, and the line that names it, in `.uspecs/specshub.yml` and in the frontmatter of a product
-FROM_VERSION: str = "0.20"
-VERSION_LINE: re.Pattern[str] = re.compile(r'^(specshub:\s*)"?0\.20"?\s*$', re.MULTILINE)
+# The versions that the migration raises, and the line that names it, in `.uspecs/specshub.yml` and in the frontmatter of a product
+FROM_VERSIONS: tuple[str, ...] = ("0.20", "0.21")
+VERSION_LINE: re.Pattern[str] = re.compile(r'^(specshub:\s*)"?0\.2[01]"?\s*$', re.MULTILINE)
 # The field `ds` of a shell, which names a design system of the Library before 0.21
 SHELL_DS: re.Pattern[str] = re.compile(r"- ds: ([a-z0-9][a-z0-9-]*)\s*")
 
@@ -99,7 +101,7 @@ def add_hub_name(config: Path) -> str | None:
 
 
 def raise_version(files: list[Path], version: str) -> int:
-    """Raise `specshub: "0.20"` to the version of the skill in the files that name it; the number of files changed."""
+    """Raise `specshub: "0.20"` or `"0.21"` to the version of the skill in the files that name it; the number of files changed."""
     changed: int = 0
     for path in files:
         if not path.is_file():
@@ -187,13 +189,21 @@ def move_design_systems(folders: list[Path]) -> int:
     return changed
 
 
-def migrate(root: Path, folders: list[Path], skip: set[Path], config: Path | None, version: str) -> tuple[int, int, int, int, int]:
+def migrate(root: Path, folders: list[Path], skip: set[Path], config: Path | None, version: str) -> tuple[int, int, int, int, int, int, int]:
     """Rename the indexes of the folders of the specifications, rewrite the links under the root that name them, raise the version in the
-    indexes renamed and in `specshub.yml`, put the rules of the files of rule sets under `## Rules`, and move the `ds` of the shells into `design/_index.md`;
-    how many indexes, files of links, versions, files of rules, and products it changed."""
+    indexes renamed and in `specshub.yml`, put the rules of the files of rule sets under `## Rules`, move the `ds` of the shells into `design/_index.md`,
+    and migrate the design to the classes of 0.22; how many indexes, files of links, versions, files of rules, products with shells, channels, and
+    designs it changed."""
     renamed: dict[Path, Path] = rename_indexes(folders)
     links: int = rewrite_links(root, skip, renamed) if renamed else 0
     # The frontmatter of the root index of a product names the version, wherever under the folders the product is
-    indexes: list[Path] = [Path(current) / index_name() for top in folders if top.is_dir() for current, _, files in os.walk(top) if index_name() in files and "/." not in Path(current).as_posix()]
+    # Hidden folders under each are skipped, not those above it, such as a hub in `.repos/`
+    indexes: list[Path] = [
+        Path(current) / index_name() for top in folders if top.is_dir() for current, _, files in os.walk(top)
+        if index_name() in files and not any(part.startswith(".") for part in Path(current).relative_to(top).parts)
+    ]
     versions: int = raise_version([*([config] if config else []), *indexes], version)
-    return len(renamed), links, versions, add_rules_sections(folders), move_design_systems(folders)
+    rules: int = add_rules_sections(folders)
+    systems: int = move_design_systems(folders)
+    channels, designs = migrate_design(folders)
+    return len(renamed), links, versions, rules, systems, channels, designs

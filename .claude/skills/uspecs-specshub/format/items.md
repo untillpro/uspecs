@@ -183,7 +183,6 @@ Allergen information is shown for every article.
   The screen of the kitchen, where the cooks prepare the orders.
 
   - status: approved
-  - kind: ui
 
   ## Channel grants
 

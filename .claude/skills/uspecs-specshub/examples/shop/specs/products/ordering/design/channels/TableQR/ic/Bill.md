@@ -33,7 +33,7 @@ Where the guest reads the bill of the table, live from the POS, adds a tip, and 
 
 - [`TableQR/BillLines`]: the bill of the table, read live from the POS, [UC-TAB-2-2]; shows [`BillLine`].(article, quantity, price, paid_pieces), [`Bill`].(running_total, paid, outstanding)
 - [`TableQR/TipChooser`]: adds a tip to the payment, [UC-TAB-3-3]; shows [`Tip`].(amount, basis)
-- [`ds/PrimaryButton`]: pays the full outstanding amount, with the tip, [UC-TAB-3-2]
+- [`shop/PrimaryButton`]: pays the full outstanding amount, with the tip, [UC-TAB-3-2]
 
 [ProductManagement]: ../../../../origins/ProductManagement.md
 [UC-TAB-2-1]: ../../../../contexts/payment/uc/UC-TAB-2.md

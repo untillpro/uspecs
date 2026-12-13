@@ -75,7 +75,15 @@
         ]
       },
       "default": "light"
+    },
+    "layout": {
+      "description": "The phone, the values of the base and of each profile, and the tablet, the same values, which the components arrange wider",
+      "contexts": {
+        "phone": [{}],
+        "tablet": [{}]
+      },
+      "default": "phone"
     }
   },
-  "resolutionOrder": [{ "$ref": "#/sets/base" }, { "$ref": "#/modifiers/profile" }, { "$ref": "#/modifiers/theme" }]
+  "resolutionOrder": [{ "$ref": "#/sets/base" }, { "$ref": "#/modifiers/profile" }, { "$ref": "#/modifiers/theme" }, { "$ref": "#/modifiers/layout" }]
 }

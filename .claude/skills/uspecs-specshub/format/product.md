@@ -62,10 +62,10 @@ A product specification is a folder, its root `_index.md` the ProductSpecificati
   deliverables.md        optional, in a workspace: what the product runs on, see Deliverables below
   spec-rules/            optional, in a workspace: its own ProductSpecRuleSet, see Library below
     _index.md            contents
-    ds/                  the shared DesignSystem: _index.md, its tokens, styles, and scripts, and components/; and .specshub/, generated: the viewer that the pages of the anatomy link
+    ds/                  the design systems of the product, a folder each, <name>/: _index.md with its class, its tokens, styles, and scripts, and components/; and .specshub/, generated: the viewer that the pages of the anatomy link
     channels/
-      _index.md          contents: a folder per channel
-      TableQR/           the design of a channel of kind `ui`: _index.md, Shell.md, its navigation map, ds/, its own DesignSystem, and ic/, its interaction contexts
+      _index.md          the channels that have a design, in the groups of the channels, written by the checker
+      TableQR/           the design of a channel, a UIChannelDesign: _index.md with its class, its design system, and where it starts, its navigation map, ds/, the extension of its design system, and ic/, its interaction contexts
 ```
 
 - These are the only files and folders of a specification, and a folder that would be empty is left out ([BR-12](../rules/BR-12.md), [BR-20](../rules/BR-20.md))
@@ -88,7 +88,7 @@ A product specification is a folder, its root `_index.md` the ProductSpecificati
 
 `.overview.md` is one page for readers, such as a CEO, who do not follow the files one by one. The checker writes it from the files, see [SKILL.md](../SKILL.md#verify), and the root `_index.md` links to it ([BR-18](../rules/BR-18.md)). Its name starts with a dot: the checker reads no dot-file ([BR-12](../rules/BR-12.md)), and a search with `rg` skips it, so that it finds each item in its own file only.
 
-The other files that the checker writes for readers are in a folder `.specshub/`, where they are needed, and the checker reads none of them either: the viewer of the pages of the anatomy, `anatomy.css` and `anatomy.js`, in the shared design system, `design/ds/.specshub/`, or `.specshub/` of the design system of the Library that the shells name, see [Design](design.md#design).
+The other files that the checker writes for readers are in a folder `.specshub/`, where they are needed, and the checker reads none of them either: the viewer of the pages of the anatomy, `anatomy.css` and `anatomy.js`, in `.specshub/` of each design system that a UI channel draws with, of the product, `design/ds/<name>/.specshub/`, or of the Library, see [Design](design.md#design).
 
 It holds the sections below. Each item is linked, the heading of each section links to the file it comes from, the first section of a folder opens with the sentence of its index, which defines what the folder holds, e.g. "A channel is a medium that the product provides, …", and a table sorted by context has the context in its first column:
 

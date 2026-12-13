@@ -21,7 +21,7 @@ An ID has the form of its type, and contains no `/`:
 - A TraceableItem: the prefix of its type, then one or more segments, all joined by `-` in uppercase kebab-case, see [Prefixes](TraceableItem.md#prefixes); a UCRequirement: the ID of its use case, `-R`, and a number, e.g. `UC-12-R1`
 - A Stakeholder: its name, in PascalCase, e.g. `ProductManagement`; an ExternalSpec: a short name in uppercase kebab-case, e.g. `EU-FIC`
 - A LanguageItem: PascalCase, e.g. `KioskGuest`, `Kiosk`, `Bill`; but a Context in lowercase kebab-case, since it also names a folder, e.g. `payments`
-- A DesignItem: PascalCase, as a LanguageItem, e.g. `Order`, `ArticleButton`; a Shell is `Shell`
+- A DesignItem: PascalCase, as a LanguageItem, e.g. `Order`, `ArticleButton`
 
 - checked_by: tool
 - violation: `# BR_3: One payment per bill`, `# kioskGuest: Kiosk guest`, a context folder `Payments/`

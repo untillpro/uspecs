@@ -4,7 +4,7 @@ A part of a [ProjectSpecification](ProjectSpecification.md), recursive: it lists
 
 An index, brief, for whoever develops the project: a line per component and per subsystem, its name, its path, and what it does, in about fifteen words; how it works is in the code and its docs. A subsystem is a line of its parent until it has subsystems or flows of its own; then it is a file, `subsystems/<ID>.md` of the folder of the project, its ID in kebab-case, and the line of its parent links it.
 
-A component is a component of the code, as in C4, a line of `## Components`, never a file; not the [DesignComponent](DesignComponent.md) of a design system.
+A component is a component of the code, as in C4, a line of `## Components`, never a file; not the [InteractionDesignComponent](InteractionDesignComponent.md) of a design system.
 
 ## Fields
 

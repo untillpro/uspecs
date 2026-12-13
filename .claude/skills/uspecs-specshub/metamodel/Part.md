@@ -1,12 +1,12 @@
 # Part
 
-A DesignComponent placed in an interaction context: a bullet of its `## Parts`, the link to the component, then `: ` and what it does there, the steps of use cases it does, and the fields of the model it shows, e.g. ``- [`TableQR/BillLines`]: the lines of the bill, [UC-TAB-2-2]; shows [`BillLine`].(article, quantity, price)``. It is the second half of the tip of the part in the anatomy, the first being the description of its component.
+A component placed in an [HTMLInteractionContext](HTMLInteractionContext.md), an [HTMLComponent](HTMLComponent.md): a bullet of its `## Parts`, the link to the component, then `: ` and what it does there, the steps of use cases it does, and the fields of the model it shows, e.g. ``- [`TableQR/BillLines`]: the lines of the bill, [UC-TAB-2-2]; shows [`BillLine`].(article, quantity, price)``. It is the second half of the tip of the part in the anatomy, the first being the description of its component.
 
 ## Fields
 
 | Field                  | Written | Meaning                                                                                                                                              |
 | ---------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `component: DesignComponent` | link    | The component it places, linked first                                                                                                                |
+| `component: HTMLComponent`   | link    | The component it places, linked first                                                                                                                |
 | `does`                 | step    | What it does in the interaction context, in words, after `: `                                                                                        |
 | `steps: ActionStep*`   | link    | The steps it does, linked by their IDs after its words                                                                                               |
 | `shows`                | step    | The fields it shows, after `; shows `: each a link to an Entity or a ValueObject, then a field after a dot, or two or more in parentheses after a dot |
@@ -39,7 +39,7 @@ Each field that a part shows is a field of the Entity or the ValueObject that it
 
 ### Part-BR-4: It opens with what it does
 
-What a part does there opens with a clause of about 150 characters, 200 at most, up to its first `.`, `;`, or `:` outside backticks, before its details, as the description of a component does ([DesignComponent-BR-5](DesignComponent.md#designcomponent-br-5-it-opens-with-what-it-is)): the tip of the part shows that clause alone, and the list of the parts the whole.
+What a part does there opens with a clause of about 150 characters, 200 at most, up to its first `.`, `;`, or `:` outside backticks, before its details, as the description of a component does ([InteractionDesignComponent-BR-2](InteractionDesignComponent.md#interactiondesigncomponent-br-2-it-opens-with-what-it-is)): the tip of the part shows that clause alone, and the list of the parts the whole.
 
 - checked_by: tool
 - violation: `` [`Window/PageSection`]: a section of the page of an item, Fields, Rules, Entity grants, Channel grants, Drawing, Parts, ... ``

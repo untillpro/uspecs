@@ -3,7 +3,6 @@
 The guest's own phone, through the QR code on the table.
 
 - status: approved
-- kind: ui
 
 ## Channel grants
 

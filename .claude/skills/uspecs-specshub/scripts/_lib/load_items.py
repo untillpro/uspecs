@@ -17,7 +17,7 @@ from .items import Drawing, Field, Group, Index, Item, Term, Upstream, group_pat
 from .md import (
     FIELD_TEXT, INLINE_LINK, LABEL, LINK_LIST, Bullet, Doc, Section, first_paragraph, item_head, natural, parse_bullets, parse_doc, table_cells,
 )
-from .model import Tracing
+from .model import MODEL, Tracing
 
 
 class ItemLoader:
@@ -41,19 +41,22 @@ class ItemLoader:
         self.indexes: list[Index] = []
         # Every _index.md, with the sentence of the skill that the checker writes after its title when it says nothing of what it holds (BR-28)
         self.readmes: list[tuple[Doc, str | None]] = []
-        # The design: the folder of each channel in `design/channels/`, and the shared design system, `design/ds/`, as the containers of their
-        # items, which are no items themselves
-        self.ui_designs: list[Item] = []
-        self.design_system: Item | None = None
-        # The design systems of the channels, `<Channel>/ds/`, each contained by the design of its channel
-        self.channel_systems: list[Item] = []
+        # The design: the design of each channel in `design/channels/`, of the class its `- type:` says, and the design systems that the channels draw
+        # with, of the product, `design/ds/<name>/`, and of the Library that it takes, as the containers of their items, which are no items themselves
+        self.channel_designs: list[Item] = []
+        self.design_systems: list[Item] = []
+        # The extensions of the design systems, `<Channel>/ds/`, each contained by the design of its channel, of the class of the one it extends
+        self.extensions: list[Item] = []
+        # The design system that each channel design names
+        self.system_of_design: dict[Item, Item] = {}
         # The parts of each design system, by its folder: the `.css` and the `.js` files in `components/`, from which the checker writes its bundles
         self.ds_parts: dict[Path, list[Path]] = {}
-        # The design system of the Library that the product names, `- ds: <name>` of `design/_index.md`, with its line, if any
-        self.design_ds: tuple[Path, int, str] | None = None
-        # True when the shared design system is one of the Library of the workspace, which the product names, in place of `design/ds/`
-        self.library_system: bool = False
-        self.library_folder: Path | None = None
+        # The design systems of the Library that the product takes, `- ds: <name>, <name>` of `design/_index.md`, with the line of each
+        self.library_ds: list[tuple[str, Path, int]] = []
+        # The folders of the design systems of the Library that the product takes, with their names
+        self.library_systems: dict[Path, str] = {}
+        # `design/channels/_index.md`, whose sections the checker writes from the groups of `channels/_index.md`
+        self.channels_index: Doc | None = None
         # The glossary, `glossary.md`, if any, and its terms, which are no items
         self.glossary: Doc | None = None
         self.terms: list[Term] = []
@@ -236,10 +239,11 @@ class ItemLoader:
         in_rules: bool = False
         in_grants: bool = False
         in_drawing: bool = False
+        drawn: bool = "drawing" in MODEL.rows.get(kind, {})
         for section in doc.sections[1:]:
             if section.level == 2:
-                in_drawing = kind == "InteractionContext" and section.title == "Drawing"
-            if kind == "InteractionContext" and section.level == 2 and section.title in ("Drawing", "Parts"):
+                in_drawing = drawn and section.title == "Drawing"
+            if drawn and section.level == 2 and section.title in ("Drawing", "Parts"):
                 self.read_design_section(doc, section, item)
             elif in_drawing and section.level == 3:
                 self.read_design_section(doc, section, item)
@@ -264,9 +268,10 @@ class ItemLoader:
         return item
 
     def in_specification(self, path: Path) -> Path:
-        """A path as the specification has it: one in the design system of the Library that the product names, as in `design/ds/`."""
-        if self.library_folder is not None and path.is_relative_to(self.library_folder):
-            return self.root / DESIGN_FOLDER / DS / path.relative_to(self.library_folder)
+        """A path as the specification has it: one in a design system of the Library that the product takes, as in `design/ds/<name>/`."""
+        for folder, name in self.library_systems.items():
+            if path.is_relative_to(folder):
+                return self.root / DESIGN_FOLDER / DS / name / path.relative_to(folder)
         return path
 
     def default_description(self, folder: Path) -> str | None:
@@ -277,7 +282,8 @@ class ItemLoader:
         if len(parts) == 3 and parts[0] == "contexts":
             return DESCRIPTIONS.get(f"context {parts[2]}")
         if parts[:2] == (DESIGN_FOLDER, DS):
-            return DESCRIPTIONS["design ds"] if len(parts) == 2 else DESCRIPTIONS["design components"] if parts[2:] == (COMPONENTS,) else None
+            # A design system, `ds/<name>/`, and its `components/`
+            return DESCRIPTIONS["design ds"] if len(parts) == 3 else DESCRIPTIONS["design components"] if parts[3:] == (COMPONENTS,) else None
         if parts[:2] == (DESIGN_FOLDER, CHANNELS):
             # `channels/`, a channel, or in a channel its design system, `<Channel>/ds/`, with `components/`, or its interaction contexts, `<Channel>/ic/`
             if len(parts) == 2:

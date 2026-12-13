@@ -82,9 +82,16 @@ graph TD
   end
 
   subgraph DesignItem
-    Shell
-    InteractionContext
-    DesignComponent
+    subgraph InteractionContext
+      subgraph UIInteractionContext
+        HTMLInteractionContext
+      end
+    end
+    subgraph InteractionDesignComponent
+      subgraph UIComponent
+        HTMLComponent
+      end
+    end
   end
 
   Origin -->|sources| ProductGoal

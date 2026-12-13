@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-profile="TableQR" data-theme="light">
+<html lang="en" data-profile="TableQR" data-theme="light" data-layout="phone">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -22,12 +22,16 @@
 <p class="anatomy-meta">Leads to: <a href="Bill.html">Bill</a></p>
 </header>
 <main class="anatomy-stage" id="anatomy-stage">
+<div class="anatomy-device">
+<div class="anatomy-screen" style="width:390px;height:844px">
 <tqr-frame venue="Café Lumen" table="12">
   <tqr-article-tile name="Flat white" price="3.40"></tqr-article-tile>
   <tqr-article-tile name="Croissant" price="2.80"></tqr-article-tile>
   <tqr-cart-lines lines="Flat white, oat milk | 1; Croissant | 2" total="9.00"></tqr-cart-lines>
   <primary-button label="Place the order"></primary-button>
 </tqr-frame>
+</div>
+</div>
 </main>
 <h2 class="anatomy-sub">Parts</h2>
 <ul class="anatomy-parts" id="anatomy-parts"></ul>
@@ -52,7 +56,7 @@ const ANATOMY = {
    "does": "the cart so far, UC-TAB-1-3; shows CartLine.(article, options, quantity), Cart.total"
   },
   "primary-button": {
-   "name": "ds/PrimaryButton",
+   "name": "shop/PrimaryButton",
    "is": "The one main action of a screen, a button across its width, in the accent.",
    "does": "places the cart as an order, UC-TAB-1-4"
   }
@@ -61,7 +65,20 @@ const ANATOMY = {
   "light",
   "dark"
  ],
- "layouts": []
+ "layouts": [
+  "phone",
+  "tablet"
+ ],
+ "sizes": {
+  "phone": [
+   390,
+   844
+  ],
+  "tablet": [
+   820,
+   1180
+  ]
+ }
 };
 </script>
 <script src="../../../../../../library/design-systems/shop/.specshub/anatomy.js"></script>

@@ -22,7 +22,7 @@ Where the guest chooses from the menu of the table, fills the cart, and places i
 
 - [`TableQR/ArticleTile`]: an article of the menu of the table, which the guest adds to the cart, [UC-TAB-1-2], [UC-TAB-1-3]
 - [`TableQR/CartLines`]: the cart so far, [UC-TAB-1-3]; shows [`CartLine`].(article, options, quantity), [`Cart`].total
-- [`ds/PrimaryButton`]: places the cart as an order, [UC-TAB-1-4]
+- [`shop/PrimaryButton`]: places the cart as an order, [UC-TAB-1-4]
 
 [ProductManagement]: ../../../../origins/ProductManagement.md
 [UC-TAB-1-2]: ../../../../contexts/ordering/uc/UC-TAB-1.md

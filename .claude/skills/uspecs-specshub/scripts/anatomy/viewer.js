@@ -1,14 +1,17 @@
 // The viewer of the anatomy of an interaction context, which the checker writes into design/ds/.specshub/anatomy.js, and each page links after
 // its own data, ANATOMY: it outlines the part under the mouse, and shows what its component is and what it does there; a click pins
 // a part, and the list under the drawing picks one. The tip shows the opening clause of each text, and the list the whole, its entry marked. The outline and the tip follow a pinned part as anything on the page scrolls, cut to what of
-// it is in view. An interaction context with named drawings shows one of them, the one named after `#` in the address, or the first
+// it is in view. An interaction context with named drawings shows one of them, the one named after `#` in the address, or the first. A
+// layout that gives the size of its screen draws the drawing inside the outline of a device, at that size
 (function () {
   var stage = document.getElementById('anatomy-stage');
+  var screen = stage.querySelector(':scope > .anatomy-device > .anatomy-screen');
+  var device = screen ? screen.parentElement : null;
   var outline = document.getElementById('anatomy-outline');
   var tip = document.getElementById('anatomy-tip');
   var list = document.getElementById('anatomy-parts');
   var parts = ANATOMY.parts;
-  var drawings = Array.prototype.slice.call(stage.querySelectorAll(':scope > .anatomy-drawing'));
+  var drawings = Array.prototype.slice.call((screen || stage).querySelectorAll(':scope > .anatomy-drawing'));
   var pinned = null;
   // Where the tip of the pinned part points, from the top left of the part: the point clicked, or none for the corner below it
   var anchor = null;
@@ -44,16 +47,30 @@
     document.getElementById('anatomy-switches').appendChild(group);
   }
 
-  // The theme or the layout, an attribute of <html>
-  function attributeSwitch(label, attribute, names) {
+  // The theme or the layout, an attribute of <html>, and, with it, what else it changes
+  function attributeSwitch(label, attribute, names, then) {
     switcher(label, names, document.documentElement.getAttribute(attribute), function (name) {
       document.documentElement.setAttribute(attribute, name);
+      if (then) {
+        then(name);
+      }
     });
+  }
+
+  // The outline of the device at the size of the screen of a layout, or none for a layout with no size
+  function outlineDevice(layout) {
+    if (!device) {
+      return;
+    }
+    var size = (ANATOMY.sizes || {})[layout];
+    device.toggleAttribute('data-off', !size);
+    screen.style.width = size ? size[0] + 'px' : '';
+    screen.style.height = size ? size[1] + 'px' : '';
   }
 
   // What shows: the named drawing shown, or the stage, with no named drawings
   function drawn() {
-    return drawings.filter(function (drawing) { return !drawing.hidden; })[0] || stage;
+    return drawings.filter(function (drawing) { return !drawing.hidden; })[0] || screen || stage;
   }
 
   // Show a named drawing, and list its parts; a part pinned in another drawing is let go
@@ -68,13 +85,21 @@
     listParts();
   }
 
-  // A drawing wider than the stage, such as the screen of a tablet, is scaled down to fit it, so that it shows whole
+  // A drawing wider than the stage, such as the screen of a tablet, is scaled down to fit it, so that it shows whole; in the outline of a
+  // device, the outline whole
   function fit() {
     var style = getComputedStyle(stage);
     var room = stage.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    var outlined = device && !device.hasAttribute('data-off');
+    if (device) {
+      device.style.zoom = '';
+      if (outlined && device.offsetWidth > room) {
+        device.style.zoom = String(room / device.offsetWidth);
+      }
+    }
     Array.prototype.forEach.call(drawn().children, function (drawing) {
       drawing.style.zoom = '';
-      if (drawing.offsetWidth > room) {
+      if (!outlined && drawing.offsetWidth > room) {
         drawing.style.zoom = String(room / drawing.offsetWidth);
       }
     });
@@ -269,7 +294,8 @@
   var first = (ANATOMY.drawings || []).indexOf(asked) >= 0 ? asked : (ANATOMY.drawings || [])[0];
   switcher('Drawing', ANATOMY.drawings, first, select);
   attributeSwitch('Theme', 'data-theme', ANATOMY.themes);
-  attributeSwitch('Layout', 'data-layout', ANATOMY.layouts);
+  attributeSwitch('Layout', 'data-layout', ANATOMY.layouts, outlineDevice);
+  outlineDevice(document.documentElement.getAttribute('data-layout'));
   if (first) {
     select(first);
   } else {

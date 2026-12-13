@@ -1,10 +1,10 @@
 # Token
 
-A named value of the design, such as a colour, a size, or a font, which the styles of the components take in place of a value of their own: a design token, "the single source of truth to name and store a design decision", as the Design Tokens Community Group of the W3C defines it. The tokens are in `tokens.resolver.json` of the design system, a resolver document of the Design Tokens Format 2025.10, bundled into one file, see [DesignSystem](DesignSystem.md):
+A named value of the design, such as a colour, a size, or a font, which the styles of the components take in place of a value of their own: a design token, "the single source of truth to name and store a design decision", as the Design Tokens Community Group of the W3C defines it. The tokens are in `tokens.resolver.json` of the design system, a resolver document of the Design Tokens Format 2025.10, bundled into one file, see [UIDesignSystem](UIDesignSystem.md):
 
 - The set `base` holds every token, inline, in groups as the format writes them: a token is an object with `$value`, its `$type` its own or that of a group above it, and its `$description`, what it is for
-- The modifier `profile` has a context per channel of kind `ui`, named by its ID, e.g. `TableQR`, with the tokens whose values differ in that channel, each with its `$value` only: a profile; a channel whose values are those of the base has an empty context
-- The modifier `theme`, when a shell names themes, has a context per theme that a shell names, e.g. `light` and `dark`, with the values that differ in that theme; and the modifier `layout`, when a shell names layouts, a context per layout, e.g. `tablet` and `phone`, with the values that differ on that kind of device, such as the width of a tile
+- The modifier `profile` has a context per channel that draws with the design system, a [UIChannelDesign](UIChannelDesign.md) that names it, named by its ID, e.g. `TableQR`, with the tokens whose values differ in that channel, each with its `$value` only: a profile; a channel whose values are those of the base has an empty context
+- The modifier `theme`, when the design system names themes, `- themes:` of its `_index.md`, has a context per theme that it names, e.g. `light` and `dark`, with the values that differ in that theme; and the modifier `layout`, when it names layouts, a context per layout, e.g. `tablet` and `phone`, with the values that differ on that kind of device, such as the width of a tile
 - `resolutionOrder` is the base, then `profile`, then `theme`, then `layout`, those that there are, so that a value of a later modifier wins
 
 ```json
@@ -64,11 +64,11 @@ The checker writes `tokens.css` from it: a custom property per token, named by i
 
 ### Token-BR-1: A resolver document of the format
 
-`tokens.resolver.json` is a resolver document of the Design Tokens Format 2025.10, bundled: `version` is `2025.10`; the set `base` holds the tokens inline; the modifier `profile` has a context per channel of kind `ui` of the product, named by its ID, and no other; the modifier `theme`, if any, a context per theme that the shells name, and the modifier `layout`, if any, a context per layout that they name; there is no other set or modifier; and `resolutionOrder` is the base, then `profile`, `theme`, and `layout`, those that there are.
+`tokens.resolver.json` is a resolver document of the Design Tokens Format 2025.10, bundled: `version` is `2025.10`; the set `base` holds the tokens inline; the modifier `profile` has a context per channel that draws with the design system, named by its ID, and no other, and for a design system of the Library, which several products take, one per channel of each of them that draws with it; the modifier `theme`, if any, a context per theme that the design system names, and the modifier `layout`, if any, a context per layout that it names; there is no other set or modifier; and `resolutionOrder` is the base, then `profile`, `theme`, and `layout`, those that there are.
 
 - checked_by: tool
-- violation: a context `QR`, where the channel is `TableQR`; a context `dark` of `theme` that no shell names; `"resolutionOrder": [{ "$ref": "#/modifiers/profile" }]`
-- fix: a context per channel of kind `ui`, `[{}]` when its values are those of the base; `dark` in the `themes` of a shell, or out of the tokens; the base first in `resolutionOrder`
+- violation: a context `QR`, where the channel is `TableQR`; a context `dark` of `theme` that the design system does not name; `"resolutionOrder": [{ "$ref": "#/modifiers/profile" }]`
+- fix: a context per channel that draws with the design system, `[{}]` when its values are those of the base; `dark` in `themes` of its `_index.md`, or out of the tokens; the base first in `resolutionOrder`
 
 ### Token-BR-2: A token has its type and its purpose
 

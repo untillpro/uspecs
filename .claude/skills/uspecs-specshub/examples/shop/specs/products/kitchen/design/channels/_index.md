@@ -1,7 +1,9 @@
 # Channels
 
-The design of each channel of the product, a folder named by the channel.
+The design of each channel of the product, a folder named by the channel, in the groups of its channels.
 
-## Contents
+## Items
 
-- [KitchenScreen](KitchenScreen/_index.md): the shell of this channel, its design system, and its interaction contexts, with its navigation map
+| Channel                                    | Type            | Design systems |
+| ------------------------------------------ | --------------- | -------------- |
+| [`KitchenScreen`](KitchenScreen/_index.md) | UIChannelDesign | shop, extended |

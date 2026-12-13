@@ -32,7 +32,7 @@ Each node of a flow diagram is a deliverable of `## Deliverables`, by its ID, or
 
 ### ProductDeliverables-BR-2: The PRD links none of it
 
-No file of the product but `deliverables.md` links it, a deliverable, or a project, as the PRD says what the product does whatever it runs on, as [Design-BR-1](Design.md#design-br-1-the-prd-links-no-design) has it for the design.
+No file of the product but `deliverables.md` links it, a deliverable, or a project, as the PRD says what the product does whatever it runs on, as [ProductDesign-BR-1](ProductDesign.md#productdesign-br-1-the-prd-links-no-design) has it for the design.
 
 - checked_by: tool, partly
 - violation: a step of a use case that links `deliverables.md`; "the server app saves the order"

@@ -18,7 +18,7 @@ Where the cook sees the tickets to prepare, the oldest first, and marks the olde
 ## Parts
 
 - [`KitchenScreen/Tickets`]: the queue, the oldest at the left, [UC-KIT-1-1]; shows [`Ticket`].(table, placed_at, lines)
-- [`ds/PrimaryButton`]: marks the oldest ticket ready, [UC-KIT-1-3]
+- [`shop/PrimaryButton`]: marks the oldest ticket ready, [UC-KIT-1-3]
 
 [ProductManagement]: ../../../../origins/ProductManagement.md
 [UC-KIT-1-1]: ../../../../contexts/kitchen/uc/UC-KIT-1.md

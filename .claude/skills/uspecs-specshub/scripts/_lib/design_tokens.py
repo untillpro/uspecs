@@ -9,8 +9,9 @@ from pathlib import Path
 from typing import cast
 
 from .checks import Checker
-from .format import SHELL, TOKENS
+from .format import LAYOUT_FIELD, LAYOUTS, THEMES, TOKENS
 from .items import Item, field_value
+from .model import MODEL
 
 
 # The version of the Design Tokens Format, the set and the modifier of a bundled resolver document, and the order that resolves them
@@ -71,27 +72,63 @@ class Token:
     description: str | None
 
 
+# The size of the screen of a layout, `<width>x<height>` in CSS pixels, each above zero
+SIZE: re.Pattern[str] = re.compile(r"([0-9]+)x([0-9]+)")
+
+
+def layout_size(text: str) -> tuple[int, int] | None:
+    """The width and the height of a size of a layout, `390x844`; None when it is not one, or either is zero."""
+    match: re.Match[str] | None = SIZE.fullmatch(text)
+    if match is None or int(match.group(1)) == 0 or int(match.group(2)) == 0:
+        return None
+    return int(match.group(1)), int(match.group(2))
+
+
 class Tokens(Checker):
     """The tokens of the design system: read, checked, and written as CSS."""
 
-    def expected_contexts(self) -> dict[str, list[str]]:
-        """The modifiers that the tokens have, with their contexts: a profile per channel of kind `ui`, and the themes and the layouts that the
-        shells name, each modifier only when some shell names one of it."""
-        expected: dict[str, list[str]] = {PROFILE: sorted(item.id for item in self.of_kind("Channel") if field_value(item, "kind") == "ui")}
-        for modifier, key in ((THEME, "themes"), (LAYOUT, "layouts")):
-            names: list[str] = sorted({name for shell in self.of_kind(SHELL) for name in self.names_of(shell, key)})
+    def drawn_by(self, system: Item) -> list[Item]:
+        """The channel designs that draw with a design system, those that name it."""
+        return [design for design in self.channel_designs if self.system_of_design.get(design) is system]
+
+    def expected_contexts(self, system: Item) -> dict[str, list[str]]:
+        """The modifiers that the tokens of a design system have, with their contexts: a profile per UI channel design that draws with it, and the
+        themes and the layouts that it names, each modifier only when it names one of it."""
+        expected: dict[str, list[str]] = {PROFILE: sorted(design.id for design in self.drawn_by(system) if MODEL.is_a(design.kind, "UIChannelDesign"))}
+        for modifier, key in ((THEME, THEMES), (LAYOUT, LAYOUTS)):
+            names: list[str] = sorted(set(self.names_of(system, key)))
             if names:
                 expected[modifier] = names
         return expected
 
-    def names_of(self, shell: Item, key: str) -> list[str]:
-        """The themes or the layouts that a shell names, in its order."""
-        return [name.strip() for name in (field_value(shell, key) or "").split(",") if name.strip()]
+    def names_of(self, system: Item, key: str) -> list[str]:
+        """The themes or the layouts that a design system names, in its order, a layout by its name alone, without its size."""
+        return [entry.split()[0] for entry in self.entries_of(system, key)]
 
-    def read_tokens(self, folder: Path) -> tuple[dict[tuple[str, ...], Token], dict[str, dict[str, dict[tuple[str, ...], object]]]] | None:
-        """The tokens of the set `base`, and the values of each context of each modifier, from `tokens.resolver.json`, with the errors of its form
-        (Token-BR-1, Token-BR-2, Token-BR-3); None when there is no file, or it is no JSON."""
-        path: Path = folder / TOKENS
+    def entries_of(self, system: Item, key: str) -> list[str]:
+        """What `themes` or `layouts` of a design system lists, each entry as written, separated by commas, e.g. `phone 390x844`."""
+        return [entry.strip() for entry in (field_value(system, key) or "").split(",") if entry.strip()]
+
+    def sizes_of(self, system: Item) -> dict[str, tuple[int, int]]:
+        """The size of the screen of each layout of a design system that gives one, after its name, `<width>x<height>` in CSS pixels, e.g.
+        `phone 390x844`; a malformed size is none, which the check of the names reports (UIDesignSystem-BR-2)."""
+        sizes: dict[str, tuple[int, int]] = {}
+        for entry in self.entries_of(system, LAYOUTS):
+            words: list[str] = entry.split()
+            if len(words) == 2 and (size := layout_size(words[1])) is not None:
+                sizes[words[0]] = size
+        return sizes
+
+    def opening_layout(self, design: Item, layouts: list[str]) -> str | None:
+        """The layout that the drawings of a channel design open in, of the layouts of its design system: its `layout` when that is one of them
+        (UIChannelDesign-BR-2), or else the first; None with no layouts."""
+        opens: str = (field_value(design, LAYOUT_FIELD) or "").strip()
+        return opens if opens in layouts else (layouts[0] if layouts else None)
+
+    def read_tokens(self, system: Item) -> tuple[dict[tuple[str, ...], Token], dict[str, dict[str, dict[tuple[str, ...], object]]]] | None:
+        """The tokens of the set `base`, and the values of each context of each modifier, from `tokens.resolver.json` of a design system, with the
+        errors of its form (Token-BR-1, Token-BR-2, Token-BR-3); None when there is no file, or it is no JSON."""
+        path: Path = system.file.parent / TOKENS
         if not path.is_file():
             return None
         try:
@@ -105,8 +142,10 @@ class Tokens(Checker):
             return None
         if root.get("version") != FORMAT_VERSION:
             self.error(path, 1, "Token-BR-1", f"`version` of a resolver document is `{FORMAT_VERSION}`")
-        expected: dict[str, list[str]] = self.expected_contexts()
-        present: dict[str, object] = (as_dict(root.get("modifiers")) or {}) if self.library_system else {}
+        expected: dict[str, list[str]] = self.expected_contexts(system)
+        # A design system of the Library serves the channels of several products: it holds a profile for each, and this product needs only its own
+        shared: bool = system.file.parent in self.library_systems
+        present: dict[str, object] = {name: value for name, value in (as_dict(root.get("modifiers")) or {}).items() if name == PROFILE} if shared else {}
         order: list[dict[str, str]] = [{"$ref": f"#/sets/{BASE}"}, *({"$ref": f"#/modifiers/{modifier}"} for modifier in MODIFIERS if modifier in expected or modifier in present)]
         if root.get("resolutionOrder") != order:
             self.error(path, 1, "Token-BR-1", "`resolutionOrder` is the set `base`, then the modifiers `profile`, `theme`, and `layout` that there are: " + json.dumps(order))
@@ -122,24 +161,20 @@ class Tokens(Checker):
                 continue
             self.walk_tokens(path, group, (), None, tokens)
         modifiers: dict[str, object] = as_dict(root.get("modifiers")) or {}
-        # A design system of the Library serves the channels of several products: it holds their profiles, themes, and layouts, and this product
-        # needs only its own among them
-        shared: bool = self.library_system
         for name in sorted(set(modifiers) - set(expected)):
-            if shared and name in MODIFIERS:
+            if shared and name == PROFILE:
                 continue
-            why: str = "which no shell names" if name in MODIFIERS else f"the modifiers are {', '.join(f'`{modifier}`' for modifier in MODIFIERS)}"
+            why: str = f"which `{system.id}` does not name in `- {THEMES if name == THEME else LAYOUTS}:`" if name in (THEME, LAYOUT) else f"the modifiers are {', '.join(f'`{modifier}`' for modifier in MODIFIERS)}"
             self.error(path, 1, "Token-BR-1", f"the modifier `{name}` is not of the tokens: {why}")
         values: dict[str, dict[str, dict[tuple[str, ...], object]]] = {}
-        # A design system of the Library is written whole, every modifier of its tokens, so that each product that names it writes the same tokens.css
-        walked: dict[str, list[str]] = {**{name: [] for name in MODIFIERS if name in modifiers}, **expected} if shared else expected
+        # A design system of the Library is written whole, every profile of its tokens, so that each product that takes it writes the same tokens.css
+        walked: dict[str, list[str]] = {**({PROFILE: []} if PROFILE in modifiers else {}), **expected} if shared else expected
         for modifier, names in walked.items():
             contexts: dict[str, object] = as_dict((as_dict(modifiers.get(modifier)) or {}).get("contexts")) or {}
-            if shared and set(names) - set(contexts) and modifier in expected:
-                what = "channel of kind `ui`" if modifier == PROFILE else f"{modifier} that a shell names"
-                self.error(path, 1, "Token-BR-1", f"the modifier `{modifier}` of this design system of the Library has a context per {what} of each product that names it; it has none for {', '.join(sorted(set(names) - set(contexts)))}")
-            elif not shared and sorted(contexts) != names:
-                what: str = "channel of kind `ui`" if modifier == PROFILE else f"{modifier} that a shell names"
+            what: str = "channel that draws with it" if modifier == PROFILE else f"{modifier} that `{system.id}` names"
+            if shared and modifier == PROFILE and set(names) - set(contexts):
+                self.error(path, 1, "Token-BR-1", f"the modifier `{modifier}` of this design system of the Library has a context per {what}, of each product that takes it; it has none for {', '.join(sorted(set(names) - set(contexts)))}")
+            elif not (shared and modifier == PROFILE) and sorted(contexts) != names:
                 self.error(path, 1, "Token-BR-1", f"the modifier `{modifier}` has a context per {what}: {', '.join(names) or 'none'}")
             values[modifier] = {}
             for name, context in contexts.items():
@@ -293,10 +328,10 @@ class Tokens(Checker):
         values: list[str | None] = [self.css(kind, value) for kind, value in parts]
         return " ".join(str(value) for value in values) if None not in values else None
 
-    def tokens_css(self, folder: Path) -> str | None:
+    def tokens_css(self, system: Item) -> str | None:
         """`tokens.css`, written from `tokens.resolver.json`: the tokens of the base in `:root`, then the values of each context of each modifier, in the
         order that resolves them, under the attribute that a page sets, e.g. `[data-theme="dark"]`; as the selectors weigh the same, a later one wins."""
-        read = self.read_tokens(folder)
+        read = self.read_tokens(system)
         if read is None:
             return None
         tokens, contexts = read

@@ -69,8 +69,8 @@ The product, its actors, channels, variations, and contexts, its requirements, a
 - **Whose channel**
   - Ours: one list per use case, the channels it runs on, where its actors act or where it shows its outcome
   - Cockburn: the channel to the primary actor apart from the channels to the secondary actors
-- **Its kind**
-  - Ours: `ui`, `api`, or `cli`, which says how its design is written, see [Design](design.md#design)
+- **Its medium**
+  - Ours: no kind; the class of its design, `- type:` of its folder in `design/channels/`, says its medium, e.g. `UIChannelDesign`, and a channel with no class for its medium has no design yet, see [Design](design.md#design)
   - The sources: no kind; IFML has a Device among the dimensions of its Context, which configures one user interface, and is no channel of its own
 
 ### Caveats

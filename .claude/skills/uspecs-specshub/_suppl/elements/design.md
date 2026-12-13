@@ -1,6 +1,6 @@
 # Elements: Design
 
-The design of the channels: the design, its interaction contexts, shells, components, parts, design systems, and tokens. See the [elements](README.md) for how they are compared.
+The design of the channels: the design, its interaction contexts, components, parts, design systems, and tokens. See the [elements](README.md) for how they are compared.
 
 ## Design
 
@@ -23,7 +23,7 @@ The design of the channels, in `design/`: the elements below, from the [sources 
 
 ### Caveats
 
-1. Only the kind `ui` has a design yet: an API and a command line will need their own elements
+1. Only a UI drawn in HTML has classes of design yet, UIChannelDesign, HTMLDesignSystem, HTMLComponent, and HTMLInteractionContext: an API and a command line will extend the abstract ones with their own
 2. The technical design, such as the database, has no folder yet; `design/tech/` is kept for it
 
 ## InteractionContext
@@ -48,10 +48,10 @@ The design of the channels, in `design/`: the elements below, from the [sources 
 
 ### Caveats
 
-1. The name is long, and "context" alone names a bounded Context of the product; it is always written in full, InteractionContext-BR-5
+1. The name is long, and "context" alone names a bounded Context of the product; it is always written in full, InteractionContext-BR-3
 2. A screen that shows two places side by side, on a tablet, and one at a time on a phone, is two interaction contexts, which the drawing cannot show side by side
 
-## Shell
+## Frame and start
 
 ### Definitions in the industry
 
@@ -62,15 +62,15 @@ The design of the channels, in `design/`: the elements below, from the [sources 
 ### Differences with our approach
 
 - **Where it starts**
-  - Ours: `start`, the interaction contexts where the channel starts, each with its condition
+  - Ours: `start` of the channel design, the interaction contexts where the channel starts, each with its condition
   - IFML: the default child of an XOR container; Constantine: the navigation map, with no start of its own
 - **Its themes and its layouts**
-  - Ours: `themes` and `layouts`, named by the shell, contexts of the tokens; one drawing per interaction context, which the styles of its components arrange per layout by an attribute of the page, set by the kind of device or by a range of widths, which the page switches, not by the width of its window
+  - Ours: `themes` and `layouts`, named by the design system, contexts of its tokens; one drawing per interaction context, which the styles of its components arrange per layout by an attribute of the page, set by the kind of device or by a range of widths, which the page switches, not by the width of its window
   - IFML: the Context of the interface, whose dimensions Device and Position configure it at run time; Constantine: one content model, which the visual and interaction scheme renders per platform
 
 ### Caveats
 
-1. The frame is one component, which every drawing of the channel wraps; a channel with two frames, such as a modal one, has none of its own yet
+1. The frame is one component, `frame` of the design system or of the extension of the channel, which every drawing of the channel wraps; a channel with two frames, such as a modal one, has none of its own yet
 2. A layout that differs in its flow, not only in its arrangement, such as a quantity asked by a long press where a numpad is missing, is said in the words of the parts, not drawn
 
 ## Component
@@ -111,7 +111,7 @@ The design of the channels, in `design/`: the elements below, from the [sources 
 
 1. A part says which fields it shows, not how many records or in which order: a list that the product filters or sorts says it in words
 
-## DesignSystem
+## InteractionDesignSystem
 
 ### Definitions in the industry
 
@@ -121,10 +121,10 @@ The design of the channels, in `design/`: the elements below, from the [sources 
 ### Differences with our approach
 
 - **What it holds**
-  - Ours: the foundations in words, the tokens, the styles, and the custom elements of the components, shared by the channels of kind `ui`, and a design system per channel with the components that channel alone draws
+  - Ours: the foundations in words, the tokens, the styles, and the custom elements of the components, of a class, e.g. HTMLDesignSystem, which the channels that name it share; a product may have several, and take some of the Library; each channel extends the one it names with the components that it alone draws
   - Frost: a style guide and a pattern library, maintained as a product of its own
 - **Shared or per channel**
-  - Ours: a component of one channel is in the design system of that channel, and one of a role that two or more channels have, such as a button, in the shared one, styled by the profile of each
+  - Ours: a component of one channel is in the extension of that channel, and one of a role that two or more channels have, such as a button, in their design system, styled by the profile of each
   - Frost: the pattern library is shared, and its patterns go from atoms to templates; one per product family is common in practice, with no rule for where a pattern of one app goes
 
 ### Caveats
@@ -141,7 +141,7 @@ The design of the channels, in `design/`: the elements below, from the [sources 
 ### Differences with our approach
 
 - **Its values per channel**
-  - Ours: a profile per channel of kind `ui`, a context of the modifier `profile` of the Resolver module, and a context per theme and per layout of the modifiers `theme` and `layout`, in one bundled file
+  - Ours: a profile per UI channel that draws with the design system, a context of the modifier `profile` of the Resolver module, and a context per theme and per layout of the modifiers `theme` and `layout`, in one bundled file
   - DTCG: the Resolver module, with sets and modifiers in any number; a value per mode on the token itself was proposed twice and not adopted
 - **A theme per channel**
   - Ours: a value of a theme holds in every channel that has that theme; two channels whose dark values differ would need contexts of their own
