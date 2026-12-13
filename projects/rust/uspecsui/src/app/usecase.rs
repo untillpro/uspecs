@@ -34,7 +34,7 @@ pub(super) fn use_case_sections(model: &Model, state: State, index: usize, page:
     let mut sections: Vec<Section> = Vec::new();
     if !conditions.is_empty() {
         let body = conditions_view(model, state, item.file, &conditions);
-        sections.push(Section { id: "sec-conditions".to_string(), heading: "Conditions".to_string(), count: conditions.len(), emphasis: false, action: None, body });
+        sections.push(Section { id: "sec-conditions".to_string(), heading: "Conditions".to_string(), count: conditions.len(), emphasis: false, action: None, body, folded_first: false });
     }
     if !paths.is_empty() {
         let action = extensions_action(model, state, page, &extensions);
@@ -51,7 +51,7 @@ pub(super) fn use_case_sections(model: &Model, state: State, index: usize, page:
                 }
             }
         };
-        sections.push(Section { id: PATHS.to_string(), heading: "Paths".to_string(), count: paths.len(), emphasis: true, action, body });
+        sections.push(Section { id: PATHS.to_string(), heading: "Paths".to_string(), count: paths.len(), emphasis: true, action, body, folded_first: false });
     }
     sections
 }

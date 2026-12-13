@@ -77,30 +77,30 @@ Feature: Open an item
   Scenario: A link of the Rules of a project opens the rule set in the Library
     Given the project ordering-backend of the workspace shop, which takes code-rules/default of the Library and has its own rule CR-1 in payments.md
     When the analyst opens ordering-backend in the tree
-    Then it opens to the files at the root of its Scope, then its parts by name, then Rules, its count 1, with no row of Scope or of Architecture, and its page shows its root, its stack, and its owner, and its sections Parts and Flows first, then Scope, then Requires and the rest of its file, then Rules
+    Then it opens to Architecture, its count that of its parts, then Rules, its count 1, with no row of Scope, Architecture opening to the files at the root of its Scope, then its parts by name, and its page shows its root, its stack, and its owner, and its sections Parts, folded, and Flows first, then Scope, then Requires and the rest of its file, then Rules
     And Rules shows a link code-rules/default, then the topic Payments, and under it CR-1
     And a click on code-rules/default selects default under Code rule sets of the Library, opens the rows above it, and shows its page in the preview tab
 
   @SC-47 @approved @UC-4-1d @UC-4-R11 @UC-4-R12
   Scenario: A component opens its own page, with its paths
     Given the project ordering-backend of the workspace shop, with the component Tabs, `tabs/`, and a diagram of its flows
-    When the analyst picks Tabs, CMP, under ordering-backend in the tree
+    When the analyst picks Tabs, CMP, under the Architecture of ordering-backend in the tree
     Then the preview tab shows the page of Tabs: keeps the open tab of each table and its orders, ordering-backend, and its path tabs/, a link, and no list of its folders and files
     And the row of Tabs opens to the folders and files of tabs/
-    And the page of the Architecture of ordering-backend shows Tabs a line under Parts, a link to its page
+    And the page of the Architecture of ordering-backend shows Parts folded, and, opened by a click on its head, Tabs a line, a link to its page
 
   @SC-64 @approved @UC-4-1d @UC-4-R11
   Scenario: A subsystem with a file opens its own Architecture, with its flows
     Given the project ordering-backend of the workspace shop, with the subsystem Payments, `subsystems/payments.md`, its components Bill and Provider, and a diagram of its flows
-    When the analyst picks Payments, SUB, under ordering-backend in the tree
-    Then the preview tab shows the page of Payments: a subsystem of ordering-backend, a link, its description, its path payments/, Bill and Provider a line each under Parts, and its Flows, its principle and its diagram drawn
+    When the analyst picks Payments, SUB, under the Architecture of ordering-backend in the tree
+    Then the preview tab shows the page of Payments: a subsystem of ordering-backend, a link, its description, its path payments/, Parts folded, Bill and Provider a line each once it is opened, and its Flows, its principle and its diagram drawn
     And the row of Payments opens to its own folders and files, then Bill and Provider, by name, with no row of Components or Subsystems
 
   @SC-52 @approved @UC-4-1f @UC-4-R12
   Scenario: A folder opens under its component when first opened, the files at the root of the Scope under the project
     Given the project ordering-backend, whose Scope leaves out tools/, with go.mod and README.md at its root, and the components Server, `cmd/server/`, and Tabs, `tabs/`
     When the analyst opens ordering-backend in the tree
-    Then it shows go.mod and README.md, then Server and Tabs, then Rules, and no row of Scope, of Architecture, of tabs/, of cmd/, or of tools/
+    Then it shows Architecture, then Rules, and Architecture opens to go.mod and README.md, then Server and Tabs, with no row of Scope, of tabs/, of cmd/, or of tools/
     And a click on the arrow of tabs/ under Tabs reads tabs/ and opens it to its folders and files
     And a click on tabs/ opens or closes it, and shows no page, as a folder has none
     And a link Scope on the page of ordering-backend shows the page of Scope, the root code/backend/ and its patterns, and no list of its folders and files
@@ -110,7 +110,7 @@ Feature: Open an item
     Given the file tabs/tabs.go of ordering-backend, of 2 KB, the file fixtures/menu.json, of 3 MB, and the script scripts/release
     When the analyst picks tabs.go under Tabs in the tree
     Then the preview tab shows tabs/tabs.go, Tabs, 2 KB, and its text, read-only, with its line numbers, colored as Go, its keywords, strings, and comments each in its color
-    And its breadcrumbs are shop, Projects, ordering-backend, and Tabs, each a link, with no Architecture, then tabs/ and tabs.go, with no Scope
+    And its breadcrumbs are shop, Projects, ordering-backend, Architecture, and Tabs, each a link, then tabs/ and tabs.go, with no Scope
     And a right click on it offers Open File on Remote and Open in Editor
     And the page of fixtures/menu.json warns that it is too large, and shows its first megabyte alone
     And the page of scripts/release, with no extension and #!/bin/sh as its first line, shows its text colored as Bash

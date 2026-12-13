@@ -57,8 +57,9 @@ pub(super) fn hub_reveal(hub: &Hub, key: &str) -> Vec<String> {
                 keys.push(ws_key(&format!("project/{name}/rules")));
             }
             match rest {
-                // A part opens each subsystem over it, as the project is its root subsystem
+                // A part opens Architecture and each subsystem over it
                 ["architecture", last, ..] => {
+                    keys.push(ws_key(&format!("project/{name}/architecture")));
                     let project = workspace.projects.iter().find(|project| project.name == *name);
                     let top: &[ws::Component] = project.map_or(&[], |project| &project.components);
                     for component in chain(top, last).into_iter().filter(|component| component.name != *last) {
@@ -84,13 +85,16 @@ pub(super) fn hub_reveal(hub: &Hub, key: &str) -> Vec<String> {
     keys
 }
 
-/// The rows under a project down to a folder or a file of it, by its path from its root: each subsystem over the component whose path
-/// holds it most closely, the component, then the folder of that path and each folder below it down to the folder or the file, a
-/// folder opening itself too, as `--open` of one asks; none when no component holds it, as a file at the root, a row under the project.
+/// The rows under a project down to a folder or a file of it, by its path from its root: Architecture, each subsystem over the
+/// component whose path holds it most closely, the component, then the folder of that path and each folder below it down to the folder
+/// or the file, a folder opening itself too, as `--open` of one asks; Architecture alone when no component holds it, as a file at the
+/// root, a row under Architecture.
 pub(super) fn entry_keys(project: &Project, path: &str, dir: bool) -> Vec<String> {
     let path = path.trim_end_matches('/');
-    let Some((over, own)) = holder(project, path) else { return Vec::new() };
-    let mut keys: Vec<String> = over.iter().map(|one| ws_key(&format!("project/{}/architecture/{}", project.name, one.name))).collect();
+    let architecture = format!("project/{}/architecture", project.name);
+    let mut keys = vec![ws_key(&architecture)];
+    let Some((over, own)) = holder(project, path) else { return keys };
+    keys.extend(over.iter().map(|one| ws_key(&format!("{architecture}/{}", one.name))));
     let names: Vec<&str> = path.split('/').collect();
     let upto = if dir { names.len() } else { names.len() - 1 };
     for count in own.split('/').count()..=upto {
@@ -113,13 +117,14 @@ fn holder<'a>(project: &'a Project, path: &str) -> Option<(Vec<&'a ws::Component
 }
 
 /// The breadcrumbs of a folder or a file of a project after the project, each its label and the page it links, a folder none, as it
-/// has no page: each subsystem over the component that holds it, and the component, as the project is its root subsystem, then the
-/// path of the component, whole, and each folder below it down to it; a path that no component holds, as a file at the root, its folders and itself alone.
+/// has no page: Architecture, each subsystem over the component that holds it, and the component, then the path of the component,
+/// whole, and each folder below it down to it; a path that no component holds, as a file at the root, Architecture, then its folders
+/// and itself.
 pub(super) fn entry_crumbs(project: &Project, path: &str, dir: bool) -> Vec<(String, Option<String>)> {
     let path = path.trim_end_matches('/');
     let names: Vec<&str> = path.split('/').collect();
     let label = |at: usize, name: &str| if at + 1 < names.len() || dir { format!("{name}/") } else { name.to_string() };
-    let mut crumbs = Vec::new();
+    let mut crumbs = vec![("Architecture".to_string(), Some(format!("project/{}/architecture", project.name)))];
     let mut from = 0;
     if let Some((over, own)) = holder(project, path) {
         for one in over {
@@ -497,12 +502,16 @@ mod tests {
             ..Default::default()
         };
         let key = |page: &str| ws_key(page);
-        // A file under the path of a component: the component, its path, and each folder down to the file
-        assert_eq!(entry_keys(&project, "src/app/hubtree/projects.rs", false), vec![key("project/p/architecture/Tree"), key("project/p/dir/src/app"), key("project/p/dir/src/app/hubtree")]);
+        // A file under the path of a component: Architecture, the component, its path, and each folder down to the file
+        assert_eq!(
+            entry_keys(&project, "src/app/hubtree/projects.rs", false),
+            vec![key("project/p/architecture"), key("project/p/architecture/Tree"), key("project/p/dir/src/app"), key("project/p/dir/src/app/hubtree")]
+        );
         // A folder opens itself too; a component of a subsystem opens the subsystem over it
         assert_eq!(
             entry_keys(&project, "crates/model/src/read/x", true),
             vec![
+                key("project/p/architecture"),
                 key("project/p/architecture/Model"),
                 key("project/p/architecture/Parser"),
                 key("project/p/dir/crates/model/src/read"),
@@ -511,8 +520,8 @@ mod tests {
         );
         // A file that is the path of a component opens no folder
         assert_eq!(entry_keys(&project, "crates/model/src/parse.rs", false).last(), Some(&key("project/p/architecture/Parser")));
-        // A file at the root, under no component, is a row of the project
-        assert!(entry_keys(&project, "Cargo.toml", false).is_empty());
+        // A file at the root, under no component, is a row of Architecture
+        assert_eq!(entry_keys(&project, "Cargo.toml", false), vec![key("project/p/architecture")]);
     }
 
     #[test]
@@ -526,12 +535,12 @@ mod tests {
             ..Default::default()
         };
         let crumbs = |path: &str, dir: bool| -> Vec<String> { entry_crumbs(&project, path, dir).into_iter().map(|(label, _)| label).collect() };
-        assert_eq!(crumbs("src/app/tree/rows.rs", false), ["App", "src/app/", "tree/", "rows.rs"]);
-        assert_eq!(crumbs("src/app", true), ["App", "src/app/"]);
-        assert_eq!(crumbs("crates/model/src/parse.rs", false), ["Model", "Parser", "parse.rs"]);
-        assert_eq!(crumbs("Cargo.toml", false), ["Cargo.toml"]);
-        assert_eq!(crumbs("docs/guide/a.md", false), ["docs/", "guide/", "a.md"]);
+        assert_eq!(crumbs("src/app/tree/rows.rs", false), ["Architecture", "App", "src/app/", "tree/", "rows.rs"]);
+        assert_eq!(crumbs("src/app", true), ["Architecture", "App", "src/app/"]);
+        assert_eq!(crumbs("crates/model/src/parse.rs", false), ["Architecture", "Model", "Parser", "parse.rs"]);
+        assert_eq!(crumbs("Cargo.toml", false), ["Architecture", "Cargo.toml"]);
+        assert_eq!(crumbs("docs/guide/a.md", false), ["Architecture", "docs/", "guide/", "a.md"]);
         let links: Vec<Option<String>> = entry_crumbs(&project, "crates/model/src/parse.rs", false).into_iter().map(|(_, page)| page).collect();
-        assert_eq!(links, [Some("project/p/architecture/Model".into()), Some("project/p/architecture/Parser".into()), None]);
+        assert_eq!(links, [Some("project/p/architecture".into()), Some("project/p/architecture/Model".into()), Some("project/p/architecture/Parser".into()), None]);
     }
 }

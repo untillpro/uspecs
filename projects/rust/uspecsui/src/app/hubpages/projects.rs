@@ -190,7 +190,7 @@ pub(super) fn subsystem_page(draw: &Draw, key: &str, project: &Project, componen
 }
 
 /// A section of the file of a project or of a subsystem, as the page shows it: its Components and its Subsystems one section, Parts,
-/// where the first of them is, `parted` once it is shown, its parts a line each, by name, case aside; any other as the file writes it.
+/// where the first of them is, `parted` once it is shown, its parts a line each, by name, case aside, folded until it is opened; any other as the file writes it.
 fn with_parts(draw: &Draw, project: &Project, parts: &[ws::Component], doc: &Doc, section: &ws::Section, parted: &mut bool) -> Option<Section> {
     if matches!(section.title.as_str(), "Components" | "Subsystems") {
         if std::mem::replace(parted, true) {
@@ -198,7 +198,7 @@ fn with_parts(draw: &Draw, project: &Project, parts: &[ws::Component], doc: &Doc
         }
         let mut listed: Vec<&ws::Component> = parts.iter().collect();
         listed.sort_by_key(|part| part.name.to_lowercase());
-        return Some(Section::plain("sec-parts", "Parts", listed.len(), components_list(draw, project, &listed)));
+        return Some(Section::plain("sec-parts", "Parts", listed.len(), components_list(draw, project, &listed)).folded_first());
     }
     Some(Section::plain(format!("sec-{}", md_slug(&section.title)), section.title.clone(), count_of(&section.lines), markdown(draw, &doc.path, &section.lines)))
 }

@@ -67,12 +67,24 @@ pub(super) const SECTIONS_SCRIPT: &str = r#"(function () {
   };
 })();"#;
 
+/// The end of the key of a section folded until it is opened, such as Parts of the page of a project, which `State::sections` holds
+/// once it is opened, as it holds the key of any other section once it is folded.
+const FOLDED_FIRST: char = '+';
+
+/// Whether `State::sections` holds the key of a section or a path to have it folded, or not: held, it is folded, but held, one folded
+/// until it is opened is open.
+fn held(key: &str, folded: bool) -> bool {
+    folded != key.ends_with(FOLDED_FIRST)
+}
+
 impl State {
-    /// Folds or unfolds a section or a path of a page, by its key, `shop:UC-3#sec-upstream`.
+    /// Folds or unfolds a section or a path of a page, by its key, `shop:UC-3#sec-upstream`, or `project/p#sec-parts+` of one folded
+    /// until it is opened.
     pub(super) fn set_folded(mut self, key: &str, folded: bool) {
-        if self.sections.peek().contains(key) != folded {
+        let hold = held(key, folded);
+        if self.sections.peek().contains(key) != hold {
             let mut sections = self.sections.write();
-            if folded {
+            if hold {
                 sections.insert(key.to_string());
             } else {
                 sections.remove(key);
@@ -80,8 +92,13 @@ impl State {
         }
     }
 
+    /// Whether a section or a path of a page is folded, by its key, read so that its view follows it.
+    pub(super) fn is_folded(self, key: &str) -> bool {
+        held(key, self.sections.read().contains(key))
+    }
+
     pub(super) fn toggle_folded(self, key: &str) {
-        let folded = self.sections.peek().contains(key);
+        let folded = held(key, self.sections.peek().contains(key));
         self.set_folded(key, !folded);
     }
 
@@ -108,7 +125,7 @@ pub(super) fn go_to(id: &str, section: &str, flash: bool) {
 }
 
 /// A section of the page of an item: its id on the page, its heading, its count, whether it is the section that the page is about, Paths
-/// on the page of a use case, its action, and what it holds.
+/// on the page of a use case, its action, what it holds, and whether it is folded until it is opened.
 pub(super) struct Section {
     pub(super) id: String,
     pub(super) heading: String,
@@ -116,12 +133,24 @@ pub(super) struct Section {
     pub(super) emphasis: bool,
     pub(super) action: Option<Element>,
     pub(super) body: Element,
+    pub(super) folded_first: bool,
 }
 
 impl Section {
     /// A section with no action, which the page is not about.
     pub(super) fn plain(id: impl Into<String>, heading: impl Into<String>, count: usize, body: Element) -> Self {
-        Section { id: id.into(), heading: heading.into(), count, emphasis: false, action: None, body }
+        Section { id: id.into(), heading: heading.into(), count, emphasis: false, action: None, body, folded_first: false }
+    }
+
+    /// The same section, folded until it is opened.
+    pub(super) fn folded_first(self) -> Self {
+        Section { folded_first: true, ..self }
+    }
+
+    /// Its key in `State::sections`, on the page `page`.
+    fn fold(&self, page: &str) -> String {
+        let key = fold_key(page, &self.id);
+        if self.folded_first { format!("{key}{FOLDED_FIRST}") } else { key }
     }
 }
 
@@ -221,13 +250,14 @@ pub(super) fn item_sections(model: &Model, state: State, index: usize) -> Elemen
 
 /// Sections of a page, by the key of the page: the bar of them, on a page of two or more, then each.
 pub(super) fn sections_view(state: State, page: &str, sections: Vec<Section>) -> Element {
-    let bar: Vec<(String, String, usize, bool)> = sections.iter().map(|section| (section.id.clone(), section.heading.clone(), section.count, section.emphasis)).collect();
-    let keys: Vec<String> = sections.iter().map(|section| fold_key(page, &section.id)).collect();
+    let bar: Vec<(String, String, usize, bool, String)> =
+        sections.iter().map(|section| (section.id.clone(), section.heading.clone(), section.count, section.emphasis, section.fold(page))).collect();
+    let keys: Vec<String> = sections.iter().map(|section| section.fold(page)).collect();
     rsx! {
         if bar.len() > 1 {
             nav { class: "sh-secbar", "aria-label": "Sections",
-                for (id, heading, count, emphasis) in bar {
-                    {bar_link(state, page, id, heading, count, emphasis)}
+                for (id, heading, count, emphasis, fold) in bar {
+                    {bar_link(state, fold, id, heading, count, emphasis)}
                 }
                 {sections_toggle(state, keys)}
             }
@@ -239,8 +269,7 @@ pub(super) fn sections_view(state: State, page: &str, sections: Vec<Section>) ->
 }
 
 /// A section in the bar: its name and its count, the one that the page is about in bold; a click opens the section and goes to it.
-fn bar_link(state: State, page: &str, id: String, heading: String, count: usize, emphasis: bool) -> Element {
-    let fold = fold_key(page, &id);
+fn bar_link(state: State, fold: String, id: String, heading: String, count: usize, emphasis: bool) -> Element {
     rsx! {
         a {
             key: "{id}",
@@ -261,10 +290,7 @@ fn bar_link(state: State, page: &str, id: String, heading: String, count: usize,
 /// `State::sections`, or Expand all, while every one is folded, which opens them; what is folded inside a section, such as the paths in
 /// Paths, keeps how it is, as its keys are not among these.
 fn sections_toggle(state: State, keys: Vec<String>) -> Element {
-    let folded = {
-        let sections = state.sections.read();
-        !keys.is_empty() && keys.iter().all(|key| sections.contains(key))
-    };
+    let folded = !keys.is_empty() && keys.iter().all(|key| state.is_folded(key));
     let (name, label) = if folded { ("expand-all", "Expand all sections") } else { ("collapse-all", "Collapse all sections") };
     rsx! {
         button {
@@ -284,8 +310,8 @@ fn sections_toggle(state: State, keys: Vec<String>) -> Element {
 /// A section of the page: a rule over it, its head, a twisty, its heading, its count, and its action, which a click folds, or Enter or
 /// Space on its twisty; then, open, what it holds.
 fn section_view(state: State, page: &str, section: Section) -> Element {
-    let fold = fold_key(page, &section.id);
-    let folded = state.sections.read().contains(&fold);
+    let fold = section.fold(page);
+    let folded = state.is_folded(&fold);
     let keyed = fold.clone();
     let data_fold = fold.clone();
     let class = format!("sh-psec{}{}", if section.emphasis { " emphasis" } else { "" }, if folded { " folded" } else { "" });
@@ -318,5 +344,20 @@ fn section_view(state: State, page: &str, section: Section) -> Element {
                 div { class: "sec-body", hidden: folded, {body} }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_section_folded_first_is_held_once_opened() {
+        // Any other section is held once folded
+        assert!(held("p#sec-flows", true));
+        assert!(!held("p#sec-flows", false));
+        // Parts, folded until it is opened, is held once opened, and not while folded, as at first
+        assert!(held("p#sec-parts+", false));
+        assert!(!held("p#sec-parts+", true));
     }
 }

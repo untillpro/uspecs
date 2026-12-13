@@ -117,8 +117,12 @@ pub(super) fn hub_crumbs(hub: &Hub, state: State, key: &str) -> Element {
             (rule.id.clone(), None),
         ]),
         Some(ws::Place::Component(project, component)) => {
-            parts.extend([("Projects".to_string(), None), (project.name.clone(), Some(Page::Hub(format!("project/{}", project.name))))]);
-            // Each subsystem over it, a link, as the project is its root subsystem, then the component
+            parts.extend([
+                ("Projects".to_string(), None),
+                (project.name.clone(), Some(Page::Hub(format!("project/{}", project.name)))),
+                ("Architecture".to_string(), Some(Page::Hub(format!("project/{}/architecture", project.name)))),
+            ]);
+            // Each subsystem over it, a link, then the component
             for over in hubtree::chain(&project.components, &component.name) {
                 let page = (over.name != component.name).then(|| Page::Hub(format!("project/{}/architecture/{}", project.name, over.name)));
                 parts.push((over.name.clone(), page));
@@ -127,7 +131,7 @@ pub(super) fn hub_crumbs(hub: &Hub, state: State, key: &str) -> Element {
         Some(ws::Place::Dir(project, path)) | Some(ws::Place::File(project, path)) => {
             let dir = matches!(workspace.place(key), Some(ws::Place::Dir(..)));
             parts.extend([("Projects".to_string(), None), (project.name.clone(), Some(Page::Hub(format!("project/{}", project.name))))]);
-            // The components over it, each a link, then its folders, plain text, as a folder has no page; the tree
+            // Architecture and the components over it, each a link, then its folders, plain text, as a folder has no page; the tree
             // shows it
             parts.extend(hubtree::entry_crumbs(project, &path, dir).into_iter().map(|(label, page)| (label, page.map(Page::Hub))));
         }
