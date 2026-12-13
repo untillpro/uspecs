@@ -53,3 +53,11 @@ An NFR Scenario is tagged `@nfr`, and has: Given the environment (load, configur
 - checked_by: agent
 - violation: `@nfr` with "Then the page is fast"
 - fix: "Then p95 of the page load is at most 2 s"
+
+### Scenario-BR-6: One When
+
+A Scenario has exactly one `When`: the actions of the actor are `And` under it, and its checks come after it, `Then` and `And`; a check on the way, between two actions, is a Scenario of its own, of the step whose outcome it checks ([Scenario-BR-3](#scenario-br-3-the-scenario-of-an-action-step)).
+
+- checked_by: tool
+- violation: "When the guest opens the menu, Then the guest sees the prices, When the guest adds a coffee, Then the cart has 1 line"
+- fix: "When the guest opens the menu, And adds a coffee, Then the cart has 1 line", and the prices of the menu in a Scenario of the step that shows them

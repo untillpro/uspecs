@@ -420,6 +420,15 @@ class ItemLoader:
 
     def load_feature(self, path: Path, product_level: bool) -> None:
         tags: list[tuple[str, int]] = []
+        # The line of the Scenario being read, and the lines of its `When` steps, for Scenario-BR-6
+        current: int | None = None
+        whens: list[int] = []
+
+        def one_when() -> None:
+            if current is not None and len(whens) != 1:
+                found: str = "none" if not whens else f"{len(whens)}, at lines {', '.join(str(line_no) for line_no in whens)}"
+                self.error(path, current, "Scenario-BR-6", f"a Scenario has exactly one `When`, its other actions `And` under it, and its checks after it; found {found}")
+
         for index, raw in enumerate(path.read_text(encoding="utf-8").splitlines()):
             line: str = raw.strip()
             if line.startswith("@"):
@@ -427,9 +436,16 @@ class ItemLoader:
                 continue
             scenario = re.match(r"(?:Scenario|Scenario Outline|Example):\s*(.*)", line)
             if scenario is None:
+                if re.match(r"(?:Background|Rule|Feature):", line):
+                    one_when()
+                    current, whens = None, []
+                elif re.match(r"When\b", line):
+                    whens.append(index + 1)
                 if line and not line.startswith("#"):
                     tags = []
                 continue
+            one_when()
+            current, whens = index + 1, []
             ids: list[str] = [tag[1:] for tag, _ in tags if tag.startswith("@SC-")]
             if len(ids) != 1:
                 self.error(path, index + 1, "Scenario-BR-1", "a Scenario carries exactly one `@SC-` tag, its ID")
@@ -445,6 +461,7 @@ class ItemLoader:
                 item.product_level = product_level
                 self.items.append(item)
             tags = []
+        one_when()
 
     def qualify(self) -> None:
         # A DesignItem is always qualified by its container, its channel or `ds`, and never makes another item take its qualified ID

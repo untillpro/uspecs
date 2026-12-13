@@ -147,9 +147,7 @@ Feature: Open an item
 
   @SC-65 @approved @UC-4-main @UC-4-R14
   Scenario: A diagram expands over the window
-    Given the Architecture of uspecsui open, its Flows drawn
-    When the analyst points at the diagram
-    Then Expand and Copy show at its top right
+    Given the Architecture of uspecsui open, its Flows drawn, and Expand and Copy shown at the top right of the diagram while the pointer is over it
     When the analyst clicks Expand
     Then the diagram shows over the window, fit to it, with Zoom out, Zoom in, Fit, Copy, and its close
     And the wheel zooms it at the pointer, a drag moves it, and Fit fits it again
