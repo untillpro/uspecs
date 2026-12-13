@@ -19,7 +19,7 @@ use dioxus::html::point_interaction::{InteractionElementOffset, InteractionLocat
 use dioxus::prelude::*;
 use serde::{Deserialize, Serialize};
 use uspecs_model::text::{self, segments, todo as parse_todo, Segment, Todo};
-use uspecs_model::{natural, version_key, Bullet, Container, Drawing, Item, Kind, Model, SPECSHUB};
+use uspecs_model::{natural, version_key, Bullet, Container, Design, DesignOf, Drawing, Item, Kind, Layout, Model, SPECSHUB};
 
 use crate::hub::{self, key_of, name_of, Hub};
 use crate::icons::{folder_icon, icon, large_icon};

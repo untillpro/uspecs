@@ -158,7 +158,7 @@ impl File<'_> {
                 continue;
             }
             let cell = first_cell(line);
-            if cell.chars().all(|char| matches!(char, '-' | ':' | ' ')) || cell == "ID" || cell == "Feature" {
+            if cell.chars().all(|char| matches!(char, '-' | ':' | ' ')) || cell == "ID" || cell == "Feature" || cell == "Channel" {
                 continue;
             }
             let key = row_key(&cell);
@@ -194,9 +194,6 @@ impl File<'_> {
                     self.problem(title.line, "BR-24", format!("the file of {id} says its type in `- type:`, one of: {}", names.join(", ")));
                 }
             }
-        }
-        if kind == Kind::Channel && self.items[index].field("kind").is_none() {
-            self.problem(title.line, "SpecificationItem-BR-8", "a Channel needs `kind`");
         }
         // The own rules of a ModelElement, under `## Rules`, the entity grants of an AccessRule, under `## Entity grants`, and the channel
         // grants of a Channel, under `## Channel grants`, a `###` item each; the
@@ -270,6 +267,38 @@ impl File<'_> {
         for line in extra {
             self.problem(line, "BR-15", "the README.md of a Context holds it and its `## Contents`; its ModelElements are files in `model/`");
         }
+    }
+
+    /// The `_index.md` of a folder of the design: its description, its fields, the bullets right after it, and its body up to its first
+    /// `##`; a design system and a channel design say their class in `- type:` (BR-24), and an extension has none (ChannelDesign-BR-4).
+    pub(super) fn design_index(&mut self, of: &DesignOf, name: &str) -> Option<Design> {
+        let title = self.doc.sections.first().filter(|section| section.level == 1)?.clone();
+        let (description, bullets, after) = md::item_head(self.lines(), &title);
+        let mut fields: Vec<Field> = Vec::new();
+        for bullet in bullets {
+            let Some(caps) = FIELD_TEXT.captures(&bullet.text) else {
+                self.problem(bullet.line, "BR-15", "a field of an index is written `- field: value`");
+                continue;
+            };
+            let key = caps[1].to_string();
+            if fields.iter().any(|field| field.key == key) {
+                self.problem(bullet.line, "BR-15", format!("`{key}` is written twice"));
+                continue;
+            }
+            let value = caps.get(2).map_or("", |value| value.as_str()).trim().to_string();
+            fields.push(Field { key, value, line: bullet.line, children: bullet.children });
+        }
+        let typed = fields.iter().find(|field| field.key == "type").map(|field| field.line);
+        match (of, typed) {
+            (DesignOf::Extension, Some(line)) => {
+                self.problem(line, "ChannelDesign-BR-4", "the extension of a channel has no `type` of its own: it is of the class of the design system it extends");
+            }
+            (DesignOf::System { .. }, None) => self.problem(1, "BR-24", "a design system says its class in `- type:`, after its description, e.g. `- type: HTMLDesignSystem`"),
+            (DesignOf::Channel, None) => self.problem(1, "BR-24", "a channel design says its class in `- type:`, after its description, e.g. `- type: UIChannelDesign`"),
+            _ => {}
+        }
+        let body = md::blocks(&self.lines()[after.min(title.end)..title.end]);
+        Some(Design { of: of.clone(), name: name.to_string(), folder: String::new(), file: 0, description, fields, body })
     }
 
     pub(super) fn use_case(&mut self, context: Option<&str>) {

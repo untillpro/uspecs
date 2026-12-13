@@ -7,6 +7,7 @@ use std::sync::LazyLock;
 use regex::Regex;
 
 use crate::md::{self, Bullet, Doc, Section, FIELD_LINE, FIELD_TEXT, INLINE_LINK, TRAILING_LINKS};
+use crate::design::{Design, DesignOf};
 use crate::model::{version_key, Container, Drawing, Field, Item, Kind, Outcome, Part, Product, Term, SPECSHUB};
 
 mod file;
@@ -58,6 +59,12 @@ pub(crate) enum Role {
     Index,
     /// The `README.md` of a folder of items, a Grouped, which indexes its items and groups them, and whether the folder has subfolders.
     Grouped { subfolders: bool },
+    /// The `_index.md` of a folder of the design, which says what it is in its fields: a design system, by its name, a channel design or
+    /// the extension of its design system, by the ID of its channel.
+    Design { of: DesignOf, name: String },
+    /// `design/channels/_index.md`, whose sections the checker writes: the channel designs in the groups of `channels/_index.md`, a table
+    /// each, its rows inline links to their folders, which link nothing of the model.
+    ChannelDesigns,
     /// `glossary.md`, beside the root `README.md`: the terms that the model does not define.
     Glossary,
     /// The file of an item of a known kind.
@@ -88,11 +95,27 @@ pub(crate) struct Parsed {
     pub feature: Option<String>,
     /// The terms of the glossary, for `glossary.md`.
     pub terms: Option<Vec<Term>>,
+    /// What a folder of the design is, from its `_index.md`, its folder and its file set by the build.
+    pub design: Option<Design>,
+    /// Whether the rows of its groups name channel designs, those of `design/channels/_index.md`, not items.
+    pub channel_groups: bool,
 }
 
 impl Parsed {
     fn empty(problems: Vec<(usize, &'static str, String)>) -> Parsed {
-        Parsed { doc: None, items: Vec::new(), product: None, problems, links_count: false, index: None, groups: Vec::new(), feature: None, terms: None }
+        Parsed {
+            doc: None,
+            items: Vec::new(),
+            product: None,
+            problems,
+            links_count: false,
+            index: None,
+            groups: Vec::new(),
+            feature: None,
+            terms: None,
+            design: None,
+            channel_groups: false,
+        }
     }
 }
 
@@ -137,10 +160,13 @@ pub(crate) fn parse(path: &Path, role: &Role) -> Parsed {
     }
     let mut groups = Vec::new();
     let mut terms = None;
+    let mut design = None;
     match role {
         Role::Product => file.product(front.as_deref()),
         Role::Index | Role::Feature { .. } => {}
         Role::Grouped { subfolders } => groups = file.groups(*subfolders),
+        Role::Design { of, name } => design = file.design_index(of, name),
+        Role::ChannelDesigns => groups = channel_rows(file.groups(false)),
         Role::Glossary => terms = Some(glossary_terms(&doc)),
         Role::Item { kind, container } => file.item_file(*kind, container.clone(), None),
         Role::Typed { kind, types } => file.item_file(*kind, Container::None, Some(*types)),
@@ -155,9 +181,26 @@ pub(crate) fn parse(path: &Path, role: &Role) -> Parsed {
         }
     }
     let File { items, product, problems, .. } = file;
-    let links_count = !matches!(role, Role::Index | Role::Grouped { .. } | Role::Glossary | Role::Product);
-    let index = if matches!(role, Role::Index | Role::Grouped { .. }) { index_text(&doc) } else { None };
-    Parsed { doc: Some(doc), items, product, problems, links_count, index, groups, feature: None, terms }
+    let indexes = matches!(role, Role::Index | Role::Grouped { .. } | Role::Design { .. } | Role::ChannelDesigns);
+    let links_count = !indexes && !matches!(role, Role::Glossary | Role::Product);
+    let index = if indexes { index_text(&doc) } else { None };
+    let channel_groups = *role == Role::ChannelDesigns;
+    Parsed { doc: Some(doc), items, product, problems, links_count, index, groups, feature: None, terms, design, channel_groups }
+}
+
+/// The groups of `design/channels/_index.md`, each row keyed by the channel that the text of its inline link names, e.g. `TableQR` for
+/// ``[`TableQR`](TableQR/_index.md)``.
+fn channel_rows(groups: Vec<Placed>) -> Vec<Placed> {
+    groups
+        .into_iter()
+        .map(|mut group| {
+            for row in &mut group.rows {
+                row.key = INLINE_LINK.captures(&row.cell).map(|link| link[1].trim_matches('`').to_string()).filter(|key| !key.is_empty());
+            }
+            group.groups = channel_rows(group.groups);
+            group
+        })
+        .collect()
 }
 
 /// The terms of the glossary, a `###` each under the `##` of its section, with the lines of its entry; they are no items (Glossary-BR-1).

@@ -12,6 +12,7 @@ use regex::Regex;
 
 use crate::build::build;
 use crate::md::natural;
+use crate::design::DesignOf;
 use crate::model::{is_index, Container, Kind, Model, Problem, Stats, INDEX, LEGACY_INDEX};
 use crate::parse::{parse, Parsed, Role};
 
@@ -40,7 +41,7 @@ fn hub_index(folder: &Path) -> &'static str {
     if named.as_deref() == Some(LEGACY_INDEX) { LEGACY_INDEX } else { INDEX }
 }
 
-/// The files of the shared design system, `design/ds/`, beside its README.md and `components/`; a channel's own has them but the tokens.
+/// The files of a design system, beside its index and `components/`; the extension of a channel has them but the tokens.
 const DS_FILES: [&str; 5] = ["assets.css", "tokens.resolver.json", "tokens.css", "components.css", "components.js"];
 const CHANNEL_DS_FILES: [&str; 3] = ["assets.css", "components.css", "components.js"];
 /// The folders of the root whose items are told by the prefixes of their IDs, of several kinds, or of one, `knowledge/`.
@@ -366,62 +367,95 @@ impl Walk {
         }
     }
 
-    /// `design/`: its README.md, the design system that the channels share, `ds/`, and `channels/`, a folder per channel of kind `ui`; with
-    /// no `ds/`, the shared design system is the one of the Library that the product names, since 0.21.
+    /// `design/`: its `_index.md`, the design systems of the product, `ds/<name>/`, then those of the Library that it takes, and
+    /// `channels/`, a folder per channel design, as `uspecs.py` loads them.
     fn design(&mut self, folder: &Path) {
         self.index(folder);
-        let mut own = false;
+        let mut own: Vec<String> = Vec::new();
+        let mut channels: Option<PathBuf> = None;
         for entry in self.entries(folder) {
             match (entry.name.as_str(), entry.is_dir) {
                 (INDEX | LEGACY_INDEX, _) => {}
-                ("ds", true) => {
-                    own = true;
-                    self.design_system(&entry.path, None);
-                }
-                ("channels", true) => self.channel_designs(&entry.path),
-                _ => self.problem(&entry.path, "BR-12", "`design/` holds its README.md, `ds/`, and `channels/`"),
+                ("ds", true) => own = self.own_systems(&entry.path),
+                ("channels", true) => channels = Some(entry.path),
+                _ => self.problem(&entry.path, "BR-12", "`design/` holds its index, `ds/`, and `channels/`"),
             }
         }
-        if !own && let Some(library) = self.library_design_system(folder) {
-            self.design_system(&library, None);
+        for (name, library) in self.library_systems(folder) {
+            if !own.contains(&name) {
+                self.design_system(&library, &name, true);
+            }
+        }
+        if let Some(channels) = channels {
+            self.channel_designs(&channels);
         }
     }
 
-    /// The folder of the design system of the Library that the product names, `- ds: <name>` in the body of `design/_index.md`, before
-    /// `## Contents`, `design-systems/<name>` of the folder that `library:` of `.uspecs/specshub.yml` names; None when it names none, or
-    /// there is no such folder, which `uspecs.py` tells (Design-BR-2).
-    fn library_design_system(&self, design: &Path) -> Option<PathBuf> {
-        let text = fs::read_to_string(design.join(INDEX)).or_else(|_| fs::read_to_string(design.join(LEGACY_INDEX))).ok()?;
-        let name = text
-            .lines()
-            .take_while(|line| !line.starts_with("## "))
-            .find_map(|line| line.strip_prefix("- ds:").map(|value| value.trim().to_string()))
-            .filter(|value| !value.is_empty())?;
-        let workspace = design.ancestors().find(|folder| folder.join(".uspecs").join("specshub.yml").is_file())?;
-        let config = fs::read_to_string(workspace.join(".uspecs").join("specshub.yml")).ok()?;
-        let library = config.lines().find_map(|line| line.strip_prefix("library:").map(|value| value.trim().trim_matches(['"', '\'']).to_string()))?;
-        let folder = workspace.join(library).join("design-systems").join(name);
-        folder.is_dir().then_some(folder)
+    /// `design/ds/`: a folder per design system of the product, named in kebab-case, and nothing else (ProductDesign-BR-3); their names.
+    fn own_systems(&mut self, folder: &Path) -> Vec<String> {
+        let mut names = Vec::new();
+        for entry in self.entries(folder) {
+            if !entry.is_dir {
+                self.problem(&entry.path, "ProductDesign-BR-3", "`design/ds/` holds a folder per design system, `ds/<name>/`, and nothing else");
+            } else if !LOWER_KEBAB.is_match(&entry.name) {
+                self.problem(&entry.path, "ProductDesign-BR-3", "a design system is named in lowercase kebab-case, `ds/<name>/`");
+            } else {
+                self.design_system(&entry.path, &entry.name, false);
+                names.push(entry.name);
+            }
+        }
+        names
     }
 
-    /// A design system: its README.md, its files, and `components/`, a file per Component; the shared one, its components qualified by
-    /// `ds`, or the one of a channel, qualified by the channel.
-    fn design_system(&mut self, folder: &Path, channel: Option<&str>) {
-        self.index(folder);
-        let files: &[&str] = if channel.is_some() { &CHANNEL_DS_FILES } else { &DS_FILES };
-        let container = Container::Design(channel.unwrap_or("ds").to_string());
+    /// The design systems of the Library that the product takes, `- ds: <name>, <name>` in the body of `design/_index.md`, before
+    /// `## Contents`, each `design-systems/<name>` of the folder that `library:` of `.uspecs/specshub.yml` names, by its name; none that
+    /// is not there, which `uspecs.py` tells (ProductDesign-BR-2).
+    fn library_systems(&self, design: &Path) -> Vec<(String, PathBuf)> {
+        let Ok(text) = fs::read_to_string(design.join(INDEX)).or_else(|_| fs::read_to_string(design.join(LEGACY_INDEX))) else { return Vec::new() };
+        let Some(names) = text.lines().take_while(|line| !line.starts_with("## ")).find_map(|line| line.strip_prefix("- ds:").map(str::to_string)) else {
+            return Vec::new();
+        };
+        let Some(workspace) = design.ancestors().find(|folder| folder.join(".uspecs").join("specshub.yml").is_file()) else { return Vec::new() };
+        let config = fs::read_to_string(workspace.join(".uspecs").join("specshub.yml")).unwrap_or_default();
+        let Some(library) = config.lines().find_map(|line| line.strip_prefix("library:").map(|value| value.trim().trim_matches(['"', '\'']).to_string())) else {
+            return Vec::new();
+        };
+        let mut found: Vec<(String, PathBuf)> = Vec::new();
+        for name in names.split(',').map(str::trim).filter(|name| !name.is_empty()) {
+            let folder = workspace.join(&library).join("design-systems").join(name);
+            if index_in(&folder, self.index).is_file() && !found.iter().any(|(known, _)| known == name) {
+                found.push((name.to_string(), folder));
+            }
+        }
+        found
+    }
+
+    /// A design system, of the product or of the Library: its `_index.md`, with its class, its files, and `components/`, a file per
+    /// component, qualified by its name.
+    fn design_system(&mut self, folder: &Path, name: &str, library: bool) {
+        self.index_as(folder, Role::Design { of: DesignOf::System { library }, name: name.to_string() });
+        self.system_files(folder, name, false);
+    }
+
+    /// The files of a design system or of the extension of a channel, and `components/`, its components, qualified by the name of the
+    /// design system or by the channel.
+    fn system_files(&mut self, folder: &Path, name: &str, extension: bool) {
+        let container = Container::Design(name.to_string());
+        let files: &[&str] = if extension { &CHANNEL_DS_FILES } else { &DS_FILES };
         for entry in self.entries(folder) {
             if entry.name == "components" && entry.is_dir {
                 self.subfolders(&entry.path, &Load::Items(Kind::Component, container.clone()));
+            } else if extension && entry.is_file && (entry.name == "tokens.resolver.json" || entry.name == "tokens.css") {
+                self.problem(&entry.path, "ChannelDesign-BR-4", "the extension of a channel has no tokens of its own: they are in the design system it extends");
             } else if !is_index(&entry.name) && !(entry.is_file && files.contains(&entry.name.as_str())) {
-                self.problem(&entry.path, "BR-12", "a design system holds its README.md, its styles, its scripts, the shared one its tokens, and `components/`");
+                self.problem(&entry.path, "BR-12", "a design system holds its index, its styles, its scripts, its tokens, and `components/`");
             }
         }
     }
 
-    /// `design/channels/`: its README.md, and a folder per channel.
+    /// `design/channels/`: its `_index.md`, whose sections the checker writes, and a folder per channel design, flat.
     fn channel_designs(&mut self, folder: &Path) {
-        self.index(folder);
+        self.index_as(folder, Role::ChannelDesigns);
         for entry in self.entries(folder) {
             if entry.is_dir {
                 self.channel_design(&entry.path, &entry.name);
@@ -431,19 +465,25 @@ impl Walk {
         }
     }
 
-    /// The folder of a channel: its README.md, its Shell, its design system, `ds/`, its interaction contexts, `ic/`, and the pages that
-    /// The checker writes, which are no part of the model.
+    /// The folder of a channel design: its `_index.md`, with its class, its design system, and where it starts; the extension of its
+    /// design system, `ds/`, with its frame, if any; its interaction contexts, `ic/`; and the pages that the checker writes, which are no
+    /// part of the model.
     fn channel_design(&mut self, folder: &Path, channel: &str) {
-        self.index(folder);
-        let container = Container::Design(channel.to_string());
+        self.index_as(folder, Role::Design { of: DesignOf::Channel, name: channel.to_string() });
         for entry in self.entries(folder) {
             match (entry.name.as_str(), entry.is_dir) {
                 (INDEX | LEGACY_INDEX, _) => {}
-                ("Shell.md", false) => self.push(entry.path, Role::Item { kind: Kind::Shell, container: container.clone() }),
-                ("ds", true) => self.design_system(&entry.path, Some(channel)),
+                ("ds", true) => {
+                    self.index_as(&entry.path, Role::Design { of: DesignOf::Extension, name: channel.to_string() });
+                    self.system_files(&entry.path, channel, true);
+                }
                 ("ic", true) => self.subfolders(&entry.path, &Load::InteractionContexts(channel.to_string())),
                 _ if entry.has_extension("html") => {}
-                _ => self.problem(&entry.path, "BR-12", "the folder of a channel holds its README.md, its Shell.md, its navigation map, `ds/`, and `ic/`"),
+                _ => self.problem(
+                    &entry.path,
+                    "BR-12",
+                    "the folder of a channel holds its index, its navigation map, the extension of its design system, `ds/`, and its interaction contexts, `ic/`; `uspecs.py fix` moves a `Shell.md` of 0.21 into the index",
+                ),
             }
         }
     }

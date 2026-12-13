@@ -3,12 +3,14 @@
 //! The reading mirrors the loader of `uspecs.py` of the uspecs-specshub skill, line by line, so that both find the same items.
 
 mod build;
+mod design;
 mod load;
 mod md;
 mod model;
 mod parse;
 pub mod text;
 
+pub use design::{Design, DesignOf, Layout};
 pub use load::Loader;
 pub use md::{blocks, natural, Block, Bullet, ListItem};
 pub use model::{

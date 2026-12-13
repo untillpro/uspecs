@@ -204,6 +204,9 @@ pub(in crate::app) fn kind_words(model: &Model, index: usize) -> String {
     let item = &model.items[index];
     match (item.kind, item.element_type()) {
         (Kind::ModelElement, Some(element_type)) => element_type.to_string(),
+        // A DesignItem by what it is, as before the design was typed by class: its class, e.g. HTMLComponent, is its design system's
+        (Kind::InteractionContext, _) => "Interaction context".to_string(),
+        (Kind::Component, _) => "Component".to_string(),
         (kind, _) => type_word(kind).map_or_else(|| spell(kind.name()), str::to_string),
     }
 }

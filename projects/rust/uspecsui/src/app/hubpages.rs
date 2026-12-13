@@ -299,7 +299,8 @@ fn kind_page(draw: &Draw, kind: &LibraryKind) -> Element {
     }
 }
 
-/// Who takes a rule set: the projects that name it, and, for a default, every product or project of its kind.
+/// Who takes a rule set: the projects that name it, and, for a default, every product or project of its kind; who takes a design system:
+/// the products whose design lists it.
 fn taken_by(draw: &Draw, kind: &LibraryKind, set: &RuleSet) -> Element {
     let state = draw.state;
     let field = match kind.folder.as_str() {
@@ -313,7 +314,8 @@ fn taken_by(draw: &Draw, kind: &LibraryKind, set: &RuleSet) -> Element {
     rsx! {
         ul { class: "plain",
             if products {
-                for model in draw.hub.products.iter() {
+                // A design system of the Library is taken by the products that list it in `- ds:` of their design
+                for model in draw.hub.products.iter().filter(|model| kind.folder != "design-systems" || model.design_system(&set.name).is_some_and(|system| system.of == DesignOf::System { library: true })) {
                     {
                         let name = name_of(model);
                         let title = product_title(model);

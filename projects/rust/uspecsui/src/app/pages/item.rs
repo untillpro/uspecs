@@ -101,12 +101,6 @@ pub(in crate::app) fn item_page(model: &Model, state: State, index: usize) -> El
     let words = kind_words(model, index);
     let tone = tone(&status);
     let product = model.product.as_ref().map(|product| product.title.clone()).unwrap_or_default();
-    // The navigation map of the channel of a shell, which opens in a window of its own
-    let map = match (&item.kind, &item.container) {
-        (Kind::Shell, Container::Design(channel)) => map_of(model, channel),
-        _ => None,
-    };
-    let root = model.root.to_string_lossy().into_owned();
     // A Scenario is of the Feature of its `.feature` file
     let feature = if item.kind == Kind::Scenario { model.feature_of(index) } else { None };
     // The body after the fields, under no heading of its own; that of a Lookup is its rows, a section of the page
@@ -131,7 +125,6 @@ pub(in crate::app) fn item_page(model: &Model, state: State, index: usize) -> El
                     if item.nfr { span { class: "sh-badge", title: "a Scenario of a non-functional requirement", "nfr" } }
                     if starrable {
                         span { class: "acts",
-                            if let Some((page, title)) = &map { {open_page_button(&root, page, title, "Navigation map")} }
                             {star_button(state, star, &qid, starred)}
                         }
                     }
@@ -185,11 +178,15 @@ fn path_page_card(model: &Model, state: State, path: usize) -> Element {
 /// needs, wider while a part of it scrolls sideways, or than the frame, such as the screen of a tablet, and taller while a part scrolls
 /// down, such as a form layer over its frame, so that nothing of it scrolls; then scaled, at Fit down to the width of the frame only; and
 /// the frame tells the page the height of what it draws, and the scale. An element drawn alone takes, from where it is in its drawing, drawn
-/// hidden beside it, its width, and the face, the colours, and the ground around it, which it would have there.
+/// hidden beside it, its width, and the face, the colours, and the ground around it, which it would have there. A drawing of an interaction
+/// context, or the frame of a channel alone, in the outline of a device, is laid out at the size of its screen, which scrolls what is
+/// taller, and the outline is scaled whole.
 pub(in crate::app) const DRAWING_SCRIPT: &str = r#"(function () {
   var id = '__ID__';
   var zoom = __ZOOM__;
   var host = document.querySelector('[data-uspecsui-host]');
+  var device = document.querySelector('[data-uspecsui-device]');
+  var screen = device && device.querySelector('[data-uspecsui-screen]');
   // The element where it is in its drawing, once the scripts of the drawing have drawn it
   function placed() {
     return host && host.querySelector(host.getAttribute('data-uspecsui-host'));
@@ -205,8 +202,8 @@ pub(in crate::app) const DRAWING_SCRIPT: &str = r#"(function () {
     document.body.style.backgroundColor = ground ? getComputedStyle(ground).backgroundColor : '';
   }
   function drawings() {
-    return Array.prototype.filter.call(document.body.children, function (drawing) {
-      return drawing.tagName !== 'SCRIPT' && !drawing.hasAttribute('data-uspecsui-host');
+    return Array.prototype.filter.call((screen || document.body).children, function (drawing) {
+      return drawing.tagName !== 'SCRIPT' && !drawing.hasAttribute('data-uspecsui-host') && !drawing.hasAttribute('data-uspecsui-device');
     });
   }
   function scrolls(value) { return value === 'auto' || value === 'scroll'; }
@@ -231,13 +228,15 @@ pub(in crate::app) const DRAWING_SCRIPT: &str = r#"(function () {
     // An element that the scripts of the drawing draw inside another, copied as they drew it
     if (where && !drawings().length) document.body.insertBefore(where.cloneNode(true), document.body.querySelector('script'));
     drawings().forEach(function (drawing) { drawing.style.zoom = ''; drawing.style.width = ''; drawing.style.height = ''; });
+    if (device) device.style.zoom = '';
     if (where) {
       around(where);
       drawings().forEach(function (drawing) { drawing.style.width = (Math.ceil(where.getBoundingClientRect().width) + 1) + 'px'; });
     }
-    drawings().forEach(function (drawing) { unscroll(drawing); width = Math.max(width, drawing.offsetWidth); });
+    if (device) width = device.offsetWidth;
+    else drawings().forEach(function (drawing) { unscroll(drawing); width = Math.max(width, drawing.offsetWidth); });
     var scale = zoom === 'fit' ? Math.min(1, room / Math.max(width, 1)) : zoom;
-    drawings().forEach(function (drawing) { drawing.style.zoom = String(scale); });
+    (device ? [device] : drawings()).forEach(function (drawing) { drawing.style.zoom = String(scale); });
     var sideways = document.documentElement.scrollWidth > document.documentElement.clientWidth ? 18 : 0;
     parent.postMessage({ uspecsuiDrawing: id, height: Math.ceil(document.body.getBoundingClientRect().height) + sideways, scale: scale, fit: zoom === 'fit' }, '*');
   }

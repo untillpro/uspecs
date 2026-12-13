@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 
+use crate::design::Design;
 use crate::md::{folder_of, joined, Block, Bullet};
 
 /// The kinds of item, as `uspecs.py` names them; a use case is `UseCase` here, `UC` there.
@@ -34,7 +35,6 @@ pub enum Kind {
     Context,
     Review,
     Scenario,
-    Shell,
     InteractionContext,
     Component,
 }
@@ -68,9 +68,8 @@ impl Kind {
             Kind::Context => "Context",
             Kind::Review => "Review",
             Kind::Scenario => "Scenario",
-            Kind::Shell => "Shell",
-            Kind::InteractionContext => "InteractionContext",
-            Kind::Component => "Component",
+            Kind::InteractionContext => "HTMLInteractionContext",
+            Kind::Component => "HTMLComponent",
         }
     }
 
@@ -79,10 +78,11 @@ impl Kind {
         matches!(self, Kind::Role | Kind::RoleGroup | Kind::ExternalSystem | Kind::Actor | Kind::ModelElement | Kind::Context | Kind::Channel | Kind::Variation)
     }
 
-    /// A DesignItem: a Shell, an InteractionContext, or a Component, linked as a LanguageItem is, but always by its qualified ID, its
-    /// channel or `ds`, `/`, and its ID, e.g. `` [`TableQR/Bill`] ``.
+    /// A DesignItem: an interaction context or a component, of the class that the design system of its channel tells, today an
+    /// HTMLInteractionContext or an HTMLComponent, linked as a LanguageItem is, but always by its qualified ID, its channel or the name of
+    /// its design system, `/`, and its ID, e.g. `` [`TableQR/Bill`] `` or `` [`shop/PrimaryButton`] ``.
     pub fn is_design(self) -> bool {
-        matches!(self, Kind::Shell | Kind::InteractionContext | Kind::Component)
+        matches!(self, Kind::InteractionContext | Kind::Component)
     }
 
     /// A TraceableItem, linked by its ID, e.g. `[R-PAY-1]`.
@@ -117,7 +117,7 @@ impl Kind {
 }
 
 /// What holds a LanguageItem and qualifies its ID when the ID is not unique: the model of the product, or a context; or what holds a
-/// DesignItem and always qualifies its ID: the design of a channel, by the ID of the channel, or the shared design system, `ds`.
+/// DesignItem and always qualifies its ID: the design of a channel, by the ID of the channel, or a design system, by its name.
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub enum Container {
     #[default]
@@ -281,7 +281,7 @@ pub struct Product {
 }
 
 /// The version of the specification format that this parser reads, `specshub`, as the uspecs-specshub skill writes it.
-pub const SPECSHUB: &str = "0.21";
+pub const SPECSHUB: &str = "0.22";
 
 /// The index of every folder of a specification since 0.21, and before it, which the checker renames; both are read.
 pub const INDEX: &str = "_index.md";
@@ -432,6 +432,9 @@ pub struct Model {
     /// The `.feature` files, each a Feature of the Scenarios in `items`.
     pub features: Vec<Feature>,
     pub glossary: Option<Glossary>,
+    /// The folders of the design: the design systems, the own ones of the product, then those of the Library that it takes, and each
+    /// channel design, with its extension after it.
+    pub designs: Vec<Design>,
     pub by_qid: HashMap<String, usize>,
     pub qualified: HashMap<String, usize>,
     pub links: Vec<Link>,

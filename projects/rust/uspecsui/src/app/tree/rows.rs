@@ -74,7 +74,7 @@ pub(in crate::app) fn product_row(view: &View, group: &Group) -> Element {
                 }
             }
             if open {
-                for child in group.children.iter() {
+                for child in group.children.iter().filter(|child| group_shown(view, child, within)) {
                     {group_view(view, child, 2, within)}
                 }
                 if let Some(glossary) = glossary { {glossary} }
@@ -125,6 +125,12 @@ pub(in crate::app) fn product_title(model: &Model) -> String {
     model.product.as_ref().map_or_else(|| name_of(model), |product| product.title.clone())
 }
 
+/// Whether a group shows, with no filter or with a match in it: the rows of the groups that do not are left out of the list of their
+/// siblings, and not drawn as nothing, as the groups drawn are keyed and Dioxus allows no list that mixes keyed and unkeyed nodes.
+pub(in crate::app) fn group_shown(view: &View, group: &Group, within: Within) -> bool {
+    !view.filter.active() || visible(view, group, within).1
+}
+
 /// A group: its head, with its star, an arrow that opens or closes it, and its title, which opens its page; when open, its groups,
 /// then its items. `within` a group starred, with Starred only, or in the workset shown, the group keeps its own state, open or closed.
 pub(in crate::app) fn group_view(view: &View, group: &Group, depth: usize, within: Within) -> Element {
@@ -146,9 +152,10 @@ pub(in crate::app) fn group_view(view: &View, group: &Group, depth: usize, withi
     let toggle = group.key.clone();
     let title = group.title.clone();
     // A Context opens its page, and a folder, a group, or a Feature its own
-    let target = match group.head {
-        Some(head) => page_of(model, head),
-        None => Page::Collection(group.key.clone()),
+    let target = match (&group.opens, group.head) {
+        (Some(page), _) => page.clone(),
+        (None, Some(head)) => page_of(model, head),
+        (None, None) => Page::Collection(group.key.clone()),
     };
     let selected = if *view.page == target { " sel" } else { "" };
     let status = group.head.and_then(|head| model.items[head].status()).unwrap_or_default().to_string();
@@ -158,6 +165,7 @@ pub(in crate::app) fn group_view(view: &View, group: &Group, depth: usize, withi
     let rows: Vec<usize> = group.rows.iter().copied().filter(|&index| view.filter.matches(model, view.product, index, inner)).collect();
     // A Context is marked by its kind tile, a Feature by its own, and a folder or a group by the icon of a folder
     let mark = match (group.head, group.feature) {
+        _ if group.opens.is_some() => rsx! { span { class: "fi product", title: "A design system of the Library", {icon("design-system")} } },
         (Some(head), _) => kind_tile(model, head, false),
         (None, Some(_)) => feature_tile(),
         (None, None) => rsx! { span { class: "fi product", {icon(folder_icon(hub::split(&group.key).1))} } },
@@ -190,7 +198,7 @@ pub(in crate::app) fn group_view(view: &View, group: &Group, depth: usize, withi
                 }
             }
             if open {
-                for child in group.children.iter() {
+                for child in group.children.iter().filter(|child| group_shown(view, child, inner)) {
                     {group_view(view, child, depth + 1, inner)}
                 }
                 if !rows.is_empty() {
@@ -391,7 +399,6 @@ pub(in crate::app) fn kind_code(model: &Model, index: usize) -> String {
         Kind::Context => "CTX",
         Kind::Review => "RV",
         Kind::Scenario => "SC",
-        Kind::Shell => "SHL",
         Kind::InteractionContext => "IC",
         Kind::Component => "CMP",
     };

@@ -12,7 +12,7 @@ const ROOT: &str = "---\nspecshub: 0.16\n---\n\n# Shop\n\nA small shop.\n\n- sta
 const GROUPED: [(&str, &str); 18] = [
     ("README.md", ROOT),
     ("channels/README.md", "# Channels\n\nWhere customers reach the shop.\n\n## Online: the channels on the web\n\n| ID      | Name     |\n| ------- | -------- |\n| [`Web`] | Web shop |\n"),
-    ("channels/Web.md", "# Web: Web shop\n\nThe shop in a browser.\n\n- status: proposed\n- kind: ui\n"),
+    ("channels/Web.md", "# Web: Web shop\n\nThe shop in a browser.\n\n- status: proposed\n"),
     (
         "normative/README.md",
         "# Normative\n\nThe rules of the shop.\n\n## Ungrouped\n\n| ID     | Type | Name  | Status   |\n| ------ | ---- | ----- | -------- |\n| [BR-3] | Rule | Three | proposed |\n\n\
@@ -48,7 +48,7 @@ const GROUPED: [(&str, &str); 18] = [
 const BROKEN: [(&str, &str); 9] = [
     ("README.md", ROOT),
     ("channels/README.md", "# Channels\n\nWhere customers reach the shop.\n"),
-    ("channels/Web.md", "# Web: Web shop\n\nThe shop in a browser.\n\n- status: proposed\n- kind: ui\n"),
+    ("channels/Web.md", "# Web: Web shop\n\nThe shop in a browser.\n\n- status: proposed\n"),
     // Lines: 7 a `###` under a section the checker writes, 9 a header with no description, 14 a row of no item, 16 a `####` within no `###`, 20
     // a row of an item in a group before, 22 the path of the group before
     (

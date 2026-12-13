@@ -72,10 +72,15 @@ pub(super) fn collection_page(model: &Model, state: State, path: &str) -> Elemen
     let from = readme_of(model, folder);
     let in_context = path.strip_prefix("contexts/").and_then(|rest| rest.split_once('/')).and_then(|(context, _)| model.by_qid.get(context).copied());
     let collection = !path.contains('/') || (in_context.is_some() && path.matches('/').count() == 2);
-    let label = match of_folder {
-        Some(_) => "Group",
-        None if collection => "Collection",
-        None => "Subfolder",
+    // A folder of the design says what it is in the fields of its index, which the page shows as fields, not as text
+    let design = model.design_at(path);
+    let label = match (of_folder, design.map(|design| &design.of)) {
+        (Some(_), _) => "Group",
+        (None, Some(DesignOf::System { .. })) => "Design system",
+        (None, Some(DesignOf::Channel)) => "Channel design",
+        (None, Some(DesignOf::Extension)) => "Extension of a design system",
+        (None, None) if collection => "Collection",
+        (None, None) => "Subfolder",
     };
     // A group is of its folder, then of its context, if any; a folder of its context
     let joint = if of_folder.is_some() { "·" } else { "of" };
@@ -106,7 +111,10 @@ pub(super) fn collection_page(model: &Model, state: State, path: &str) -> Elemen
                     }
                 }
             }
-            {text_view(model, state, from, &text)}
+            match design {
+                Some(design) => rsx! { {design_view(model, state, design)} },
+                None => rsx! { {text_view(model, state, from, &text)} },
+            }
             {children_section(model, state, "Contexts", &contexts)}
             {children_section(model, state, "Groups", &grouped)}
             {children_section(model, state, "Subfolders", &subfolders)}
@@ -114,9 +122,41 @@ pub(super) fn collection_page(model: &Model, state: State, path: &str) -> Elemen
     }
 }
 
-/// The `README.md` of a folder, by its index in `Model::files`; the root `README.md`, the first file, when the folder has none.
+/// The index of a folder, `_index.md`, or `README.md` of before 0.21, by its index in `Model::files`; the root index, the first file, when
+/// the folder has none.
 pub(super) fn readme_of(model: &Model, folder: &str) -> usize {
-    model.file_by_path.get(&format!("{folder}/README.md")).copied().unwrap_or_default()
+    let file = |name: &str| model.file_by_path.get(&format!("{folder}/{name}")).copied();
+    file("_index.md").or_else(|| file("README.md")).unwrap_or_default()
+}
+
+/// What a folder of the design says in its index: its description, its fields, and its body, such as the foundations of a design system.
+/// A channel design names its design system, a link to its page, and where it starts; a design system its class, its themes, its layouts,
+/// and its frame, if any; a channel design shows the frame of its channel too, which its extension or its design system names.
+pub(super) fn design_view(model: &Model, state: State, design: &Design) -> Element {
+    let from = design.file;
+    let description = design.description.clone();
+    let frame = (design.of == DesignOf::Channel).then(|| model.frame_of(&design.name)).flatten().map(|(of, frame)| (of.file, frame.value.clone()));
+    let more = rsx! {
+        if let Some((file, value)) = frame {
+            dt { "Frame" }
+            dd { span { {rich(model, state, file, &value)} } }
+        }
+    };
+    rsx! {
+        if !description.is_empty() { p { class: "sh-desc", {rich(model, state, from, &description)} } }
+        dl { class: "sh-fields",
+            for field in design.fields.iter() {
+                if field.key == "ds" {
+                    dt { key: "{field.key}-term", "Design system" }
+                    dd { {system_link(model, state, field.value.trim())} }
+                } else {
+                    {field_row(model, state, from, field)}
+                }
+            }
+            {more}
+        }
+        {body_view(model, state, from, &design.body)}
+    }
 }
 
 /// A link to the page of a folder: the icon of its folder and its title.

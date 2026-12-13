@@ -43,6 +43,9 @@ pub(crate) fn build(root: &Path, files: &[(String, Arc<Parsed>)], walk_problems:
             model.index_by_path.insert(path.clone(), model.indexes.len());
             model.indexes.push(crate::Index { path, title: title.clone(), text: text.clone(), groups: Vec::new() });
         }
+        if let Some(design) = &parsed.design {
+            model.designs.push(crate::Design { folder: folder_of(rel).to_string(), file, ..design.clone() });
+        }
         if let Some(name) = &parsed.feature {
             model.features.push(Feature { file, name: name.clone(), scenarios: (offset..offset + parsed.items.len()).collect() });
         }
@@ -90,6 +93,10 @@ struct Rows<'a> {
 fn groups(model: &mut Model, files: &[(String, Arc<Parsed>)]) {
     for (rel, parsed) in files.iter().filter(|(_, parsed)| !parsed.groups.is_empty()) {
         let folder = folder_of(rel);
+        if parsed.channel_groups {
+            channel_groups(model, folder, &parsed.groups);
+            continue;
+        }
         let mut rows = Rows { known: HashMap::new(), seen: HashSet::new(), placed: Vec::new(), problems: Vec::new() };
         for item in model.items.iter().filter(|item| item.parent.is_none() && item.kind != Kind::Scenario && folder_of(&model.files[item.file]) == folder) {
             rows.known.insert(&item.id, (item.qid.clone(), item.file));
@@ -110,6 +117,21 @@ fn groups(model: &mut Model, files: &[(String, Arc<Parsed>)]) {
         if let Some(&index) = model.index_by_path.get(folder) {
             model.indexes[index].groups = groups;
         }
+    }
+}
+
+/// The groups of `design/channels/_index.md`, which the checker writes: their keys the channel designs that their rows name, each a folder
+/// of `design/channels/`; a row that names none is the checker's to write again, and places nothing.
+fn channel_groups(model: &mut Model, folder: &str, placed: &[Placed]) {
+    fn place(model: &Model, placed: &Placed, folder: &str, within: &str) -> Group {
+        let path = format!("{within}/{}", placed.path);
+        let keys = placed.rows.iter().filter_map(|row| row.key.clone()).filter(|key| model.index_by_path.contains_key(&format!("{folder}/{key}"))).collect();
+        let groups = placed.groups.iter().map(|inner| place(model, inner, folder, &path)).collect();
+        Group { name: placed.name.clone(), description: placed.description.clone(), path, line: placed.line, text: placed.text.clone(), keys, groups }
+    }
+    let groups: Vec<Group> = placed.iter().map(|group| place(model, group, folder, folder)).collect();
+    if let Some(&index) = model.index_by_path.get(folder) {
+        model.indexes[index].groups = groups;
     }
 }
 

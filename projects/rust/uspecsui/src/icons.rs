@@ -118,15 +118,15 @@ pub fn folder_icon(path: &str) -> &'static str {
     }
 }
 
-/// The icon of a folder of the design, by its path in `design/`: a design system, its components, the channels, the folder of a channel,
-/// and its interaction contexts.
+/// The icon of a folder of the design, by its path in `design/`: a design system, its components, the channels, the folder of a channel
+/// design, by the ID of its channel, a group of them, by its path in kebab-case, and its interaction contexts.
 fn design_icon(path: &str) -> &'static str {
     let parts: Vec<&str> = path.split('/').collect();
     match parts.as_slice() {
-        ["ds"] | ["channels", _, "ds"] => "design-system",
-        ["ds", "components"] | ["channels", _, "ds", "components"] => "components",
+        ["ds", "components"] | ["ds", _, "components"] | ["channels", _, "ds", "components"] => "components",
+        ["ds"] | ["ds", _] | ["channels", _, "ds"] => "design-system",
         ["channels"] => "channels",
-        ["channels", _] => "window",
+        ["channels", channel] if channel.starts_with(|first: char| first.is_ascii_uppercase()) => "window",
         ["channels", _, "ic"] => "interactions",
         _ => "folder",
     }

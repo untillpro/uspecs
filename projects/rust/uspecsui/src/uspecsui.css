@@ -559,7 +559,7 @@ svg.sh-i.lg{width:24px;height:24px;flex-basis:24px;stroke-width:1.5}
 .sh-links.fields tr.identity .key{display:inline-flex;vertical-align:-2px;margin-right:var(--space-1)}
 .sh-links.fields tr.identity.none td+td{color:var(--text-faint)}
 
-/* the design of a product: the drawing of an interaction context, in a sandboxed frame of its own, with the switches of the themes and the layouts of its shell; its parts */
+/* the design of a product: the drawing of an interaction context, in a sandboxed frame of its own, with the switches of the themes and the layouts of its design system; its parts */
 .sh-drawing{padding:var(--space-4);border:1px dashed var(--line-strong);border-radius:var(--radius-md);overflow:hidden}
 .sh-drawing iframe{display:block;width:100%;height:240px;border:0;background:transparent}
 .sh-drawing-from{margin:var(--space-1-5) 0 0;color:var(--text-faint);font-size:12px}
