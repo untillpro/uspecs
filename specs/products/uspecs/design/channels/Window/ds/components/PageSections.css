@@ -1,0 +1,44 @@
+win-page-sections a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--size-control);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  font: 500 var(--font-size-small)/var(--leading-small) var(--font-sans);
+  cursor: pointer;
+}
+win-page-sections a:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+win-page-sections a.emphasis {
+  color: var(--text);
+  font-weight: 600;
+}
+win-page-sections a[aria-current] {
+  background: var(--accent-weak);
+  color: var(--accent);
+}
+win-page-sections .count {
+  color: var(--text-faint);
+  font-weight: 400;
+}
+/* Collapse all, or Expand all, at the right end of the bar: an icon button, as VS Code has it in the title of a view */
+win-page-sections .all {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: var(--size-control);
+  height: var(--size-control);
+  margin-left: auto;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+win-page-sections .all:hover {
+  background: var(--hover);
+  color: var(--text);
+}

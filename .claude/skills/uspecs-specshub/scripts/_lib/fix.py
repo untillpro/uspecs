@@ -1,4 +1,4 @@
-"""The links of a specification, and the `## contents` and the sections of the items of its README.md files, which --fix writes."""
+"""The links of a specification, and the `## contents` and the sections of the items of its _index.md files, which the checker writes."""
 
 from __future__ import annotations
 
@@ -7,10 +7,14 @@ import re
 from pathlib import Path
 
 from .format import (
-    CHANNEL_DS_FILES, CONTENTS, CONTENTS_ORDER, DESIGN, DS_FILES, GENERATED, GLOSSARY, GLOSSARY_SENTENCE, GLOSSARY_TITLE, ITEMS, LEGACY, LEGACY_DESCRIPTIONS, NAMED, NAVIGATION, NAVIGATION_SENTENCE, OVERVIEW, OVERVIEW_SENTENCE,
-    RENAMED_FIELDS, SECTIONS, SHELL, STATUS, STATUS_KINDS, TOKENS, TOKENS_CSS, TRACEABLE, TYPE, TYPE_WORDS, UNGROUPED,
+    FIX_COMMAND,
+    index_name,
+    CHANNEL_DS_FILES, CHANNELS, COMPONENT_KINDS, CONTENTS, CONTENTS_ORDER, DESIGN, DESIGN_FOLDER, DS, DS_FILES, IC_KINDS, GENERATED, GLOSSARY, GLOSSARY_SENTENCE, GLOSSARY_TAKEN_SENTENCE, GLOSSARY_TITLE, ITEMS, LEGACY, LEGACY_DESCRIPTIONS, NAMED, NAVIGATION, NAVIGATION_SENTENCE, OVERVIEW, OVERVIEW_SENTENCE,
+    RENAMED_FIELDS, SECTIONS, STATUS, STATUS_KINDS, TOKENS, TOKENS_CSS, TRACEABLE, TYPE, TYPE_WORDS, UNGROUPED,
 )
-from .load import Group, Index, Item, Loader, field_value, groups_of, variants_of
+from .items import Group, Index, Item, field_value, groups_of, variants_of
+from .load import Loader
+from .model import MODEL
 from .md import LABEL, Doc, Section, description, feature_title, first_sentence, natural, parse_doc, prose, readme_title, realign, table
 
 
@@ -69,7 +73,7 @@ class Fixer(Loader):
     # --- contents
 
     def readme_description(self, path: Path) -> str:
-        """What the README.md at `path` says of its folder: its own sentence, or the one that --fix writes for it (BR-28)."""
+        """What the _index.md at `path` says of its folder: its own sentence, or the one that the checker writes for it (BR-28)."""
         doc: Doc | None = next((doc for doc in self.docs if doc.path == path), None)
         if doc is None:
             return description(parse_doc(path)) if path.is_file() else ""
@@ -80,7 +84,7 @@ class Fixer(Loader):
         return written or default or ""
 
     def folder_contents(self, folder: Path) -> list[tuple[str, str, str]]:
-        """What sits next to the README.md of a folder, but item files and `.feature` files, which its index lists, as label, relative link, and what
+        """What sits next to the _index.md of a folder, but item files and `.feature` files, which its index lists, as label, relative link, and what
         it holds, in the order of the format; the root lists its overview first, which `entries` leaves out as a dot-file, then its glossary, if any."""
         order: dict[str, int] = {name: index for index, name in enumerate(CONTENTS_ORDER)}
         entries: list[Path] = sorted(
@@ -89,17 +93,56 @@ class Fixer(Loader):
         )
         result: list[tuple[str, str, str]] = [("Overview", OVERVIEW, OVERVIEW_SENTENCE)] if folder == self.root else []
         if folder == self.root and (folder / GLOSSARY).is_file():
-            result.append((GLOSSARY_TITLE, GLOSSARY, GLOSSARY_SENTENCE))
-        if self.design_system is not None and folder == self.design_system.file.parent:
-            # tokens.css is listed with the tokens it is written from, before --fix writes it
+            result.append((GLOSSARY_TITLE, GLOSSARY, GLOSSARY_SENTENCE if self.glossary_link is None else GLOSSARY_TAKEN_SENTENCE))
+        if any(folder == system.file.parent for system in self.design_systems):
+            # tokens.css is listed with the tokens it is written from, before the checker writes it
             result += [(name, name, held) for name, held in DS_FILES.items() if (folder / (TOKENS if name == TOKENS_CSS else name)).is_file()]
-        if any(folder == system.file.parent for system in self.channel_systems):
+        if any(folder == system.file.parent for system in self.extensions):
             result += [(name, name, held) for name, held in CHANNEL_DS_FILES.items() if (folder / name).is_file()]
-        if any(design.file.parent == folder for design in self.ui_designs) and any(item.kind == SHELL and item.file.parent == folder for item in self.items):
+        if any(design.file.parent == folder and MODEL.is_a(design.kind, "UIChannelDesign") for design in self.channel_designs):
             result.append(("Navigation map", NAVIGATION, NAVIGATION_SENTENCE))
         for entry in entries:
-            result.append((readme_title(entry / "README.md") or entry.name, f"{entry.name}/README.md", self.readme_description(entry / "README.md")))
+            if folder == self.root / DESIGN_FOLDER and entry.name == DS:
+                # `ds/` has no index of its own: each of its design systems is listed by its own
+                for system in sorted(self.entries(entry), key=lambda system: system.name):
+                    if (system / index_name()).is_file():
+                        result.append((readme_title(system / index_name()) or system.name, f"{DS}/{system.name}/{index_name()}", self.readme_description(system / index_name())))
+                continue
+            result.append((readme_title(entry / index_name()) or entry.name, f"{entry.name}/{index_name()}", self.readme_description(entry / index_name())))
         return result
+
+    def channels_block(self) -> list[str]:
+        """The sections of `design/channels/_index.md`, which the checker writes whole: the channels that have a design, in the groups of
+        `channels/_index.md`, with the class of the design of each and the design systems it draws with, `extended` when it has an extension."""
+        designs: dict[str, Item] = {design.id: design for design in self.channel_designs}
+        index: Index | None = next((index for index in self.indexes if index.doc.path == self.root / CHANNELS / index_name()), None)
+
+        def rows(keys: list[str]) -> list[str]:
+            chosen: list[Item] = [designs[key] for key in keys if key in designs]
+            listed: list[list[str]] = []
+            for design in sorted(chosen, key=lambda design: natural(design.id)):
+                system: Item | None = self.system_of_design.get(design)
+                systems: list[str] = [*([system.id] if system is not None else []), *(["extended"] if any(extension.container is design for extension in self.extensions) else [])]
+                listed.append([f"[`{design.id}`]({design.id}/{index_name()})", design.kind, ", ".join(systems)])
+            return table(["Channel", "Type", "Design systems"], listed) if listed else []
+
+        block: list[str] = []
+        placed: set[str] = set()
+
+        def section(group: Group) -> list[str]:
+            placed.update(group.keys)
+            inner: list[str] = [line for each in group.groups for line in section(each)]
+            table_lines: list[str] = rows(group.keys)
+            if not table_lines and not inner:
+                return []
+            return [group.heading, "", *([*table_lines, ""] if table_lines else []), *inner]
+
+        for group in index.groups if index is not None else []:
+            block += section(group)
+        rest: list[str] = [key for key in designs if key not in placed]
+        if rest and (table_lines := rows(rest)):
+            block = [f"## {UNGROUPED if block else ITEMS}", "", *table_lines, "", *block]
+        return block
 
     def contents_section(self, doc: Doc) -> Section | None:
         return next((section for section in doc.sections if section.level == 2 and section.title == CONTENTS), None)
@@ -126,19 +169,19 @@ class Fixer(Loader):
             ]
             return table(["ID", "Variants", "Groups"], variations)
         headers: list[str] = [
-            "ID", "Name", *(["Primary actor"] if kind == "UC" else []), *(["Tag"] if kind == "Component" else []), *(["Status"] if kind in STATUS_KINDS | DESIGN else []),
-            *(["Anatomy"] if kind == "InteractionContext" else []),
+            "ID", "Name", *(["Primary actor"] if kind == "UC" else []), *(["Tag"] if kind in COMPONENT_KINDS else []), *(["Status"] if kind in STATUS_KINDS | DESIGN else []),
+            *(["Anatomy"] if kind in IC_KINDS else []),
         ]
         rows: list[list[str]] = []
         for item in sorted(items, key=lambda item: natural(item.id)):
             row: list[str] = [self.link(item), item.name or ""]
             if kind == "UC":
                 row.append(field_value(item, "primary_actor") or "")
-            if kind == "Component":
+            if kind in COMPONENT_KINDS:
                 row.append(field_value(item, "tag") or "")
             if kind in STATUS_KINDS | DESIGN:
                 row.append(field_value(item, STATUS) or "")
-            if kind == "InteractionContext":
+            if kind in IC_KINDS:
                 row.append(f"[{item.id}.html]({item.id}.html)")
             rows.append(row)
         return table(headers, rows)
@@ -165,7 +208,7 @@ class Fixer(Loader):
         return table(headers, [row for _, row in sorted(rows, key=lambda row: natural(row[0]))]) if rows else []
 
     def grouped_block(self, folder: Path, index: Index) -> list[str]:
-        """The sections of the README.md of a Grouped folder below its body: `## Contents`, its subfolders; `## Items`, or `## Ungrouped` once it has
+        """The sections of the _index.md of a Grouped folder below its body: `## Contents`, its subfolders; `## Items`, or `## Ungrouped` once it has
         a group, the items in no group; then its groups, each header as the person wrote it, with the table of the rows they placed in it."""
         block: list[str] = []
         if listed := self.folder_contents(folder):
@@ -192,12 +235,19 @@ class Fixer(Loader):
         return block
 
     def rewritten(self, doc: Doc, describe: bool = True) -> list[str]:
-        """The lines of a README.md with the `## Contents` and the sections of its items that the checker writes, in place of those it wrote
+        """The lines of an _index.md with the `## Contents` and the sections of its items that the checker writes, in place of those it wrote
         before, in lowercase; and, with `describe`, the sentence of the skill after its title when it says nothing of what it holds (BR-28)."""
         folder: Path | None = next((folder for listed, folder in self.listing if listed is doc), None)
         index: Index | None = next((index for index in self.indexes if index.doc is doc), None)
         lines: list[str] = list(doc.lines)
-        if index is not None and index.grouped and folder is not None:
+        if doc is self.channels_index:
+            at: int = next((number for number, line in enumerate(lines) if line.startswith("## ")), len(lines))
+            head: list[str] = lines[:at]
+            while head and not head[-1].strip():
+                head.pop()
+            sections: list[str] = self.channels_block()
+            lines = [*head, "", *sections] if sections else head
+        elif index is not None and index.grouped and folder is not None:
             at: int = next((number for number, line in enumerate(lines) if line.startswith("## ")), len(lines))
             head: list[str] = lines[:at]
             while head and not head[-1].strip():
@@ -234,14 +284,14 @@ class Fixer(Loader):
             return "\n".join(lines).rstrip().split("\n")
 
         if trimmed(self.rewritten(doc, describe=False)) != trimmed(doc.lines):
-            self.error(doc.path, 1, "BR-17", f"`## {CONTENTS}` or the sections of its items do not list exactly what this folder holds; run with --fix")
+            self.error(doc.path, 1, "BR-17", f"`## {CONTENTS}` or the sections of its items do not list exactly what this folder holds; run `{FIX_COMMAND}`")
 
     def check_descriptions(self) -> None:
-        """Every README.md says what its folder holds in a sentence right after its title (BR-28)."""
+        """Every _index.md says what its folder holds in a sentence right after its title (BR-28)."""
         for doc, default in self.readmes:
             if not description(doc):
-                fix: str = "run with --fix, which writes the sentence of the skill" if default else "write one that says what its folder holds"
-                self.error(doc.path, 1, "BR-28", f"this README.md says nothing of what its folder holds in a sentence right after its title; {fix}")
+                fix: str = f"run `{FIX_COMMAND}`, which writes the sentence of the skill" if default else "write one that says what its folder holds"
+                self.error(doc.path, 1, "BR-28", f"this index says nothing of what its folder holds in a sentence right after its title; {fix}")
 
     def renamed(self, doc: Doc, lines: list[str]) -> list[str]:
         """The lines of the file of an item with the fields its element renamed under their new names, e.g. the `roles` of a Channel as `actors`."""

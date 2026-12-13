@@ -1,0 +1,285 @@
+/* --- the page */
+
+.page {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-4) var(--space-8) 48px;
+  background: var(--canvas);
+}
+
+:root[data-look="warm"] .page {
+  padding: var(--space-6) 40px 56px;
+}
+
+.page article {
+  max-width: 880px;
+}
+
+.sh-head .kindline {
+  flex-wrap: wrap;
+}
+
+.sh-head .kindline .file {
+  margin-left: auto;
+  color: var(--text-faint);
+  font-size: 11px;
+}
+
+.sh-head .kindline .fi.product {
+  display: inline-flex;
+}
+
+/* the version of the format on the Product page, in warning when uspecsui reads an older one */
+.sh-head .kindline .version.newer {
+  color: var(--warning);
+}
+
+.sh-head h1 .acts .sh-star {
+  opacity: 1;
+}
+
+.sh-fields dd {
+  display: block;
+}
+
+.sh-fields ul.bullets {
+  margin: var(--space-1) 0 0;
+  padding-left: 18px;
+}
+
+.sh-sec h3 {
+  margin: var(--space-3) 0 var(--space-1);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+ul.bullets {
+  margin: var(--space-1) 0;
+  padding-left: 18px;
+}
+
+ul.plain {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+ul.plain > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 3px 0;
+}
+
+li.focus {
+  border-radius: var(--radius-sm);
+  background: var(--warning-weak);
+}
+
+/* A link to an item: its kind tile and its ID */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chip:hover {
+  text-decoration: none;
+}
+
+.chip:hover .sh-ref,
+.chip:hover > span:last-child {
+  text-decoration: underline;
+}
+
+.part {
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.via {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.sh-links td {
+  height: auto;
+  min-height: 28px;
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+
+.sh-path h3 .label {
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.sh-path h3 .condition {
+  font-weight: 400;
+}
+
+.upstreams {
+  color: var(--text-muted);
+}
+
+/* A requirement of a use case, a rule of an element, or a grant of an access rule, as a card under its owner: its head, the chip of its
+   ID, its name, its status, and where it applies; its statement, in the face of a description; its fields, small; and its body */
+.statement {
+  margin: 0 0 var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.statement .head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.statement .head .title {
+  font-weight: 600;
+}
+
+/* the steps and the paths of the use case that cite a requirement, at the end of its head */
+.statement .head .at {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1);
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+}
+
+.statement .sh-desc {
+  margin: var(--space-1-5) 0 0;
+}
+
+.statement .sh-fields {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-small);
+}
+
+.statement .sh-body {
+  margin-top: var(--space-2);
+}
+
+/* A diagram of Mermaid in a body, its SVG no wider than the page, scaled down to it, and centred; its source, when it cannot be drawn,
+   with a note under it */
+.sh-body .sh-diagram {
+  margin: var(--space-3) 0 0;
+}
+
+.sh-diagram {
+  position: relative;
+}
+
+.sh-diagram > svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+
+/* The tools of a diagram, at its top right, shown on a hover, as GitHub has them; its overlay over the window, its panel nearly the
+   window, its bar at its top right, the diagram moved by a drag */
+.sh-diagram-tools {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  display: flex;
+  gap: var(--space-0-5);
+  padding: var(--space-0-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--raised);
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+
+.sh-diagram:hover .sh-diagram-tools,
+.sh-diagram-tools:focus-within {
+  opacity: 1;
+}
+
+.sh-diagram-tool {
+  display: inline-grid;
+  place-items: center;
+  padding: var(--space-0-5);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.sh-diagram-tool:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.sh-diagram-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: var(--scrim);
+}
+
+.sh-diagram-panel {
+  position: relative;
+  width: calc(100vw - 48px);
+  height: calc(100vh - 48px);
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+  box-shadow: var(--shadow-popover);
+}
+
+.sh-diagram-bar {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  z-index: 1;
+  display: flex;
+  gap: var(--space-0-5);
+  padding: var(--space-0-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--raised);
+}
+
+.sh-diagram-view {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+}
+
+.sh-diagram-view.moving {
+  cursor: grabbing;
+}
+
+.sh-diagram-view svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  transform-origin: 0 0;
+}
+
+.sh-diagram .sh-diagram-note {
+  margin: var(--space-1) 0 0;
+  color: var(--text-faint);
+  font-size: var(--font-size-small);
+}
+

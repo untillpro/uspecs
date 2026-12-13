@@ -1,0 +1,174 @@
+win-glossary {
+  display: block;
+}
+win-glossary .search {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) 0;
+  background: var(--canvas);
+}
+win-glossary .box {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-1-5);
+  height: var(--size-input);
+  padding: 0 var(--space-2);
+  border: var(--size-line) solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--raised);
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+}
+win-glossary .box.on {
+  border-color: var(--accent);
+  color: var(--text);
+}
+win-glossary input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+}
+win-glossary input::placeholder {
+  color: var(--text-faint);
+}
+win-glossary .clear {
+  display: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+win-glossary .box.on .clear {
+  display: grid;
+}
+win-glossary .count {
+  padding: 0;
+  background: none;
+  color: var(--text-faint);
+  font: 500 var(--font-size-small)/var(--leading-small) var(--font-sans);
+  white-space: nowrap;
+}
+/* Collapse all, or Expand all, after the count: an icon button, as VS Code has it in the title of a view */
+win-glossary .all {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--size-control);
+  height: var(--size-control);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+win-glossary .all:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+win-glossary .sec {
+  margin-bottom: var(--space-5);
+}
+win-glossary .collapsed {
+  margin-bottom: var(--space-1);
+}
+/* The heading of a section: on the page, as the h2 of an item page, with a strong line under it, which holds in every theme */
+win-glossary .head {
+  position: sticky;
+  top: calc(var(--size-input) + 2 * var(--space-2));
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  margin: 0;
+  padding: var(--space-1-5) 0;
+  border-bottom: var(--size-line) solid var(--line-strong);
+  background: var(--canvas);
+  color: var(--text);
+  font: 600 var(--font-size-prose)/var(--leading-body) var(--font-sans);
+  cursor: pointer;
+  user-select: none;
+}
+win-glossary .head .tw {
+  display: inline-flex;
+  color: var(--text-muted);
+}
+/* The name: a link to the page of its context, or to the Product page; the rest of the heading collapses */
+win-glossary .head .name {
+  color: inherit;
+  text-decoration: none;
+}
+win-glossary .head .name:hover {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}
+win-glossary .head .tw:focus-visible,
+win-glossary .head .name:focus-visible {
+  border-radius: var(--radius-xs);
+  outline: var(--size-focus) solid var(--accent);
+}
+win-glossary .head .count {
+  margin-left: auto;
+}
+[data-theme="warm-light"] win-glossary .head .name,
+[data-theme="warm-dark"] win-glossary .head .name {
+  font-family: var(--font-serif);
+}
+/* The table: Term and Definition, as the tables of an item page, in sans in every theme */
+win-glossary table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font: 400 var(--font-size-body)/var(--leading-body) var(--font-sans);
+}
+win-glossary col.name-col {
+  width: 28%;
+}
+win-glossary th {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: var(--size-line) solid var(--line);
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+  font-weight: 400;
+  text-align: left;
+}
+win-glossary td {
+  padding: var(--space-1-5) var(--space-2);
+  border-bottom: var(--size-line) solid var(--line);
+  color: var(--text);
+  vertical-align: top;
+}
+win-glossary td.term {
+  font-weight: 600;
+}
+win-glossary tbody tr:hover td {
+  background: var(--hover);
+}
+win-glossary mark {
+  border-radius: var(--radius-xs);
+  background: var(--accent-weak);
+  color: var(--text);
+}
+win-glossary .ref {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-small);
+}
+win-glossary .todo {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-xs);
+  background: var(--warning-weak);
+  color: var(--warning);
+  font: 500 var(--font-size-small)/var(--leading-small) var(--font-mono);
+}
+win-glossary .none {
+  margin: 0;
+  color: var(--text-muted);
+}

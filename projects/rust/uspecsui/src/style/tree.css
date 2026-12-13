@@ -1,0 +1,392 @@
+/* --- the tree */
+
+ul.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sh-row .nm.context {
+  font-weight: 600;
+}
+
+.sh-row .end .sh-dot {
+  width: 6px;
+  height: 6px;
+  flex-basis: 6px;
+}
+
+/* Collapse all, after the count on the line Products, as VS Code has Collapse Folders on the line of the root of its tree: always
+   shown, in the colour of the count, and in the accent under the pointer */
+.sh-row.root .collapse {
+  width: 20px;
+  height: 20px;
+  color: var(--text-muted);
+}
+
+.sh-row.root .collapse:hover {
+  color: var(--accent);
+}
+
+/* A status that waits, deferred: muted, a grey dot and a grey badge, as it is no warning */
+.sh-dot.muted {
+  background: var(--text-muted);
+}
+
+.sh-badge.muted {
+  background: var(--neutral-weak);
+  color: var(--text-muted);
+}
+
+.sh-tree .fi.product {
+  display: inline-flex;
+  color: var(--text-muted);
+}
+
+.sh-tree.tint .fi.product {
+  color: var(--product);
+}
+
+/* The bar of the tree: Starred only and the worksets, which filter what the tree shows */
+
+.tree-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1-5) var(--space-2);
+  background: var(--surface);
+  user-select: none;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 22px;
+  padding: 0 var(--space-1-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.toggle:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.toggle.on {
+  border-color: var(--accent);
+  background: var(--accent-weak);
+  color: var(--text);
+}
+
+.toggle.level {
+  min-width: 24px;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.toggle.star-only.on {
+  color: var(--star);
+}
+
+.toggle svg {
+  width: 14px;
+  height: 14px;
+}
+
+:root[data-look="warm"] .toggle {
+  border-radius: var(--radius-pill);
+}
+
+.tree-bar .separator {
+  padding: 0 2px;
+  color: var(--line-strong);
+}
+
+.tree-bar .separator.over {
+  border-radius: var(--radius-sm);
+  background: var(--accent-weak);
+  color: var(--accent);
+}
+
+.toggle.view.over {
+  box-shadow: -3px 0 0 var(--accent);
+}
+
+/* The menu Views, the menu of a right click, and the dialog of a view */
+
+.views-menu,
+.actions {
+  position: fixed;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  padding: var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--raised);
+  box-shadow: var(--shadow-popover);
+  user-select: none;
+}
+
+.view-item,
+.actions button {
+  height: 26px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.view-item:hover,
+.actions button:hover {
+  background: var(--accent-fill);
+  color: var(--on-accent);
+}
+
+.view-item.on {
+  color: var(--accent);
+}
+
+.view-item.over {
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.view-item.end {
+  height: auto;
+  min-height: 8px;
+  padding: 2px var(--space-2);
+  color: var(--text-muted);
+  font-size: 12px;
+  cursor: default;
+}
+
+.view-item.end:hover {
+  background: none;
+  color: var(--text-muted);
+}
+
+.actions button.delete {
+  color: var(--danger);
+}
+
+/* The list of the history under Back or Forward, its pages with their marks; and the menu of a right click on the page, with keys */
+
+.actions.history {
+  max-width: 420px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.actions.history button {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.actions.history button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The menu of a right click, on the page or on a row of the tree, at the point clicked: its submenu Open on Remote (Web) to its right,
+   or to its left when the window has no room; an item that does nothing now dimmed */
+
+.sh-menu.context {
+  position: fixed;
+  z-index: 30;
+}
+
+.sh-menu.context .mi {
+  position: relative;
+}
+
+.sh-menu.context .sub {
+  position: absolute;
+  top: calc(-1 * var(--space-1) - 1px);
+  left: 100%;
+  margin-left: var(--space-1);
+  color: var(--text);
+}
+
+.sh-menu.context .sub.left {
+  right: 100%;
+  left: auto;
+  margin-right: var(--space-1);
+  margin-left: 0;
+}
+
+.sh-menu .mi.off,
+.sh-menu .mi.off:hover {
+  background: none;
+  color: var(--text-muted);
+  opacity: 0.5;
+  cursor: default;
+}
+
+.sh-menu .mi.off:hover .kbd {
+  border-color: var(--line-strong);
+  background: var(--raised);
+  color: var(--text-muted);
+}
+
+/* A tab pinned, its pin always shown where the × is; a tab dragged dimmed, and the edge of the tab it would go to in the accent */
+
+.sh-tab.pinned .x {
+  visibility: visible;
+}
+
+.sh-tab.dragged {
+  opacity: 0.5;
+}
+
+.sh-tab.drop-before {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.sh-tab.drop-after {
+  box-shadow: inset -2px 0 0 var(--accent);
+}
+
+/* The palette of Open on Remote From…: its box, and its list, which scrolls */
+
+.sh-palette.remote-pick .q input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+}
+
+.sh-palette.remote-pick .list {
+  max-height: 50vh;
+  overflow-y: auto;
+  padding-bottom: var(--space-1);
+}
+
+.sh-palette.remote-pick .opt.none {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 96px;
+  background: var(--scrim);
+}
+
+.dialog {
+  width: 440px;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: var(--shadow-dialog);
+}
+
+.dialog h3 {
+  margin: 0 0 var(--space-3);
+  font-size: 14px;
+}
+
+.dialog .field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-2) 0;
+}
+
+.dialog .field .field-label {
+  width: 70px;
+  color: var(--text-muted);
+}
+
+.dialog .field label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.dialog input[type="text"] {
+  flex: 1;
+  height: 26px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+}
+
+.dialog input[type="text"]:focus {
+  border-color: transparent;
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.dialog .warning,
+.dialog .note {
+  margin: var(--space-1) 0 0 82px;
+  color: var(--warning);
+}
+
+.dialog .note {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.dialog-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.dialog-buttons button {
+  height: 26px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.dialog-buttons button.on {
+  border-color: var(--accent-fill);
+  background: var(--accent-fill);
+  color: var(--on-accent);
+}
+
+.dialog-buttons button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+

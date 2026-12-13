@@ -1,0 +1,66 @@
+win-spec-search {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+}
+win-spec-search .seg {
+  display: flex;
+  gap: var(--space-0-5);
+  padding: var(--space-0-5);
+  border-radius: var(--radius-sm);
+  background: var(--hover);
+  font-size: var(--font-size-small);
+}
+win-spec-search .seg span {
+  flex: 1;
+  border-radius: var(--radius-xs);
+  color: var(--text-muted);
+  text-align: center;
+}
+win-spec-search .seg .on {
+  background: var(--raised);
+  box-shadow: 0 0 0 var(--size-line) var(--line);
+  color: var(--text);
+}
+win-spec-search .box {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  height: var(--size-input);
+  padding: 0 var(--space-2);
+  border: var(--size-line) solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--raised);
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+}
+win-spec-search .box {
+  position: relative;
+}
+win-spec-search .busy {
+  position: absolute;
+  right: var(--space-2);
+  bottom: 0;
+  left: var(--space-2);
+  height: var(--space-0-5);
+  overflow: hidden;
+}
+win-spec-search .busy span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 30%;
+  background: var(--accent);
+}
+win-spec-search .box.on {
+  border-color: var(--accent);
+  color: var(--text);
+}
+win-spec-search .hint {
+  color: var(--text-faint);
+}
+win-spec-search .found {
+  margin-left: auto;
+  color: var(--text-faint);
+  white-space: nowrap;
+}

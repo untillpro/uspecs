@@ -1,0 +1,32 @@
+/* Written by `uspecs.py fix` from the parts in `components/`, `_shared` first, then each component by its name; edit the parts, never this file */
+
+/* --- components/Frame.css */
+kit-frame {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-sheet);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: var(--font-body);
+}
+kit-frame header {
+  color: var(--color-muted);
+  font-size: var(--font-small);
+}
+
+/* --- components/Tickets.css */
+kit-tickets {
+  display: flex;
+  gap: var(--space-3);
+}
+kit-tickets article {
+  flex: 1;
+  padding: var(--space-3);
+  border: var(--size-line) solid var(--color-line);
+  border-radius: var(--radius-control);
+}
+kit-tickets .table {
+  font-weight: var(--font-strong);
+}

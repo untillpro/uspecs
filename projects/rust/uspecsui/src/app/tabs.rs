@@ -69,12 +69,16 @@ pub(super) fn EditorTabs() -> Element {
 
 /// What a tab names: the mark of its page, its label, and its title, which names its product too.
 pub(super) fn tab_label(hub: &Hub, page: &Page) -> (Element, String, String) {
+    if let Page::Hub(key) = page {
+        return hub_label(hub, key);
+    }
     let Some(model) = shown_product(hub, page) else {
         return (rsx! {}, String::new(), String::new());
     };
     let product = product_title(model);
     match page {
         Page::Product(_) => (rsx! { span { class: "sh-kind product", title: "Product", "PRD" } }, product.clone(), format!("{product}, its Product page")),
+        Page::Hub(_) => (rsx! {}, String::new(), String::new()),
         Page::Item(key) => match hub.item(key) {
             Some((model, index)) => {
                 let item = &model.items[index];
@@ -201,6 +205,9 @@ pub(super) fn tab_view(hub: &Hub, state: State, at: usize, tab: &state::EditorTa
 /// The breadcrumbs of a page: its product, then the folders, the groups, the Context, and the Feature down to it, then its item, the
 /// part of an item after the item; each opens its page, as a link does.
 pub(super) fn crumbs(hub: &Hub, state: State, page: &Page) -> Element {
+    if let Page::Hub(key) = page {
+        return hub_crumbs(hub, state, key);
+    }
     let Some(model) = shown_product(hub, page) else {
         return rsx! {};
     };
@@ -217,6 +224,7 @@ pub(super) fn crumbs(hub: &Hub, state: State, page: &Page) -> Element {
             None => (String::new(), Vec::new()),
         },
         Page::Collection(key) => (hub::split(key).1.to_string(), Vec::new()),
+        Page::Hub(_) => (String::new(), Vec::new()),
     };
     let groups = groups(model);
     let mut prefix = String::new();

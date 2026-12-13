@@ -25,7 +25,8 @@ pub(super) fn body_rows(blocks: &[Block]) -> usize {
 }
 
 /// A block: a paragraph, as the description of the item; a list, of bullets or numbered, its entries each with what is indented under
-/// it; a table, as the tables of the page, its header row as its header; a fenced block of code, as written; or a quote, its blocks
+/// it; a table, as the tables of the page, its header row as its header; a fenced block of code, as written, but one of `mermaid`
+/// drawn as its diagram; or a quote, its blocks
 /// within it.
 fn block_view(model: &Model, state: State, from: usize, position: usize, block: &Block) -> Element {
     match block {
@@ -70,6 +71,7 @@ fn block_view(model: &Model, state: State, from: usize, position: usize, block: 
                 }
             }
         },
+        Block::Code { info, lines } if is_diagram(info) => diagram_view(position, &lines.join("\n")),
         Block::Code { info, lines } => {
             let text = lines.join("\n");
             rsx! {
@@ -133,5 +135,5 @@ fn mark_view(model: &Model, state: State, from: usize, at: usize, todo: Todo, sp
     }
 }
 
-/// The opening of a mark of an open question, as `check.py` finds it in a line.
+/// The opening of a mark of an open question, as `uspecs.py` finds it in a line.
 const TODO: &str = "// TODO";

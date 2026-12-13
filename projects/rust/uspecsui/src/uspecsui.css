@@ -1,9 +1,9 @@
-/* uspecsui: tokens and workbench stylesheet. Its tokens are those of the design of its specification, specs/products/uspecsui/design, which scripts/tokens.mjs writes here; its rules are the app's.
+/* uspecsui: tokens and workbench stylesheet. Its tokens are those of its design system in the Library of the specification, specs/library/design-systems/uspecs, which scripts/tokens.mjs writes here; its rules are the app's.
    Two settings, on <html>:
      Look:       data-look="warm" for the warm look; absent for the code-editor look
      Appearance: data-theme="light" or "dark" to pin it; absent to follow the system (dark when it says nothing) */
 
-/* tokens: written by scripts/tokens.mjs from specs/products/uspecsui/design/ds/tokens.css; never edit them by hand */
+/* tokens: written by scripts/tokens.mjs from specs/library/design-systems/uspecs/tokens.css; never edit them by hand */
 /* code-editor look */
 :root {
   --chrome: #111317;
@@ -559,7 +559,7 @@ svg.sh-i.lg{width:24px;height:24px;flex-basis:24px;stroke-width:1.5}
 .sh-links.fields tr.identity .key{display:inline-flex;vertical-align:-2px;margin-right:var(--space-1)}
 .sh-links.fields tr.identity.none td+td{color:var(--text-faint)}
 
-/* the design of a product: the drawing of an interaction context, in a sandboxed frame of its own, with the switches of the themes and the layouts of its shell; its parts */
+/* the design of a product: the drawing of an interaction context, in a sandboxed frame of its own, with the switches of the themes and the layouts of its design system; its parts */
 .sh-drawing{padding:var(--space-4);border:1px dashed var(--line-strong);border-radius:var(--radius-md);overflow:hidden}
 .sh-drawing iframe{display:block;width:100%;height:240px;border:0;background:transparent}
 .sh-drawing-from{margin:var(--space-1-5) 0 0;color:var(--text-faint);font-size:12px}
@@ -724,9 +724,14 @@ svg.sh-i.lg{width:24px;height:24px;flex-basis:24px;stroke-width:1.5}
 .sh-star.on{color:var(--star)}
 .sh-head .sh-star{width:26px;height:26px}
 .sh-head .sh-star svg{width:18px;height:18px}
+/* the Collapse of a row with open rows under it, before its star, shown while the mouse is over the row */
+.sh-row .sh-fold{width:18px;height:18px;padding:0;flex:0 0 18px;color:var(--text-faint);opacity:0}
+.sh-row .sh-fold svg{width:14px;height:14px}
+.sh-row:hover .sh-fold{opacity:1}
+.sh-row .sh-fold:hover{color:var(--text)}
 .sh-row .where{color:var(--text-faint);font-size:11px;overflow:hidden;text-overflow:ellipsis}
 
-/* Spec Hub: one view, one tree; Products and Projects are its two top-level groups */
+/* Specifications Hub: one view, one tree; Products and Projects are its two top-level groups */
 .sh-row.root{height:24px;margin-top:2px;cursor:default}
 /* the fixed row that names the hub, above Products and Projects: its name as it is, in the text colour */
 .sh-row.hub{height:26px;cursor:default}
@@ -755,7 +760,7 @@ svg.sh-i.lg{width:24px;height:24px;flex-basis:24px;stroke-width:1.5}
 .sh-menu .mi:hover .key,.sh-menu .mi.on .key{color:var(--on-accent)}
 .sh-impact-dot{width:6px;height:6px;border-radius:50%;background:var(--work);flex:0 0 6px}
 
-/* the search of Spec Hub, under the worksets: Names or Contents, and the box, always there, outlined in accent while it has text */
+/* the search of Specifications Hub, under the worksets: Names or Contents, and the box, always there, outlined in accent while it has text */
 .sh-searchbar{display:flex;flex-direction:column;gap:var(--space-1-5);padding:0 var(--space-2) var(--space-2)}
 .sh-seg{display:flex;gap:2px;padding:2px;border-radius:var(--radius-sm);background:var(--hover)}
 .sh-seg button{flex:1;height:22px;border:0;border-radius:var(--radius-xs);background:none;color:var(--text-muted);font:inherit;font-size:12px;cursor:pointer}
@@ -768,6 +773,14 @@ svg.sh-i.lg{width:24px;height:24px;flex-basis:24px;stroke-width:1.5}
 .sh-find .n{margin-left:auto;color:var(--text-muted);font-size:11px;white-space:nowrap}
 .sh-find .ph{flex:1}
 .sh-find .x{width:20px;height:20px}
+/* The row at the end of the tree that counts the lines found, not shown */
+.sh-more{margin:var(--space-1) 0;padding:0 var(--space-2);color:var(--text-muted);font-size:12px}
+/* The bar of the box while a search runs, or the files are listed: a short stroke moving along its bottom edge */
+.sh-find{position:relative}
+.sh-find .sh-busy{position:absolute;left:var(--space-1);right:var(--space-1);bottom:0;height:2px;overflow:hidden;pointer-events:none}
+.sh-find .sh-busy::before{content:"";position:absolute;top:0;bottom:0;width:30%;border-radius:1px;background:var(--accent);animation:sh-busy 1s ease-in-out infinite}
+@keyframes sh-busy{from{left:-30%}to{left:100%}}
+@media (prefers-reduced-motion:reduce){.sh-find .sh-busy::before{width:100%;left:0;animation:none;opacity:.5}}
 .sh-find svg{flex:0 0 14px;width:14px;height:14px}
 /* the text matched, in a row of the tree; a line of an item that matches in Contents, under its item */
 .sh-tree mark{border-radius:2px;background:var(--accent-weak);color:inherit}

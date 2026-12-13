@@ -1,0 +1,21 @@
+# Starred
+
+The one set of stars of the specification open: the items and the groups starred, and whether the tree shows only them.
+
+- status: approved
+- type: Entity
+- identity: one per specification open
+- fields:
+  - items*: [`Item`], by their keys, of any product of the hub
+  - groups*: [`Product`] | [`Group`], each whole, with the items it gets later
+  - others*: [`Deliverable`] | [`Project`] | [`RuleSet`], by their keys, and the rules of a rule set by theirs; and the sections of the hub, Products, the Library, Deliverables, and Projects, each whole, with what it gets later
+  - only: bool, whether the tree shows only what is starred
+
+The tree shows the stars of the hub whole; those of a product, a project, or a rule set that went stay, and come back with it; a placeholder of the Library cannot be starred. The star of a Context stars its group.
+
+[`Item`]: ../../hub/model/Item.md
+[`Product`]: ../../hub/model/Product.md
+[`Group`]: ../../hub/model/Group.md
+[`Deliverable`]: ../../hub/model/Deliverable.md
+[`Project`]: ../../hub/model/Project.md
+[`RuleSet`]: ../../hub/model/RuleSet.md

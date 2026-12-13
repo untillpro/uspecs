@@ -1,0 +1,73 @@
+# App
+
+The window of the app: its tree of the hub, its tabs and pages, the drawings of the design, the panel, the menus, the worksets, and Find in the page, drawn with Dioxus from the snapshots of the hub.
+
+- path: `src/app/`
+
+## Components
+
+- Window, `src/main.rs`, `src/app/mod.rs`, `src/app/window.rs`, `src/app/session.rs`, `src/app/tabs.rs`, `src/app/bars.rs`, `src/app/saved.rs`, `src/icons.rs`, `src/style/`, `src/uspecsui.css`: `State` and `Controls` of `session.rs`, the signals of the window, given every part as a context; its tabs, its history, its bars, and what it keeps between runs; `main.rs` reads the arguments, the state, and the settings before it opens, and `mod.rs` joins the styles in the order of their cascade
+- Tree, `src/app/tree.rs`, `src/app/tree/`, `src/app/hubtree.rs`, `src/app/hubtree/`: the products and their collections, then the Library, the deliverables, and the projects of a workspace; a group open by its key in `State::expanded`
+- Pages, `src/app/pages.rs`, `src/app/pages/`, `src/app/hubpages.rs`, `src/app/hubpages/`, `src/app/body.rs`, `src/app/sections.rs`, `src/app/usecase.rs`, `src/app/glossary.rs`, `src/app/links.rs`, `src/app/files.rs`: the page of the active tab, a product's from its model, a workspace's from its Markdown; the files of projects in `State::files`; inline links resolved as `uspecs.py` resolves them
+- Drawings, `src/app/drawing.rs`, `src/app/diagrams.rs`, `src/anatomy.rs`, `src/vendor/`: the drawings of the design in a sandboxed frame; an anatomy page in a window of its own, under the protocol `anatomy`, as `dioxus` cancels its frame; Mermaid, vendored, its version in `diagrams.rs`
+- Panel, `src/app/panel.rs`, `src/log.rs`: the open questions, the problems, and Output, the lines read back of the log that `log.rs` writes, a file a day, for every part through `tracing`
+- Menus, `src/app/menus.rs`, `src/app/menus/`, `src/remote.rs`: the menu of a right click, with Open on Remote, which asks git for the remote `origin`; the Manage menu, its settings, and the check for updates
+- Worksets, `src/app/worksets.rs`: the sets of items and groups that the tree shows, in `State::worksets`, and the stars
+- Find, `src/app/find.rs`: Find in the page, a script outside the nodes that Dioxus draws, its marks by the CSS Custom Highlight API; Ctrl+Shift+F hands over to the search of the tree by contents
+
+## Flows
+
+The Window holds the state of the window, the signals of `State` and `Controls`, which every part reads as a context and changes; a page opens by `State::open`, which the Window places in a tab, and a part draws another inside its own, but never acts on another except through those signals. Only the Window takes the snapshots and the matches of the Hub, and saves the window to State; the Menus save the settings. The Window is a foundation part, with a diagram of its own.
+
+```mermaid
+flowchart TD
+  tree["Tree"]
+  pages["Pages"]
+  drawings["Drawings"]
+  menus["Menus"]
+  hub["Hub"]
+  state["State"]
+  specs[("Specifications")]:::technology
+  git["Git"]
+  npm["Npm"]
+  tree -->|ContextMenu, a right click on a row| menus
+  pages -->|a folder or a file of a project, off the UI thread| hub
+  pages -->|an interaction context, a component, a diagram| drawings
+  drawings -->|reads anatomy pages, design systems| specs
+  menus -->|Settings| state
+  menus -->|remote get-url origin, rev-parse| git
+  menus -->|the latest version asked| npm
+  classDef technology fill:#C9E7B7,color:#333
+```
+
+### Window
+
+What every other part opens a page through, and the one part that talks to the Hub and saves the window.
+
+```mermaid
+flowchart TD
+  starters["Launcher, Installer"]
+  window["Window"]
+  tree["Tree"]
+  pages["Pages"]
+  drawings["Drawings"]
+  panel["Panel"]
+  menus["Menus"]
+  worksets["Worksets"]
+  find["Find"]
+  hub["Hub"]
+  state["State"]
+  starters -->|the folder to open| window
+  window -->|the folder, the text searched| hub
+  hub -->|snapshots, search::Batch, off the UI thread| window
+  window -->|state::Window, Layout, Status| state
+  window -->|ContextMenu, a right click on the page or a tab| menus
+  window -->|close the anatomy windows| drawings
+  tree -->|Page, by State::open| window
+  pages -->|Page, by State::open| window
+  drawings -->|Page, by State::open| window
+  panel -->|Page, by State::open| window
+  menus -->|Back, Forward, a tab closed| window
+  worksets -->|state::Worksets, stars| window
+  find -->|SearchBy::Contents, unfold:key| window
+```

@@ -1,0 +1,182 @@
+win-uc-path .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-small);
+  white-space: nowrap;
+}
+win-uc-path .ref {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-small);
+}
+
+/* A path: a card, its rail by how it ends, grey back to a step, green success, and red fail; its head on the ground of the side, which a
+   click folds, its label, its condition, the step where it starts, and its ending; then its steps, each its number in a circle, its text,
+   the interaction contexts and the outcomes, and the chips of the extensions that start at it. The main path neutral as an extension is,
+   its border stronger and its label a dark pill */
+win-uc-path {
+  display: block;
+  margin-bottom: var(--space-2);
+  border: var(--size-line) solid var(--line);
+  border-left: var(--space-1) solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+}
+win-uc-path[ending="success"] {
+  border-left-color: var(--success);
+}
+win-uc-path[ending="fail"] {
+  border-left-color: var(--danger);
+}
+win-uc-path[main] {
+  border-color: var(--line-strong);
+  border-left-color: var(--success);
+}
+win-uc-path > .head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: var(--surface);
+  font-size: var(--font-size-small);
+  cursor: pointer;
+  user-select: none;
+}
+win-uc-path[collapsed] > .head {
+  border-radius: var(--radius-md);
+}
+win-uc-path > .head .tw {
+  display: grid;
+  place-items: center;
+  color: var(--text-faint);
+}
+win-uc-path[collapsed] > .head .tw {
+  transform: rotate(-90deg);
+}
+win-uc-path[collapsed] > :not(.head) {
+  display: none;
+}
+win-uc-path .label {
+  flex: none;
+  padding: var(--space-0-5) var(--space-1-5);
+  border-radius: var(--radius-sm);
+  background: var(--neutral-weak);
+  font: 600 var(--font-size-small)/var(--leading-small) var(--font-mono);
+}
+win-uc-path[main] .label {
+  background: var(--text);
+  color: var(--canvas);
+}
+win-uc-path .cond {
+  min-width: 0;
+  font-weight: 500;
+}
+win-uc-path .ups,
+win-uc-path .anystep,
+win-uc-path .at {
+  color: var(--text-muted);
+}
+win-uc-path .anystep {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+win-uc-path .at {
+  margin-left: auto;
+}
+win-uc-path .applies {
+  padding: var(--space-2) var(--space-3) 0 calc(var(--space-3) + var(--row-h) + var(--space-1-5));
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+}
+win-uc-path ol {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  list-style: none;
+}
+win-uc-path li {
+  display: grid;
+  grid-template-columns: calc(var(--row-h) + var(--space-1-5)) minmax(0, 1fr);
+  gap: 0 var(--space-2);
+  padding: var(--space-1) 0;
+  border-radius: var(--radius-sm);
+}
+win-uc-path li .n {
+  display: grid;
+  place-items: center;
+  width: var(--row-h);
+  height: var(--row-h);
+  border: var(--size-line) solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  font: 500 var(--font-size-small)/var(--leading-small) var(--font-mono);
+}
+win-uc-path li .text {
+  font-size: var(--font-size-prose);
+  line-height: var(--leading-prose);
+}
+win-uc-path li .meta,
+win-uc-path li .branches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  grid-column: 2;
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+}
+win-uc-path li .branches {
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+win-uc-path code {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-xs);
+  background: var(--neutral-weak);
+  font: 400 var(--font-size-small)/var(--leading-small) var(--font-mono);
+}
+win-uc-path .todo {
+  color: var(--warning);
+  font: 400 var(--font-size-small)/var(--leading-small) var(--font-mono);
+}
+win-uc-path .branch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-0-5);
+  padding: var(--space-0-5) var(--space-1-5);
+  border-radius: var(--radius-pill);
+  background: var(--neutral-weak);
+  color: var(--text-muted);
+  font: 400 var(--font-size-small)/var(--leading-small) var(--font-mono);
+  white-space: nowrap;
+  cursor: pointer;
+}
+win-uc-path .branch b {
+  font-weight: 600;
+}
+win-uc-path .branch.success {
+  background: var(--success-weak);
+  color: var(--success);
+}
+win-uc-path .branch.fail {
+  background: var(--danger-weak);
+  color: var(--danger);
+}
+win-uc-path {
+  transition: box-shadow 1.2s ease-out;
+}
+win-uc-path.flash {
+  box-shadow: 0 0 0 var(--size-focus) var(--accent);
+  transition: none;
+}
+[data-theme="warm-light"] win-uc-path .cond,
+[data-theme="warm-dark"] win-uc-path .cond,
+[data-theme="warm-light"] win-uc-path li .text,
+[data-theme="warm-dark"] win-uc-path li .text {
+  font-family: var(--font-serif);
+}

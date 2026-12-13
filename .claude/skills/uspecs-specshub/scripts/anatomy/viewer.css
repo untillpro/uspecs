@@ -90,6 +90,33 @@ a {
   border-radius: 8px;
   overflow: auto;
 }
+/* The outline of a device, one look for any layout that gives the size of its screen: a rounded dark bezel around a screen of that size,
+   which the drawing fills and scrolls in; with the layout of no size, `data-off`, the outline is gone and the drawing is laid out as without it */
+.anatomy-device {
+  width: fit-content;
+  margin: 0 auto;
+  padding: 12px;
+  border-radius: 36px;
+  background: #1b1b1d;
+  box-shadow: inset 0 0 0 1px #3c3c40, 0 8px 24px rgba(0, 0, 0, .25);
+}
+/* Each element of the drawing on a line of its own, across the width of the screen as in the flow of a page, and the lines down to its foot */
+.anatomy-screen {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: stretch;
+  overflow: auto;
+  border-radius: 24px;
+  background: #ffffff;
+}
+.anatomy-screen > *,
+.anatomy-screen > .anatomy-drawing > * {
+  flex: 1 1 100%;
+}
+.anatomy-device[data-off],
+.anatomy-device[data-off] > .anatomy-screen {
+  display: contents;
+}
 /* A named drawing: its elements are laid out as children of the stage, and the drawings not shown are hidden */
 .anatomy-drawing {
   display: contents;
@@ -137,10 +164,17 @@ a {
   font-family: ui-monospace, "Cascadia Mono", "SF Mono", monospace;
   font-size: 12px;
 }
-.anatomy-part-is {
+.anatomy-part-is,
+.anatomy-part-does {
   display: block;
   color: var(--anatomy-muted);
   font-size: 13px;
+}
+.anatomy-part-does {
+  margin-top: 4px;
+}
+.anatomy-part-on button {
+  outline: 2px solid var(--anatomy-mark);
 }
 .anatomy-outline {
   position: fixed;
@@ -173,6 +207,19 @@ a {
   margin-top: 6px;
   padding-top: 6px;
   border-top: 1px dashed var(--anatomy-mark);
+}
+/* The opening clause of a text alone, cut at four lines should it be longer, the whole being in the list of the parts */
+.anatomy-tip-is,
+.anatomy-tip-does {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+.anatomy-tip-more {
+  margin-top: 6px;
+  font-size: 12px;
+  opacity: .75;
 }
 @media (prefers-reduced-motion: reduce) {
   * {

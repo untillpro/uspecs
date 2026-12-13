@@ -3,13 +3,10 @@
 
 use super::*;
 
-/// Where an item of the design is, in the kind line of its page: its channel, or the design system that the channels share.
+/// Where an item of the design is, in the kind line of its page: its channel, or its design system.
 pub(super) fn design_place(model: &Model, state: State, design: &str) -> Element {
-    if design == "ds" {
-        let open = collection_page_of(model, "design/ds");
-        return rsx! {
-            a { class: "sh-ref", onclick: move |event| state.click(&event, open.clone()), "Design system" }
-        };
+    if model.design_system(design).is_some() {
+        return system_link(model, state, design);
     }
     match model.resolve(&format!("`{design}`")) {
         Some(channel) => chip(model, state, channel),
@@ -17,8 +14,36 @@ pub(super) fn design_place(model: &Model, state: State, design: &str) -> Element
     }
 }
 
-/// The design of a Channel of kind `ui`, a row of its fields that opens the folder of its design, with its shell and its interaction
-/// contexts; none for another item, or a channel with no design.
+/// The page of a design system, by its name: the page of its folder for one of the product, `design/ds/<name>`, or its page in the
+/// Library of the hub for one that the product takes from there.
+pub(super) fn system_page(model: &Model, name: &str) -> Option<Page> {
+    let system = model.design_system(name)?;
+    Some(match system.of {
+        DesignOf::System { library: true } => library_page(&format!("design-systems/{name}")),
+        _ => collection_page_of(model, &system.folder),
+    })
+}
+
+/// A link to the page of a design system, by its name: of the product, with the icon of a design system; of the Library, which the
+/// product takes, a link to it there, as everything taken from the Library is; its name alone when the product has no design system of
+/// that name.
+pub(super) fn system_link(model: &Model, state: State, name: &str) -> Element {
+    let Some(open) = system_page(model, name) else {
+        return rsx! { span { "{name}" } };
+    };
+    if matches!(open, Page::Hub(_)) {
+        return library_chip(state, &format!("design-systems/{name}"), name, "");
+    }
+    rsx! {
+        a { class: "chip", title: "A design system of the product", onclick: move |event| state.click(&event, open.clone()),
+            span { class: "fi product", {icon("design-system")} }
+            span { class: "sh-ref", "{name}" }
+        }
+    }
+}
+
+/// The design of a Channel, a row of its fields that opens the folder of its design, with its interaction contexts; none for another
+/// item, or a channel with no design.
 pub(super) fn channel_design(model: &Model, state: State, index: usize) -> Option<Element> {
     let id = model.items[index].id.clone();
     let path = format!("design/channels/{id}");
@@ -28,7 +53,7 @@ pub(super) fn channel_design(model: &Model, state: State, index: usize) -> Optio
     let held: Vec<String> = model
         .items
         .iter()
-        .filter(|item| matches!(item.kind, Kind::Shell | Kind::InteractionContext) && item.container == Container::Design(id.clone()))
+        .filter(|item| item.kind == Kind::InteractionContext && item.container == Container::Design(id.clone()))
         .map(|item| item.id.clone())
         .collect();
     let open = collection_page_of(model, &path);
@@ -43,8 +68,11 @@ pub(super) fn channel_design(model: &Model, state: State, index: usize) -> Optio
 
 /// A drawing that the section Drawing shows: its name in its switch, none for the one drawing of an interaction context with no named ones;
 /// its html, a drawing of an interaction context, or the element of a component alone, with its tag and the drawing it is placed in, `host`,
-/// whose width and ground it takes from where it is there; the channel that draws it, the files of its design systems, and the themes and
-/// the layouts of its shell; what it is drawn from; and the anatomy that opens at it, if any.
+/// whose width and ground it takes from where it is there; the channel that draws it, the files of its design system and of its extension,
+/// and the themes and the layouts of its design system, each layout with the size of its screen, if it gives one, and the layout that its
+/// channel design opens in, `opens`, if it names one; what it is drawn from; the anatomy that opens at it, if any; and whether it is drawn in
+/// the outline of a device at the size of the screen of the layout when it gives one, `device`, a drawing of an interaction context or the
+/// frame of a channel alone, never another component alone.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(super) struct Drawn {
     pub(super) name: String,
@@ -53,66 +81,69 @@ pub(super) struct Drawn {
     pub(super) channel: String,
     pub(super) head: String,
     pub(super) themes: Vec<String>,
-    pub(super) layouts: Vec<String>,
+    pub(super) layouts: Vec<Layout>,
+    pub(super) opens: Option<String>,
     pub(super) from: String,
     pub(super) anatomy: Option<String>,
     pub(super) title: String,
+    pub(super) device: bool,
 }
 
-/// What draws the drawings of a channel: the styles and the scripts of the shared design system, then those of its own, as the anatomy that
-/// `check.py --fix` writes loads them, the themes and the layouts that its shell names, and the folders they are from. Its files are read
-/// with each drawing, so that it follows them as they change.
+/// What draws the drawings of a channel: the styles and the scripts of the design system that its channel design names, then those of
+/// its extension, as the anatomy that the checker writes loads them, the themes and the layouts that the design system names, the layout
+/// that the channel design opens in, if it names one, and the folders they are from. Its files are read with each drawing, so that it follows them as they change.
 #[derive(Clone)]
 pub(super) struct ChannelLook {
     pub(super) head: String,
     pub(super) themes: Vec<String>,
-    pub(super) layouts: Vec<String>,
+    pub(super) layouts: Vec<Layout>,
+    pub(super) opens: Option<String>,
     pub(super) from: String,
 }
 
 pub(super) fn look_of(model: &Model, channel: &str) -> ChannelLook {
-    let design = model.root.join("design");
-    let shared = design.join("ds");
-    let own = design.join("channels").join(channel).join("ds");
-    let read = |folder: &std::path::Path, name: &str| std::fs::read_to_string(folder.join(name)).unwrap_or_default();
+    let system = model.system_of(channel);
+    let shared = system.map(|system| model.root.join(&system.folder));
+    let own_path = format!("design/channels/{channel}/ds");
+    let own = model.root.join(&own_path);
+    let read = |folder: Option<&std::path::Path>, name: &str| folder.and_then(|folder| std::fs::read_to_string(folder.join(name)).ok()).unwrap_or_default();
+    let (shared, own) = (shared.as_deref(), Some(own.as_path()));
     let mut head = String::new();
-    for (folder, name) in [(&shared, "tokens.css"), (&shared, "assets.css"), (&shared, "components.css"), (&own, "assets.css"), (&own, "components.css")] {
+    for (folder, name) in [(shared, "tokens.css"), (shared, "assets.css"), (shared, "components.css"), (own, "assets.css"), (own, "components.css")] {
         let text = read(folder, name);
         if !text.is_empty() {
             head.push_str(&format!("<style>\n{text}\n</style>\n"));
         }
     }
-    for folder in [&shared, &own] {
+    for folder in [shared, own] {
         let text = read(folder, "components.js");
         if !text.is_empty() {
             head.push_str(&format!("<script>\n{text}\n</script>\n"));
         }
     }
+    // The design system by its folder, one of the Library by its place there
     let mut from: Vec<String> = Vec::new();
-    if shared.is_dir() {
-        from.push("design/ds".to_string());
+    if let Some(system) = system.filter(|_| shared.is_some_and(std::path::Path::is_dir)) {
+        from.push(match system.of {
+            DesignOf::System { library: true } => format!("library/design-systems/{}", system.name),
+            _ => system.folder.clone(),
+        });
     }
-    if own.is_dir() {
-        from.push(format!("design/channels/{channel}/ds"));
+    if own.is_some_and(std::path::Path::is_dir) {
+        from.push(own_path);
     }
-    let shell = model.by_qid.get(&format!("{channel}/Shell")).map(|&shell| &model.items[shell]);
-    let names = |key: &str| -> Vec<String> {
-        shell
-            .and_then(|shell| shell.field(key))
-            .map(|field| field.value.split(',').map(|name| name.trim().to_string()).filter(|name| !name.is_empty()).collect())
-            .unwrap_or_default()
-    };
-    ChannelLook { head, themes: names("themes"), layouts: names("layouts"), from: from.join(" and ") }
+    let themes = system.map_or_else(Vec::new, |system| system.names("themes"));
+    ChannelLook { head, themes, layouts: system.map_or_else(Vec::new, Design::layouts), opens: model.layout_of(channel), from: from.join(" and ") }
 }
 
-/// The anatomy of an interaction context that `check.py --fix` writes beside its file, if it has, at a named drawing. Whether it is up to
-/// date is for `check.py` to say, which compares it with what it writes: a time does not, as `--fix` writes a page only when it changes.
+/// The anatomy of an interaction context that the checker writes beside its file, if it has, at a named drawing. Whether it is up to
+/// date is for `uspecs.py` to say, which compares it with what it writes: a time does not, as the checker writes a page only when it changes.
 pub(super) fn anatomy_of(model: &Model, index: usize, drawing: Option<&str>) -> Option<String> {
     let page = model.files[model.items[index].file].strip_suffix(".md").map(|stem| format!("{stem}.html")).filter(|page| model.root.join(page).is_file());
     page.map(|page| drawing.map_or_else(|| page.clone(), |name| format!("{page}#{}", fragment(name))))
 }
 
-/// The navigation map of a channel that `check.py --fix` writes in the folder of its design, if it has: its page, and the title of its
+/// The navigation map of a channel that the checker writes in the folder of its design, if it has: its page, and the title of its
 /// window.
 pub(super) fn map_of(model: &Model, channel: &str) -> Option<(String, String)> {
     let page = format!("design/channels/{channel}/index.html");
@@ -121,8 +152,7 @@ pub(super) fn map_of(model: &Model, channel: &str) -> Option<(String, String)> {
 
 /// The section Drawing of an interaction context or of a component, with the number of its drawings: the drawings of an interaction
 /// context, and a component alone in each place that a drawing gives it, or inside the components that use it when none does; with the
-/// button of the navigation map of its channel on the page of an interaction context; none when it has no drawing. A shell has none: its
-/// frame drawn would be every drawing of its channel again.
+/// button of the navigation map of its channel on the page of an interaction context; none when it has no drawing.
 pub(super) fn drawing_view(model: &Model, index: usize) -> Option<(usize, Element)> {
     let item = &model.items[index];
     let Container::Design(channel) = &item.container else {
@@ -144,9 +174,11 @@ pub(super) fn drawing_view(model: &Model, index: usize) -> Option<(usize, Elemen
                         head: look.head.clone(),
                         themes: look.themes.clone(),
                         layouts: look.layouts.clone(),
+                        opens: look.opens.clone(),
                         from: format!("Drawn from {}, profile {channel}", look.from),
                         anatomy,
                         title: format!("{} · anatomy", item.qid),
+                        device: true,
                     }
                 })
                 .collect();
@@ -164,14 +196,19 @@ pub(super) fn drawing_view(model: &Model, index: usize) -> Option<(usize, Elemen
     }))
 }
 
-/// The places of a component: each element of its tag in the drawings of the interaction contexts of its channel, or of all channels for a
-/// shared one, alone, as the drawing writes it, the first in each drawing and the same element once; or, when no drawing places it, the
-/// first that the scripts of a drawing draw inside the components that use it, nearest first, once per interaction context.
+/// The places of a component: each element of its tag in the drawings of the interaction contexts of its channel, or of the channels that
+/// draw with its design system, alone, as the drawing writes it, the first in each drawing and the same element once; or, when no drawing places it, the
+/// first that the scripts of a drawing draw inside the components that use it, nearest first, once per interaction context; with no outline
+/// of a device. The frame of a channel is drawn once, empty, see `frame_drawings`.
 pub(super) fn component_drawings(model: &Model, index: usize) -> Vec<Drawn> {
     let tag_of = |at: usize| model.items[at].field("tag").map(|field| field.value.trim().trim_matches('`').to_string());
     let Some(tag) = tag_of(index) else {
         return Vec::new();
     };
+    let frames = frame_drawings(model, index, &tag);
+    if !frames.is_empty() {
+        return frames;
+    }
     let mut looks: HashMap<String, ChannelLook> = HashMap::new();
     let mut found: Vec<Drawn> = Vec::new();
     for (at, context, channel, drawing) in drawings_of(model, index) {
@@ -207,8 +244,48 @@ pub(super) fn component_drawings(model: &Model, index: usize) -> Vec<Drawn> {
     found
 }
 
-/// The drawings of the interaction contexts where a component may be: those of its channel, or of all channels for a shared one, each with
-/// its interaction context and its channel.
+/// A component that is the frame of a channel, `- frame:` of the design system that the channel draws with or of its extension, drawn
+/// alone, once per channel that it frames, empty, with the attributes that the first drawing that places it gives it, at the size of the
+/// screen of the layout in the outline of a device, as the drawings of the channel are; each drawing of the channel being the frame whole,
+/// with the interaction context in it, they show nothing of the frame that this one does not. None for another component, or a frame that
+/// no drawing places; a switch by the channel when it frames several.
+pub(super) fn frame_drawings(model: &Model, index: usize, tag: &str) -> Vec<Drawn> {
+    let qid = format!("`{}`", model.items[index].qid);
+    let mut found: Vec<Drawn> = Vec::new();
+    for (at, context, channel, drawing) in drawings_of(model, index) {
+        if found.iter().any(|drawn| drawn.channel == *channel) || !model.frame_of(channel).is_some_and(|(_, frame)| frame.value.contains(qid.as_str())) {
+            continue;
+        }
+        let Some(start) = element_of(&drawing.html, tag).and_then(start_tag) else { continue };
+        let look = look_of(model, channel);
+        let mut drawn = place(model, at, context, channel, drawing, &look, format!("{start}</{tag}>"), None);
+        drawn.name = channel.clone();
+        drawn.device = true;
+        drawn.from = drawn.from.replacen("Drawn as", "Drawn empty, the frame of the channel, with the attributes", 1).replacen(" places it,", " gives it,", 1);
+        found.push(drawn);
+    }
+    if found.len() == 1 {
+        found[0].name.clear();
+    }
+    found
+}
+
+/// The start tag of an element as written, up to its `>` outside the quotes of its attributes.
+pub(super) fn start_tag(element: &str) -> Option<&str> {
+    let mut quote: Option<char> = None;
+    for (at, c) in element.char_indices() {
+        match (quote, c) {
+            (Some(open), _) if c == open => quote = None,
+            (None, '"' | '\'') => quote = Some(c),
+            (None, '>') => return Some(&element[..=at]),
+            _ => {}
+        }
+    }
+    None
+}
+
+/// The drawings of the interaction contexts where a component may be: those of its channel, or of the channels that draw with its design
+/// system, each with its interaction context and its channel.
 pub(super) fn drawings_of(model: &Model, index: usize) -> Vec<(usize, &Item, &String, &Drawing)> {
     let Container::Design(own) = &model.items[index].container else {
         return Vec::new();
@@ -219,7 +296,7 @@ pub(super) fn drawings_of(model: &Model, index: usize) -> Vec<(usize, &Item, &St
         .enumerate()
         .filter(|(_, item)| item.kind == Kind::InteractionContext)
         .filter_map(|(at, item)| match &item.container {
-            Container::Design(channel) if own == "ds" || own == channel => Some((at, item, channel)),
+            Container::Design(channel) if own == channel || model.system_of(channel).is_some_and(|system| system.name == *own) => Some((at, item, channel)),
             _ => None,
         })
         .flat_map(|(at, item, channel)| item.drawings.iter().map(move |drawing| (at, item, channel, drawing)))
@@ -243,9 +320,11 @@ pub(super) fn place(model: &Model, at: usize, context: &Item, channel: &str, dra
         head: look.head.clone(),
         themes: look.themes.clone(),
         layouts: look.layouts.clone(),
+        opens: look.opens.clone(),
         from: format!("Drawn {how}, from {}, profile {channel}", look.from),
         anatomy: anatomy_of(model, at, drawing.name.as_deref()),
         title: format!("{} · anatomy", context.qid),
+        device: false,
     }
 }
 
@@ -275,11 +354,11 @@ pub(super) fn element_of<'a>(html: &'a str, tag: &str) -> Option<&'a str> {
     None
 }
 
-/// The button that opens a page that `check.py --fix` writes in a window of its own.
+/// The button that opens a page that the checker writes in a window of its own.
 pub(super) fn open_page_button(root: &str, page: &str, title: &str, label: &str) -> Element {
     let (root, page, title) = (std::path::PathBuf::from(root), page.to_string(), title.to_string());
     let file = page.split('#').next().unwrap_or(&page);
-    let tip = format!("Opens {file}, which check.py --fix writes, in a window of its own");
+    let tip = format!("Opens {file}, which the checker writes, in a window of its own");
     rsx! {
         button { class: "sh-btn ghost sm", title: "{tip}", onclick: move |_| crate::anatomy::open(&root, &page, &title),
             {icon("popout")}
@@ -288,11 +367,16 @@ pub(super) fn open_page_button(root: &str, page: &str, title: &str, label: &str)
     }
 }
 
+/// The outline of a device around a drawing of an interaction context, or the frame of a channel alone, at the size of the screen of a
+/// layout that gives one, as the anatomy that the checker writes draws it: a rounded dark bezel, one look for any layout; the drawing fills
+/// the screen, each element on a line of its own across its width, as in the flow of a page, and the lines down to its foot.
+pub(super) const DEVICE_STYLE: &str = "\n[data-uspecsui-device]{width:fit-content;margin:0 auto;padding:12px;border-radius:36px;background:#1b1b1d;box-shadow:inset 0 0 0 1px #3c3c40,0 8px 24px rgba(0,0,0,.25)}\n[data-uspecsui-screen]{display:flex;flex-wrap:wrap;align-content:stretch;overflow:auto;border-radius:24px;background:#fff}\n[data-uspecsui-screen]>*{flex:1 1 100%}\n";
+
 /// The page listens once for the heights that the frames of the drawings tell it.
 pub(super) const DRAWING_HEIGHTS: &str = "if (!window.uspecsuiDrawings) { window.uspecsuiDrawings = true; window.addEventListener('message', (event) => { const data = event.data; if (data && data.uspecsuiDrawing) { const frame = document.getElementById(data.uspecsuiDrawing); if (frame) frame.style.height = data.height + 'px'; } }); }";
 
 /// What the section Drawing holds: a sandboxed frame of its own, which nothing of uspecsui reaches, under a bar of a switch of its drawings when it has several,
-/// the named drawings of an interaction context or the places of a component, and of the theme and of the layout when the shell names
+/// the named drawings of an interaction context or the places of a component, and of the theme and of the layout when the design system names
 /// several, the first on, and its zoom, Fit first, a choice drawing it again, none kept; the button that opens the anatomy of the drawing
 /// shown, at its named drawing, where its parts are named under the mouse; and that of the navigation map of its channel, `map`, if any.
 #[component]
@@ -324,9 +408,11 @@ pub(super) fn DrawingView(id: String, drawings: Vec<Drawn>, root: String, map: O
     let names: Vec<String> = drawings.iter().map(|drawn| drawn.name.clone()).filter(|name| !name.is_empty()).collect();
     let drawing_on = chosen(drawing(), &names);
     let shown = drawings.iter().find(|drawn| Some(&drawn.name) == drawing_on.as_ref()).or(drawings.first()).cloned().unwrap_or_default();
-    let Drawn { html, host, channel, head, themes, layouts, from, anatomy, title, .. } = shown;
+    let Drawn { html, host, channel, head, themes, layouts, opens, from, anatomy, title, device, .. } = shown;
     let theme_on = chosen(theme(), &themes);
-    let layout_on = chosen(layout(), &layouts);
+    let layout_names: Vec<String> = layouts.iter().map(|layout| layout.name.clone()).collect();
+    let layout_on = chosen(layout().or(opens), &layout_names);
+    let size = layouts.iter().find(|layout| Some(&layout.name) == layout_on.as_ref()).and_then(|layout| layout.size).filter(|_| device);
     let mut root_attributes = format!(r#"data-profile="{channel}""#);
     if let Some(theme) = &theme_on {
         root_attributes.push_str(&format!(r#" data-theme="{theme}""#));
@@ -335,6 +421,12 @@ pub(super) fn DrawingView(id: String, drawings: Vec<Drawn>, root: String, map: O
         root_attributes.push_str(&format!(r#" data-layout="{layout}""#));
     }
     let script = DRAWING_SCRIPT.replace("__ID__", &id).replace("__ZOOM__", &zoom().map_or_else(|| "'fit'".to_string(), |zoom| zoom.to_string()));
+    // A drawing of an interaction context, or the frame of a channel alone, in a layout that gives the size of its screen: inside the
+    // outline of a device of that size
+    let (html, device_style) = match size {
+        Some((width, height)) => (format!("<div data-uspecsui-device>\n<div data-uspecsui-screen style=\"width:{width}px;height:{height}px\">\n{html}\n</div>\n</div>"), DEVICE_STYLE),
+        None => (html, ""),
+    };
     // An element alone, in the flow of the page, beside its drawing, drawn out of sight, which it takes its width and its ground from
     let body = match &host {
         Some((tag, drawing)) => format!(
@@ -343,7 +435,7 @@ pub(super) fn DrawingView(id: String, drawings: Vec<Drawn>, root: String, map: O
         None => format!("<body>\n{html}"),
     };
     let srcdoc = format!(
-        "<!doctype html>\n<html lang=\"en\" {root_attributes}>\n<head>\n<meta charset=\"utf-8\">\n{head}<style>body{{margin:0}} body.alone{{padding:16px}} body.alone>:not(script):not([data-uspecsui-host]){{position:static !important}}</style>\n</head>\n{body}\n<script>\n{script}\n</script>\n</body>\n</html>"
+        "<!doctype html>\n<html lang=\"en\" {root_attributes}>\n<head>\n<meta charset=\"utf-8\">\n{head}<style>body{{margin:0}} body.alone{{padding:16px}} body.alone>:not(script):not([data-uspecsui-host]){{position:static !important}}{device_style}</style>\n</head>\n{body}\n<script>\n{script}\n</script>\n</body>\n</html>"
     );
     rsx! {
         // Over the frame, as the section draws the heading: the named drawings first, which name themselves, then the switches
@@ -376,11 +468,11 @@ pub(super) fn DrawingView(id: String, drawings: Vec<Drawn>, root: String, map: O
                         }
                     }
                 }
-                if layouts.len() > 1 {
+                if layout_names.len() > 1 {
                     span { class: "switch",
                         "Layout"
                         span { class: "sh-seg", role: "group", "aria-label": "Layout",
-                            for name in layouts.iter().cloned() {
+                            for name in layout_names.iter().cloned() {
                                 button {
                                     key: "{name}",
                                     class: if layout_on.as_ref() == Some(&name) { "on" } else { "" },
@@ -459,6 +551,14 @@ mod tests {
         assert_eq!(element_of(html, "pos-lines-x"), Some("<pos-lines-x></pos-lines-x>"));
         assert_eq!(element_of(html, "pos-frame"), Some(html));
         assert_eq!(element_of(html, "pos-tip"), None);
+    }
+
+    #[test]
+    fn start_tags() {
+        let html = "<pos-frame user=\"AN\" active=\"Sales > all\" note='a \"b\" > c'>\n  <pos-lines></pos-lines>\n</pos-frame>";
+        assert_eq!(start_tag(html), Some("<pos-frame user=\"AN\" active=\"Sales > all\" note='a \"b\" > c'>"));
+        assert_eq!(start_tag("<pos-frame>"), Some("<pos-frame>"));
+        assert_eq!(start_tag("<pos-frame title=\"open"), None);
     }
 
     #[test]

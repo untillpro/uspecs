@@ -1,0 +1,162 @@
+win-frame {
+  position: relative;
+  display: grid;
+  grid-template-rows: var(--titlebar-h) minmax(0, 1fr);
+  width: var(--size-window-w);
+  height: var(--size-window-h);
+  overflow: hidden;
+  background: var(--chrome);
+  color: var(--text);
+  font: 400 var(--font-size-body)/var(--leading-body) var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+win-frame *,
+win-frame *::before,
+win-frame *::after {
+  box-sizing: border-box;
+}
+win-frame .header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  padding: 0 var(--space-3);
+  border-bottom: var(--size-line) solid var(--line);
+}
+win-frame .header .nav {
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+}
+win-frame .header b {
+  margin: 0 var(--space-2) 0 var(--space-1);
+  font-weight: 600;
+}
+win-frame .hbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  height: var(--size-control);
+  padding: 0 var(--space-2);
+  border: var(--size-line) solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-small);
+}
+win-frame .hbtn.on {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+win-frame .stats {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+}
+win-frame .body {
+  display: grid;
+  grid-template-columns: var(--activitybar-w) var(--sidebar-w) var(--sash) minmax(0, 1fr);
+  min-height: 0;
+}
+win-frame .activity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-2) 0;
+  color: var(--text-muted);
+}
+win-frame .activity .view {
+  display: grid;
+  place-items: center;
+  width: var(--size-input);
+  height: var(--size-input);
+  border-radius: var(--radius-md);
+  background: var(--accent-weak);
+  color: var(--accent);
+}
+win-frame .activity .manage {
+  margin-top: auto;
+  padding: var(--space-1);
+}
+win-frame .side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-2);
+  overflow: hidden;
+  background: var(--surface);
+}
+win-frame .sash {
+  background: var(--surface);
+  border-right: var(--size-line) solid var(--line);
+}
+win-frame .editor {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--canvas);
+}
+win-frame .page {
+  flex: 1;
+  min-height: 0;
+  padding: var(--space-5) var(--space-8);
+  overflow: hidden;
+}
+win-frame .page > * {
+  display: block;
+  max-width: var(--size-page-w);
+  margin-bottom: var(--space-6);
+}
+[data-theme="warm-light"] win-frame .editor,
+[data-theme="warm-dark"] win-frame .editor {
+  margin: 0 var(--space-2) var(--space-2) 0;
+  border: var(--size-line) solid var(--line);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+[data-theme="warm-light"] win-frame .sash,
+[data-theme="warm-dark"] win-frame .sash {
+  border-right: 0;
+}
+/* The page of an item with a bar of its sections scrolls, so that the bar stays over it as it does in the app */
+win-frame .page:has(> win-page-sections) {
+  overflow: auto;
+}
+
+/* The bar of the sections: under the head of the page, as wide as the page, and over it as it scrolls, in the padding of the page; the
+   section in view marked on the weak ground of the accent, and the one that the page is about in bold */
+win-frame .page > win-page-sections {
+  position: sticky;
+  top: calc(-1 * var(--space-5));
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  max-width: none;
+  margin: 0 calc(-1 * var(--space-8)) var(--space-5);
+  padding: var(--space-2) var(--space-8);
+  border-bottom: var(--size-line) solid var(--line);
+  background: var(--canvas);
+}
+
+/* A section of the page: a rule over it, its head muted, its heading in capitals, its count, and its action at the end; folded, its head
+   alone, its twisty turned; the section that the page is about under a thick rule, its heading larger, both in the colour of the text, as
+   colour on the page means a status or an ending */
+win-frame .page > win-page-section {
+  margin-bottom: var(--space-8);
+}
+win-frame .page > win-page-section[collapsed] {
+  margin-bottom: var(--space-4);
+}
+
+/* Find in the page, at the top right of the editor, over the page, under its tabs; every match on the weak ground of a warning, the
+   current one on a warning */
+win-frame .editor:has(> win-find-bar) {
+  position: relative;
+}
+win-frame ::highlight(win-find) {
+  background-color: var(--warning-weak);
+}
+win-frame ::highlight(win-find-current) {
+  background-color: var(--warning);
+  color: var(--chrome);
+}

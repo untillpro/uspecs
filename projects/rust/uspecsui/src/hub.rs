@@ -1,4 +1,4 @@
-//! The products of a specification hub, such as a repository of specifications: the subfolders of a folder of products, each a specshub product with a
+//! The products of a specifications hub, such as a repository of specifications: the subfolders of a folder of products, each a SpecsHub product with a
 //! model of its own; a folder that is one product is a hub of one. An item is named by its product and its qualified ID, `shop:UC-3`,
 //! and a group of the tree by its product and its path, `shop:actors/guests`.
 
@@ -7,12 +7,15 @@ use std::sync::Arc;
 
 use uspecs_model::Model;
 
+use crate::workspace::{self, Workspace};
+
 /// The collections of a product, one of which, with a README, makes a folder a product.
 const COLLECTIONS: [&str; 10] = ["origins", "goals", "actors", "channels", "model", "knowledge", "normative", "journeys", "contexts", "verification"];
 
-/// Whether a folder is a specshub product: a README, and one of the collections of a product at least.
+/// Whether a folder is a SpecsHub product: its index, `_index.md`, or a README, as a format before 0.20 has it, and one of the
+/// collections of a product at least.
 pub fn is_product(folder: &Path) -> bool {
-    folder.join("README.md").is_file() && COLLECTIONS.iter().any(|collection| folder.join(collection).is_dir())
+    (folder.join("_index.md").is_file() || folder.join("README.md").is_file()) && COLLECTIONS.iter().any(|collection| folder.join(collection).is_dir())
 }
 
 /// The subfolders of a folder that are products, in the order of their names.
@@ -30,6 +33,10 @@ const HOMES: [&str; 2] = ["products", "specs/products"];
 /// The folder whose products a window shows, for the folder it was opened on: that folder, when it is a product or holds products; else
 /// the first of its `products/` and `specs/products/` that holds them.
 pub fn home(folder: &Path) -> PathBuf {
+    // A folder in a workspace opens the workspace whole, its products, its Library, its deliverables, and its projects
+    if let Some(root) = workspace::root_of(folder) {
+        return root;
+    }
     if !is_product(folder) && product_folders(folder).is_empty() {
         let mut unders = HOMES.iter().map(|home| folder.join(home.split('/').collect::<PathBuf>()));
         if let Some(under) = unders.find(|under| !product_folders(under).is_empty()) {
@@ -42,6 +49,14 @@ pub fn home(folder: &Path) -> PathBuf {
 /// The products of a home: the home itself when it is a product, or when it holds none, as any folder opened before; else its
 /// subfolders that are products.
 pub fn products(home: &Path) -> Vec<PathBuf> {
+    if let Some(config) = workspace::config_of(home) {
+        let mut found = Vec::new();
+        for folder in &config.products {
+            let folder = home.join(folder);
+            if is_product(&folder) { found.push(folder) } else { found.extend(product_folders(&folder)) }
+        }
+        return found;
+    }
     if is_product(home) {
         return vec![home.to_path_buf()];
     }
@@ -53,6 +68,48 @@ pub fn products(home: &Path) -> Vec<PathBuf> {
 #[derive(Debug)]
 pub struct Hub {
     pub products: Vec<Arc<Model>>,
+    /// The workspace, when the hub is one: its Library, its deliverables, and its projects.
+    pub workspace: Option<Arc<Workspace>>,
+    /// The deliverables of each product, with the channels of the product each provides, from its `deliverables.md`.
+    pub delivered: Vec<Delivered>,
+}
+
+/// A deliverable that a product runs on, by its ID, and the channels of the product it provides, by their IDs, as a line of
+/// `## Deliverables` of its `deliverables.md` names them after `; channels:`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Delivered {
+    pub product: String,
+    pub deliverable: String,
+    pub channels: Vec<String>,
+}
+
+/// The deliverables of every product, read from the `deliverables.md` of each that has one.
+pub fn delivered(products: &[Arc<Model>]) -> Vec<Delivered> {
+    products
+        .iter()
+        .filter_map(|model| std::fs::read_to_string(model.root.join("deliverables.md")).ok().map(|text| parse_delivered(&name_of(model), &text)))
+        .flatten()
+        .collect()
+}
+
+/// The lines of `## Deliverables` of a `deliverables.md`: `- [<ID>](<file>): <what it does>; channels: <Channel>, ...`.
+pub fn parse_delivered(product: &str, text: &str) -> Vec<Delivered> {
+    let mut found = Vec::new();
+    let mut inside = false;
+    for line in text.lines() {
+        if let Some(title) = line.strip_prefix("## ") {
+            inside = title.trim() == "Deliverables";
+            continue;
+        }
+        let Some(rest) = line.strip_prefix("- [").filter(|_| inside) else { continue };
+        let Some((deliverable, after)) = rest.split_once(']') else { continue };
+        let channels = after
+            .rsplit_once("; channels:")
+            .map(|(_, names)| names.split(',').map(|name| name.trim().trim_matches('`').to_string()).filter(|name| !name.is_empty()).collect())
+            .unwrap_or_default();
+        found.push(Delivered { product: product.to_string(), deliverable: deliverable.trim().to_string(), channels });
+    }
+    found
 }
 
 impl Hub {
@@ -102,6 +159,16 @@ pub fn qualify(key: &str, product: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn delivered_channels() {
+        let text = "# Deliverables\n\n## Overview\n\n- [not](a.md): in the overview\n\n## Deliverables\n\n- [ordering-server](../../deliverables/ordering-server.md): takes the orders; channels: TableQR, `PaymentWebhook`\n- [ordering-lib](../../deliverables/ordering-lib.md): shared code\n";
+        let found = parse_delivered("ordering", text);
+        assert_eq!(found.len(), 2);
+        assert_eq!(found[0].deliverable, "ordering-server");
+        assert_eq!(found[0].channels, ["TableQR", "PaymentWebhook"]);
+        assert!(found[1].channels.is_empty());
+    }
 
     #[test]
     fn keys() {

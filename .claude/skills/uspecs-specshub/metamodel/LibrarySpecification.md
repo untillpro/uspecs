@@ -1,0 +1,60 @@
+# LibrarySpecification
+
+What the products and the projects of a [SpecificationsHub](SpecificationsHub.md) share, each taking only what it names: rule sets, several of each kind, and the design systems that their channels name. It is the folder that `library:` of `.uspecs/specshub.yml` names, by default `specs/library/`, with its index, `_index.md`, titled `# Library`; each rule set is a folder of its kind, a [RuleSet](RuleSet.md), named in kebab-case. A product or a project takes the rule set `default` of each kind that holds for it, by convention, and the rule sets that it names, and nothing else of the Library applies to it; no single rule is waived, a whole rule set is left out, and `default` is never left out. Its own rules are a rule set in its folder, which adds to those it takes. Not the deliverable kind `library`, a library of code that is released on its own.
+
+```text
+specs/library/
+  _index.md                       # Library, what the workspace shares
+  product-spec-rules/<name>/      ProductSpecRuleSet, PSR-n
+  project-spec-rules/<name>/      ProjectSpecRuleSet, PJSR-n
+  code-rules/<name>/              CodeRuleSet, CR-n
+  design-systems/<name>/          the design systems that the channels name
+```
+
+The rules that hold for a product or a project are printed by `uspecs.py rules <path>`, upon the request of an agent, in two steps, so that it reads in full only those it needs, of up to about a thousand: the overview, a line per approved rule, its qualified ID, its name, and its `when`, by rule set, its own first; then the fetch, `uspecs.py rules <path> <ID>...`, the rules named in full; an ID that does not hold for the path, or holds but is not approved, is an error, so that no rule of a collection it does not take is applied.
+
+- extends: [Specification](Specification.md)
+
+## Fields
+
+| Field                                          | Written | Meaning                                                                                                                                                           |
+| ---------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `description`                                  | description | What the products and the projects of the workspace share, after `# Library`                                                                                  |
+| `product_spec_rules: RuleSet*`          | folder  | `product-spec-rules/`, a folder per ProductSpecRuleSet, of [ProductSpecRules](ProductSpecRule.md); a product names those it takes in `product_spec_rule_sets:` of its `_index.md` |
+| `project_spec_rules: RuleSet*`          | folder  | `project-spec-rules/`, a folder per ProjectSpecRuleSet, of [ProjectSpecRules](ProjectSpecRule.md); a project names those it takes in `project_spec_rule_sets:`                  |
+| `code_rules: RuleSet*`                  | folder  | `code-rules/`, a folder per CodeRuleSet, of [CodeRules](CodeRule.md), e.g. `go`, `flutter`, `security`; a project names those it takes in `code_rule_sets:`               |
+| `design_systems` (optional)                    | folder  | `design-systems/<name>/`, the design systems that the channels of the products name                                                                              |
+
+## Rules
+
+### LibrarySpecification-BR-1: Its files
+
+The Library holds its index, titled `# Library` with its description, and the folders `product-spec-rules/`, `project-spec-rules/`, `code-rules/`, and `design-systems/` alone; each folder of a kind of rules holds a folder per rule set, named in kebab-case.
+
+- checked_by: tool
+- violation: `specs/library/rules/`; `code-rules/Security/`
+- fix: `code-rules/`; `code-rules/security/`
+
+### LibrarySpecification-BR-2: A reference names a rule set of its kind
+
+Each name of `product_spec_rule_sets:` of a product, and of `project_spec_rule_sets:` and `code_rule_sets:` of a project, is a rule set of that kind of the Library, the name of its folder, the names separated by commas.
+
+- checked_by: tool
+- violation: `- code_rule_sets: go`, with no `code-rules/go/`; `- product_spec_rule_sets:` in a project
+- fix: the rule set added, or the name corrected; `- project_spec_rule_sets:`
+
+### LibrarySpecification-BR-3: A rule set serves several
+
+A rule set of the Library is taken by more than one product or project, or is meant to be; what serves one alone is its own rule set, in its folder.
+
+- checked_by: agent
+- violation: `library/code-rules/order-backend/`, taken by `order-backend` alone
+- fix: its rules moved into `code-rules/` of the project
+
+### LibrarySpecification-BR-4: `default` holds for all
+
+The rule set named `default` of a kind holds for every product or project of that kind with nothing named: `product-spec-rules/default/` for every product, `project-spec-rules/default/` and `code-rules/default/` for every project; it comes first among the rule sets of the Library that hold, and is never named in `product_spec_rule_sets:`, `project_spec_rule_sets:`, or `code_rule_sets:`. A rule that does not hold for every one of them is in a rule set of its own name, which those it holds for name.
+
+- checked_by: tool
+- violation: `- code_rule_sets: default, go`; a rule about Go in `code-rules/default/`
+- fix: `- code_rule_sets: go`; the rule moved to `code-rules/go/`

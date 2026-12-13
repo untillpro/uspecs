@@ -1,0 +1,509 @@
+//! The Product page, and the page of an item: its fields, its channels, its bullets, its states, its open questions, and its
+//! problems.
+
+use super::*;
+
+/// The page of the product: its fields, its problems, and its open questions; its items are in the tree, not listed here.
+pub(in crate::app) fn home(model: &Model, state: State, gone: Option<&str>) -> Element {
+    let title = model.product.as_ref().map_or(String::new(), |product| product.title.clone());
+    let description = model.product.as_ref().map_or(String::new(), |product| product.description.clone());
+    let mut fields = model.product.as_ref().map_or(Vec::new(), |product| product.fields.clone());
+    // The rule sets it takes from the Library, each a link to it there, in a workspace, which has one, in place of their field
+    let sets = product_sets(state.hub.read().as_ref().and_then(|hub| hub.workspace.as_deref()), model);
+    if sets.is_some() {
+        fields.retain(|field| field.key != PRODUCT_SETS);
+    }
+    let from = model.product.as_ref().map_or(0, |product| product.file);
+    let glossary_file = model.glossary.as_ref().map_or(0, |glossary| glossary.file);
+    let root = model.root.display().to_string();
+    let problem_count = model.problems.len();
+    let todos: Vec<(usize, String)> = model.items.iter().enumerate().flat_map(|(index, item)| item.todos.iter().map(move |todo| (index, todo.clone()))).collect();
+    // Then those of the terms of the glossary, each by its term and its place among the marks of the term
+    let term_todos: Vec<(usize, usize, String)> = model
+        .glossary
+        .iter()
+        .flat_map(|glossary| glossary.terms.iter().enumerate())
+        .flat_map(|(term, held)| held.todos.iter().enumerate().map(move |(n, todo)| (term, n, todo.clone())))
+        .collect();
+    let todo_count = todos.len() + term_todos.len();
+    // The star of the product, which has no row of its own in the tree
+    let star = Star::Group(product_key(&name_of(model)));
+    let starred = state.is_starred(&star);
+    // The version of the format it is written in, marked when uspecsui reads an older one
+    let specshub = model.product.as_ref().and_then(|product| product.specshub.clone());
+    let newer = specshub.as_deref().and_then(version_key) > version_key(SPECSHUB);
+    rsx! {
+        article {
+            if let Some(gone) = gone { p { class: "sh-note notice", "{gone} is no longer in the specification." } }
+            div { class: "sh-head",
+                div { class: "kindline",
+                    span { class: "sh-kind product", title: "Product", "PRD" }
+                    span { "Product" }
+                    if let Some(version) = specshub {
+                        span { "·" }
+                        if newer {
+                            span { class: "version newer", title: "uspecsui reads SpecsHub {SPECSHUB}, and may miss what is new", "SpecsHub {version}" }
+                        } else {
+                            span { class: "version", title: "The version of the format it is written in", "SpecsHub {version}" }
+                        }
+                    }
+                    span { class: "file", "{root}" }
+                }
+                h1 {
+                    span { "{title}" }
+                    span { class: "acts", {star_button(state, star, &title, starred)} }
+                }
+            }
+            if !description.is_empty() { p { class: "sh-desc", {rich(model, state, from, &description)} } }
+            {fields_with(model, state, from, &fields, taken_rows(state, sets.unwrap_or_default()))}
+            section { class: "sh-sec",
+                h2 { "Problems" span { class: "sh-count", "{problem_count}" } }
+                if problem_count == 0 { p { class: "status", "None." } }
+                ul { class: "plain",
+                    for position in 0..problem_count {
+                        {problem_line(model, state, position, true)}
+                    }
+                }
+            }
+            section { class: "sh-sec",
+                h2 { "Open questions" span { class: "sh-count", "{todo_count}" } }
+                if todo_count == 0 { p { class: "status", "None." } }
+                ul { class: "plain",
+                    for (position, (index, todo)) in todos.iter().enumerate() {
+                        li { key: "{position}", {chip(model, state, model.top(*index))} span { {rich(model, state, model.items[*index].file, todo)} } }
+                    }
+                    for (term, n, todo) in term_todos.iter() {
+                        li { key: "term-{term}-{n}", {term_chip(model, state, *term, *n)} span { {rich(model, state, glossary_file, todo)} } }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The rule sets of the Library that a product takes, by their paths there, with how many rules each holds: a row of its fields, each a
+/// link to it there, as a project lists its own; none when it takes none with rules.
+fn taken_rows(state: State, sets: Vec<(String, usize)>) -> Option<Element> {
+    if sets.is_empty() {
+        return None;
+    }
+    Some(rsx! {
+        dt { key: "{PRODUCT_SETS}-term", "Library rule sets" }
+        dd {
+            ul { class: "plain",
+                for (path, rules) in sets {
+                    {
+                        let default = path.ends_with("/default");
+                        let note = format!("{rules} rule{}{}", if rules == 1 { "" } else { "s" }, if default { ", holds for every product" } else { ", named by the product" });
+                        rsx! { li { key: "{path}", {library_chip(state, &path, &path, &note)} } }
+                    }
+                }
+            }
+        }
+    })
+}
+
+pub(in crate::app) fn item_page(model: &Model, state: State, index: usize) -> Element {
+    let item = &model.items[index];
+    let qid = item.qid.clone();
+    let name = item.name.clone().unwrap_or_default();
+    let status = item.status().unwrap_or_default().to_string();
+    let file = format!("{}:{}", model.files[item.file], item.line);
+    let description = item.description.clone();
+    // The identity and the fields of a model element go in its table of fields, not in the list; the precondition and the guarantees of
+    // a use case in its section Conditions
+    let table = item.kind == Kind::ModelElement && item.field("fields").is_some();
+    let use_case = item.kind == Kind::UseCase;
+    let fields: Vec<_> = item
+        .fields
+        .iter()
+        .filter(|field| field.key != "status" && field.key != "type" && !(table && (field.key == "identity" || field.key == "fields")))
+        .filter(|field| !(use_case && CONDITIONS.contains(&field.key.as_str())))
+        .cloned()
+        .collect();
+    // An item of the tree has a star, and a Context the star of its group, one star; a part, such as a step, has none
+    let starrable = !item.kind.is_part() && !item.is_element_rule();
+    let star = if item.kind == Kind::Context { Star::Group(format!("{}:contexts/{}", name_of(model), item.id)) } else { Star::Item(key_of(model, index)) };
+    let starred = state.is_starred(&star);
+    let words = kind_words(model, index);
+    let tone = tone(&status);
+    let product = model.product.as_ref().map(|product| product.title.clone()).unwrap_or_default();
+    // A Scenario is of the Feature of its `.feature` file
+    let feature = if item.kind == Kind::Scenario { model.feature_of(index) } else { None };
+    // The body after the fields, under no heading of its own; that of a Lookup is its rows, a section of the page
+    let lookup = lookup_rows(item);
+    rsx! {
+        article {
+            div { class: "sh-head",
+                div { class: "kindline",
+                    {kind_tile(model, index, false)}
+                    span { "{words}" }
+                    if let Some(parent) = item.parent { span { "of" } {chip(model, state, parent)} }
+                    if let Some(feature) = feature { span { "of" } {feature_chip(model, state, feature)} }
+                    if let Some(context) = item.context { span { "·" } {chip(model, state, context)} }
+                    if let Container::Design(design) = &item.container { span { "·" } {design_place(model, state, design)} }
+                    if !product.is_empty() { span { "·" } span { "{product}" } }
+                    span { class: "file", "{file}" }
+                }
+                h1 {
+                    span { class: "id", "{qid}" }
+                    if !name.is_empty() { span { "{name}" } }
+                    if !status.is_empty() { span { class: "sh-badge {tone}", "{status}" } }
+                    if item.nfr { span { class: "sh-badge", title: "a Scenario of a non-functional requirement", "nfr" } }
+                    if starrable {
+                        span { class: "acts",
+                            {star_button(state, star, &qid, starred)}
+                        }
+                    }
+                }
+            }
+            if !description.is_empty() { p { class: "sh-desc", {rich(model, state, item.file, &description)} } }
+            {fields_with(model, state, item.file, &fields, channel_rows(model, state, index))}
+            if !lookup { {body_view(model, state, item.file, &item.body)} }
+            // The page of a path draws it as the page of its use case does, a card after its fields, under no heading of its own
+            if item.kind == Kind::Path { {path_page_card(model, state, index)} }
+            // Its sections, each under a rule and folded by a click on its head, under a bar of them when it has two or more
+            {item_sections(model, state, index)}
+        }
+    }
+}
+
+/// The open questions of an item and of its parts, each with the chip of the part that holds it, the one last picked in the panel
+/// marked, `todo-focus`, which the panel scrolls to.
+pub(in crate::app) fn todos_list(model: &Model, state: State, index: usize, todos: &[(usize, String, bool)]) -> Element {
+    rsx! {
+        ul { class: "plain",
+            for (position, (part, todo, focused)) in todos.iter().enumerate() {
+                li { key: "{position}", class: if *focused { "focus" } else { "" }, id: if *focused { "todo-focus" } else { "" },
+                    if *part != index { {chip(model, state, *part)} }
+                    span { {rich(model, state, model.items[*part].file, todo)} }
+                }
+            }
+        }
+    }
+}
+
+/// The problems in the lines of an item, by their positions in `Model::problems`.
+pub(in crate::app) fn problems_list(model: &Model, state: State, problems: &[usize]) -> Element {
+    rsx! {
+        ul { class: "plain",
+            for &position in problems.iter() {
+                {problem_line(model, state, position, false)}
+            }
+        }
+    }
+}
+
+/// The page of a path, as a card, as the page of its use case draws it, a chip of an extension opening the page of the extension.
+fn path_page_card(model: &Model, state: State, path: usize) -> Element {
+    let use_case = model.top(path);
+    let extensions: Vec<usize> = model.parts(use_case).filter(|&part| model.items[part].kind == Kind::Path && model.items[part].label != "main").collect();
+    path_card(model, state, path, &extensions, None)
+}
+
+/// The script of the frame of a drawing, its id and its zoom put in, `'fit'` or a scale: the drawing is laid out at the size its content
+/// needs, wider while a part of it scrolls sideways, or than the frame, such as the screen of a tablet, and taller while a part scrolls
+/// down, such as a form layer over its frame, so that nothing of it scrolls; then scaled, at Fit down to the width of the frame only; and
+/// the frame tells the page the height of what it draws, and the scale. An element drawn alone takes, from where it is in its drawing, drawn
+/// hidden beside it, its width, and the face, the colours, and the ground around it, which it would have there. A drawing of an interaction
+/// context, or the frame of a channel alone, in the outline of a device, is laid out at the size of its screen, which scrolls what is
+/// taller, and the outline is scaled whole.
+pub(in crate::app) const DRAWING_SCRIPT: &str = r#"(function () {
+  var id = '__ID__';
+  var zoom = __ZOOM__;
+  var host = document.querySelector('[data-uspecsui-host]');
+  var device = document.querySelector('[data-uspecsui-device]');
+  var screen = device && device.querySelector('[data-uspecsui-screen]');
+  // The element where it is in its drawing, once the scripts of the drawing have drawn it
+  function placed() {
+    return host && host.querySelector(host.getAttribute('data-uspecsui-host'));
+  }
+  function around(element) {
+    var parent = element.parentElement || element;
+    var style = getComputedStyle(parent);
+    ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'color'].forEach(function (name) {
+      document.body.style[name] = style[name];
+    });
+    var ground = parent;
+    while (ground && /^(transparent|rgba\(0, 0, 0, 0\))$/.test(getComputedStyle(ground).backgroundColor)) ground = ground.parentElement;
+    document.body.style.backgroundColor = ground ? getComputedStyle(ground).backgroundColor : '';
+  }
+  function drawings() {
+    return Array.prototype.filter.call((screen || document.body).children, function (drawing) {
+      return drawing.tagName !== 'SCRIPT' && !drawing.hasAttribute('data-uspecsui-host') && !drawing.hasAttribute('data-uspecsui-device');
+    });
+  }
+  function scrolls(value) { return value === 'auto' || value === 'scroll'; }
+  function unscroll(drawing) {
+    for (var round = 0; round < 6; round++) {
+      var wide = Math.max(0, drawing.scrollWidth - drawing.offsetWidth), tall = 0;
+      drawing.querySelectorAll('*').forEach(function (element) {
+        var style = getComputedStyle(element);
+        if (scrolls(style.overflowX)) wide = Math.max(wide, element.scrollWidth - element.clientWidth);
+        if (scrolls(style.overflowY)) tall = Math.max(tall, element.scrollHeight - element.clientHeight);
+      });
+      if (wide <= 1 && tall <= 1) return;
+      if (wide > 1) drawing.style.width = (drawing.offsetWidth + wide) + 'px';
+      if (tall > 1) drawing.style.height = (drawing.offsetHeight + tall) + 'px';
+    }
+  }
+  function fit() {
+    document.documentElement.style.overflowX = zoom === 'fit' ? 'hidden' : 'auto';
+    var room = document.documentElement.clientWidth - (host ? 32 : 0);
+    var width = 0;
+    var where = placed();
+    // An element that the scripts of the drawing draw inside another, copied as they drew it
+    if (where && !drawings().length) document.body.insertBefore(where.cloneNode(true), document.body.querySelector('script'));
+    drawings().forEach(function (drawing) { drawing.style.zoom = ''; drawing.style.width = ''; drawing.style.height = ''; });
+    if (device) device.style.zoom = '';
+    if (where) {
+      around(where);
+      drawings().forEach(function (drawing) { drawing.style.width = (Math.ceil(where.getBoundingClientRect().width) + 1) + 'px'; });
+    }
+    if (device) width = device.offsetWidth;
+    else drawings().forEach(function (drawing) { unscroll(drawing); width = Math.max(width, drawing.offsetWidth); });
+    var scale = zoom === 'fit' ? Math.min(1, room / Math.max(width, 1)) : zoom;
+    (device ? [device] : drawings()).forEach(function (drawing) { drawing.style.zoom = String(scale); });
+    var sideways = document.documentElement.scrollWidth > document.documentElement.clientWidth ? 18 : 0;
+    parent.postMessage({ uspecsuiDrawing: id, height: Math.ceil(document.body.getBoundingClientRect().height) + sideways, scale: scale, fit: zoom === 'fit' }, '*');
+  }
+  window.addEventListener('load', fit);
+  window.addEventListener('resize', fit);
+  setTimeout(fit, 250);
+  setTimeout(fit, 1000);
+  fit();
+})();"#;
+
+/// A problem, where it is, the rule it breaks, and its message; on the page of the product, with the item that holds it.
+pub(in crate::app) fn problem_line(model: &Model, state: State, position: usize, with_item: bool) -> Element {
+    let problem = &model.problems[position];
+    let place = format!("{}:{}", problem.file, problem.line);
+    let rule = problem.rule.clone();
+    let message = problem.message.clone();
+    let owner = model.problem_items[position].filter(|_| with_item).map(|owner| model.top(owner));
+    rsx! {
+        li { key: "{position}", class: "problem",
+            span { class: "err", {icon("error")} }
+            if let Some(owner) = owner { {chip(model, state, owner)} }
+            span { "{message}" }
+            span { class: "file", "{place}" }
+            span { class: "rule", "{rule}" }
+        }
+    }
+}
+
+/// The fields of the file `from`, by its index in `Model::files`.
+pub(in crate::app) fn fields_view(model: &Model, state: State, from: usize, fields: &[uspecs_model::Field]) -> Element {
+    fields_with(model, state, from, fields, None)
+}
+
+/// The fields, and rows of what the page adds to them, such as the design of a channel.
+/// The rows that a channel adds to its fields: its design, and the deliverables that provide it, Delivered by, each a link to its page,
+/// as `deliverables.md` of the product names them.
+fn channel_rows(model: &Model, state: State, index: usize) -> Option<Element> {
+    if model.items[index].kind != Kind::Channel {
+        return None;
+    }
+    let design = channel_design(model, state, index);
+    let product = name_of(model);
+    let id = model.items[index].id.clone();
+    let by: Vec<String> = state
+        .hub
+        .read()
+        .as_ref()
+        .map(|hub| hub.delivered.iter().filter(|one| one.product == product && one.channels.contains(&id)).map(|one| one.deliverable.clone()).collect())
+        .unwrap_or_default();
+    if design.is_none() && by.is_empty() {
+        return None;
+    }
+    Some(rsx! {
+        if let Some(design) = design { {design} }
+        if !by.is_empty() {
+            dt { "Delivered by" }
+            dd {
+                for (at, deliverable) in by.into_iter().enumerate() {
+                    if at > 0 { span { ", " } }
+                    a {
+                        class: "sh-ref",
+                        onclick: {
+                            let page = Page::Hub(format!("deliverable/{deliverable}"));
+                            move |event| state.click(&event, page.clone())
+                        },
+                        "{deliverable}"
+                    }
+                }
+            }
+        }
+    })
+}
+
+pub(in crate::app) fn fields_with(model: &Model, state: State, from: usize, fields: &[uspecs_model::Field], more: Option<Element>) -> Element {
+    if fields.is_empty() && more.is_none() {
+        return rsx! {};
+    }
+    rsx! {
+        dl { class: "sh-fields",
+            for field in fields.iter() {
+                {field_row(model, state, from, field)}
+            }
+            if let Some(more) = more { {more} }
+        }
+    }
+}
+
+/// A field, its key in sentence case and its value; the `url` of an origin, a URL whole, a link to its page, which opens in the browser
+/// of the system; the verdict of a review, `pass` or `fail`, a badge in its colour, as a status.
+pub(in crate::app) fn field_row(model: &Model, state: State, from: usize, field: &uspecs_model::Field) -> Element {
+    let key = field.key.clone();
+    let term = spell_key(&key);
+    let url = bare_url(&field.value).filter(|_| key == "url").map(str::to_string);
+    let verdict = (key == "verdict").then(|| field.value.clone());
+    let verdict_tone = tone(&field.value);
+    rsx! {
+        dt { key: "{key}-term", "{term}" }
+        dd {
+            if let Some(url) = url {
+                span { {web_link(0, rsx! { "{url}" }, url.clone())} }
+            } else if let Some(verdict) = verdict {
+                span { class: "sh-badge {verdict_tone}", "{verdict}" }
+            } else {
+                span { {rich(model, state, from, &field.value)} }
+            }
+            {bullets_view(model, state, from, &field.children)}
+        }
+    }
+}
+
+/// The key of a field as a label in sentence case: `success_guarantee` as Success guarantee.
+pub(in crate::app) fn spell_key(key: &str) -> String {
+    let words = key.replace('_', " ");
+    let mut chars = words.chars();
+    match chars.next() {
+        Some(first) => first.to_uppercase().chain(chars).collect(),
+        None => String::new(),
+    }
+}
+
+pub(in crate::app) fn bullets_view(model: &Model, state: State, from: usize, bullets: &[Bullet]) -> Element {
+    if bullets.is_empty() {
+        return rsx! {};
+    }
+    rsx! {
+        ul { class: "bullets",
+            for bullet in bullets.iter() {
+                {bullet_view(model, state, from, bullet)}
+            }
+        }
+    }
+}
+
+pub(in crate::app) fn bullet_view(model: &Model, state: State, from: usize, bullet: &Bullet) -> Element {
+    let line = bullet.line;
+    rsx! {
+        li { key: "{line}",
+            {rich(model, state, from, &bullet.text)}
+            {bullets_view(model, state, from, &bullet.children)}
+        }
+    }
+}
+
+/// The fields of a model element, `- fields:`, as a table of Field, Type, and Note, with their count, the section Fields of its page:
+/// the identity of an Entity first, after a key, as the key of the table, `a generated ID; none stated` when its file states none; then
+/// each field, how many values it holds after its type, and the inner fields of an inline ValueObject under it, indented. Its count is
+/// the fields, the identity not among them; none for an item with no fields.
+pub(in crate::app) fn fields_table(model: &Model, state: State, index: usize) -> Option<(usize, Element)> {
+    let item = &model.items[index];
+    let fields = item.field("fields").filter(|_| item.kind == Kind::ModelElement)?;
+    // An Entity has the row of the key, the identity its file states, or what none means in practice
+    let identity = item.field("identity").map(|identity| identity.value.clone());
+    let unstated = item.is_entity() && identity.is_none();
+    let count = fields.children.len();
+    let mut rows: Vec<Element> = Vec::new();
+    let from = item.file;
+    for (at, bullet) in fields.children.iter().enumerate() {
+        rows.push(attribute_row(model, state, from, &bullet.text, false, format!("{at}")));
+        for (inner, child) in bullet.children.iter().enumerate() {
+            rows.push(attribute_row(model, state, from, &child.text, true, format!("{at}.{inner}")));
+        }
+    }
+    Some((count, rsx! {
+        table { class: "sh-links fields",
+            tr { th { "Field" } th { "Type" } th { "Note" } }
+            if let Some(identity) = identity {
+                tr { class: "identity",
+                    td {
+                        span { class: "key", title: "The key of the table", {icon("key")} }
+                        "identity"
+                    }
+                    td { colspan: "2", {rich(model, state, from, &identity)} }
+                }
+            }
+            if unstated {
+                tr { class: "identity none",
+                    td {
+                        span { class: "key", title: "The key of the table", {icon("key")} }
+                        "identity"
+                    }
+                    td { colspan: "2", title: "The file of the Entity says nothing of how people tell one from another", "a generated ID; none stated" }
+                }
+            }
+            {rows.into_iter()}
+        }
+    }))
+}
+
+/// A row of the table of fields: the name, what it holds with how many, and its note; a text that is no attribute shows whole, as its
+/// note.
+pub(in crate::app) fn attribute_row(model: &Model, state: State, from: usize, text: &str, inner: bool, key: String) -> Element {
+    let (name, holds, mark, note) = match text::attribute(text) {
+        Some(found) => {
+            let mark = match found.mark {
+                Some('?') => "optional",
+                Some('+') => "one or more",
+                Some('*') => "any number",
+                _ => "",
+            };
+            (found.name, found.holds, mark, found.note)
+        }
+        None => (String::new(), String::new(), "", text.to_string()),
+    };
+    rsx! {
+        tr { key: "{key}", class: if inner { "inner" } else { "" },
+            td { class: "sh-mono", "{name}" }
+            td {
+                if !holds.is_empty() { {rich(model, state, from, &holds)} }
+                if !mark.is_empty() { " " span { class: "mark", "{mark}" } }
+            }
+            td { class: "nm", {rich(model, state, from, &note)} }
+        }
+    }
+}
+
+/// The states of an Entity, with their count, the section States of its page: each with the use cases whose steps set it, or the rule
+/// that computes its lifecycle, by a row of its decision table, and those whose precondition needs it; none for an item with none.
+pub(in crate::app) fn states_view(model: &Model, state: State, index: usize) -> Option<(usize, Element)> {
+    let rows = model.states.get(&index).filter(|rows| !rows.is_empty())?;
+    Some((rows.len(), rsx! {
+        table { class: "sh-links",
+            tr { th { "State" } th { "Set by" } th { "Needed by" } }
+            for row in rows.iter() {
+                {state_row(model, state, row)}
+            }
+        }
+    }))
+}
+
+pub(in crate::app) fn state_row(model: &Model, state: State, row: &uspecs_model::StateRow) -> Element {
+    let name = row.state.clone();
+    let declared = row.declared;
+    rsx! {
+        tr { key: "{name}",
+            td {
+                code { "{name}" }
+                if !declared { span { class: "sh-badge danger", title: "a step sets it, and the Entity does not declare it", "undeclared" } }
+            }
+            td { for &use_case in row.set_by.iter() { {chip(model, state, use_case)} } }
+            td { for &use_case in row.needed_by.iter() { {chip(model, state, use_case)} } }
+        }
+    }
+}

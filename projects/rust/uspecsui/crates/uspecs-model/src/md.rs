@@ -1,4 +1,4 @@
-//! Markdown, as the checker of specshub reads it: lines, headings, bullets, and links.
+//! Markdown, as the checker of SpecsHub reads it: lines, headings, bullets, and links.
 
 use std::sync::LazyLock;
 
@@ -337,7 +337,7 @@ fn table(lines: &[String]) -> Block {
 }
 
 /// The cells of a row of a table, split at each `|` that is not escaped, with the escaped `|` in them unescaped, as `table_cells` of
-/// `check.py` has them.
+/// `uspecs.py` has them.
 fn cells(line: &str) -> Vec<String> {
     let row = line.trim();
     let row = row.strip_prefix('|').unwrap_or(row);

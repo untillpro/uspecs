@@ -4,7 +4,7 @@ uspecs is a framework for AI-assisted software engineering: it manages the desig
 
 ## uspecs 3
 
-uspecs 3 is built here, on `main`. Its first part is the skill `uspecs-specshub`, which edits and checks specifications in specshub, a typed language for the specifications of products and of the software projects that implement them.
+uspecs 3 is built here, on `main`. Its first part is the skill `uspecs-specshub`, which edits and checks specifications in SpecsHub, a typed language for the specifications of products and of the software projects that implement them.
 
 It is the plugin `uspecs3`, and this repository is its marketplace. The plugin has no version: each commit to `main` is a new one, which an update brings.
 

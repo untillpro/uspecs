@@ -1,6 +1,7 @@
-//! A page that `check.py --fix` writes in a specification, the anatomy of an interaction context or the navigation map of a channel, in a
-//! window of its own beside the main one: the page and the files it loads served from the folder of the product, so that it works as it
-//! does in a browser, its parts named under the mouse; loaded again as a file of the design changes.
+//! A page that the checker writes in a specification, the anatomy of an interaction context or the navigation map of a channel, in a
+//! window of its own beside the main one: the page and the files it loads served from the workspace of the product, so that it works as
+//! it does in a browser, the design systems of the Library it links included, its parts named under the mouse; loaded again as a file of
+//! the design changes.
 //!
 //! Served under the protocol `anatomy` of the window, and not under `dioxus`, the protocol of the app: dioxus allows one navigation to a
 //! URL of its own per window, the page of the window itself, and cancels the rest, so the frame of the page, a navigation of its own,
@@ -34,10 +35,11 @@ pub fn open(root: &Path, page: &str, title: &str) {
         window.set_focus();
         return;
     }
-    let props = PageWindowProps { root: root.to_path_buf(), page: page.to_string(), fragment };
+    let served = workspace_of(root);
+    let page = served_page(root, &served, page);
+    let props = PageWindowProps { root: root.to_path_buf(), page, fragment };
     let dom = VirtualDom::new_with_props(PageWindow, props);
     let window = WindowBuilder::new().with_title(format!("{title} · uspecsui")).with_inner_size(LogicalSize::new(1200.0, 860.0));
-    let served = root.to_path_buf();
     let config = Config::new()
         .with_window(window)
         .with_data_directory(crate::data_dir())
@@ -65,8 +67,9 @@ const SERVED: &str = "http://anatomy.localhost";
 #[cfg(not(windows))]
 const SERVED: &str = "anatomy://localhost";
 
-/// The page in a frame that fills the window, served by the protocol `anatomy` from the folder of the product, so that the paths in it,
-/// such as `../../../ds/tokens.css`, find their files; drawn again as a file of the design of the product changes.
+/// The page in a frame that fills the window, `page` its path in the workspace, served by the protocol `anatomy` from the workspace, so
+/// that the paths in it, such as `../../../ds/tokens.css` or `../../../../../../library/design-systems/<name>/tokens.css`, find their
+/// files; drawn again as a file of the design of the product, `root`, changes.
 #[component]
 fn PageWindow(root: PathBuf, page: String, fragment: String) -> Element {
     let mut version = use_signal(|| 0u64);
@@ -89,7 +92,22 @@ fn PageWindow(root: PathBuf, page: String, fragment: String) -> Element {
     }
 }
 
-/// The response to a request under the protocol `anatomy`: the file of the folder of the product that it asks for, or 404.
+/// The workspace of a product, the nearest folder above it that holds `.uspecs/specshub.yml`, as the Library is found from; the folder
+/// of the product itself when none does.
+fn workspace_of(root: &Path) -> PathBuf {
+    root.ancestors().find(|folder| folder.join(".uspecs").join("specshub.yml").is_file()).unwrap_or(root).to_path_buf()
+}
+
+/// The path in the workspace of a page of the product, by `/`.
+fn served_page(root: &Path, workspace: &Path, page: &str) -> String {
+    let product: Vec<String> = root
+        .strip_prefix(workspace)
+        .map(|relative| relative.components().map(|part| part.as_os_str().to_string_lossy().into_owned()).collect())
+        .unwrap_or_default();
+    product.into_iter().chain(std::iter::once(page.to_string())).collect::<Vec<_>>().join("/")
+}
+
+/// The response to a request under the protocol `anatomy`: the file of the workspace that it asks for, or 404.
 fn respond(root: &Path, uri: &str) -> Response<Cow<'static, [u8]>> {
     let built = match served_file(root, uri) {
         Some((bytes, kind)) => Response::builder().header("Content-Type", kind).header("Cache-Control", "no-store").body(Cow::Owned(bytes)),
@@ -98,7 +116,7 @@ fn respond(root: &Path, uri: &str) -> Response<Cow<'static, [u8]>> {
     built.unwrap_or_else(|_| Response::new(Cow::Owned(Vec::new())))
 }
 
-/// The file of the folder of a product that a request asks for, with its type; none outside the folder.
+/// The file of the workspace that a request asks for, with its type; none outside it.
 fn served_file(root: &Path, uri: &str) -> Option<(Vec<u8>, &'static str)> {
     let rest = uri.trim_start_matches('/').replace("%20", " ");
     let relative = Path::new(&rest);
@@ -158,6 +176,30 @@ mod tests {
         assert_eq!(served_file(&root, "/../../etc/passwd"), None);
         assert_eq!(served_file(&root, "/design/channels/Window/ic/None.html"), None);
         assert_eq!(respond(&root, "/../../etc/passwd").status(), 404);
+
+        std::fs::remove_dir_all(&root).expect("the folder gone");
+    }
+
+    #[test]
+    fn workspace() {
+        let root = std::env::temp_dir().join("uspecsui-anatomy-workspace");
+        let product = root.join("specs/products/shop");
+        let library = root.join("specs/library/design-systems/shop");
+        std::fs::create_dir_all(product.join("design")).expect("the product");
+        std::fs::create_dir_all(&library).expect("the library");
+        std::fs::create_dir_all(root.join(".uspecs")).expect("the config folder");
+        std::fs::write(library.join("tokens.css"), b":root{}").expect("the tokens");
+
+        // A product with no workspace is served alone
+        assert_eq!(workspace_of(&product), product);
+        assert_eq!(served_page(&product, &product, "design/channels/Web/index.html"), "design/channels/Web/index.html");
+
+        // In a workspace, the page by its path in it, and the Library that it links served too
+        std::fs::write(root.join(".uspecs/specshub.yml"), b"library: specs/library").expect("the config");
+        let workspace = workspace_of(&product);
+        assert_eq!(workspace, root);
+        assert_eq!(served_page(&product, &workspace, "design/channels/Web/index.html"), "specs/products/shop/design/channels/Web/index.html");
+        assert!(served_file(&workspace, "/specs/library/design-systems/shop/tokens.css").is_some());
 
         std::fs::remove_dir_all(&root).expect("the folder gone");
     }

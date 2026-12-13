@@ -1,0 +1,208 @@
+win-spec-tree {
+  display: block;
+  min-height: 0;
+  overflow: hidden;
+}
+win-spec-tree .row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  height: var(--row-h);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+win-spec-tree .indent {
+  flex: none;
+  width: calc(var(--indent) * var(--depth));
+}
+win-spec-tree .hub,
+win-spec-tree .products {
+  font-weight: 600;
+}
+win-spec-tree .products {
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+}
+win-spec-tree .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text);
+}
+win-spec-tree .group {
+  color: var(--text);
+}
+win-spec-tree .group .i + .i {
+  color: var(--text-muted);
+}
+win-spec-tree .id {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-small);
+}
+win-spec-tree .name {
+  overflow: hidden;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+}
+win-spec-tree .end {
+  margin-left: auto;
+  padding-left: var(--space-2);
+}
+win-spec-tree .count {
+  color: var(--text-faint);
+  font-size: var(--font-size-small);
+}
+/* Collapse all, after the count on the line Products: always shown, faint, as the count, and in the accent under the pointer */
+win-spec-tree .products .end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+win-spec-tree .collapse {
+  display: grid;
+  place-items: center;
+  width: var(--row-h);
+  height: var(--row-h);
+  border-radius: var(--radius-sm);
+  color: var(--text-faint);
+  cursor: pointer;
+}
+win-spec-tree .collapse:hover {
+  color: var(--accent);
+}
+win-spec-tree .dot {
+  display: block;
+  width: var(--size-dot);
+  height: var(--size-dot);
+  border-radius: var(--radius-pill);
+  background: var(--info);
+}
+win-spec-tree .dot.approved {
+  background: var(--success);
+}
+win-spec-tree .dot.deferred {
+  background: var(--text-muted);
+}
+win-spec-tree .dot.rejected {
+  background: var(--danger);
+}
+win-spec-tree .selected {
+  background: var(--selected);
+}
+win-spec-tree .line {
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+}
+win-spec-tree mark {
+  border-radius: var(--radius-xs);
+  background: var(--accent-weak);
+  color: var(--text);
+}
+
+/* SpecTree with the hub whole: the line of the hub with its name and Collapse all; the sections of the hub, each a head in caps that folds; a product a row
+   that opens to its collections; the realm `code` for the rules of the Library */
+win-spec-tree .row.hub .hub-name {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+win-spec-tree .row.hub .end {
+  display: flex;
+  align-items: center;
+}
+win-spec-tree .row.section .label {
+  text-transform: uppercase;
+  letter-spacing: var(--size-caps-tracking);
+}
+win-spec-tree .row.section,
+win-spec-tree .row.group,
+win-spec-tree .row.item[data-open] {
+  cursor: pointer;
+}
+win-spec-tree .row[hidden] {
+  display: none;
+}
+win-spec-tree .row.topic {
+  color: var(--text-muted);
+}
+win-spec-tree .row.item.empty .id,
+win-spec-tree .row.item.empty .name {
+  color: var(--text-faint);
+  font-style: italic;
+}
+win-spec-tree .row.item.empty win-kind-tile {
+  opacity: .55;
+}
+win-spec-tree .row.part .name {
+  color: var(--text-muted);
+  margin-left: var(--space-1-5);
+}
+win-spec-tree .row.dir {
+  cursor: pointer;
+}
+win-spec-tree .row.file > svg.i,
+win-spec-tree .row.dir > svg.i:last-of-type {
+  color: var(--text-faint);
+}
+win-spec-tree .row .cmp {
+  margin-left: var(--space-1-5);
+  color: var(--text-faint);
+}
+/* Collapse on an open row with an open row under it, before its star, shown while the pointer is over the row */
+win-spec-tree .row .fold {
+  display: inline-grid;
+  place-items: center;
+  margin-left: var(--space-1);
+  color: var(--text-faint);
+  cursor: pointer;
+  visibility: hidden;
+}
+win-spec-tree .row:hover .fold,
+win-spec-tree .row.hover .fold {
+  visibility: visible;
+}
+win-spec-tree .row .fold:hover {
+  color: var(--text);
+}
+/* The star of a section starred whole, after its count */
+win-spec-tree .row.section .star {
+  display: inline-grid;
+  place-items: center;
+  margin-left: var(--space-1);
+}
+win-spec-tree .row.section .star.on {
+  color: var(--star);
+}
+/* A line of a file that the search by contents found, under its file: its number, faint, then its text, its match marked */
+win-spec-tree .row.hit {
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+  cursor: pointer;
+}
+win-spec-tree .row.hit .lno {
+  min-width: var(--space-6);
+  margin-right: var(--space-2);
+  color: var(--text-faint);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+win-spec-tree .mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-0-5);
+  margin-left: var(--space-1);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-lg);
+  font-size: var(--font-size-caps);
+  font-weight: 600;
+  line-height: var(--size-icon);
+  cursor: pointer;
+}
+win-spec-tree .mark.q {
+  background: var(--accent-weak, rgba(60, 110, 220, .12));
+  color: var(--accent, #3c6edc);
+}
+win-spec-tree .mark.p {
+  background: var(--danger-weak, rgba(210, 60, 50, .12));
+  color: var(--danger, #d23c32);
+}

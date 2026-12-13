@@ -5,7 +5,7 @@
   - Differences with our approach
 - Caveats
 
-The terms are in [model/README.md](../model/README.md) of the skill, and the rules across elements in its [rules/](../rules/README.md), and this file follows them. Sources not given a link here are in the notes under [industry/](industry/glossary.md).
+The terms are in [metamodel/README.md](../metamodel/README.md) and [glossary.md](../glossary.md) of the skill, and the rules across elements in its [rules/](../rules/README.md), and this file follows them. Sources not given a link here are in the notes under [industry/](industry/glossary.md).
 
 ## Terms
 
@@ -92,7 +92,7 @@ The terms are in [model/README.md](../model/README.md) of the skill, and the rul
 
 #### Caveats
 
-1. Verification is not validation. A use case can be verified, its Scenarios passing, and still not be what the customer needs. The model has no validation yet
+1. Verification is not validation. A use case can be verified, its Scenarios passing, and still not be what the customer needs. The MetaModel has no validation yet
 2. "Satisfies" is Wiegers' plain word here, not SysML's satisfy relationship, in which a design satisfies a requirement
 
 ### Verified
@@ -200,3 +200,24 @@ The terms are in [model/README.md](../model/README.md) of the skill, and the rul
 #### Caveats
 
 1. A BusinessRule is normative but is not a Requirement, as in Larman, the RUP, and Wiegers. A Requirement derived from it is
+
+### Levels of the hub
+
+#### Definitions in the industry
+
+- **RUP**: "traceability is the ability to trace a project element to other related project elements, especially those related to requirements": the types of requirements, the elements of the analysis and design models, and the tests; one purpose is to verify that the implementation fulfils all requirements
+- **arc42**: a black box may list its "Fulfilled requirements (if you need traceability to requirements)"
+
+#### Differences with our approach
+
+- **Direction**
+  - Ours: each level links the one under it alone: a product its deliverables, a deliverable its projects; a project links no deliverable and no product
+  - The RUP: requirements traced to the elements of design and of the implementation
+- **Grain**
+  - Ours: product, deliverable, project; no requirement links a component
+  - arc42: a requirement may be traced to a building block
+
+#### Caveats
+
+1. Which project implements a use case is not stated, only reached: its channels, the deliverables of `deliverables.md` that provide them, and their `built_from`
+2. A change of a project cannot tell from its specification which requirements it touches; the review of the change asks the product

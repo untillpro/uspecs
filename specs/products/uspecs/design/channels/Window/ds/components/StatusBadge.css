@@ -1,0 +1,29 @@
+win-status-badge {
+  display: inline-flex;
+  align-items: center;
+  height: var(--size-tile-lg-h);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--info-weak);
+  color: var(--info);
+  font: 500 var(--font-size-caps)/var(--leading-small) var(--font-sans);
+}
+/* By the word: proposed an information, approved and verified a success, deferred muted, as it waits and is no warning, rejected a
+   danger; the verdict of a review and the ending of a path likewise, pass and success a success, fail a danger */
+win-status-badge[status="approved"],
+win-status-badge[status="verified"],
+win-status-badge[status="pass"],
+win-status-badge[status="success"] {
+  background: var(--success-weak);
+  color: var(--success);
+}
+win-status-badge[status="deferred"],
+win-status-badge[status="back"] {
+  background: var(--neutral-weak);
+  color: var(--text-muted);
+}
+win-status-badge[status="rejected"],
+win-status-badge[status="fail"] {
+  background: var(--danger-weak);
+  color: var(--danger);
+}

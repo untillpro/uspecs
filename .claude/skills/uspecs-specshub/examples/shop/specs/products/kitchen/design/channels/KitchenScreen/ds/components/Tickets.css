@@ -1,0 +1,13 @@
+kit-tickets {
+  display: flex;
+  gap: var(--space-3);
+}
+kit-tickets article {
+  flex: 1;
+  padding: var(--space-3);
+  border: var(--size-line) solid var(--color-line);
+  border-radius: var(--radius-control);
+}
+kit-tickets .table {
+  font-weight: var(--font-strong);
+}

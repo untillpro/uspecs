@@ -1,6 +1,6 @@
 //! The body of an item on a small specification written by the test: the lines after its fields, up to the next item or `##` of its file,
 //! without its link definitions, as blocks; in a file of its own, in a rule of an element, in a UCRequirement, in a use case before its
-//! paths, and the rows of a Lookup; its `// TODO` marks are open questions of the item, as `check.py` counts them.
+//! paths, and the rows of a Lookup; its `// TODO` marks are open questions of the item, as `uspecs.py` counts them.
 
 use std::fs;
 use std::path::PathBuf;

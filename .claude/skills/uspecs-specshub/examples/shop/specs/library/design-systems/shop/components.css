@@ -1,0 +1,13 @@
+/* Written by `uspecs.py fix` from the parts in `components/`, `_shared` first, then each component by its name; edit the parts, never this file */
+
+/* --- components/PrimaryButton.css */
+primary-button button {
+  width: 100%;
+  min-height: var(--size-row);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font: inherit;
+  font-weight: var(--font-strong);
+}

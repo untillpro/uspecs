@@ -1,16 +1,18 @@
-//! Reads a specshub specification into a model, with no UI: its items, their fields, and the links between them both ways.
+//! Reads a SpecsHub specification into a model, with no UI: its items, their fields, and the links between them both ways.
 //!
-//! The reading mirrors the loader of `check.py` of the uspecs-specshub skill, line by line, so that both find the same items.
+//! The reading mirrors the loader of `uspecs.py` of the uspecs-specshub skill, line by line, so that both find the same items.
 
 mod build;
+mod design;
 mod load;
 mod md;
 mod model;
 mod parse;
 pub mod text;
 
+pub use design::{Design, DesignOf, Layout};
 pub use load::Loader;
-pub use md::{natural, Block, Bullet, ListItem};
+pub use md::{blocks, natural, slug, Block, Bullet, ListItem};
 pub use model::{
-    version_key, Container, Drawing, Feature, Field, Glossary, Group, Index, Item, Kind, Link, Model, Outcome, Part, Problem, Product, StateRow, Stats, Target, Term, SPECSHUB,
+    version_key, Container, Drawing, Feature, Field, Glossary, Group, Index, Item, Kind, Link, Model, Outcome, Part, Problem, Product, StateRow, Stats, TakenGlossary, Target, Term, SPECSHUB,
 };

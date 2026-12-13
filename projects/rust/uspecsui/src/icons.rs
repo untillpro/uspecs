@@ -1,5 +1,5 @@
 //! The line icons of the design system: 16px on a 16px grid, a 1.4px stroke, round caps, in `currentColor`, as its anatomy draws them;
-//! and the icon of each folder of a specshub specification.
+//! and the icon of each folder of a SpecsHub specification.
 
 use dioxus::prelude::*;
 
@@ -20,7 +20,12 @@ fn draw(name: &str, class: &str) -> Element {
         "gear" => {
             r#"<path d="M6.45 3.51L6.88 1.65L9.12 1.65L9.55 3.51L10.08 3.73L11.70 2.72L13.28 4.30L12.27 5.92L12.49 6.45L14.35 6.88L14.35 9.12L12.49 9.55L12.27 10.08L13.28 11.70L11.70 13.28L10.08 12.27L9.55 12.49L9.12 14.35L6.88 14.35L6.45 12.49L5.92 12.27L4.30 13.28L2.72 11.70L3.73 10.08L3.51 9.55L1.65 9.12L1.65 6.88L3.51 6.45L3.73 5.92L2.72 4.30L4.30 2.72L5.92 3.73Z"/><circle cx="8" cy="8" r="2.2"/>"#
         }
+        // A file of the scope of a project, and a link of a project to a rule set of the Library
+        "file" => r#"<path d="M4 2h5l3 3v8.5a.5.5 0 0 1-.5.5h-7a.5.5 0 0 1-.5-.5Z"/><path d="M9 2v3h3"/>"#,
+        "link" => r#"<path d="M6.5 9.5 13 3M8.5 3H13v4.5"/><path d="M11 9.5v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h3"/>"#,
         "info" => r#"<circle cx="8" cy="8" r="6"/><path d="M8 7.3v4M8 4.8v.1"/>"#,
+        // A file too large, or no text, on its page
+        "warning" => r#"<path d="M8 2.5 14 13H2Z"/><path d="M8 6.5v3M8 11.2v.3"/>"#,
         "twisty" => r#"<path d="M6 4l4 4-4 4"/>"#,
         "twisty-open" => r#"<path d="M4 6l4 4 4-4"/>"#,
         // A star off is an outline; on, filled
@@ -113,15 +118,15 @@ pub fn folder_icon(path: &str) -> &'static str {
     }
 }
 
-/// The icon of a folder of the design, by its path in `design/`: a design system, its components, the channels, the folder of a channel,
-/// and its interaction contexts.
+/// The icon of a folder of the design, by its path in `design/`: a design system, its components, the channels, the folder of a channel
+/// design, by the ID of its channel, a group of them, by its path in kebab-case, and its interaction contexts.
 fn design_icon(path: &str) -> &'static str {
     let parts: Vec<&str> = path.split('/').collect();
     match parts.as_slice() {
-        ["ds"] | ["channels", _, "ds"] => "design-system",
-        ["ds", "components"] | ["channels", _, "ds", "components"] => "components",
+        ["ds", "components"] | ["ds", _, "components"] | ["channels", _, "ds", "components"] => "components",
+        ["ds"] | ["ds", _] | ["channels", _, "ds"] => "design-system",
         ["channels"] => "channels",
-        ["channels", _] => "window",
+        ["channels", channel] if channel.starts_with(|first: char| first.is_ascii_uppercase()) => "window",
         ["channels", _, "ic"] => "interactions",
         _ => "folder",
     }

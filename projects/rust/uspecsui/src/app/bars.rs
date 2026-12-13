@@ -126,7 +126,7 @@ pub(super) fn HistoryMenu() -> Element {
             let (mark, label, title) = tab_label(&hub, &entry.page);
             // A page whose product went is named by its key
             let label = if label.is_empty() {
-                let (Page::Product(key) | Page::Item(key) | Page::Collection(key)) = &entry.page;
+                let (Page::Product(key) | Page::Item(key) | Page::Collection(key) | Page::Hub(key)) = &entry.page;
                 key.clone()
             } else {
                 label
@@ -176,7 +176,10 @@ pub(super) fn Header() -> Element {
         ),
         None => "Reading...".to_string(),
     };
-    let (todos, problems) = shown.map_or((0, 0), |model| (model.todo_count(), model.problems.len()));
+    // The counts of the panel are of the hub whole, as the panel lists every product
+    let (todos, problems) = hub.as_ref().map_or((0, 0), |hub| {
+        (hub.products.iter().map(|model| model.todo_count()).sum(), hub.products.iter().map(|model| model.problems.len()).sum())
+    });
     let mut panel = state.panel;
     let open = *panel.read();
     let todo_class = if open == Some(Tab::Todo) { "sh-btn sm on" } else { "sh-btn sm" };
@@ -222,7 +225,7 @@ pub(super) fn Header() -> Element {
     }
 }
 
-/// The Activity Bar, as VS Code's: Spec Hub at its top, a click on which hides and shows the side bar, and the gear at its bottom,
+/// The Activity Bar, as VS Code's: Specifications Hub at its top, a click on which hides and shows the side bar, and the gear at its bottom,
 /// which opens the Manage menu.
 #[component]
 pub(super) fn ActivityBar() -> Element {
@@ -237,7 +240,7 @@ pub(super) fn ActivityBar() -> Element {
             div {
                 class: if hidden { "act" } else { "act on" },
                 role: "button",
-                title: if hidden { "Spec Hub: show the side bar" } else { "Spec Hub: hide the side bar" },
+                title: if hidden { "Specifications Hub: show the side bar" } else { "Specifications Hub: hide the side bar" },
                 onclick: move |_| {
                     let hidden = layout.peek().sidebar_hidden;
                     layout.write().sidebar_hidden = !hidden;

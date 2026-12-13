@@ -1,0 +1,106 @@
+win-drawing {
+  display: block;
+}
+win-drawing h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  padding-bottom: var(--space-1-5);
+  border-bottom: var(--size-line) solid var(--line);
+  font: 600 var(--font-size-prose)/var(--leading-body) var(--font-sans);
+}
+[data-theme="warm-light"] win-drawing h2,
+[data-theme="warm-dark"] win-drawing h2 {
+  border-bottom: 0;
+  font-family: var(--font-serif);
+}
+/* In its section, which draws the heading, the named drawings and the switches in a bar over the drawing */
+win-drawing .bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1-5) var(--space-3);
+  margin: 0 0 var(--space-2);
+}
+win-drawing .switches {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-1-5) var(--space-3);
+  margin-left: auto;
+}
+win-drawing .switch {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  color: var(--text-muted);
+  font: 400 var(--font-size-small)/var(--leading-small) var(--font-sans);
+}
+win-drawing .seg {
+  display: flex;
+  gap: var(--space-0-5);
+  padding: var(--space-0-5);
+  border-radius: var(--radius-sm);
+  background: var(--hover);
+  font: 400 var(--font-size-small)/var(--leading-body) var(--font-sans);
+}
+win-drawing .seg span {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-xs);
+  color: var(--text-muted);
+}
+win-drawing .seg .on {
+  background: var(--raised);
+  box-shadow: 0 0 0 var(--size-line) var(--line);
+  color: var(--text);
+}
+win-drawing .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-muted);
+  font: 400 var(--font-size-small)/var(--leading-small) var(--font-sans);
+}
+win-drawing .frame {
+  padding: var(--space-4);
+  border: var(--size-line) dashed var(--line-strong);
+  border-radius: var(--radius-md);
+}
+win-drawing .screen {
+  display: grid;
+  grid-template-columns: var(--space-8) 30% minmax(0, 1fr);
+  gap: var(--space-2);
+  height: var(--size-panel-h);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--neutral-weak);
+}
+win-drawing .screen .nav {
+  border-radius: var(--radius-xs);
+  background: var(--text-muted);
+}
+win-drawing .screen .list,
+win-drawing .screen .tiles {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+}
+win-drawing .screen .tiles {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+win-drawing .screen i {
+  display: block;
+  height: var(--space-8);
+  border-radius: var(--radius-xs);
+  background: var(--raised);
+}
+win-drawing .screen .tiles i:first-child {
+  background: var(--accent-fill);
+}
+win-drawing .from {
+  margin: var(--space-1-5) 0 0;
+  color: var(--text-faint);
+  font-size: var(--font-size-small);
+}

@@ -17,7 +17,7 @@ fn path_id(label: &str) -> String {
     format!("path-{label}")
 }
 
-/// The step where an extension starts, by its label, as `check.py` reads it: `2` for `2a`, `2a1` for `2a1a`, and `*` for `*a`, which
+/// The step where an extension starts, by its label, as `uspecs.py` reads it: `2` for `2a`, `2a1` for `2a1a`, and `*` for `*a`, which
 /// starts at any step.
 pub(super) fn anchor_of(label: &str) -> &str {
     label.char_indices().last().map_or("", |(at, _)| &label[..at])
@@ -34,7 +34,7 @@ pub(super) fn use_case_sections(model: &Model, state: State, index: usize, page:
     let mut sections: Vec<Section> = Vec::new();
     if !conditions.is_empty() {
         let body = conditions_view(model, state, item.file, &conditions);
-        sections.push(Section { id: "sec-conditions", heading: "Conditions", count: conditions.len(), emphasis: false, action: None, body });
+        sections.push(Section { id: "sec-conditions".to_string(), heading: "Conditions".to_string(), count: Some(conditions.len()), emphasis: false, action: None, body, folded_first: false });
     }
     if !paths.is_empty() {
         let action = extensions_action(model, state, page, &extensions);
@@ -51,7 +51,7 @@ pub(super) fn use_case_sections(model: &Model, state: State, index: usize, page:
                 }
             }
         };
-        sections.push(Section { id: PATHS, heading: "Paths", count: paths.len(), emphasis: true, action, body });
+        sections.push(Section { id: PATHS.to_string(), heading: "Paths".to_string(), count: Some(paths.len()), emphasis: true, action, body, folded_first: false });
     }
     sections
 }
@@ -135,9 +135,10 @@ pub(super) fn path_card(model: &Model, state: State, path: usize, extensions: &[
     let from = item.file;
     let class = format!("sh-ucpath {tone}{}{}", if main { " main" } else { "" }, if folded { " folded" } else { "" });
     let foldable = fold.is_some();
+    let data_fold = fold.clone().unwrap_or_default();
     let (twisty, action) = if folded { ("twisty", "Expand") } else { ("twisty-open", "Collapse") };
     rsx! {
-        div { key: "{id}", id: "{id}", class: "{class}",
+        div { key: "{id}", id: "{id}", class: "{class}", "data-fold": "{data_fold}",
             div {
                 class: if foldable { "head fold" } else { "head" },
                 title: if foldable { "{action} the path" } else { "" },
@@ -159,7 +160,8 @@ pub(super) fn path_card(model: &Model, state: State, path: usize, extensions: &[
                 span { class: "at", "{at}" }
                 if !ending.is_empty() { span { class: "sh-badge {tone}", "{ending_text}" } }
             }
-            if !folded {
+            // Folded, its steps are drawn hidden, so that Find in the page counts them, and unfolds the path when it steps there
+            div { style: if folded { "display: none" } else { "display: contents" },
                 if !applies.is_empty() { div { class: "applies", "applies in " {rich(model, state, from, &applies)} } }
                 if !when.is_empty() { div { class: "applies", "applies when " {rich(model, state, from, &when)} } }
                 ol { class: "steps",

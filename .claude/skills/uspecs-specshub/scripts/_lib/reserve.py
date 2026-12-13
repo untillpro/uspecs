@@ -1,10 +1,12 @@
 """The reservation of the next numbers of series of numbered items in a product specification, unique across every branch and every person.
 
 A numbered item is one whose ID is the prefix of its type, any segments, and a number, e.g. `UC-12` or `R-POS-1`; a series is the numbered items
-whose IDs differ only in their number, named by the rest of the ID, e.g. `UC` or `R-POS`, see the glossary of the model. The counters are files on
-the branch `_uspecs-ids` of the remote, one per product specification and series, named by the path of the specification and the series, e.g.
-`products/ordering/UC`, each holding the last number reserved; a missing file counts as 0. The first number is the highest of the counter and of
-the numbers of the series in the checkout, plus one. A reservation is a commit on that branch, pushed only while the branch is where it was
+whose IDs differ only in their number, named by the rest of the ID, e.g. `UC` or `R-POS`, see the glossary of the skill. The counters are files on
+the branch `_uspecs-ids` of the remote, one per product specification or rule set and series, named by its key and the series, e.g.
+`shop/ordering/UC`, the name of its hub and the ID of the product, so that a folder moved keeps its counters; a specification in no hub is keyed
+by its path in the repository, e.g. `products/ordering/UC`, as every specification was before. Each file holds the last number reserved; a
+missing file counts as 0. The first number is the highest of the counter, of the counter under the path of the specification, which a keyed
+counter takes over, and of the numbers of the series in the checkout, plus one. A reservation is a commit on that branch, pushed only while the branch is where it was
 fetched; a push that another reservation beat is retried. It touches neither the working tree, nor the index, nor the current branch.
 
 It is optimistic locking, with no lock: read the tip of the branch, build on it a commit with the new numbers, push it with a lease, the
@@ -22,10 +24,11 @@ import subprocess
 import tempfile
 import time
 import uuid
+from collections.abc import Sequence
 from pathlib import Path
+from typing import Protocol
 
 from .format import PREFIXES
-from .load import Item
 
 # The branch of the counters on the remote; `_` puts it before the branches people work on, as `_` marks the service files of a folder
 BRANCH: str = "_uspecs-ids"
@@ -34,7 +37,7 @@ REMOTE: str = "origin"
 ATTEMPTS: int = 20
 # The failures in the repository itself that a reservation retries before it gives up, see LocalRace
 LOCAL_ATTEMPTS: int = 5
-# A series: a prefix of the model, then segments in uppercase kebab-case that start with a letter, e.g. `UC`, `R-POS`; a segment of digits would
+# A series: a prefix of the MetaModel, then segments in uppercase kebab-case that start with a letter, e.g. `UC`, `R-POS`; a segment of digits would
 # read as the number of an ID
 SERIES: re.Pattern[str] = re.compile(rf"(?:{'|'.join(PREFIXES.values())})(?:-[A-Z][A-Z0-9]*)*")
 # A count of numbers to reserve, 1 or more
@@ -48,6 +51,13 @@ IDENTITY: dict[str, str] = {
     "GIT_COMMITTER_NAME": "uspecs-specshub",
     "GIT_COMMITTER_EMAIL": "uspecs-specshub@localhost",
 }
+
+
+class Identified(Protocol):
+    """An item or a rule of a rule set, by its ID."""
+
+    @property
+    def id(self) -> str: ...
 
 
 class ReserveError(Exception):
@@ -109,7 +119,7 @@ def parse_requests(tokens: list[str]) -> list[tuple[str, int]]:
     return [(series, count or 1) for series, count in pending]
 
 
-def highest(items: list[Item], series: list[str]) -> dict[str, int]:
+def highest(items: Sequence[Identified], series: list[str]) -> dict[str, int]:
     """The highest number of each series among the IDs of the items, 0 for none."""
     numbers: dict[str, int] = dict.fromkeys(series, 0)
     for item in items:
@@ -203,12 +213,14 @@ def span(series: str, first: int, count: int) -> str:
     return f"{series}-{first}" if count == 1 else f"{series}-{first}..{series}-{first + count - 1}"
 
 
-def reserve(root: Path, items: list[Item], remote: str, requests: list[tuple[str, int]]) -> list[str]:
-    """Reserve the next numbers of the series in the product specification at the root, whose items are given, all in one push, or none; the IDs,
-    in the order of the requests."""
+def reserve(root: Path, items: Sequence[Identified], remote: str, requests: list[tuple[str, int]], key: str | None = None) -> list[str]:
+    """Reserve the next numbers of the series in the product specification or the rule set at the root, whose items are given, all in one push, or
+    none; the IDs, in the order of the requests. Its counters are named by the key, e.g. `shop/ordering`, or, with none, by its path."""
     git = Git(root)
-    # The path of the specification in its repository, e.g. `products/ordering`, which names its counters, wherever the repository is checked out
-    base: str = git.out("rev-parse", "--show-prefix").rstrip("/")
+    # The path of the specification in its repository, e.g. `products/ordering`, which named its counters before they were keyed by the hub, and
+    # names them still with no key, wherever the repository is checked out
+    path_base: str = git.out("rev-parse", "--show-prefix").rstrip("/")
+    base: str = key or path_base
     # The IDs written already, by hand too, or on this branch and not merged yet, which the counters may not know
     numbers: dict[str, int] = highest(items, [series for series, _ in requests])
     local_failures: int = 0
@@ -221,7 +233,9 @@ def reserve(root: Path, items: list[Item], remote: str, requests: list[tuple[str
             firsts: list[int] = []
             for series, count in requests:
                 path: str = f"{base}/{series}" if base else series
-                first: int = max(counter(git, tip, path), numbers[series]) + 1
+                # A keyed counter not written yet takes over the one under the path, so that no number reserved before is given again
+                old: int = counter(git, tip, f"{path_base}/{series}" if path_base else series) if key and path != f"{path_base}/{series}" else 0
+                first: int = max(counter(git, tip, path) or old, numbers[series]) + 1
                 files[path] = first + count - 1
                 firsts.append(first)
             spans: str = ", ".join(span(series, first, count) for (series, count), first in zip(requests, firsts))

@@ -2,6 +2,12 @@
 
 use super::*;
 
+mod browser;
+mod rows;
+
+pub(super) use browser::*;
+pub(super) use rows::*;
+
 /// A group of the browser: a folder, a collection or a subfolder; a group of the items of a folder, a header of its README.md, which
 /// shows as a folder; a Context; or a Feature, a `.feature` file; with the groups within it and its items.
 pub(super) struct Group {
@@ -63,10 +69,12 @@ impl Filter {
     /// Where the groups and the items of a group are: within what holds it, or within it, when it is starred, with Starred only, or
     /// in the workset shown.
     pub(super) fn inner(&self, group: &Group, within: Within) -> Within {
-        Within {
-            starred: within.starred || self.starred.as_ref().is_some_and(|(_, groups)| groups.contains(&group.key)),
-            workset: within.workset || self.workset.as_ref().is_some_and(|(_, groups)| groups.contains(&group.key)),
-        }
+        // A product shows whole when it is starred, or when Products is, whatever products come
+        let products = format!("{HUB_STAR}{PRODUCTS}");
+        let whole = |list: &Option<(BTreeSet<String>, BTreeSet<String>)>| {
+            list.as_ref().is_some_and(|(items, groups)| groups.contains(&group.key) || (group.key.starts_with(PRODUCT_KEY) && items.contains(&products)))
+        };
+        Within { starred: within.starred || whole(&self.starred), workset: within.workset || whole(&self.workset) }
     }
 
     /// Whether a group shows whole, with no text: within what Starred only and the workset shown show whole, both, when both are on.
@@ -288,7 +296,8 @@ pub(super) fn groups(model: &Model) -> Vec<Group> {
 }
 
 /// A product in the tree, which has no row of its own: its groups, under the heading Products, each by its key, its product before
-/// its path, `shop:actors/guests`; its own key, which a star on its Product page stars, shows it whole.
+/// its path, `shop:actors/guests`; its own key, which a star on its Product page stars, shows it whole. What it takes from the Library has
+/// no row: its pages link it.
 pub(super) fn product_group(model: &Model) -> Group {
     fn named(mut group: Group, name: &str) -> Group {
         group.key = format!("{name}:{}", group.key);
@@ -314,13 +323,25 @@ pub(super) fn collection_group(model: &Model, path: &str, rows: &HashMap<&str, V
                 Group { key, title: item.id.clone(), head: Some(context), feature: None, rows: Vec::new(), children }
             })
             .collect()
+    } else if path == DESIGN_CHANNELS {
+        // The channel designs, flat in their folder, in the groups that the checker writes in its index, then those in no group
+        let groups = index.map_or(&[][..], |index| index.groups.as_slice());
+        let mut children: Vec<Group> = groups.iter().map(|group| channel_group_node(model, group, rows)).collect();
+        let mut placed: HashSet<String> = HashSet::new();
+        placed_keys(groups, &mut placed);
+        let mut rest: Vec<&Design> = model.designs.iter().filter(|design| design.of == DesignOf::Channel && !placed.contains(&design.name)).collect();
+        rest.sort_by_key(|design| natural(&design.name));
+        children.extend(rest.into_iter().filter_map(|design| collection_group(model, &design.folder, rows)));
+        children
     } else {
         // The groups of its index, or its subfolders, as a folder has one or the other (Grouped-BR-3); then its Features in no group
         let mut children: Vec<Group> = index.map_or_else(Vec::new, |index| index.groups.iter().map(|group| group_node(model, group, rows)).collect());
-        let mut subfolders: Vec<&str> =
-            model.indexes.iter().map(|index| index.path.as_str()).filter(|other| other.rsplit_once('/').is_some_and(|(parent, _)| parent == path)).collect();
-        // By their names, but the shared design system before the channels, as the format has them
-        subfolders.sort_by_key(|subfolder| (*subfolder != "design/ds", natural(subfolder)));
+        // The design systems of the product, `design/ds/<name>`, are the subfolders of its design, as `ds/` has no index of its own
+        let system = |other: &str| other.starts_with("design/ds/") && other.matches('/').count() == 2;
+        let child = |other: &str| if system(other) { path == "design" } else { other.rsplit_once('/').is_some_and(|(parent, _)| parent == path) };
+        let mut subfolders: Vec<&str> = model.indexes.iter().map(|index| index.path.as_str()).filter(|other| child(other)).collect();
+        // By their names, but the design systems before the channels, as the format has them
+        subfolders.sort_by_key(|subfolder| (!subfolder.starts_with("design/ds/"), natural(subfolder)));
         children.extend(subfolders.into_iter().filter_map(|subfolder| collection_group(model, subfolder, rows)));
         children.extend(feature_nodes(model, path));
         children
@@ -329,7 +350,13 @@ pub(super) fn collection_group(model: &Model, path: &str, rows: &HashMap<&str, V
     if own.is_empty() && children.is_empty() && index.is_none() {
         return None;
     }
-    let title = index.map_or_else(|| path.rsplit('/').next().unwrap_or(path).to_string(), |index| index.title.clone());
+    // A design system by its name, as the channel designs name it, the title of its index being the same for all
+    let system = model.design_at(path).filter(|design| matches!(design.of, DesignOf::System { .. }));
+    let title = match (system, index) {
+        (Some(system), _) => system.name.clone(),
+        (None, Some(index)) => index.title.clone(),
+        (None, None) => path.rsplit('/').next().unwrap_or(path).to_string(),
+    };
     Some(Group { key: path.to_string(), title, head: None, feature: None, rows: own, children })
 }
 
@@ -340,6 +367,25 @@ pub(super) fn group_node(model: &Model, group: &uspecs_model::Group, rows: &Hash
     children.extend(feature_nodes(model, &group.path));
     let own = rows.get(group.path.as_str()).cloned().unwrap_or_default();
     Group { key: group.path.clone(), title: group.name.clone(), head: None, feature: None, rows: own, children }
+}
+
+/// The folder of the channel designs, whose index the checker writes, with the groups of the channels.
+pub(super) const DESIGN_CHANNELS: &str = "design/channels";
+
+/// A group of the channel designs, as `design/channels/_index.md` writes it, which the tree shows as a folder: its name, the groups within
+/// it, and the folder of each channel design that its table names, by the ID of its channel.
+pub(super) fn channel_group_node(model: &Model, group: &uspecs_model::Group, rows: &HashMap<&str, Vec<usize>>) -> Group {
+    let mut children: Vec<Group> = group.groups.iter().map(|inner| channel_group_node(model, inner, rows)).collect();
+    children.extend(group.keys.iter().filter_map(|channel| collection_group(model, &format!("{DESIGN_CHANNELS}/{channel}"), rows)));
+    Group { key: group.path.clone(), title: group.name.clone(), head: None, feature: None, rows: Vec::new(), children }
+}
+
+/// The keys of the groups and of the groups within them.
+fn placed_keys(groups: &[uspecs_model::Group], placed: &mut HashSet<String>) {
+    for group in groups {
+        placed.extend(group.keys.iter().cloned());
+        placed_keys(&group.groups, placed);
+    }
 }
 
 /// The Features of a folder or of a group, those of the `.feature` files that it holds, each by its name, with its Scenarios as its rows.
@@ -378,564 +424,4 @@ pub(super) fn visible(view: &View, group: &Group, within: Within) -> (usize, boo
         shown |= child_shown;
     }
     (count, shown)
-}
-
-#[component]
-pub(super) fn Browser() -> Element {
-    let state = use_context::<State>();
-    let controls = use_context::<Controls>();
-    let Some(hub) = (*state.hub.read()).clone() else {
-        return rsx! { p { class: "status", "Reading..." } };
-    };
-    let page = state.page.read().clone();
-    let Some(model) = shown_product(&hub, &page).cloned() else {
-        return rsx! { p { class: "status", "No product in this folder." } };
-    };
-    let stars = state.stars.read().clone();
-    let star_groups = state.star_groups.read().clone();
-    let starred_only = *state.starred_only.read();
-    let by = *state.search_by.read();
-    let mut text = if by == SearchBy::Names { state.filter } else { state.contents };
-    let typed = text.read().clone();
-    // The workset shown, whose items and groups the tree shows, with Starred only, if on
-    let shown_set = state.worksets.read().shown().cloned();
-    let filter = tree_filter(state);
-    let expanded = state.expanded.read().clone();
-    let folded = state.folded.read().clone();
-    // The tree: the row that names the hub, then the heading Products, neither a level, which names the product shown in its switch;
-    // under it, the collections of that product, which has no row of its own
-    let name = name_of(&model);
-    let title = product_title(&model);
-    let group = product_group(&model);
-    let badges = badges(&model);
-    let view = View {
-        model: &model,
-        product: &name,
-        state,
-        filter: &filter,
-        page: &page,
-        expanded: &expanded,
-        folded: &folded,
-        badges: &badges,
-        stars: &stars,
-        star_groups: &star_groups,
-    };
-    let filtering = filter.active();
-    // The count at the end of the box: the rows that match, by names; the matches and the items, by contents
-    let (rows, shown) = visible(&view, &group, Within::default());
-    let count = match by {
-        SearchBy::Names => format!("{rows}"),
-        SearchBy::Contents => {
-            let matches: usize = filter.found.get(&name).map_or(0, |found| found.values().map(|found| found.matches(&filter.text)).sum());
-            format!("{matches} in {rows} items")
-        }
-    };
-    let heading_count = if filtering { rows } else { total(&group) };
-    let within = filter.inner(&group, Within::default());
-    let placeholder = if by == SearchBy::Names { "Find items by ID or name" } else { "Search the text of the items" };
-    let mut search_by = state.search_by;
-    // Collapse all, at the end of the line Products, as VS Code has Collapse Folders on the line of the root of its tree: the collections
-    // of the product shown, closed; the groups open in the other products, and every filter, as they are; a click on it does that alone,
-    // as the switch of the product beside it is a button of its own
-    let collapse_all = {
-        let name = name.clone();
-        move |_| {
-            let mut open = state.expanded;
-            open.write().retain(|key| hub::split(key).0 != name);
-        }
-    };
-    // The glossary, last under the product, while no filter is on, as it holds no items
-    let glossary = (!filtering).then(|| glossary_row(&model, state, &page)).flatten();
-    let mut only = state.starred_only;
-    let only_class = if starred_only { "toggle level star-only on" } else { "toggle level star-only" };
-    let empty = filtering && !shown;
-    let nothing_starred = stars.is_empty() && star_groups.is_empty();
-    let empty_set = shown_set.as_ref().filter(|set| set.items.is_empty() && set.groups.is_empty()).map(|set| set.name.clone());
-    // A workset may hold items of several products; one with none of the product shown says so
-    let of_product = |key: &String| *key == product_key(&name) || hub::split(key).0 == name;
-    let elsewhere = shown_set.as_ref().filter(|set| !set.items.iter().chain(&set.groups).any(of_product)).map(|set| set.name.clone());
-    // The switch names the product shown; with several, its menu lists every product of the hub
-    let several = hub.products.len() > 1;
-    let menu_at = *controls.products.read();
-    let choices: Vec<Element> = match menu_at {
-        Some(_) => hub.products.iter().map(|other| product_choice(state, controls, other, name_of(other) == name)).collect(),
-        None => Vec::new(),
-    };
-    let mut products_menu = controls.products;
-    // The folder icons, muted, or coloured by their realm, as an icon theme colours the types of files
-    let tree_class = if state.settings.read().folder_icons == FolderIcons::Realm { "sh-tree tint" } else { "sh-tree" };
-    rsx! {
-        div { class: "tree-bar",
-            button {
-                class: "{only_class}",
-                title: "Starred only: the items starred, and the groups starred, whole, with the groups that hold them",
-                aria_label: "Starred only",
-                onclick: move |_| only.set(!starred_only),
-                {icon(if starred_only { "star-filled" } else { "star" })}
-            }
-            WorksetBar {}
-        }
-        // The search, under the worksets: by names, the filter, or by contents, the text of the items
-        div { class: "sh-searchbar",
-            div { class: "sh-seg", role: "group", aria_label: "Search by",
-                button { class: if by == SearchBy::Names { "on" } else { "" }, onclick: move |_| search_by.set(SearchBy::Names), "Names" }
-                button { class: if by == SearchBy::Contents { "on" } else { "" }, onclick: move |_| search_by.set(SearchBy::Contents), "Contents" }
-            }
-            label { class: if typed.is_empty() { "sh-find" } else { "sh-find has" },
-                {icon("filter")}
-                input {
-                    id: "tree-search",
-                    r#type: "text",
-                    placeholder: "{placeholder}",
-                    value: "{typed}",
-                    oninput: move |event| text.set(event.value()),
-                    onkeydown: move |event| {
-                        if event.key() == Key::Escape {
-                            text.set(String::new());
-                        }
-                    },
-                }
-                if !typed.is_empty() {
-                    span { class: "n", "{count}" }
-                    button { class: "sh-iconbtn x", title: "Clear", onclick: move |_| text.set(String::new()), {icon("close")} }
-                }
-            }
-        }
-        div { class: "{tree_class}",
-            // The hub, named until its config names it; then Products, with the switch of the product shown and its count
-            div { class: "sh-row hub", style: "padding-left: 4px",
-                span { class: "fi", {icon("spec-hub")} }
-                span { class: "nm", "Specification Hub" }
-            }
-            div { class: "sh-row root", style: "padding-left: 4px",
-                span { class: "tw" }
-                span { class: "nm pri", "Products" }
-                button {
-                    class: "sh-switch",
-                    disabled: !several,
-                    title: if several { "The product shown; a click lists every product of the hub" } else { "The product shown, the one of the hub" },
-                    onclick: move |event| {
-                        event.stop_propagation();
-                        let open = products_menu.peek().is_some();
-                        controls.close_menus();
-                        if !open {
-                            // The menu opens under the switch
-                            let (client, inside) = (event.client_coordinates(), event.element_coordinates());
-                            products_menu.set(Some((client.x - inside.x, client.y - inside.y + 22.0)));
-                        }
-                    },
-                    span { class: "sh-kind product", "PRD" }
-                    span { class: "name", "{title}" }
-                    if several { span { class: "chev", {icon("twisty-open")} } }
-                }
-                span { class: "end",
-                    span { class: "sh-count", "{heading_count}" }
-                    button {
-                        class: "sh-iconbtn collapse",
-                        title: "Collapse all: the collections of the product, closed",
-                        aria_label: "Collapse all: the collections of the product, closed",
-                        onclick: collapse_all,
-                        {icon("collapse-all")}
-                    }
-                }
-            }
-            if let Some((x, y)) = menu_at {
-                div { class: "sh-menu sh-products", role: "menu", style: "left: {x}px; top: {y}px", onclick: move |event| event.stop_propagation(),
-                    {choices.into_iter()}
-                }
-            }
-            if empty {
-                p { class: "sh-empty",
-                    if let Some(set) = empty_set {
-                        "{set} holds nothing yet: open an item, and right click {set} to add it."
-                    } else if let Some(set) = elsewhere {
-                        "{set} holds nothing of {title}."
-                    } else if starred_only && nothing_starred {
-                        "Nothing is starred yet: the star of a row, or of a group, stars it."
-                    } else {
-                        "No item matches."
-                    }
-                }
-            }
-            for child in group.children.iter() {
-                {group_view(&view, child, 1, within)}
-            }
-            if let Some(glossary) = glossary { {glossary} }
-        }
-    }
-}
-
-/// The row of the glossary of a product, if it has one: its tile, its title, the count of the open questions of its terms, if any, as an
-/// item has it, and the count of its terms; a click opens its page.
-pub(super) fn glossary_row(model: &Model, state: State, page: &Page) -> Option<Element> {
-    let glossary = model.glossary.as_ref()?;
-    let count = glossary.terms.len();
-    let todos: usize = glossary.terms.iter().map(|term| term.todos.len()).sum();
-    let target = collection_page_of(model, GLOSSARY);
-    let selected = if *page == target { " sel" } else { "" };
-    let controls = consume_context::<Controls>();
-    let pointed = target.clone();
-    Some(rsx! {
-        div { key: "{GLOSSARY}", class: "group",
-            div {
-                class: "sh-row cat glossary{selected}",
-                style: "padding-left: 16px",
-                title: "The important terms of the specification that its model does not define, by the context they belong to",
-                onclick: move |event| state.click(&event, target.clone()),
-                oncontextmenu: move |event| row_context(controls, event, pointed.clone()),
-                span { class: "tw" }
-                {glossary_tile()}
-                span { class: "nm pri", "Glossary" }
-                span { class: "end",
-                    if todos > 0 { span { class: "sh-count warning", title: "open questions, the // TODO marks", "{todos}" } }
-                    span { class: "sh-count", "{count}" }
-                }
-            }
-        }
-    })
-}
-
-/// The kind tile of the glossary, which is no item.
-pub(super) fn glossary_tile() -> Element {
-    rsx! {
-        span { class: "sh-kind product", title: "Glossary", "GL" }
-    }
-}
-
-/// The title of a product, as its README gives it, or the name of its folder.
-pub(super) fn product_title(model: &Model) -> String {
-    model.product.as_ref().map_or_else(|| name_of(model), |product| product.title.clone())
-}
-
-/// A product in the menu of the switch: a check on the one shown, its tile, its title, and its count; a click on another shows it.
-pub(super) fn product_choice(state: State, controls: Controls, model: &Model, on: bool) -> Element {
-    let name = name_of(model);
-    let title = product_title(model);
-    let count = total(&product_group(model));
-    rsx! {
-        div {
-            key: "{name}",
-            class: "mi",
-            role: "menuitemradio",
-            "aria-checked": "{on}",
-            onclick: move |_| {
-                controls.close_menus();
-                if !on {
-                    state.switch(&name);
-                }
-            },
-            span { class: "check", if on { {icon("check")} } }
-            span { class: "sh-kind product", "PRD" }
-            span { "{title}" }
-            span { class: "sh-count", "{count}" }
-        }
-    }
-}
-
-/// A group: its head, with its star, an arrow that opens or closes it, and its title, which opens its page; when open, its groups,
-/// then its items. `within` a group starred, with Starred only, or in the workset shown, the group keeps its own state, open or closed.
-pub(super) fn group_view(view: &View, group: &Group, depth: usize, within: Within) -> Element {
-    let model = view.model;
-    let state = view.state;
-    let filtering = view.filter.active();
-    let (count, shown) = if filtering { visible(view, group, within) } else { (total(group), true) };
-    if !shown {
-        return rsx! {};
-    }
-    // With a text, every group with a match opens; with Starred only, or a workset shown, the groups down to what they show, and the
-    // group that shows whole itself
-    let listing = (view.filter.starred.is_some() && !within.starred) || (view.filter.workset.is_some() && !within.workset);
-    let open = if !view.filter.text.is_empty() || listing { true } else { view.expanded.contains(&group.key) };
-    let inner = view.filter.inner(group, within);
-    let starred = view.star_groups.contains(&group.key);
-    let key = group.key.clone();
-    let toggle = group.key.clone();
-    let title = group.title.clone();
-    // A Context opens its page, and a folder, a group, or a Feature its own
-    let target = match group.head {
-        Some(head) => page_of(model, head),
-        None => Page::Collection(group.key.clone()),
-    };
-    let selected = if *view.page == target { " sel" } else { "" };
-    let status = group.head.and_then(|head| model.items[head].status()).unwrap_or_default().to_string();
-    let tone = tone(&status);
-    let twisty = if open { "twisty-open" } else { "twisty" };
-    let indent = 4 + depth * 12;
-    let rows: Vec<usize> = group.rows.iter().copied().filter(|&index| view.filter.matches(model, view.product, index, inner)).collect();
-    // A Context is marked by its kind tile, a Feature by its own, and a folder or a group by the icon of a folder
-    let mark = match (group.head, group.feature) {
-        (Some(head), _) => kind_tile(model, head, false),
-        (None, Some(_)) => feature_tile(),
-        (None, None) => rsx! { span { class: "fi product", {icon(folder_icon(hub::split(&group.key).1))} } },
-    };
-    let name_class = if group.head.is_some() { "nm pri context" } else { "nm pri" };
-    let controls = consume_context::<Controls>();
-    let pointed = target.clone();
-    rsx! {
-        div { key: "{key}", class: "group",
-            div {
-                class: "sh-row cat{selected}",
-                style: "padding-left: {indent}px",
-                onclick: move |event| state.click(&event, target.clone()),
-                oncontextmenu: move |event| row_context(controls, event, pointed.clone()),
-                span {
-                    class: "tw",
-                    onclick: move |event| {
-                        event.stop_propagation();
-                        state.toggle(&toggle);
-                    },
-                    {icon(twisty)}
-                }
-                {mark}
-                span { class: "{name_class}", "{title}" }
-                span { class: "end",
-                    if !status.is_empty() { span { class: "sh-dot {tone}", title: "{status}" } }
-                    span { class: "sh-count", "{count}" }
-                    {star_button(state, Star::Group(group.key.clone()), &group.title, starred)}
-                }
-            }
-            if open {
-                for child in group.children.iter() {
-                    {group_view(view, child, depth + 1, inner)}
-                }
-                if !rows.is_empty() {
-                    ul { class: "rows",
-                        for index in rows {
-                            {row(view, index, depth + 1)}
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-pub(super) fn row(view: &View, index: usize, depth: usize) -> Element {
-    let state = view.state;
-    let item = &view.model.items[index];
-    // The row shows the qualified ID, but an item of the design its own, as its folder names its channel; its page, its star, and its
-    // fold are by its key, its product before it
-    let qid = if item.kind.is_design() { item.id.clone() } else { item.qid.clone() };
-    let key = key_of(view.model, index);
-    let open = Page::Item(key.clone());
-    let selected = if *view.page == open { " sel" } else { "" };
-    let name = item.name.clone().unwrap_or_default();
-    let status = item.status().unwrap_or_default().to_string();
-    let tone = tone(&status);
-    let problems = view.badges.problems[index];
-    let todos = view.badges.todos[index];
-    let starred = view.stars.contains(&key);
-    let indent = 4 + depth * 12;
-    // By contents, the lines that match go under the row, and its twisty folds them; the matches in its ID and name are its own
-    let text = view.filter.text.clone();
-    let found = match view.filter.by {
-        SearchBy::Contents if !text.is_empty() => view.filter.found_in(view.product, index).cloned(),
-        _ => None,
-    };
-    let matches = found.as_ref().map_or(0, |found| found.matches(&text));
-    let lines = found.map(|found| found.lines).unwrap_or_default();
-    let folded = view.folded.contains(&key);
-    let twisty = if folded { "twisty" } else { "twisty-open" };
-    let fold = key.clone();
-    let mut folds = state.folded;
-    let in_row = view.filter.found_in(view.product, index).map_or(0, |found| found.in_row);
-    let controls = consume_context::<Controls>();
-    let pointed = open.clone();
-    rsx! {
-        li {
-            key: "{key}",
-            class: "sh-row{selected}",
-            style: "padding-left: {indent}px",
-            title: "{name}",
-            onclick: move |event| state.click(&event, open.clone()),
-            oncontextmenu: move |event| row_context(controls, event, pointed.clone()),
-            span {
-                class: "tw",
-                onclick: move |event| {
-                    event.stop_propagation();
-                    let mut folds = folds.write();
-                    if !folds.remove(&fold) {
-                        folds.insert(fold.clone());
-                    }
-                },
-                if !lines.is_empty() { {icon(twisty)} }
-            }
-            {kind_tile(view.model, index, false)}
-            span { class: "id", {highlighted(&qid, &text)} }
-            span { class: "nm", {highlighted(&name, &text)} }
-            span { class: "end",
-                if matches > 0 { span { class: "sh-count", title: "matches", "{matches}" } }
-                if problems > 0 { span { class: "sh-count danger", title: "problems", "{problems}" } }
-                if todos > 0 { span { class: "sh-count warning", title: "open questions, the // TODO marks", "{todos}" } }
-                if !status.is_empty() { span { class: "sh-dot {tone}", title: "{status}" } }
-                {star_button(state, Star::Item(key.clone()), &qid, starred)}
-            }
-        }
-        if !folded {
-            for (n, line) in lines.iter().enumerate() {
-                {hit_row(state, &key, line, &text, in_row + lines[..n].iter().map(|line| occurrences(line, &text)).sum::<usize>(), indent + 12)}
-            }
-        }
-    }
-}
-
-/// A line of an item that matches the search by contents, under its row: a click opens the item, with the match selected, the
-/// how-manyeth on its page.
-pub(super) fn hit_row(state: State, key: &str, line: &str, text: &str, nth: usize, indent: usize) -> Element {
-    let open = Page::Item(key.to_string());
-    let search = text.to_string();
-    let shown = excerpt(line, text);
-    rsx! {
-        li {
-            key: "{key}#{nth}",
-            class: "sh-row hit",
-            style: "padding-left: {indent}px",
-            title: "{line}",
-            onclick: move |_| {
-                state.unfold_page(&open);
-                state.open(open.clone());
-                select_on_page(&search, nth);
-            },
-            span { class: "tw" }
-            span { class: "ln", {highlighted(&shown, text)} }
-        }
-    }
-}
-
-/// The star of an item or of a group, named in its label: filled in `star` when it is starred, and an outline, shown to star it while
-/// the mouse is over a row or the head of a group.
-pub(super) fn star_button(state: State, star: Star, name: &str, starred: bool) -> Element {
-    let (class, label) = if starred { ("sh-star on", format!("Unstar {name}")) } else { ("sh-star", format!("Star {name}")) };
-    let shape = if starred { "star-filled" } else { "star" };
-    rsx! {
-        button {
-            class: "{class}",
-            title: "{label}",
-            aria_label: "{label}",
-            onclick: move |event| {
-                event.stop_propagation();
-                state.toggle_star(&star);
-            },
-            {icon(shape)}
-        }
-    }
-}
-
-/// The colour of a status, in the design system's words: approved and verified a success, proposed an information, deferred muted, as
-/// the item waits and is no warning, rejected a danger; the verdict of a review and the ending of a path likewise, pass and success a
-/// success, fail a danger; anything else, such as the ending back, neutral; a status is always shown with its word, in a badge or the
-/// title of a dot.
-pub(super) fn tone(status: &str) -> &'static str {
-    match status {
-        "approved" | "verified" | "pass" | "success" => "success",
-        "proposed" => "info",
-        "deferred" => "muted",
-        "rejected" | "fail" => "danger",
-        _ => "",
-    }
-}
-
-/// The letters of the kind tile of an item, the colour of its realm being the product's: the codes of the design system, e.g. `UC`, `E`,
-/// `CTX`, and short ones of their own for the kinds it does not name, e.g. `SH` for a Stakeholder.
-pub(super) fn kind_code(model: &Model, index: usize) -> String {
-    let item = &model.items[index];
-    let code = match item.kind {
-        Kind::Stakeholder => "SH",
-        Kind::ExternalSpec => "ES",
-        Kind::Origin => "ORG",
-        Kind::ProductGoal => "G",
-        Kind::ProductNonGoal => "NG",
-        Kind::Role => "RL",
-        Kind::RoleGroup => "RG",
-        Kind::ExternalSystem => "SYS",
-        Kind::Actor => "A",
-        Kind::Channel => "CH",
-        Kind::Variation => "VAR",
-        Kind::ModelElement => return element_code(item.element_type()),
-        Kind::BusinessRule => "BR",
-        Kind::ProductRequirement | Kind::UCRequirement => "R",
-        Kind::AccessRule => "AR",
-        Kind::EntityGrant => "GR",
-        Kind::ChannelGrant => "CG",
-        Kind::Knowledge => "KB",
-        Kind::UseCase => "UC",
-        Kind::Path => "PTH",
-        Kind::ActionStep | Kind::ReferenceStep => "STP",
-        Kind::Context => "CTX",
-        Kind::Review => "RV",
-        Kind::Scenario => "SC",
-        Kind::Shell => "SHL",
-        Kind::InteractionContext => "IC",
-        Kind::Component => "CMP",
-    };
-    code.to_string()
-}
-
-/// The letters of a model element by its type: `E` an Entity, `VO` a ValueObject, and the capitals of any other type, e.g. `DE` a
-/// DomainEvent, or its first two letters.
-pub(super) fn element_code(element_type: Option<&str>) -> String {
-    match element_type {
-        Some("Entity") => "E".to_string(),
-        Some("ValueObject") => "VO".to_string(),
-        Some("Lookup") => "LK".to_string(),
-        Some(other) => {
-            let capitals: String = other.chars().filter(char::is_ascii_uppercase).collect();
-            if capitals.len() >= 2 { capitals } else { other.chars().take(2).collect::<String>().to_uppercase() }
-        }
-        None => "ME".to_string(),
-    }
-}
-
-/// The kind tile of an item, before its ID in every row, tab, link, and chip; large in the head of its page.
-pub(super) fn kind_tile(model: &Model, index: usize, large: bool) -> Element {
-    let code = kind_code(model, index);
-    let title = type_of(model, index);
-    let class = if large { "sh-kind product lg" } else { "sh-kind product" };
-    rsx! {
-        span { class: "{class}", title: "{title}", "{code}" }
-    }
-}
-
-/// The kind tile of a Feature, a `.feature` file of Scenarios, which is no item.
-pub(super) fn feature_tile() -> Element {
-    rsx! {
-        span { class: "sh-kind product", title: "Feature", "FT" }
-    }
-}
-
-/// The type of an item as a row shows it: the type of a ModelElement, e.g. Entity, and the kind of any other item, e.g. Role.
-pub(super) fn type_of(model: &Model, index: usize) -> String {
-    let item = &model.items[index];
-    match (item.kind, item.element_type()) {
-        (Kind::ModelElement, Some(element_type)) => element_type.to_string(),
-        (kind, _) => kind.name().to_string(),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn element_codes() {
-        assert_eq!(element_code(Some("Entity")), "E");
-        assert_eq!(element_code(Some("ValueObject")), "VO");
-        assert_eq!(element_code(Some("DomainEvent")), "DE");
-        assert_eq!(element_code(Some("Enum")), "EN");
-        assert_eq!(element_code(Some("Lookup")), "LK");
-        assert_eq!(element_code(Some("EntityGroup")), "EG");
-        assert_eq!(element_code(None), "ME");
-    }
-
-    /// The statuses of the format, the verdicts of a review, and the endings of a path, each in its colour; deferred muted, and no
-    /// status of an older format, such as in review, coloured
-    #[test]
-    fn tones() {
-        let tones: Vec<&str> = ["approved", "proposed", "deferred", "rejected"].into_iter().map(tone).collect();
-        assert_eq!(tones, ["success", "info", "muted", "danger"]);
-        assert_eq!(["pass", "fail"].map(tone), ["success", "danger"]);
-        assert_eq!(["success", "fail", "back"].map(tone), ["success", "danger", ""]);
-        assert_eq!(tone("verified"), "success");
-        assert_eq!(["in progress", "in review", ""].map(tone), ["", "", ""]);
-    }
 }

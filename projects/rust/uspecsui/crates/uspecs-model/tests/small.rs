@@ -6,30 +6,35 @@ use std::path::{Path, PathBuf};
 
 use uspecs_model::{Kind, Loader};
 
-const FILES: [(&str, &str); 25] = [
+const FILES: [(&str, &str); 27] = [
     (
         "README.md",
         "---\nspecshub: 0.14\n---\n\n# Shop\n\nA small shop.\n\n- status: proposed\n\n## Contents\n\n- [Goals](goals/README.md): goals\n- [Contexts](contexts/README.md): contexts\n",
     ),
     ("channels/README.md", "# Channels\n\nWhere customers reach the shop.\n"),
-    ("channels/Web.md", "# Web: Web shop\n\nThe shop in a browser.\n\n- status: proposed\n- kind: ui\n"),
+    ("channels/Web.md", "# Web: Web shop\n\nThe shop in a browser.\n\n- status: proposed\n"),
     ("design/README.md", "# Design\n\nHow the shop works.\n"),
-    ("design/ds/README.md", "# Design system\n\nWhat the channels share.\n"),
-    ("design/ds/tokens.css", ":root {}\n"),
-    // What check.py --fix writes for readers, in a dot-folder that neither reads
-    ("design/ds/.specshub/anatomy.js", "// the viewer\n"),
-    ("design/ds/components/README.md", "# Components\n\nThe shared components.\n"),
-    ("design/ds/components/Button.md", "# Button: Button\n\nA button.\n\n- status: proposed\n- tag: `shop-button`\n"),
-    ("design/channels/README.md", "# Channels\n\nThe design of each channel.\n"),
-    ("design/channels/Web/README.md", "# Web\n\nThe shell and the interaction contexts of the web shop.\n"),
+    ("design/ds/base/README.md", "# Design system\n\nWhat the channels share.\n\n- type: HTMLDesignSystem\n- themes: light, dark\n- layouts: phone 390x844, tablet 820x1180\n\n- Colour: one accent\n"),
+    ("design/ds/base/tokens.css", ":root {}\n"),
+    // What the checker writes for readers, in a dot-folder that neither reads
+    ("design/ds/base/.specshub/anatomy.js", "// the viewer\n"),
+    ("design/ds/base/components/README.md", "# Components\n\nThe shared components.\n"),
+    ("design/ds/base/components/Button.md", "# Button: Button\n\nA button.\n\n- status: proposed\n- tag: `shop-button`\n"),
     (
-        "design/channels/Web/Shell.md",
-        "# Shell\n\nOne page.\n\n- status: proposed\n- component: [`ds/Button`]\n- start:\n  - [`Web/Order`], when the customer opens the shop\n- themes: light, dark\n",
+        "design/channels/README.md",
+        "# Channels\n\nThe design of each channel.\n\n## Shop: the channels of the shop\n\n| Channel | Type | Design systems |\n| --- | --- | --- |\n| [`Web`](Web/README.md) | UIChannelDesign | base, extended |\n",
     ),
+    (
+        "design/channels/Web/README.md",
+        "# Web\n\nOne page.\n\n- type: UIChannelDesign\n- ds: base\n- layout: tablet\n- start:\n  - [`Web/Order`], when the customer opens the shop\n",
+    ),
+    ("design/channels/Web/ds/README.md", "# Design system of Web\n\nThe components of the web shop.\n\n- frame: [`Web/Frame`]\n"),
+    ("design/channels/Web/ds/components/README.md", "# Components\n\nThe components of the web shop.\n"),
+    ("design/channels/Web/ds/components/Frame.md", "# Frame: Frame\n\nThe page around the shop.\n\n- status: proposed\n- tag: `web-frame`\n"),
     ("design/channels/Web/ic/README.md", "# Interaction contexts\n\nWhere customers do their tasks.\n"),
     (
         "design/channels/Web/ic/Order.md",
-        "# Order\n\nWhere the customer pays.\n\n- status: proposed\n- supports: [UC-1-1]\n\n## Drawing\n\n### Open\n\n```html\n<shop-button label=\"Pay [now]\"></shop-button>\n```\n\n### Paid\n\n```html\n<shop-button label=\"Paid\"></shop-button>\n```\n\n## Parts\n\n- [`ds/Button`]: pays the order, [UC-1-1]; shows [`Order`].total\n",
+        "# Order\n\nWhere the customer pays.\n\n- status: proposed\n- supports: [UC-1-1]\n\n## Drawing\n\n### Open\n\n```html\n<web-frame><shop-button label=\"Pay [now]\"></shop-button></web-frame>\n```\n\n### Paid\n\n```html\n<web-frame><shop-button label=\"Paid\"></shop-button></web-frame>\n```\n\n## Parts\n\n- [`base/Button`]: pays the order, [UC-1-1]; shows [`Order`].total\n",
     ),
     ("goals/README.md", "# Goals\n\nWhat the shop is for.\n"),
     ("goals/G-1.md", "# G-1: Sell online\n\nCustomers buy online.\n\n- status: proposed\n"),
@@ -82,7 +87,7 @@ fn small_specification() {
         ids,
         [
             "G-1", "AR-1", "AR-1-1", "Web", "shop", "Order", "Order-BR-1", "UC-1", "UC-1-main", "UC-1-1", "UC-1-2", "UC-1-1a", "UC-1-1a1", "UC-2", "UC-2-main", "UC-2-1",
-            "UC-2-2", "Web/Shell", "Web/Order", "ds/Button"
+            "UC-2-2", "base/Button", "Web/Frame", "Web/Order"
         ]
     );
     assert_eq!(model.product.as_ref().map(|product| product.title.as_str()), Some("Shop"));
@@ -106,21 +111,35 @@ fn small_specification() {
     assert_eq!(linked_by, [("UC-1", true), ("UC-1-1", true)]);
     assert!(model.links_in[item("UC-1")].iter().any(|&link| model.items[model.links[link].from].qid == "UC-2-1"));
 
-    // A DesignItem is always qualified by its channel or `ds`, and leaves the Entity of the same ID as it is
+    // A DesignItem is always qualified by its channel or the name of its design system, and leaves the Entity of the same ID as it is
     let order = item("Web/Order");
     assert_eq!(model.items[order].kind, Kind::InteractionContext);
     assert_eq!(model.items[item("Order")].kind, Kind::ModelElement);
     assert_eq!(model.resolve("`Web/Order`"), Some(order));
     // Its named drawings, a `###` each under `## Drawing`, in their order
     let drawings: Vec<(Option<&str>, &str)> = model.items[order].drawings.iter().map(|drawing| (drawing.name.as_deref(), drawing.html.as_str())).collect();
-    assert_eq!(drawings, [(Some("Open"), "<shop-button label=\"Pay [now]\"></shop-button>"), (Some("Paid"), "<shop-button label=\"Paid\"></shop-button>")]);
+    assert_eq!(drawings, [(Some("Open"), "<web-frame><shop-button label=\"Pay [now]\"></shop-button></web-frame>"), (Some("Paid"), "<web-frame><shop-button label=\"Paid\"></shop-button></web-frame>")]);
     let part = &model.items[order].parts[0];
-    assert_eq!((part.component.as_str(), part.does.as_str(), part.steps.as_slice()), ("ds/Button", "pays the order", &["UC-1-1".to_string()][..]));
+    assert_eq!((part.component.as_str(), part.does.as_str(), part.steps.as_slice()), ("base/Button", "pays the order", &["UC-1-1".to_string()][..]));
     assert_eq!(part.shows.as_deref(), Some("[`Order`].total"));
-    // The step that the interaction context supports, and the shell that starts at it
+    // The step that the interaction context supports; the start of the channel design, in its index, links nothing of the model
     let from = |to: &str| -> Vec<&str> { model.links_in[item(to)].iter().map(|&link| model.items[model.links[link].from].qid.as_str()).collect() };
     assert!(from("UC-1-1").contains(&"Web/Order"));
-    assert!(from("Web/Order").contains(&"Web/Shell"));
+    assert!(from("Web/Order").is_empty());
+    // The channel design, its design system, its themes, and the frame of its extension, which are no items
+    let design = model.channel_design("Web").expect("the channel design");
+    assert_eq!((design.folder.as_str(), design.field("type").map(|field| field.value.as_str())), ("design/channels/Web", Some("UIChannelDesign")));
+    assert_eq!(design.field("start").map(|field| field.children.len()), Some(1));
+    let system = model.system_of("Web").expect("the design system");
+    assert_eq!((system.folder.as_str(), system.names("themes")), ("design/ds/base", vec!["light".to_string(), "dark".to_string()]));
+    assert_eq!(system.body.len(), 1);
+    // Its layouts, each with the size of its screen, and the one the channel opens in
+    assert_eq!(system.layouts().iter().map(|layout| (layout.name.as_str(), layout.size)).collect::<Vec<_>>(), [("phone", Some((390, 844))), ("tablet", Some((820, 1180)))]);
+    assert_eq!(model.layout_of("Web").as_deref(), Some("tablet"));
+    assert_eq!(model.frame_of("Web").map(|(of, frame)| (of.folder.as_str(), frame.value.as_str())), Some(("design/channels/Web/ds", "[`Web/Frame`]")));
+    // The groups of the channel designs, as the checker writes them
+    let channels = &model.indexes[model.index_by_path["design/channels"]];
+    assert_eq!(channels.groups.iter().map(|group| (group.path.as_str(), group.keys.clone())).collect::<Vec<_>>(), [("design/channels/shop", vec!["Web".to_string()])]);
     assert!(model.index_by_path.contains_key("design/channels/Web/ic"));
 
     let states = &model.states[&item("Order")];

@@ -1,0 +1,76 @@
+# uspecs3
+
+The plugin uspecs3 of Claude Code, with every skill it publishes: for now `uspecs-specshub`, the MetaModel of SpecsHub, its format and rules, the procedures of the agent, and the checker; with the tests of the skill.
+
+- root: `./`
+- stack: Python, Markdown
+- owner: Maxim
+- code_rule_sets: python
+
+## Scope
+
+```gitignore
+/.claude/
+/.claude-plugin/
+/projects/uspecs/
+```
+
+## Requires
+
+- uv, `uv`: runs `uspecs.py` and the tests, the version of Python in the header of each script
+- Git, `git`: read and written by `uspecs.py`, the files tracked, the changes, the clones of the hub, and the IDs reserved
+- Pyright: run by `uspecs.py skill` through `uvx`, its settings in `scripts/pyrightconfig.json`
+
+## Checks
+
+- `uv run .claude/skills/uspecs-specshub/scripts/uspecs.py skill`: the rules of the skill against its checks, the links of its files, and Pyright on its scripts; on `/.claude/skills/`
+- `uv run .claude/skills/uspecs-specshub/scripts/uspecs.py .claude/skills/uspecs-specshub/examples/shop`: the example, a workspace that every change of the skill is checked on; on `/.claude/skills/`
+- `uv run .claude/skills/uspecs-specshub/scripts/uspecs.py .`: the specifications of this workspace, against the skill as it is now; on `/.claude/skills/`
+- `uv run projects/uspecs/tests/test_reserve.py`: `uspecs.py reserve` against bare remotes of its own; on `/.claude/skills/uspecs-specshub/scripts/`, `/projects/uspecs/tests/`
+
+## Components
+
+- MetaModel, `.claude/skills/uspecs-specshub/metamodel/`, `.claude/skills/uspecs-specshub/rules/`, `.claude/skills/uspecs-specshub/_suppl/`: the types of SpecsHub, each a file with its fields and its rules, and the rules across them; in `_suppl/`, for people alone, as `SKILL.md` does not link it, the MetaModel next to the industry and the sources it draws on
+- Format, `.claude/skills/uspecs-specshub/format.md`, `.claude/skills/uspecs-specshub/format/`, `.claude/skills/uspecs-specshub/glossary.md`, `.claude/skills/uspecs-specshub/CHANGELOG.md`: how a specification is written in files, the terms it does not define, and the versions of the format, each with what a specification has to do
+- Procedures, `.claude/skills/uspecs-specshub/SKILL.md`, `.claude/skills/uspecs-specshub/guides/`: what the agent does to create, change, and check a specification
+- Example, `.claude/skills/uspecs-specshub/examples/`: a workspace that every change is checked on
+- Plugin, `.claude/.claude-plugin/`, `.claude-plugin/`: the manifest of the plugin and of the marketplace
+- Tests, `projects/uspecs/tests/`: `uspecs.py reserve` against bare remotes of their own
+
+## Subsystems
+
+- [Checker](subsystems/checker.md), `.claude/skills/uspecs-specshub/scripts/`: `uspecs.py` and its modules, which check, fix, and query specifications; every check names the rule it checks
+
+## Flows
+
+Only the Checker and the Tests run: every other part is files that the agent follows and the Checker reads, so an arrow to one of them is a read; the Checker is reached only by running `uspecs.py`, and nothing calls the Example.
+
+```mermaid
+flowchart TD
+  agent(["Agent"])
+  plugin["Plugin"]
+  procedures["Procedures"]
+  format["Format"]
+  metamodel["MetaModel"]
+  checker["Checker"]
+  example["Example"]
+  tests["Tests"]
+  git[["git"]]:::technology
+  pyright[["Pyright"]]:::technology
+  agent -->|installs, by the marketplace| plugin
+  plugin -->|the skill, by its folder| procedures
+  agent -->|reads, then the Format and the MetaModel they link| procedures
+  agent -->|commands, a specification| checker
+  checker -->|reads types, rules; writes _suppl/metamodel.md| metamodel
+  checker -->|reads, for uspecs.py metamodel| format
+  checker -->|reads, in the checks of the skill| example
+  tests -->|uspecs.py reserve, against bare remotes| checker
+  checker -->|ls-files, diff, clone, ...| git
+  checker -->|--outputjson, by uvx| pyright
+  classDef technology fill:#C9E7B7,color:#333
+```
+
+## Exposes
+
+- uspecs.py, CLI, `.claude/skills/uspecs-specshub/scripts/uspecs.py`: checks a specification or a workspace, for agents, the CI, and the parity test of uspecsui
+- uspecs-specshub, a skill, `.claude/skills/uspecs-specshub/SKILL.md`: edits and applies specifications in SpecsHub

@@ -3,9 +3,10 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 
+use crate::design::Design;
 use crate::md::{folder_of, joined, Block, Bullet};
 
-/// The kinds of item, as `check.py` names them; a use case is `UseCase` here, `UC` there.
+/// The kinds of item, as `uspecs.py` names them; a use case is `UseCase` here, `UC` there.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Kind {
     Stakeholder,
@@ -34,7 +35,6 @@ pub enum Kind {
     Context,
     Review,
     Scenario,
-    Shell,
     InteractionContext,
     Component,
 }
@@ -68,9 +68,8 @@ impl Kind {
             Kind::Context => "Context",
             Kind::Review => "Review",
             Kind::Scenario => "Scenario",
-            Kind::Shell => "Shell",
-            Kind::InteractionContext => "InteractionContext",
-            Kind::Component => "Component",
+            Kind::InteractionContext => "HTMLInteractionContext",
+            Kind::Component => "HTMLComponent",
         }
     }
 
@@ -79,10 +78,11 @@ impl Kind {
         matches!(self, Kind::Role | Kind::RoleGroup | Kind::ExternalSystem | Kind::Actor | Kind::ModelElement | Kind::Context | Kind::Channel | Kind::Variation)
     }
 
-    /// A DesignItem: a Shell, an InteractionContext, or a Component, linked as a LanguageItem is, but always by its qualified ID, its
-    /// channel or `ds`, `/`, and its ID, e.g. `` [`TableQR/Bill`] ``.
+    /// A DesignItem: an interaction context or a component, of the class that the design system of its channel tells, today an
+    /// HTMLInteractionContext or an HTMLComponent, linked as a LanguageItem is, but always by its qualified ID, its channel or the name of
+    /// its design system, `/`, and its ID, e.g. `` [`TableQR/Bill`] `` or `` [`shop/PrimaryButton`] ``.
     pub fn is_design(self) -> bool {
-        matches!(self, Kind::Shell | Kind::InteractionContext | Kind::Component)
+        matches!(self, Kind::InteractionContext | Kind::Component)
     }
 
     /// A TraceableItem, linked by its ID, e.g. `[R-PAY-1]`.
@@ -117,7 +117,7 @@ impl Kind {
 }
 
 /// What holds a LanguageItem and qualifies its ID when the ID is not unique: the model of the product, or a context; or what holds a
-/// DesignItem and always qualifies its ID: the design of a channel, by the ID of the channel, or the shared design system, `ds`.
+/// DesignItem and always qualifies its ID: the design of a channel, by the ID of the channel, or a design system, by its name.
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub enum Container {
     #[default]
@@ -281,7 +281,16 @@ pub struct Product {
 }
 
 /// The version of the specification format that this parser reads, `specshub`, as the uspecs-specshub skill writes it.
-pub const SPECSHUB: &str = "0.19";
+pub const SPECSHUB: &str = "0.22";
+
+/// The index of every folder of a specification since 0.21, and before it, which the checker renames; both are read.
+pub const INDEX: &str = "_index.md";
+pub const LEGACY_INDEX: &str = "README.md";
+
+/// Whether a file name is the index of its folder, `_index.md`, or `README.md` of before 0.21.
+pub fn is_index(name: &str) -> bool {
+    name == INDEX || name == LEGACY_INDEX
+}
 
 /// A version of the specification format, `major.minor`, as numbers to compare; none when it is not one.
 pub fn version_key(version: &str) -> Option<(u32, u32)> {
@@ -341,15 +350,30 @@ pub struct Term {
 }
 
 /// The glossary, `glossary.md` beside the root `README.md`: the index of its file in `Model::files`, its terms, and its sections, each
-/// `##` by its name, `Product` or the ID of a context, and the anchor of its heading.
+/// `##` by its name, `Product` or the ID of a context, and the anchor of its heading; or, when it takes the glossary of an ExternalSpec
+/// whole, the terms and the sections of that one, and where they come from (Glossary-BR-3).
 #[derive(Clone, Debug)]
 pub struct Glossary {
     pub file: usize,
     pub terms: Vec<Term>,
     pub sections: Vec<(String, String)>,
+    pub taken: Option<TakenGlossary>,
 }
 
-/// What an inline link of a text opens, `[text](target)`, its target resolved from the file that holds the text, as `check.py` resolves
+/// The glossary of an ExternalSpec that the glossary of the product takes whole, by its link alone (Glossary-BR-3): the line of the
+/// link, its text and its target as written, relative to the glossary, the name of the folder that holds the file, e.g. `uspecs-specshub`,
+/// and the description of the glossary that takes it, its lines before the link. Its terms are those of the product glossary, read from
+/// the file, with no open question of their own, as `uspecs.py` counts none.
+#[derive(Clone, Debug)]
+pub struct TakenGlossary {
+    pub line: usize,
+    pub text: String,
+    pub target: String,
+    pub name: String,
+    pub description: String,
+}
+
+/// What an inline link of a text opens, `[text](target)`, its target resolved from the file that holds the text, as `uspecs.py` resolves
 /// the links of a file; such a link is no link of the model, and the item that holds it links nothing by it.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Target {
@@ -367,7 +391,7 @@ pub enum Target {
     Feature(usize),
     /// A folder of items, a collection or a subfolder, by its path, linked by its `README.md` or by itself.
     Folder(String),
-    /// What the model does not know, such as a stylesheet or a page that `check.py --fix` writes, by its path from the root; or a URL of
+    /// What the model does not know, such as a stylesheet or a page that the checker writes, by its path from the root; or a URL of
     /// another scheme, such as `mailto:`.
     Unknown(String),
 }
@@ -423,6 +447,9 @@ pub struct Model {
     /// The `.feature` files, each a Feature of the Scenarios in `items`.
     pub features: Vec<Feature>,
     pub glossary: Option<Glossary>,
+    /// The folders of the design: the design systems, the own ones of the product, then those of the Library that it takes, and each
+    /// channel design, with its extension after it.
+    pub designs: Vec<Design>,
     pub by_qid: HashMap<String, usize>,
     pub qualified: HashMap<String, usize>,
     pub links: Vec<Link>,
@@ -450,8 +477,8 @@ impl Model {
     }
 
     /// What an inline link opens, `[text](target)`, in a text of a file, by its index in `files`. A target with a scheme, `[a-z]+:`, is a
-    /// URL, as `check.py` takes it, which names no file; any other is a path relative to the folder of the file, or an anchor in the file
-    /// itself, `#…`, resolved as `check.py` resolves the links of a file, a folder by its `README.md`: the glossary, at the term or the
+    /// URL, as `uspecs.py` takes it, which names no file; any other is a path relative to the folder of the file, or an anchor in the file
+    /// itself, `#…`, resolved as `uspecs.py` resolves the links of a file, a folder by its index, `_index.md` or `README.md`: the glossary, at the term or the
     /// section that its anchor names; a Feature; an item of the file; the Product; or a folder of items.
     pub fn target(&self, from: usize, link: &str) -> Target {
         if link.split_once(':').is_some_and(|(scheme, _)| !scheme.is_empty() && scheme.bytes().all(|byte| byte.is_ascii_lowercase())) {
@@ -461,8 +488,8 @@ impl Model {
         let (path, anchor) = link.split_once('#').unwrap_or((link, ""));
         let here = self.files.get(from).map_or("", String::as_str);
         let rel = if path.is_empty() { here.to_string() } else { joined(folder_of(here), path) };
-        let readme = if rel.is_empty() { "README.md".to_string() } else { format!("{rel}/README.md") };
-        let Some(&file) = self.file_by_path.get(&rel).or_else(|| self.file_by_path.get(&readme)) else {
+        let index_of = |name: &str| if rel.is_empty() { name.to_string() } else { format!("{rel}/{name}") };
+        let Some(&file) = self.file_by_path.get(&rel).or_else(|| self.file_by_path.get(&index_of(INDEX))).or_else(|| self.file_by_path.get(&index_of(LEGACY_INDEX))) else {
             return Target::Unknown(rel);
         };
         if let Some(glossary) = self.glossary.as_ref().filter(|glossary| glossary.file == file) {
@@ -486,7 +513,7 @@ impl Model {
         if self.product.as_ref().is_some_and(|product| product.file == file) {
             return Target::Product;
         }
-        let folder = self.files[file].strip_suffix("README.md").map(|folder| folder.trim_end_matches('/'));
+        let folder = self.files[file].strip_suffix(INDEX).or_else(|| self.files[file].strip_suffix(LEGACY_INDEX)).map(|folder| folder.trim_end_matches('/'));
         match folder.filter(|folder| self.index_by_path.contains_key(*folder)) {
             Some(folder) => Target::Folder(folder.to_string()),
             None => Target::Unknown(self.files[file].clone()),
@@ -548,7 +575,7 @@ impl Model {
         self.problems.iter().filter(move |problem| &problem.file == file && problem.line >= it.line && problem.line <= it.end)
     }
 
-    /// The open questions, the `// TODO` marks of the items and of the terms of the glossary, as `check.py` counts them.
+    /// The open questions, the `// TODO` marks of the items and of the terms of the glossary, as `uspecs.py` counts them.
     pub fn todo_count(&self) -> usize {
         let terms: usize = self.glossary.as_ref().map_or(0, |glossary| glossary.terms.iter().map(|term| term.todos.len()).sum());
         self.items.iter().map(|item| item.todos.len()).sum::<usize>() + terms

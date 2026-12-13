@@ -1,8 +1,10 @@
-"""The format of a specshub specification: its kinds, its folders and sections, its IDs, and the patterns of its lines."""
+"""The format of a SpecsHub specification: its kinds, its folders and sections, its IDs, and the patterns of its lines."""
 
 from __future__ import annotations
 
 import re
+
+from .model import MODEL
 
 UPSTREAMS: str = "upstreams"
 TODO: str = "// TODO"
@@ -17,6 +19,33 @@ UNGROUPED: str = "Ungrouped"
 # The sections named after a collection field of an item in the same file: the UCRequirements of a use case, and the own rules of
 # a ModelElement, a `###` item each
 REQUIREMENTS: str = "Requirements"
+# The index of every folder of a specification: `_index.md` since 0.21, or the name that `index:` of `.uspecs/specshub.yml` gives; `README.md`
+# before 0.21. The checker renames the one of them that is not the index of the hub to it
+DEFAULT_INDEX: str = "_index.md"
+LEGACY_INDEX: str = "README.md"
+# The command that fixes a specification, which the messages name; in the docs, SKILL.md alone names it
+FIX_COMMAND: str = "uspecs.py fix"
+INDEX_NAMES: tuple[str, str] = (DEFAULT_INDEX, LEGACY_INDEX)
+_index: list[str] = [DEFAULT_INDEX]
+
+
+def index_name() -> str:
+    """The name of the index of every folder of the specifications checked, `_index.md` unless the hub names another, see `set_index`."""
+    return _index[0]
+
+
+def set_index(name: str) -> None:
+    """Name the index of every folder, as `index:` of `.uspecs/specshub.yml` of the hub does, before anything is loaded."""
+    _index[0] = name
+
+
+def index_missing() -> str:
+    """The message of BR-11 for a folder with no index, with the hint of the checker when the folder may hold the other name."""
+    others: list[str] = [name for name in INDEX_NAMES if name != index_name()]
+    return f"every folder has an `{index_name()}`, its index" + (f"; `{FIX_COMMAND}` renames a `{others[0]}` to it" if others else "")
+
+
+
 RULES: str = "Rules"
 # The section of the entity grants of an AccessRule, and that of the channel grants of a Channel, a `###` item each; `## Grants`, before 0.19
 ENTITY_GRANTS: str = "Entity grants"
@@ -24,7 +53,7 @@ CHANNEL_GRANTS: str = "Channel grants"
 OLD_GRANTS: str = "Grants"
 # The fields that a Channel had before its channel grants, which say who uses it since 0.19
 CHANNEL_ACTORS: frozenset[str] = frozenset({"actors", "roles"})
-# The order in which a `## contents` section lists what sits next to its README.md; anything else follows, by name
+# The order in which a `## contents` section lists what sits next to its index; anything else follows, by name
 CONTENTS_ORDER: list[str] = [
     "origins", "goals", "actors", "channels", "variations", "model", "knowledge", "normative", "journeys", "contexts", "uc", "verification", "design", "ds", "ic",
 ]
@@ -32,7 +61,7 @@ CONTENTS_ORDER: list[str] = [
 OVERVIEW: str = ".overview.md"
 
 # The enum types, and the fields of each kind with their types, the required ones, and the derived ones, are read from
-# the model, see `load_model` in model.py: ENUMS, FIELDS, REQUIRED, and DERIVED
+# the MetaModel, see `load_model` in model.py: ENUMS, FIELDS, REQUIRED, and DERIVED
 # The kinds of TraceableItem that are statements or use cases, whose indexes show their status; every item has a status, see `status_of`
 STATUS: str = "status"
 # The statuses from the most decided: an item references items of its own status or of a more decided one (SpecificationItem-BR-13)
@@ -68,8 +97,17 @@ ACTORS: frozenset[str] = frozenset({"Role", "RoleGroup", "ExternalSystem"})
 # The kinds of actor that act as a Role: a Role, and a RoleGroup, which stands for each of its members
 ROLES: frozenset[str] = frozenset({"Role", "RoleGroup"})
 LANGUAGE: frozenset[str] = ACTORS | {"Actor", "ModelElement", "Context", "Channel", "Variation"}
+# The bases of the classes that the `_index.md` of a channel design and of a design system says in `- type:` (BR-24), and the classes that the fix
+# command writes in the files of the design of 0.21, which had none
+CHANNEL_DESIGN: str = "ChannelDesign"
+DESIGN_SYSTEM: str = "InteractionDesignSystem"
+DEFAULT_CHANNEL_DESIGN: str = "UIChannelDesign"
+DEFAULT_DESIGN_SYSTEM: str = "HTMLDesignSystem"
+# The concrete classes of the items of the design, an interaction context and a component, each told by the class of the design system of its channel
+IC_KINDS: frozenset[str] = frozenset(MODEL.concrete("InteractionContext"))
+COMPONENT_KINDS: frozenset[str] = frozenset(MODEL.concrete("InteractionDesignComponent"))
 # The items of the design of the product, named and linked in backticks as LanguageItems are, but always by their qualified ID, and traced
-DESIGN: frozenset[str] = frozenset({"Shell", "InteractionContext", "Component"})
+DESIGN: frozenset[str] = IC_KINDS | COMPONENT_KINDS
 # The kinds whose items are linked in backticks
 NAMED: frozenset[str] = LANGUAGE | DESIGN
 # The kinds that an approved item of needs a VerificationCase, BR-5; a ChannelGrant too, when it has a `when`
@@ -77,7 +115,7 @@ VERIFIED: frozenset[str] = frozenset({"ProductRequirement", "UCRequirement", "En
 # The operations of a request, which the lines of an AccessRule govern, read from the outcomes of the step of the System that answers it
 OPERATIONS: dict[str | None, str] = {None: "change", "new": "create", "deleted": "delete"}
 
-# The field in which a file says its type, the name of an element of the model, where its folder does not (BR-24)
+# The field in which a file says its type, the name of an element of the MetaModel, where its folder does not (BR-24)
 TYPE: str = "type"
 # The folders of the root whose items are of several kinds, told by their `type`: the abstract kind, and its types
 TYPED: dict[str, tuple[str, tuple[str, ...]]] = {"origins": ("Origin", ("Stakeholder", "ExternalSpec")), "actors": ("Actor", ("Role", "RoleGroup", "ExternalSystem"))}
@@ -91,7 +129,7 @@ PREFIXED: dict[str, dict[str, str]] = {
     "normative": {"BR": "BusinessRule", "R": "ProductRequirement", "AR": "AccessRule"},
     "verification": {"RV": "Review"},
 }
-# The heading of a group of a Grouped folder in its README.md, `## Name: description`, a `###` within one, or a `####` within a `###` (Group-BR-2)
+# The heading of a group of a Grouped folder in its index, `## Name: description`, a `###` within one, or a `####` within a `###` (Group-BR-2)
 # The deepest level of the header of a group (Group-BR-1)
 GROUP_LEVELS: int = 4
 GROUP_HEADING: re.Pattern[str] = re.compile(r"(\S.*?): (\S.*)")
@@ -113,46 +151,65 @@ TYPE_WORDS: dict[str, str] = {
 }
 # Past this many items, a folder holds more files than the page of a folder of GitHub lists; the checker notes it, and the folder can grow on (Grouped)
 MANY_ITEMS: int = 1000
-# The glossary of a specification, optional, beside its root README.md: the important terms that its model does not define, a `##` per section,
+# The glossary of a specification, optional, beside its root index: the important terms that its model does not define, a `##` per section,
 # `Product` or the ID of a context, and a `###` per term, which are no items, see model/Glossary.md
 GLOSSARY: str = "glossary.md"
+# The ProductDeliverables of a product, its C2 view: what it runs on, beside its design
+DELIVERABLES: str = "deliverables.md"
+# The own rule set of a product, in a workspace, see LibrarySpecification
+SPEC_RULES: str = "spec-rules"
 GLOSSARY_TITLE: str = "Glossary"
 GLOSSARY_PRODUCT: str = "Product"
 GLOSSARY_SENTENCE: str = "The important terms of the specification that its model does not define, by the context they belong to."
-ROOT_ENTRIES: frozenset[str] = frozenset(PREFIXED) | frozenset(TYPED) | {"README.md", GLOSSARY, "channels", "variations", "model", "journeys", "contexts", "design"}
-# The design: `design/`, the design system that its channels share, `ds/`, with its files, and its `channels/`; in the folder of a channel of kind
-# `ui`, its Shell, its navigation map, its own design system `ds/`, and its interaction contexts in `ic/` with their pages, which --fix writes
+# What `## Contents` says of a glossary that takes the glossary of an ExternalSpec whole, see model/Glossary.md, Glossary-BR-3
+GLOSSARY_TAKEN_SENTENCE: str = "The important terms of the specification that its model does not define, taken whole from the glossary of an ExternalSpec."
+ROOT_ENTRIES: frozenset[str] = frozenset(PREFIXED) | frozenset(TYPED) | {GLOSSARY, "channels", "variations", "model", "journeys", "contexts", "design", DELIVERABLES, SPEC_RULES}
+# The design: `design/`, its design systems, a folder each in `ds/`, and its `channels/`; in the folder of a channel, its navigation map, the extension
+# of its design system, `ds/`, and its interaction contexts in `ic/` with their pages, which the checker writes; the design systems of the Library are
+# in `design-systems/` of its folder
 DESIGN_FOLDER: str = "design"
 CHANNELS: str = "channels"
 DS: str = "ds"
 IC: str = "ic"
-SHELL: str = "Shell"
+LIBRARY_SYSTEMS: str = "design-systems"
+# The fields of the `_index.md` of a design system and of a channel design, read from the MetaModel by their class; the extension of a channel has
+# its frame alone
+FRAME: str = "frame"
+THEMES: str = "themes"
+LAYOUTS: str = "layouts"
+# The layout that a UI channel design opens in, one of the layouts of its design system
+LAYOUT_FIELD: str = "layout"
+START_FIELD: str = "start"
 TOKENS: str = "tokens.resolver.json"
 TOKENS_CSS: str = "tokens.css"
+# The bundles of a design system, which `uspecs.py fix` writes from the parts in `components/`: `<Name>.css` and `<Name>.js` beside
+# `<Name>.md` of each component, and what the components share, `_shared.css` and `_shared.js` in `components/`, first in each bundle
 STYLES: str = "components.css"
 SCRIPTS: str = "components.js"
+SHARED_PART: str = "_shared"
+PART_SUFFIXES: tuple[str, str] = (".css", ".js")
 ASSETS: str = "assets.css"
-# A folder of what --fix writes for readers where they need it, which the checker never reads, as it never reads `.overview.md`: in the shared design
+# A folder of what the checker writes for readers where they need it, which the checker never reads, as it never reads `.overview.md`: in the shared design
 # system, `ds/.specshub/`, the viewer of the pages of the anatomy, which the pages link
 SPECSHUB_FOLDER: str = ".specshub"
 VIEWER_CSS: str = "anatomy.css"
 VIEWER_JS: str = "anatomy.js"
 COMPONENTS: str = "components"
 NAVIGATION: str = "index.html"
-# The files of the shared design system, with what `## Contents` says of each; `tokens.css` is written by --fix, and `assets.css` is optional, as
-# are the styles and the scripts while it has no components
+# The files of a design system, with what `## Contents` says of each; `tokens.css` and the bundles are written by the checker, and `assets.css`
+# is optional; a design system with no components has no bundles
 DS_FILES: dict[str, str] = {
     ASSETS: "The fonts and the images of the components, such as the icon font, with the names of its glyphs, and the logo of an app, embedded as data URIs, or a font linked where it is published.",
     TOKENS: "The tokens, in the Design Tokens Format, with the values of each profile.",
-    TOKENS_CSS: "The tokens as CSS custom properties, a set per profile, written by check.py --fix.",
-    STYLES: "The styles of the components, by their tags, with values from the tokens only.",
-    SCRIPTS: "The custom element of each component, a classic script.",
+    TOKENS_CSS: "The tokens as CSS custom properties, a set per profile, written by the checker.",
+    STYLES: "The styles of the components, by their tags, with values from the tokens only, written by the checker from the parts in components/.",
+    SCRIPTS: "The custom element of each component, a classic script, written by the checker from the parts in components/.",
 }
-# The files of the design system of a channel, which takes the tokens of the shared one
+# The files of the extension of a channel, which takes the tokens of the design system it extends
 CHANNEL_DS_FILES: dict[str, str] = {name: held for name, held in DS_FILES.items() if name not in (TOKENS, TOKENS_CSS)}
-# What the anatomy pages say of the navigation map of a channel, in `## Contents` of its README.md
-NAVIGATION_SENTENCE: str = "The navigation map of the channel: where it starts, and where each interaction context leads, written by check.py --fix."
-# A custom element in a drawing, its name and the start of its tag; the tag of a component; a start of a shell; a part of an interaction context
+# What the anatomy pages say of the navigation map of a channel, in `## Contents` of its index
+NAVIGATION_SENTENCE: str = "The navigation map of the channel: where it starts, and where each interaction context leads, written by the checker."
+# A custom element in a drawing, its name and the start of its tag; the tag of a component; a start of a channel design; a part of an interaction context
 CUSTOM_ELEMENT: re.Pattern[str] = re.compile(r"<([a-z][a-z0-9]*(?:-[a-z0-9]+)+)(?=[\s/>])")
 # A custom element in a drawing with the attribute `title`, which the browser shows as a tooltip over all of it
 TITLED_ELEMENT: re.Pattern[str] = re.compile(r"<([a-z][a-z0-9]*(?:-[a-z0-9]+)+)(?=[\s/>])[^>]*?\stitle\s*=")
@@ -168,7 +225,7 @@ SHOWS: str = "; shows "
 # What a part shows: links to Entities or ValueObjects, each with a field after a dot, or two or more in parentheses after a dot
 SHOWN: re.Pattern[str] = re.compile(r"\[`([^`\]]+)`\]\.(?:([a-z][a-z0-9_]*)|\(([a-z][a-z0-9_]*(?:, [a-z][a-z0-9_]*)+)\))")
 SHOWN_LIST: re.Pattern[str] = re.compile(rf"{SHOWN.pattern}(?:, {SHOWN.pattern})*")
-# The section of the index of a folder of several kinds that lists each kind, in this order, its field in the model in words, capitalized
+# The section of the index of a folder of several kinds that lists each kind, in this order, its field in the MetaModel in words, capitalized
 SECTIONS: dict[str, str] = {
     "ProductGoal": "Goals",
     "ProductNonGoal": "Non-goals",
@@ -182,18 +239,16 @@ SECTIONS: dict[str, str] = {
     "AccessRule": "Access rules",
     "Knowledge": "Knowledge",
     "Review": "Reviews",
-    "Shell": "Shell",
-    "InteractionContext": "Interaction contexts",
 }
-# The sections of a README.md that the checker writes
+# The sections of a index that the checker writes
 GENERATED: frozenset[str] = frozenset({CONTENTS, ITEMS, UNGROUPED, *SECTIONS.values()})
-# The same sections as the checker wrote them before, the field names in lowercase, which --fix rewrites
+# The same sections as the checker wrote them before, the field names in lowercase, which the checker rewrites
 LEGACY: frozenset[str] = frozenset(
     {"contents", "items", "goals", "nongoals", "stakeholders", "specs", "roles", "systems", "rules", "requirements", "knowledge", "architecture", "ui_ux", "reviews"}
 )
-# The fields of an element under the names they had before, which --fix renames; the `roles` and `actors` of a Channel are its channel grants
+# The fields of an element under the names they had before, which the checker renames; the `roles` and `actors` of a Channel are its channel grants
 RENAMED_FIELDS: dict[str, dict[str, str]] = {}
-# The sentence that --fix writes right after the title of the README.md of a folder of a fixed kind that says nothing of what it holds, from the
+# The sentence that the checker writes right after the title of the index of a folder of a fixed kind that says nothing of what it holds, from the
 # description of the element (BR-28): a folder of the root by its name, a folder of a context after `context `; a subfolder has none, its author writes it
 DESCRIPTIONS: dict[str, str] = {
     "origins": "Who or what the items of the product come from, its Stakeholders and ExternalSpecs.",
@@ -210,15 +265,15 @@ DESCRIPTIONS: dict[str, str] = {
     "context model": "The terms of the language of this context, which its use cases act on.",
     "context uc": "The use cases of this context, each with what can go wrong.",
     "context verification": "The Scenarios of the use cases of this context.",
-    "design": "How the product works, apart from what it does: the design system of its channels, and the design of each.",
-    "design channels": "The design of each channel of the product, a folder named by the channel.",
-    "design ds": "What the channels of kind `ui` share: their foundations, their tokens, with the values of each channel, and the components they share.",
+    "design": "How the product works, apart from what it does: its design systems, and the design of each of its channels.",
+    "design channels": "The design of each channel of the product, a folder named by the channel, in the groups of its channels.",
+    "design ds": "What the channels that draw with this design system share: their foundations, their tokens, with the values of each channel, and their components.",
     "design components": "A component is a reusable part of the screens of the channels, drawn by a custom element and styled from the tokens.",
-    "design channel": "The shell of this channel, its design system, and its interaction contexts, with its navigation map.",
-    "design channel ds": "The components of this channel, which its interaction contexts draw with those of the shared design system.",
+    "design channel": "The design of this channel, the design system it draws with, and its interaction contexts, with its navigation map.",
+    "design channel ds": "The extension of the design system of this channel: the components that this channel alone draws, and its frame.",
     "design ic": "An interaction context is a place where a person does a set of related tasks, drawn with its anatomy.",
 }
-# The sentences of the skill that --fix wrote before, which it replaces with those of DESCRIPTIONS that define the terms, and no sentence an author wrote
+# The sentences of the skill that the checker wrote before, which it replaces with those of DESCRIPTIONS that define the terms, and no sentence an author wrote
 LEGACY_DESCRIPTIONS: dict[str, str] = {
     "What the product is for, and what it is not for.": DESCRIPTIONS["goals"],
     "The Roles that use the product, and the ExternalSystems that act in its use cases.": DESCRIPTIONS["actors"],
@@ -233,6 +288,11 @@ LEGACY_DESCRIPTIONS: dict[str, str] = {
     "The shell of this channel and its interaction contexts, each a place where a person does a set of related tasks, with its anatomy.": DESCRIPTIONS["design channel"],
     "How the product works, apart from what it does: the design of its channels.": DESCRIPTIONS["design"],
     "The design of each channel of the product, a folder named by the channel, and the design system that the channels of kind `ui` share, `ds/`.": DESCRIPTIONS["design channels"],
+    "How the product works, apart from what it does: the design system of its channels, and the design of each.": DESCRIPTIONS["design"],
+    "The design of each channel of the product, a folder named by the channel.": DESCRIPTIONS["design channels"],
+    "What the channels of kind `ui` share: their foundations, their tokens, with the values of each channel, and the components they share.": DESCRIPTIONS["design ds"],
+    "The shell of this channel, its design system, and its interaction contexts, with its navigation map.": DESCRIPTIONS["design channel"],
+    "The components of this channel, which its interaction contexts draw with those of the shared design system.": DESCRIPTIONS["design channel ds"],
 }
 # What `## Contents` says of the overview, which has no description of its own
 OVERVIEW_SENTENCE: str = "The whole specification on one page, written from its files."
@@ -256,7 +316,7 @@ FIRST_LABEL: re.Pattern[str] = re.compile(r"\[(`[^`\]]+`)\]")
 # The links that a type starts with, one or several joined by `|`
 LEADING_LABELS: re.Pattern[str] = re.compile(r"\[`[^`\]]+`\](?: \| \[`[^`\]]+`\])*")
 TRANSITION: re.Pattern[str] = re.compile(r"([A-Z][A-Za-z0-9]*) -> ([A-Z][A-Za-z0-9]*)(?:: (.+))?")
-# The lifecycle of an Entity, `transitions of status`, with the field it moves, and the name of that field of Entity in the model
+# The lifecycle of an Entity, `transitions of status`, with the field it moves, and the name of that field of Entity in the MetaModel
 TRANSITIONS_OF: re.Pattern[str] = re.compile(r"transitions of ([a-z_]+)")
 LIFECYCLE: str = "transitions of <field>"
 # A field computed by a rule, `computed by [Order-BR-1]` in the words after its type, with the label of the rule
@@ -317,10 +377,11 @@ VARIANT: re.Pattern[str] = re.compile(r"([A-Z][A-Za-z0-9]*)(?:: (.+))?")
 GROUP: re.Pattern[str] = re.compile(r"([A-Z][A-Za-z0-9]*): ([A-Z][A-Za-z0-9]*(?:, [A-Z][A-Za-z0-9]*)*)")
 SCOPE: re.Pattern[str] = re.compile(r"\[`([^`\]]+)`\] (`[A-Za-z][A-Za-z0-9]*`(?:, `[A-Za-z][A-Za-z0-9]*`)*)")
 SCOPE_VALUE: re.Pattern[str] = re.compile(r"`([A-Za-z][A-Za-z0-9]*)`")
-# What `--model` prints for each kind of item to write: the elements of the model, with those they extend, and the parts of format.md, by their
+# What `uspecs.py metamodel` prints for each kind of item to write: the elements of the MetaModel, with those they extend, and the parts of format.md, by their
 # headings; every kind gets SpecificationItem and the parts of every item
 MODEL_MAP: dict[str, tuple[list[str], list[str]]] = {
-    "Product": (["Product"], ["Files"]),
+    "SpecificationsHub": (["SpecificationsHub", "Specification"], ["Workspace"]),
+    "ProductSpecification": (["ProductSpecification"], ["Files"]),
     "Stakeholder": (["Stakeholder"], ["Items"]),
     "ExternalSpec": (["ExternalSpec", "Upstream"], ["Items"]),
     "ProductGoal": (["ProductGoal", "ProductNonGoal"], ["Items"]),
@@ -343,10 +404,22 @@ MODEL_MAP: dict[str, tuple[list[str], list[str]]] = {
     "Coverage": ([], ["Coverage"]),
     "Glossary": (["Glossary", "Term"], ["Glossary"]),
     "Term": (["Term", "Glossary"], ["Glossary"]),
-    "Design": (["Design", "ChannelDesign", "UIDesign", "DesignItem", "Channel"], ["Files", "Design"]),
-    "DesignSystem": (["DesignSystem", "Token", "Component", "DesignItem"], ["Design"]),
-    "Component": (["Component", "DesignItem", "DesignSystem", "Upstream"], ["Design"]),
-    "Shell": (["Shell", "DesignItem", "UIDesign", "InteractionContext", "Upstream"], ["Design"]),
-    "InteractionContext": (["InteractionContext", "Part", "DesignItem", "Shell", "Component", "Upstream"], ["Design"]),
+    "ProductDesign": (["ProductDesign", "ChannelDesign", "UIChannelDesign", "DesignItem", "Channel", "InteractionDesignSystem"], ["Files", "Design"]),
+    "ChannelDesign": (["ChannelDesign", "UIChannelDesign", "InteractionDesignSystem", "InteractionContext"], ["Design"]),
+    "UIChannelDesign": (["UIChannelDesign", "ChannelDesign", "UIDesignSystem", "UIInteractionContext"], ["Design"]),
+    "InteractionDesignSystem": (["InteractionDesignSystem", "UIDesignSystem", "HTMLDesignSystem", "Token", "InteractionDesignComponent", "DesignItem"], ["Design"]),
+    "HTMLDesignSystem": (["HTMLDesignSystem", "UIDesignSystem", "InteractionDesignSystem", "Token", "HTMLComponent"], ["Design"]),
+    "HTMLComponent": (["HTMLComponent", "UIComponent", "InteractionDesignComponent", "DesignItem", "HTMLDesignSystem", "Upstream"], ["Design"]),
+    "HTMLInteractionContext": (["HTMLInteractionContext", "UIInteractionContext", "InteractionContext", "Part", "DesignItem", "HTMLComponent", "Upstream"], ["Design"]),
+    "Deliverable": (["Deliverable", "ProductDeliverables"], ["Workspace", "Deliverables"]),
+    "ProductDeliverables": (["ProductDeliverables", "Deliverable"], ["Deliverables"]),
+    "ProjectSpecification": (["ProjectSpecification", "Subsystem", "Issue"], ["Workspace", "Project specification"]),
+    "Subsystem": (["Subsystem", "ProjectSpecification"], ["Project specification"]),
+    "Issue": (["Issue", "ProjectSpecification"], ["Project specification"]),
+    "LibrarySpecification": (["LibrarySpecification", "RuleSet", "Specification"], ["Library"]),
+    "RuleSet": (["RuleSet", "AgentRule", "LibrarySpecification"], ["Library"]),
+    "ProductSpecRule": (["ProductSpecRule", "AgentRule", "RuleSet"], ["Library"]),
+    "ProjectSpecRule": (["ProjectSpecRule", "AgentRule", "RuleSet"], ["Library"]),
+    "CodeRule": (["CodeRule", "AgentRule", "RuleSet"], ["Library"]),
 }
-MODEL_COMMON: tuple[list[str], list[str]] = (["SpecificationItem", "Grouped", "Group"], ["README.md", "Links"])
+MODEL_COMMON: tuple[list[str], list[str]] = (["SpecificationItem", "Grouped", "Group"], ["_index.md", "Links"])

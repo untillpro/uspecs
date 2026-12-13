@@ -1,0 +1,237 @@
+# UC-4: Open an item
+
+The analyst opens the page of an item, of a group, or of a product, or of the Library, a rule set, a rule, a deliverable, a project, a part of a project, a component of it, or a file of it, in a tab of the editor; a folder of a project has no page, as the tree shows it.
+
+- upstreams:
+  - [G-1]
+  - [USPECSUI]
+    - part: README.md, The page of an item, The page of a product, and Tabs
+- status: approved
+- primary_actor: [`Analyst`]
+- channels: [`Window`]
+- precondition: The window is open on a specification
+- success_guarantee: The page shows in the active [`Tab`], and the [`Tree`] is open down to it
+- minimal_guarantee: Each page is in one [`Tab`] at most
+
+## main
+
+1. [`Analyst`] picks an [`Item`], a [`Group`], or a [`Product`], or the [`Library`], a [`RuleSet`], a rule of it, a [`Deliverable`], a [`Project`], or its Architecture, its Scope, or its Rules, a [`Component`] of it, or a file of it: a row of the tree, a link of a page, a crumb of the breadcrumbs, a line that the search found, or an [`OpenQuestion`] or a [`Problem`] in the panel
+2. System shows its page in the [`Tab`] that has it, or in the preview tab, which the next pick reuses, at its top, or at the mark or the match picked, makes a preview tab whose page is picked again a regular tab, and opens the [`Tree`] down to it ([Tab-BR-1], [UC-4-R1], [UC-4-R2], [UC-4-R3], [UC-4-R4], [UC-4-R7], [UC-4-R8], [UC-4-R9], [UC-4-R10], [UC-4-R13], [UC-4-R11], [UC-4-R14])
+   - outcomes: [`Tab`], [`Tree`].open
+
+- ending: success
+
+## 1a. The analyst picks it with Ctrl
+
+1. System opens its page in a new regular [`Tab`], after the active one, unless a tab has it ([Tab-BR-1])
+   - outcomes: new [`Tab`] `Regular`
+
+- ending: success
+
+## 1b. The analyst names it with --open on the command line
+
+1. System opens its page in the [`Tab`] that has it, or in the active tab, at its top, over the page that the last run left ([Tab-BR-1])
+   - outcomes: [`Tab`]
+
+- ending: success
+
+## 1c. The analyst picks a link to the Library on the page of a product or a project
+
+1. System selects the [`RuleSet`] or the design system that the link names in the Library, opens the [`Tree`] down to it, and shows its page in the preview [`Tab`] ([Library-BR-2], [Project-BR-1], [UC-4-R9])
+   - outcomes: [`Tab`], [`Tree`].open
+
+- ending: success
+
+## 1d. The analyst picks a part of the Architecture of a project
+
+1. System shows the page of the [`Component`] in the preview [`Tab`], with what it does and its paths, and opens its row in the [`Tree`] to its folders and files ([UC-4-R11], [UC-4-R12])
+   - outcomes: [`Tab`], [`Tree`].open
+
+- ending: success
+
+## 1f. The analyst picks a file of a project, under a component or at the root of its Scope
+
+1. System shows the page of the file, its text read-only with its line numbers, in the preview [`Tab`], the file read when its page opens ([UC-4-R12])
+   - outcomes: [`Tab`]
+
+- ending: success
+
+## 1e. The analyst picks the placeholder of an empty default of the Library
+
+1. System shows the page of the placeholder in the preview [`Tab`], with the kind of rule set, the folder it would be, that it holds for every product or every project of its kind, and that its first rule makes it ([Library-BR-1], [UC-4-R9])
+   - outcomes: [`Tab`]
+
+- ending: success
+
+## Requirements
+
+### UC-4-R1: The page of an item
+
+The page of an item shows its kind, its ID, its name, its status, its fields, and its body, with every link clickable; then its sections, each under a rule, its heading in capitals and its count, and folded by a click on its head: what its kind holds, such as the paths and the requirements of a use case, or the fields and the rules of an element, then its links, what links it, its open questions, and its problems; and, on a page of two sections or more, a bar of them over them, which stays over the page as it scrolls, with the icon Collapse all at its end. Its status, the verdict of a review, and how a path ends are each a word in a colour: approved, pass, and success green, proposed blue, deferred grey, as the item waits and is no warning, and rejected and fail red.
+
+- upstreams:
+  - [USPECSUI]
+    - part: README.md, The page of an item
+- status: approved
+
+The body of an item, what its file writes after its fields, up to its next item or `##`, shows right after its fields, under no heading of its own: its paragraphs, its lists, of bullets or numbered, its tables, its fenced code, as written, but a block of Mermaid drawn as its diagram ([UC-4-R14]), and its quotes, which the parser reads as it reads the rest of the file, with no Markdown renderer; its link definitions are not shown, as its links open their items, as everywhere on the page; its words in backticks are code; and each [`OpenQuestion`] in it is marked, an open question of the item, as `uspecs.py` counts those in the lines of the item. The body of a lookup is its rows, the section Rows, after the section Fields.
+
+The sections of a page are those of these that it has, in this order: Fields, the fields of a model element; Rows, the rows of a lookup; Drawing, the drawing of an interaction context or of a component, its switches over it, and Parts, the parts of an interaction context; States, the states of an Entity, the values of the Enum of each of its lifecycles, each with the use cases whose steps set it, or the rule that computes the lifecycle, and those whose precondition needs it; Steps, the steps of a Scenario; Requirements, the requirements of a use case, Rules, the rules of an element, Entity grants, the entity grants of an access rule, or Channel grants, the channel grants of a channel; then Links and Linked by ([UC-4-R2]), Open questions, and Problems; a use case has its conditions and its paths first ([UC-4-R8]). The bar of a page of two sections or more comes after its body, a pill per section with its count, the section in view marked, and a click going to its section, unfolded, under the bar; and at its right end one toggle, an icon, its name its tooltip: Collapse all sections, which folds every section to its head, so that the page is a list of their heads, and Expand all sections, while every section is folded, which unfolds them all, what is folded inside a section as it was. A page of one section has no bar, as a bar of one goes nowhere. What is folded on a page stays folded while the window is open, and a pick of an open question or a problem in the panel, or of a line that the search found, unfolds the page it opens, so that what it opens at shows.
+
+The fields of a model element are a table of Field, Type, and Note: the identity of an Entity first, after a key, or `a generated ID; none stated` when its file states none; then each field, with how many values it holds after its type, and the inner fields of an inline ValueObject under it. The states of an Entity show each with the use cases that set it and those that need it. The requirements of a use case, the rules of an element, and the grants of an access rule are each a card in their section, on the page of what holds them: its ID, its name, its status, and, for a requirement of a use case, the steps and the paths of the use case that cite it, where it applies; its statement; its fields, its upstreams with their parts, where it holds, `applies_in`, and the actors, the scope, what it leaves out, and the operations of a grant; and its body, as the body of an item, from the file of what holds it.
+
+### UC-4-R2: What it links, and what links it
+
+The page of an item lists what it and its parts link, and what links them, in two tables of context, ID, and name, sorted by context, the items of the product first, then by ID; the first marks the upstreams, and the second names the steps that link.
+
+- upstreams:
+  - [USPECSUI]
+    - part: README.md, The page of an item
+- status: approved
+
+### UC-4-R3: The Product page
+
+The Product page shows the fields of the product, the rule sets of the Library it takes among them, those with rules, each a link ([Library-BR-2]), every problem, every open question, its star, and the version of the format it is written in, `SpecsHub 0.14`, marked when it is newer than uspecsui reads; not its items, which the tree shows.
+
+- upstreams:
+  - [USPECSUI]
+    - part: README.md, The page of a product
+- status: approved
+
+### UC-4-R4: The page of a group
+
+The page of a collection, a topic, or a Context shows its title, the text of its index before its first `##`, and its topics, each with the first sentence of what it holds and its number of items; not its items, which the tree shows under it, as no page lists the items that the tree shows.
+
+- upstreams:
+  - [USPECSUI]
+    - part: src/app.rs, collection_page
+- status: approved
+
+### UC-4-R5: A menu of the siblings of a crumb
+
+Each crumb of the breadcrumbs opens a menu of its siblings, as the breadcrumbs of VS Code have it.
+
+- upstreams:
+  - [Maxim]
+- status: proposed
+
+Each crumb opens its page now, as a link does; the menus come later.
+
+### UC-4-R6: The design of a product
+
+The page of an interaction context of the design shows its drawing, or each of its named drawings, drawn in a frame of its own by the design system that its channel names, then the extension of it of the channel, with the profile of the channel, in each theme and layout that the design system names, opening in the layout that its channel design names, or else in the first, in a layout that gives the size of its screen laid out at that size inside the plain outline of a device, a rounded dark bezel, one look for any layout, and otherwise at the size its content needs, and fitted to the width of the page, the outline whole, or zoomed from 25% to 200%, and drawn again as their files change; then its parts, each component with what it does there, the steps it serves, and the fields it shows. The page of a component draws it alone, with no outline, as each drawing that places it writes it, a place each in a switch, or, when no drawing places it, inside the components that use it, in their places; the frame of a channel, which each drawing of the channel is whole, is drawn once, empty, with the attributes that the first drawing that places it gives it, and, in a layout that gives the size of its screen, at that size inside the outline of a device, as the drawings of the interaction contexts are. A step of a use case names the interaction contexts that support it, a component its tag, and a channel with a design the folder of its design; a channel names the deliverables that provide it, Delivered by, each linked.
+
+- upstreams:
+  - [Maxim]
+- status: approved
+
+The drawing is drawn as the anatomy that the checker writes draws it, and scaled down to the width of the page when it is wider; rather than that anatomy itself, which is stale until the checker writes it again. The anatomy opens in a window of its own, where the parts of the drawing are named under the mouse, from a button; and the navigation map of a channel opens the same way, from the pages of each of its interaction contexts, and of the folder of its design. A component alone has the width, the face, the colours, and the ground that it has where its drawing places it. Whether a page that the checker writes is up to date is for `uspecs.py` to say: it compares the page with what it writes, while the time of a file does not tell, as the checker writes a page only when it changes.
+
+### UC-4-R7: Inline links that open what they name
+
+An inline link, its text in brackets and its target in parentheses after them, as Markdown writes one, in the description, the fields, or the body of an item, or in the text of a group, opens what its target names, its path resolved from the file that holds it, as `uspecs.py` resolves the links of a file: a term or a section of the glossary, the glossary at it; an item, a Feature, a folder, or the product, its page; and a page outside, the browser of the system.
+
+- upstreams:
+  - [Maxim]
+- status: approved
+
+A link to a term of the glossary, to `glossary.md#qr-code` from the root, is drawn as a term, dotted under it, and opens the glossary at the term, its row marked, its section open, and the search cleared, as an open question of a term does; a link to a section of it, to `glossary.md#payment`, opens it at the heading of the section, open; and a link to the glossary itself, at its top. A link to a page outside, `https://` or `http://`, and the url of an origin, open in the browser of the system, drawn in the accent with an icon after them, their URL as their tooltip; a URL of another scheme, such as `mailto:`, is not opened. A link to a `.feature` file opens the page of its Feature; to a folder, or to its `README.md`, the page of its group; to the file of an item, the page of the item, or of the one at the heading that its anchor names, such as a requirement of a use case; and to the `README.md` of the product, the Product page; each in the accent, with what it opens as its tooltip, and, with Ctrl, in a new regular [`Tab`], as a link of a page opens one. A link to a file that the model does not read, such as a stylesheet of the design or a page that the checker writes, or to no file at all, is drawn as written, dotted under it, its path as its tooltip, and opens nothing. An inline link is no link of the item, as `uspecs.py` counts none: what it names is not among what the item links, and the item is not among what links it.
+
+### UC-4-R8: The page of a use case
+
+The page of a use case has its paths first among its sections, before those of every page of an item ([UC-4-R1]): Conditions, its precondition and its guarantees, a section of their own and not fields of its head; then Paths, the section that a use case is about, its pill in bold in the bar, under a thick rule, its heading larger, both in the colour of the text, as colour on the page means a status or an ending only: its main path, a card with its label on a dark pill, and under each of its steps a chip of each extension that starts at it, its label and how it ends, coloured by it, a click going to its card, and the chips of the extensions of any step in its head; then the extensions, a card each, its rail coloured by how it ends, its head its label, its condition, the step where it starts, and its ending, and folded by a click on its head, the icon Collapse extensions, at the right end of the head of Paths, folding them all, and Expand extensions, when all are folded, unfolding them. Then its requirements, a card each, where it applies.
+
+- upstreams: [Maxim]
+- status: approved
+
+How a path ends is a word and a colour, as a status is: success green, fail red, and back grey, with the step it goes back to. A step of a path shows its number, its text, the interaction contexts that support it, and its outcomes, and its open questions are marked, as in the body of an item. A link to a step, as the card of a requirement shows the steps that cite it, goes to the step on the page of the use case, its path and Paths unfolded, under the bar, and marks it for a moment; with Ctrl, it opens the page of the step in a new regular [`Tab`]. A folded extension stays folded while the window is open, as a section does, and Collapse all sections and Expand all sections leave it as it is. The page of a path draws the path as its use case does, a card after its fields, a chip of an extension opening its page.
+
+### UC-4-R9: The pages of the Library, a rule set, and a rule
+
+The page of the Library shows its folder, then a table of its design systems, with the profiles of each and the shells that name it, and a table of its rule sets, with the kind, the count of rules, and what each applies to, `all products` or `all projects` for a `default`. The page of a rule set shows its kind, its folder, what it applies to, and its rules by topic, a card each; that of a placeholder, what it would hold, and that its first rule makes it, with no rules. The page of a rule shows its rule set as its chip, the Library or the project it is of, its ID, its statement, and its status, its When and what it applies to as its fields, and its Violation and its Fix as its body.
+
+- upstreams:
+  - [Maxim]
+- status: approved
+
+The breadcrumbs of a rule start at the hub, then its place, then the kind, the rule set, and the topic, e.g. `uspecs › Library › Code rule sets › python › Scripts › CR-2`.
+
+### UC-4-R10: The page of a project
+
+The page of a project shows its root, its stack, its owner, the rule sets it names, the deliverables built from it, Deliverables, and those it builds and releases, Builds, each linked, as its fields, then its sections, its Architecture first, Parts, its components and its subsystems together, by name, a line each, folded until it is opened, as the Architecture shows them, and its flows, then Scope, its root and its patterns, as a `.gitignore` reads them, then the rest of its file, and Rules last, the links to the rule sets of the Library that hold for it and have rules, each with its count of rules, then its own rules; its sections of what it requires, its commands, its checks, what it exposes, and what it uses being the rest, as its file has them; its file keeps `## Scope` first, as the format has it.
+
+- upstreams:
+  - [Maxim]
+- status: approved
+
+### UC-4-R11: The page of the Architecture of a project
+
+The page of the Architecture of a project, or of a subsystem of it, shows its parts in one section, Parts, folded until it is opened, its head or its link in the bar opening it, its components and its subsystems together, by name, case aside, each once, a line each, its tile, CMP or SUB, its name, a link to its page, each of its paths a link of its own, a file to its page and a folder to its row in the tree, and what it does, its code drawn; its subsystems, each linking its page once it has a file; its flows, the diagram of its `## Flows` drawn, then the diagram of each foundation part under its name, its `### `, its nodes its components, its subsystems, and its neighbours, a neighbour drawn dashed; and what the project uses. The page of a subsystem with a file of its own is the Architecture of it, drawn from its file: that it is a subsystem of its project, a link, its description, its path, its parts, its flows, and the rest of its sections; so a diagram shows on the page of the project or of the subsystem whose flows it draws alone. The row of Architecture in the tree opens its page, and opens as a subsystem does, to the files at the root of the project, then its parts, its count that of its parts; the tree has no row of Components or Subsystems.
+
+- upstreams:
+  - [Maxim]
+- status: approved
+
+Each component is a link to its page ([UC-4-R12]), as a pick of it in the tree, or of its node in the diagram, opens it.
+
+### UC-4-R12: The pages of a component and a file
+
+The page of a component, or of a subsystem with no file of its own, shows its name, what it does, its project, its subsystem, and its paths, each a link: a file to its page, and a folder, which has no page, to its row in the tree, under the component, opened with the rows over it; the tree shows the folders and files, so no page lists them. A file at the root of the Scope is a row under Architecture, before its parts, and a folder is reached through the component whose path names it, as the components cover every folder of the Scope; the tree has no row of Scope, and a file opened, picked by a link or a search, opens the rows over it, the project, Architecture, each subsystem over the component that holds it, the component, and its folders. A folder is a row of the tree alone: a click opens or closes it, and a folder in the breadcrumbs of a file is plain text. The breadcrumbs of a folder or a file follow its components, not its Scope: the project, Architecture, each subsystem over the component that holds it, and the component, each a link to its page, then the path of the component, whole, and each folder below it down to it, `uspecs › Projects › uspecsui › Architecture › App › Window › src/app/window/ › tabs.rs`; a file at the root, the project, Architecture, then the file, and a path that no component holds, the project, Architecture, then its folders. The breadcrumbs of the page of a component are the project, Architecture, and each subsystem over it, each a link, then the component. The page of Scope, a link of the page of the project, shows its root and the section `## Scope` of the file, with its patterns. The page of a file shows its path, the component it is of, its size, and its text, read-only, in a monospaced face, with its line numbers, colored by its language, as an editor colors it, its keywords, strings, comments, functions, types, and numbers each in a color of the look and the appearance, when its name tells its language, or, when its name tells none, its first line, `#!`, by the program it runs, as `#!/bin/sh` Bash or `#!/usr/bin/env python3` Python, and the file is of 256 KB at most, plain otherwise; a file over 1 MB shows a warning that it is too large, and its first megabyte alone, and a file that is not text says so, and shows nothing of it.
+
+- upstreams:
+  - [Maxim]
+- status: approved
+
+A folder is read when it is first opened in the tree, one level, its listing kept and read again when the folder changes; a file is read when its page opens; neither is read on the thread of the window, so that a large folder or a slow disk never stops it. The right-click menu of a folder in the tree, or of a file in the tree and on its page, opens it on the remote, Open Folder on Remote or Open File on Remote, or in the editor of the system, Open in Editor.
+
+### UC-4-R13: The page of a deliverable
+
+The page of a deliverable shows its kind, how it is delivered, the projects it is built from, Built from, the project that builds and releases it, Built by, e.g. its DevOps project, each linked, and its builds, as its fields; then the channels it provides, Channels, by product, each linked to the channel.
+
+- upstreams:
+  - [Maxim]
+- status: approved
+
+### UC-4-R14: A diagram of Mermaid
+
+A fenced block of Mermaid, ```` ```mermaid ````, on any page, in the body of an item or in the text of a page of the workspace, such as the `## Flows` of a project or a subsystem, or the flows of a deliverable, is drawn as its diagram, as GitHub draws it, in the theme of Mermaid of the appearance, `default` when it is light and `dark` when it is dark, its edges curved, in the face of the page, and drawn again when its text or the appearance changes; no wider than the page, scaled down to it, and centred; with its `classDef` styles. A block that Mermaid cannot read shows its text as code, as written, and under it, muted, `The diagram could not be drawn:` and why. A diagram drawn has its tools at its top right on a hover, as GitHub has them, [`Window/Diagram`]: Expand opens it over the window, fit to it, where the wheel zooms it at the pointer, a drag moves it, Zoom out, Zoom in, and Fit, or `-`, `+`, and `0`, zoom it and fit it again, and Escape, its close, or a click outside closes it; Copy copies its text.
+
+- upstreams:
+  - [Maxim]
+- status: approved
+
+Mermaid ships inside the app, a release pinned, and is loaded when a page first shows a diagram, nothing fetched; it draws as its strict level of security has it, with no script and no click of a node. Find in the page finds the text of a block that cannot be drawn, and not the text of a diagram.
+
+[G-1]: ../../../goals/G-1.md
+[USPECSUI]: ../../../origins/USPECSUI.md
+[`Analyst`]: ../../../actors/Analyst.md
+[`Window`]: ../../../channels/Window.md
+[`Tab`]: ../model/Tab.md
+[`Tree`]: ../model/Tree.md
+[`Item`]: ../../hub/model/Item.md
+[`Group`]: ../../hub/model/Group.md
+[`Product`]: ../../hub/model/Product.md
+[`Library`]: ../../hub/model/Library.md
+[`RuleSet`]: ../../hub/model/RuleSet.md
+[`Deliverable`]: ../../hub/model/Deliverable.md
+[`Project`]: ../../hub/model/Project.md
+[`Component`]: ../../hub/model/Component.md
+[`OpenQuestion`]: ../../hub/model/OpenQuestion.md
+[`Problem`]: ../../hub/model/Problem.md
+[Tab-BR-1]: ../model/Tab.md#tab-br-1-one-tab-per-page
+[UC-4-R1]: #uc-4-r1-the-page-of-an-item
+[UC-4-R2]: #uc-4-r2-what-it-links-and-what-links-it
+[UC-4-R3]: #uc-4-r3-the-product-page
+[UC-4-R4]: #uc-4-r4-the-page-of-a-group
+[UC-4-R7]: #uc-4-r7-inline-links-that-open-what-they-name
+[UC-4-R8]: #uc-4-r8-the-page-of-a-use-case
+[UC-4-R9]: #uc-4-r9-the-pages-of-the-library-a-rule-set-and-a-rule
+[UC-4-R10]: #uc-4-r10-the-page-of-a-project
+[UC-4-R13]: #uc-4-r13-the-page-of-a-deliverable
+[UC-4-R11]: #uc-4-r11-the-page-of-the-architecture-of-a-project
+[UC-4-R14]: #uc-4-r14-a-diagram-of-mermaid
+[Library-BR-2]: ../../hub/model/Library.md#library-br-2-what-is-taken-from-the-library-is-a-link-of-the-page-that-takes-it
+[Project-BR-1]: ../../hub/model/Project.md#project-br-1-a-link-names-the-rule-set-by-its-path
+[UC-4-R12]: #uc-4-r12-the-pages-of-a-component-and-a-file
+[Library-BR-1]: ../../hub/model/Library.md#library-br-1-its-kinds-and-their-defaults-always
+[Maxim]: ../../../origins/Maxim.md

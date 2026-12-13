@@ -1,0 +1,84 @@
+# uspecsui
+
+The viewer of the specifications, a desktop app in Rust with Dioxus, and its npm package; its parser, `uspecs-model`, reads a specification as the checker of the skill does.
+
+- root: `projects/rust/uspecsui/`
+- stack: Rust, Dioxus, JavaScript
+- owner: Maxim
+
+## Requires
+
+- Rust, `cargo`: builds and tests it, the stable toolchain, its crates pinned in `Cargo.lock`
+- Dioxus CLI: packs the app, its version in `README.md`, Build
+- Node.js: stages the npm package, `npm/package.json`
+
+## Commands
+
+- build: `cargo build`
+- run: `cargo run -- <spec>`, a debug build
+- pack: `dx build --release --platform desktop`, for the builds that ship
+
+## Checks
+
+- `cargo clippy --all-targets -- -D warnings`: the lints of Rust, a warning failing it
+- `cargo test --workspace`: its tests, and the parity of `uspecs-model` with `uspecs.py`
+
+## Components
+
+- Model, `crates/uspecs-model/`: reads a specification into its model, its items and their links; `tests/parity.rs` checks it against `uspecs.py`
+- Hub, `src/hub.rs`, `src/watch.rs`, `src/workspace.rs`, `src/workspace/`, `src/search.rs`: the products of a folder, or of the workspace it is in, with its Library, its deliverables, and its projects, read off the UI thread, and read again when their files change; the files of the Scope of each project listed and searched on threads of their own, with the crates of ripgrep
+- State, `src/state.rs`, `src/settings.rs`: what the app keeps between runs, and what the person chooses
+- Launcher, `npm/`, `scripts/`: the npm package, its launcher, and the staging of its app
+- Installer, `install/`: installs the alpha on Windows and on macOS
+- Packaging, `.cargo/`, `icons/`: what the builds that ship carry, the C runtime linked into the `.exe` of Windows, and the icons of the app, which `icons/build.sh` writes from their SVGs, with the `assets.css` of the design system of the Library
+
+## Subsystems
+
+- [App](subsystems/app.md), `src/app/`, `src/main.rs`, `src/anatomy.rs`, `src/remote.rs`, `src/log.rs`, `src/icons.rs`, `src/style/`, `src/vendor/`, `src/uspecsui.css`: the window, its tree of the hub, tabs, pages, drawings, panel, menus, and worksets
+
+## Flows
+
+The App never reads the specifications itself, except the anatomy pages and the styles of the design systems that its drawings load: the Hub reads them off the UI thread and sends it snapshots of the hub.
+
+```mermaid
+flowchart TD
+  analyst(["Analyst"])
+  launcher["Launcher"]
+  installer["Installer"]
+  packaging["Packaging"]
+  app["App"]
+  hub["Hub"]
+  model["Model"]
+  state["State"]
+  specs[("Specifications")]:::technology
+  uspecs3["uspecs3"]
+  git["Git"]
+  npm["Npm"]
+  analyst -->|npx uspecsui| launcher
+  analyst -->|install.sh, then uspecsui| installer
+  launcher -->|the folder to open| app
+  installer -->|the folder to open| app
+  app -->|the folder, on a thread of its own, the text searched| hub
+  specs -->|the paths changed| hub
+  hub -->|reads the workspace, Library, projects| specs
+  hub -->|a product's folder| model
+  model -->|reads a product's files| specs
+  hub -->|snapshots of the hub, matches, off the UI thread| app
+  app -->|reads anatomy pages, design systems| specs
+  app -->|the window, worksets, settings| state
+  packaging -->|assets.css, by icons/build.sh| specs
+  app -->|remote get-url origin, rev-parse| git
+  app -->|the latest version asked| npm
+  model -->|a specification, by uv run in the parity test| uspecs3
+  classDef technology fill:#C9E7B7,color:#333
+```
+
+## Exposes
+
+- Command line, CLI, `src/main.rs`: opens a specification or a folder of products; `--list` prints a model for the parity test
+
+## Uses
+
+- [uspecs3](../uspecs3/uspecs3.md): `uspecs.py`, which the parity test runs
+- Npm (external): the latest version of the package
+- Git (external): the remote of a folder, for Open on Remote

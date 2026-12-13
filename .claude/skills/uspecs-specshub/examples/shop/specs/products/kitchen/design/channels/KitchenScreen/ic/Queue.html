@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" data-profile="KitchenScreen" data-theme="light" data-layout="tablet">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KitchenScreen · Queue</title>
+<!-- Written by the checker of the uspecs-specshub skill from the files of the design; never edit it by hand -->
+<link rel="stylesheet" href="../../../../../../library/design-systems/shop/tokens.css">
+<link rel="stylesheet" href="../../../../../../library/design-systems/shop/components.css">
+<link rel="stylesheet" href="../ds/components.css">
+<script src="../../../../../../library/design-systems/shop/components.js"></script>
+<script src="../ds/components.js"></script>
+<link rel="stylesheet" href="../../../../../../library/design-systems/shop/.specshub/anatomy.css">
+</head>
+<body>
+<header class="anatomy-head">
+<p class="anatomy-crumbs"><a href="../index.html">KitchenScreen</a> · interaction context</p>
+<div class="anatomy-switches" id="anatomy-switches"></div>
+<h1>Queue</h1>
+<p>Where the cook sees the tickets to prepare, the oldest first, and marks the oldest ready.</p>
+<p class="anatomy-meta">Supports: <b>UC-KIT-1-1</b> System shows the queue of the Tickets that are `Queued`, the oldest first; <b>UC-KIT-1-3</b> Cook marks the Ticket ready</p>
+</header>
+<main class="anatomy-stage" id="anatomy-stage">
+<div class="anatomy-device">
+<div class="anatomy-screen" style="width:820px;height:1180px">
+<kit-frame time="19:42">
+  <kit-tickets tickets="4 | 6 min | 2 flat white, 1 croissant; 7 | 2 min | 1 orange juice"></kit-tickets>
+  <primary-button label="Table 4 ready"></primary-button>
+</kit-frame>
+</div>
+</div>
+</main>
+<h2 class="anatomy-sub">Parts</h2>
+<ul class="anatomy-parts" id="anatomy-parts"></ul>
+<div class="anatomy-outline" id="anatomy-outline"></div>
+<div class="anatomy-tip" id="anatomy-tip" role="tooltip"></div>
+<script>
+const ANATOMY = {
+ "parts": {
+  "kit-frame": {
+   "name": "KitchenScreen/Frame",
+   "is": "The frame of the kitchen screen, across its width: the clock at the top, and the queue below it.",
+   "does": "The screen on the wall of the kitchen, wide and read from a step away: the queue of the tickets fills it, the oldest at the left."
+  },
+  "kit-tickets": {
+   "name": "KitchenScreen/Tickets",
+   "is": "The tickets to prepare, side by side, the oldest at the left, each with its table, its age, and its lines.",
+   "does": "the queue, the oldest at the left, UC-KIT-1-1; shows Ticket.(table, placed_at, lines)"
+  },
+  "primary-button": {
+   "name": "shop/PrimaryButton",
+   "is": "The one main action of a screen, a button across its width, in the accent.",
+   "does": "marks the oldest ticket ready, UC-KIT-1-3"
+  }
+ },
+ "themes": [
+  "light",
+  "dark"
+ ],
+ "layouts": [
+  "phone",
+  "tablet"
+ ],
+ "sizes": {
+  "phone": [
+   390,
+   844
+  ],
+  "tablet": [
+   820,
+   1180
+  ]
+ }
+};
+</script>
+<script src="../../../../../../library/design-systems/shop/.specshub/anatomy.js"></script>
+</body>
+</html>

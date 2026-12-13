@@ -1,0 +1,85 @@
+win-page-window {
+  position: absolute;
+  top: var(--space-8);
+  right: var(--space-8);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  width: var(--size-page-window-w);
+  height: var(--size-page-window-h);
+  overflow: hidden;
+  border: var(--size-line) solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--canvas);
+  box-shadow: var(--shadow-dialog);
+}
+win-page-window .title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--titlebar-h);
+  padding: 0 var(--space-3);
+  background: var(--chrome);
+  font-size: var(--font-size-small);
+}
+win-page-window .title span {
+  flex: 1;
+}
+win-page-window .page {
+  flex: 1;
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--font-size-small);
+}
+win-page-window .crumb {
+  margin: 0;
+  color: var(--accent);
+}
+win-page-window .switches {
+  display: flex;
+  gap: var(--space-1);
+  margin: var(--space-1) 0;
+}
+win-page-window .switches span {
+  padding: 0 var(--space-1-5);
+  border: var(--size-line) solid var(--line-strong);
+  border-radius: var(--radius-sm);
+}
+win-page-window .switches .on {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+win-page-window h3 {
+  margin: var(--space-1) 0;
+  font-size: var(--font-size-prose);
+}
+win-page-window .screen {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: var(--size-line) dashed var(--line-strong);
+  border-radius: var(--radius-md);
+}
+win-page-window .screen i {
+  display: block;
+  height: var(--space-8);
+  border-radius: var(--radius-xs);
+  background: var(--neutral-weak);
+}
+win-page-window .screen .pinned {
+  outline: var(--size-focus) solid var(--warning);
+}
+win-page-window .tip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 60%;
+  margin-top: var(--space-2);
+  padding: var(--space-2);
+  border: var(--size-line) solid var(--warning);
+  border-radius: var(--radius-md);
+  background: var(--warning-weak);
+}
+win-page-window .tip b {
+  font-family: var(--font-mono);
+}

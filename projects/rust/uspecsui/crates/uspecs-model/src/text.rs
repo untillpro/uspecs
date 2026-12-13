@@ -8,11 +8,11 @@ use regex::Regex;
 use crate::md::{label_spans, INLINE_LINK};
 use crate::model::Model;
 
-// Who answers a `// TODO` mark, at the start of its text, e.g. `([Maxim]): `, and where its proposed answer starts, as check.py has them
+// Who answers a `// TODO` mark, at the start of its text, e.g. `([Maxim]): `, and where its proposed answer starts, as uspecs.py has them
 static WHO: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\(\[([^\]\[`]+)\]\):?\s*").expect("a valid pattern"));
 static PROPOSED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s*\bProposed:\s*").expect("a valid pattern"));
 
-// An attribute, `name: type`, its mark after its name, as check.py has it; what its type starts with: links joined by `|`, a built-in
+// An attribute, `name: type`, its mark after its name, as uspecs.py has it; what its type starts with: links joined by `|`, a built-in
 // type, whose end the code checks, since the regex crate cannot look ahead, or `one of` with its values, links or words in backticks
 static ATTRIBUTE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([a-z][a-z0-9_]*)([?+*]?):(?: (.*))?$").expect("a valid pattern"));
 static LEADING_LABELS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\[`[^`\]]+`\](?: \| \[`[^`\]]+`\])*").expect("a valid pattern"));
