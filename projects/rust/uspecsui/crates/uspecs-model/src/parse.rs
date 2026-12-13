@@ -8,7 +8,7 @@ use regex::Regex;
 
 use crate::md::{self, Bullet, Doc, Section, FIELD_LINE, FIELD_TEXT, INLINE_LINK, TRAILING_LINKS};
 use crate::design::{Design, DesignOf};
-use crate::model::{version_key, Container, Drawing, Field, Item, Kind, Outcome, Part, Product, Term, SPECSHUB};
+use crate::model::{version_key, Container, Drawing, Field, Item, Kind, Outcome, Part, Product, TakenGlossary, Term, SPECSHUB};
 
 mod file;
 
@@ -95,6 +95,8 @@ pub(crate) struct Parsed {
     pub feature: Option<String>,
     /// The terms of the glossary, for `glossary.md`.
     pub terms: Option<Vec<Term>>,
+    /// The glossary of an ExternalSpec that `glossary.md` takes whole, with its Markdown, whose terms are then `terms` (Glossary-BR-3).
+    pub taken: Option<(TakenGlossary, Doc)>,
     /// What a folder of the design is, from its `_index.md`, its folder and its file set by the build.
     pub design: Option<Design>,
     /// Whether the rows of its groups name channel designs, those of `design/channels/_index.md`, not items.
@@ -113,6 +115,7 @@ impl Parsed {
             groups: Vec::new(),
             feature: None,
             terms: None,
+            taken: None,
             design: None,
             channel_groups: false,
         }
@@ -160,6 +163,7 @@ pub(crate) fn parse(path: &Path, role: &Role) -> Parsed {
     }
     let mut groups = Vec::new();
     let mut terms = None;
+    let mut taken = None;
     let mut design = None;
     match role {
         Role::Product => file.product(front.as_deref()),
@@ -167,7 +171,14 @@ pub(crate) fn parse(path: &Path, role: &Role) -> Parsed {
         Role::Grouped { subfolders } => groups = file.groups(*subfolders),
         Role::Design { of, name } => design = file.design_index(of, name),
         Role::ChannelDesigns => groups = channel_rows(file.groups(false)),
-        Role::Glossary => terms = Some(glossary_terms(&doc)),
+        Role::Glossary => {
+            taken = taken_glossary(&doc, path);
+            terms = Some(match &taken {
+                // The terms of the glossary taken, which hold no open question of this specification
+                Some((_, external)) => glossary_terms(external).into_iter().map(|term| Term { todos: Vec::new(), ..term }).collect(),
+                None => glossary_terms(&doc),
+            });
+        }
         Role::Item { kind, container } => file.item_file(*kind, container.clone(), None),
         Role::Typed { kind, types } => file.item_file(*kind, Container::None, Some(*types)),
         Role::UseCase { context } => file.use_case(context.as_deref()),
@@ -185,7 +196,7 @@ pub(crate) fn parse(path: &Path, role: &Role) -> Parsed {
     let links_count = !indexes && !matches!(role, Role::Glossary | Role::Product);
     let index = if indexes { index_text(&doc) } else { None };
     let channel_groups = *role == Role::ChannelDesigns;
-    Parsed { doc: Some(doc), items, product, problems, links_count, index, groups, feature: None, terms, design, channel_groups }
+    Parsed { doc: Some(doc), items, product, problems, links_count, index, groups, feature: None, terms, taken, design, channel_groups }
 }
 
 /// The groups of `design/channels/_index.md`, each row keyed by the channel that the text of its inline link names, e.g. `TableQR` for
@@ -201,6 +212,28 @@ fn channel_rows(groups: Vec<Placed>) -> Vec<Placed> {
             group
         })
         .collect()
+}
+
+/// The glossary of an ExternalSpec that a glossary takes whole (Glossary-BR-3): a line of its text before its first `##` that is the link of
+/// a `glossary.md` alone, a relative path whose file is read; none for a URL, or a file that cannot be read.
+fn taken_glossary(doc: &Doc, path: &Path) -> Option<(TakenGlossary, Doc)> {
+    let first = doc.sections.first().filter(|title| title.level == 1).map_or(0, |title| title.start);
+    let last = doc.sections.iter().find(|section| section.level > 1).map_or(doc.lines.len(), |section| section.line - 1);
+    let top = doc.lines.get(first..last)?;
+    let (index, link) = top.iter().enumerate().find_map(|(index, line)| {
+        let trimmed = line.trim();
+        INLINE_LINK.captures(trimmed).filter(|link| link[0].len() == trimmed.len()).map(|link| (index, (link[1].to_string(), link[2].to_string())))
+    })?;
+    let (text, target) = link;
+    let file = target.split('#').next().unwrap_or_default();
+    if EXTERNAL.is_match(&target) || Path::new(file).file_name().is_none_or(|name| name != "glossary.md") {
+        return None;
+    }
+    let external = path.parent()?.join(file);
+    let read = std::fs::read_to_string(&external).ok()?;
+    let name = external.parent()?.file_name()?.to_string_lossy().into_owned();
+    let description = top[..index].iter().map(|line| line.trim()).filter(|line| !line.is_empty()).collect::<Vec<&str>>().join(" ");
+    Some((TakenGlossary { line: first + index + 1, text, target, name, description }, md::parse_doc(&read)))
 }
 
 /// The terms of the glossary, a `###` each under the `##` of its section, with the lines of its entry; they are no items (Glossary-BR-1).

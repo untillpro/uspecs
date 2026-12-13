@@ -12,7 +12,7 @@ pub mod text;
 
 pub use design::{Design, DesignOf, Layout};
 pub use load::Loader;
-pub use md::{blocks, natural, Block, Bullet, ListItem};
+pub use md::{blocks, natural, slug, Block, Bullet, ListItem};
 pub use model::{
-    version_key, Container, Drawing, Feature, Field, Glossary, Group, Index, Item, Kind, Link, Model, Outcome, Part, Problem, Product, StateRow, Stats, Target, Term, SPECSHUB,
+    version_key, Container, Drawing, Feature, Field, Glossary, Group, Index, Item, Kind, Link, Model, Outcome, Part, Problem, Product, StateRow, Stats, TakenGlossary, Target, Term, SPECSHUB,
 };

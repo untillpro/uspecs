@@ -128,3 +128,11 @@ Feature: Open an item
     Then its page shows Kind, Delivered, Built from uspecsui, Built by uspecs3-devops, and Builds, each project a link
     And a click on uspecs3-devops shows the page of the project, whose fields show Builds uspecsui, a link to the deliverable
     And the page of the project uspecsui shows Deliverables uspecsui
+
+  @SC-63 @approved @UC-4-main @UC-4-R14
+  Scenario: A block of Mermaid is drawn as its diagram, and its text when it cannot be
+    Given the project uspecsui, whose `## Flows` holds a block of Mermaid with a classDef technology, and an item whose body holds a block of Mermaid with an error
+    When the analyst opens the Architecture of uspecsui, then the item
+    Then the Flows show the diagram, centred and no wider than the page, in the theme of Mermaid of the appearance, default or dark, as GitHub draws it, and Specifications in the fill of technology
+    And a switch of the appearance draws the diagram again in its theme
+    And the page of the item shows the text of the block as code, and under it, muted, The diagram could not be drawn, and why

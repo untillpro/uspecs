@@ -350,12 +350,27 @@ pub struct Term {
 }
 
 /// The glossary, `glossary.md` beside the root `README.md`: the index of its file in `Model::files`, its terms, and its sections, each
-/// `##` by its name, `Product` or the ID of a context, and the anchor of its heading.
+/// `##` by its name, `Product` or the ID of a context, and the anchor of its heading; or, when it takes the glossary of an ExternalSpec
+/// whole, the terms and the sections of that one, and where they come from (Glossary-BR-3).
 #[derive(Clone, Debug)]
 pub struct Glossary {
     pub file: usize,
     pub terms: Vec<Term>,
     pub sections: Vec<(String, String)>,
+    pub taken: Option<TakenGlossary>,
+}
+
+/// The glossary of an ExternalSpec that the glossary of the product takes whole, by its link alone (Glossary-BR-3): the line of the
+/// link, its text and its target as written, relative to the glossary, the name of the folder that holds the file, e.g. `uspecs-specshub`,
+/// and the description of the glossary that takes it, its lines before the link. Its terms are those of the product glossary, read from
+/// the file, with no open question of their own, as `uspecs.py` counts none.
+#[derive(Clone, Debug)]
+pub struct TakenGlossary {
+    pub line: usize,
+    pub text: String,
+    pub target: String,
+    pub name: String,
+    pub description: String,
 }
 
 /// What an inline link of a text opens, `[text](target)`, its target resolved from the file that holds the text, as `uspecs.py` resolves

@@ -16,7 +16,7 @@ The analyst opens the page of an item, of a group, or of a product, or of the Li
 ## main
 
 1. [`Analyst`] picks an [`Item`], a [`Group`], or a [`Product`], or the [`Library`], a [`RuleSet`], a rule of it, a [`Deliverable`], a [`Project`], or its Architecture, its Scope, or its Rules, a [`Component`] of it, or a file of it: a row of the tree, a link of a page, a crumb of the breadcrumbs, a line that the search found, or an [`OpenQuestion`] or a [`Problem`] in the panel
-2. System shows its page in the [`Tab`] that has it, or in the preview tab, which the next pick reuses, at its top, or at the mark or the match picked, makes a preview tab whose page is picked again a regular tab, and opens the [`Tree`] down to it ([Tab-BR-1], [UC-4-R1], [UC-4-R2], [UC-4-R3], [UC-4-R4], [UC-4-R7], [UC-4-R8], [UC-4-R9], [UC-4-R10], [UC-4-R13], [UC-4-R11])
+2. System shows its page in the [`Tab`] that has it, or in the preview tab, which the next pick reuses, at its top, or at the mark or the match picked, makes a preview tab whose page is picked again a regular tab, and opens the [`Tree`] down to it ([Tab-BR-1], [UC-4-R1], [UC-4-R2], [UC-4-R3], [UC-4-R4], [UC-4-R7], [UC-4-R8], [UC-4-R9], [UC-4-R10], [UC-4-R13], [UC-4-R11], [UC-4-R14])
    - outcomes: [`Tab`], [`Tree`].open
 
 - ending: success
@@ -74,7 +74,7 @@ The page of an item shows its kind, its ID, its name, its status, its fields, an
     - part: README.md, The page of an item
 - status: approved
 
-The body of an item, what its file writes after its fields, up to its next item or `##`, shows right after its fields, under no heading of its own: its paragraphs, its lists, of bullets or numbered, its tables, its fenced code, as written, and its quotes, which the parser reads as it reads the rest of the file, with no Markdown renderer; its link definitions are not shown, as its links open their items, as everywhere on the page; its words in backticks are code; and each [`OpenQuestion`] in it is marked, an open question of the item, as `uspecs.py` counts those in the lines of the item. The body of a lookup is its rows, the section Rows, after the section Fields.
+The body of an item, what its file writes after its fields, up to its next item or `##`, shows right after its fields, under no heading of its own: its paragraphs, its lists, of bullets or numbered, its tables, its fenced code, as written, but a block of Mermaid drawn as its diagram ([UC-4-R14]), and its quotes, which the parser reads as it reads the rest of the file, with no Markdown renderer; its link definitions are not shown, as its links open their items, as everywhere on the page; its words in backticks are code; and each [`OpenQuestion`] in it is marked, an open question of the item, as `uspecs.py` counts those in the lines of the item. The body of a lookup is its rows, the section Rows, after the section Fields.
 
 The sections of a page are those of these that it has, in this order: Fields, the fields of a model element; Rows, the rows of a lookup; Drawing, the drawing of an interaction context or of a component, its switches over it, and Parts, the parts of an interaction context; States, the states of an Entity, the values of the Enum of each of its lifecycles, each with the use cases whose steps set it, or the rule that computes the lifecycle, and those whose precondition needs it; Steps, the steps of a Scenario; Requirements, the requirements of a use case, Rules, the rules of an element, Entity grants, the entity grants of an access rule, or Channel grants, the channel grants of a channel; then Links and Linked by ([UC-4-R2]), Open questions, and Problems; a use case has its conditions and its paths first ([UC-4-R8]). The bar of a page of two sections or more comes after its body, a pill per section with its count, the section in view marked, and a click going to its section, unfolded, under the bar; and at its right end one toggle, an icon, its name its tooltip: Collapse all sections, which folds every section to its head, so that the page is a list of their heads, and Expand all sections, while every section is folded, which unfolds them all, what is folded inside a section as it was. A page of one section has no bar, as a bar of one goes nowhere. What is folded on a page stays folded while the window is open, and a pick of an open question or a problem in the panel, or of a line that the search found, unfolds the page it opens, so that what it opens at shows.
 
@@ -192,6 +192,16 @@ The page of a deliverable shows its kind, how it is delivered, the projects it i
   - [Maxim]
 - status: approved
 
+### UC-4-R14: A diagram of Mermaid
+
+A fenced block of Mermaid, ```` ```mermaid ````, on any page, in the body of an item or in the text of a page of the workspace, such as the `## Flows` of a project or a subsystem, or the flows of a deliverable, is drawn as its diagram, as GitHub draws it, in the theme of Mermaid of the appearance, `default` when it is light and `dark` when it is dark, its edges curved, in the face of the page, and drawn again when its text or the appearance changes; no wider than the page, scaled down to it, and centred; with its `classDef` styles. A block that Mermaid cannot read shows its text as code, as written, and under it, muted, `The diagram could not be drawn:` and why.
+
+- upstreams:
+  - [Maxim]
+- status: approved
+
+Mermaid ships inside the app, a release pinned, and is loaded when a page first shows a diagram, nothing fetched; it draws as its strict level of security has it, with no script and no click of a node. Find in the page finds the text of a block that cannot be drawn, and not the text of a diagram.
+
 [G-1]: ../../../goals/G-1.md
 [USPECSUI]: ../../../origins/USPECSUI.md
 [`Analyst`]: ../../../actors/Analyst.md
@@ -219,6 +229,7 @@ The page of a deliverable shows its kind, how it is delivered, the projects it i
 [UC-4-R10]: #uc-4-r10-the-page-of-a-project
 [UC-4-R13]: #uc-4-r13-the-page-of-a-deliverable
 [UC-4-R11]: #uc-4-r11-the-page-of-the-architecture-of-a-project
+[UC-4-R14]: #uc-4-r14-a-diagram-of-mermaid
 [Library-BR-2]: ../../hub/model/Library.md#library-br-2-what-is-taken-from-the-library-is-a-link-of-the-page-that-takes-it
 [Project-BR-1]: ../../hub/model/Project.md#project-br-1-a-link-names-the-rule-set-by-its-path
 [UC-4-R12]: #uc-4-r12-the-pages-of-a-component-and-a-file

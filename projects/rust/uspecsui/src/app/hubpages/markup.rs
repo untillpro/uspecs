@@ -55,6 +55,7 @@ fn block_of(draw: &Draw, from: &str, position: usize, block: &Block) -> Element 
                 }
             }
         },
+        Block::Code { info, lines } if is_diagram(info) => diagram_view(position, &lines.join("\n")),
         Block::Code { info, lines } => {
             let code = lines.join("\n");
             rsx! {

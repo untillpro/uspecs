@@ -171,3 +171,22 @@ li.focus {
   margin-top: var(--space-2);
 }
 
+/* A diagram of Mermaid in a body, its SVG no wider than the page, scaled down to it, and centred; its source, when it cannot be drawn,
+   with a note under it */
+.sh-body .sh-diagram {
+  margin: var(--space-3) 0 0;
+}
+
+.sh-diagram svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+
+.sh-diagram .sh-diagram-note {
+  margin: var(--space-1) 0 0;
+  color: var(--text-faint);
+  font-size: var(--font-size-small);
+}
+

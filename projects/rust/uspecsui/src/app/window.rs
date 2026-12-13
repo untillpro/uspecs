@@ -247,6 +247,8 @@ pub fn App() -> Element {
     });
     // Find in the page, Ctrl+F, and the search of the tree by contents, Ctrl+Shift+F
     find::use_find(state);
+    // The diagrams of Mermaid in the pages, Mermaid sent to the page when one first shows
+    diagrams::use_diagrams();
     use_hook(move || {
         let (sender, mut receiver) = tokio::sync::mpsc::unbounded_channel::<Arc<Hub>>();
         let (changes, mut changed) = tokio::sync::mpsc::unbounded_channel::<Vec<PathBuf>>();

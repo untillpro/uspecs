@@ -50,9 +50,12 @@ pub(crate) fn build(root: &Path, files: &[(String, Arc<Parsed>)], walk_problems:
             model.features.push(Feature { file, name: name.clone(), scenarios: (offset..offset + parsed.items.len()).collect() });
         }
         if let Some(terms) = &parsed.terms {
-            // Its sections, each `##` by its name and the anchor of its heading, which a link into the glossary names
-            let sections = parsed.doc.iter().flat_map(|doc| &doc.sections).filter(|section| section.level == 2).map(|section| (section.title.clone(), section.anchor.clone())).collect();
-            model.glossary = Some(Glossary { file, terms: terms.clone(), sections });
+            // Its sections, each `##` by its name and the anchor of its heading, which a link into the glossary names; those of the glossary
+            // that it takes whole, if it does
+            let doc = parsed.taken.as_ref().map(|(_, external)| external).or(parsed.doc.as_ref());
+            let sections = doc.iter().flat_map(|doc| &doc.sections).filter(|section| section.level == 2).map(|section| (section.title.clone(), section.anchor.clone())).collect();
+            let taken = parsed.taken.as_ref().map(|(taken, _)| taken.clone());
+            model.glossary = Some(Glossary { file, terms: terms.clone(), sections, taken });
         }
         for item in &parsed.items {
             let mut item = item.clone();
@@ -172,7 +175,13 @@ fn glossary(model: &mut Model, files: &[(String, Arc<Parsed>)]) {
     }
     let contexts: HashSet<&str> = model.items.iter().filter(|item| item.kind == Kind::Context).map(|item| item.id.as_str()).collect();
     let mut sections: Vec<&str> = Vec::new();
-    for heading in doc.sections.iter().skip(1) {
+    // A glossary taken whole: no section or term of its own (Glossary-BR-3); the terms of the one taken are not checked here
+    let taken = files[glossary.file].1.taken.as_ref();
+    for heading in doc.sections.iter().skip(1).filter(|_| taken.is_some()) {
+        let message = format!("a glossary that takes {} whole has no section or term of its own; `{}` is one", taken.map_or("", |(taken, _)| &taken.target), heading.title);
+        problems.push((rel.clone(), heading.line, "Glossary-BR-3", message));
+    }
+    for heading in doc.sections.iter().skip(1).filter(|_| taken.is_none()) {
         if heading.level == 2 {
             let title = heading.title.as_str();
             if title != GLOSSARY_PRODUCT && !contexts.contains(title) {
@@ -190,7 +199,7 @@ fn glossary(model: &mut Model, files: &[(String, Arc<Parsed>)]) {
         }
     }
     // A link of any file to a heading of the glossary, which it may not have
-    let anchors: HashSet<&str> = doc.sections.iter().map(|section| section.anchor.as_str()).collect();
+    let anchors: HashSet<&str> = doc.sections.iter().chain(taken.iter().flat_map(|(_, external)| &external.sections)).map(|section| section.anchor.as_str()).collect();
     for (file, (from, parsed)) in files.iter().enumerate() {
         for (target, line) in parsed.doc.iter().flat_map(|doc| &doc.links) {
             let Some((path, anchor)) = target.split_once('#').filter(|_| !EXTERNAL_LINK.is_match(target)) else { continue };
@@ -208,7 +217,7 @@ fn glossary(model: &mut Model, files: &[(String, Arc<Parsed>)]) {
         }
     }
     let mut seen: HashSet<(Option<&str>, String)> = HashSet::new();
-    for term in &glossary.terms {
+    for term in glossary.terms.iter().filter(|_| taken.is_none()) {
         let key = glossary_key(&term.name);
         if !seen.insert((term.section.as_deref(), key.clone())) {
             let message = format!("the term {} is in the section `{}` twice", term.name, term.section.as_deref().unwrap_or_default());

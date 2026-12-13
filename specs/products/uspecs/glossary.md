@@ -1,15 +1,5 @@
 # Glossary
 
-## Product
+The important terms of the specification that its model does not define, taken whole from the glossary of an ExternalSpec.
 
-### SpecsHub
-
-[SpecsHub](../../../.claude/skills/uspecs-specshub/glossary.md#specshub)
-
-### Specification
-
-[Specification](../../../.claude/skills/uspecs-specshub/glossary.md#specification)
-
-### Checker
-
-[Checker](../../../.claude/skills/uspecs-specshub/glossary.md#checker)
+[The glossary of uspecs-specshub](../../../.claude/skills/uspecs-specshub/glossary.md)

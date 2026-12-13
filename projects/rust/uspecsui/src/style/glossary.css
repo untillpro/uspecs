@@ -118,6 +118,19 @@
   margin: 0 0 var(--space-1);
 }
 
+/* Where the terms of a glossary taken whole come from, under the description of the page */
+.gl-taken {
+  margin: var(--space-1) 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm, 0.9em);
+}
+
+/* Where the definition of a term of an external glossary comes from, under it */
+.gl-source {
+  color: var(--text-muted);
+  font-size: var(--text-sm, 0.9em);
+}
+
 .gl-entry:last-child {
   margin-bottom: 0;
 }

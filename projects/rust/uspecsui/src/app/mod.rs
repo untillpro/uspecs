@@ -30,6 +30,7 @@ use crate::workspace::{self as ws, Workspace};
 
 mod bars;
 mod body;
+mod diagrams;
 mod drawing;
 mod glossary;
 mod hubpages;
@@ -51,6 +52,7 @@ mod worksets;
 
 use bars::*;
 use body::*;
+use diagrams::*;
 use drawing::*;
 use files::*;
 use glossary::*;
