@@ -121,53 +121,164 @@ pub(in crate::app) fn open_url(url: &str) {
     }
 }
 
-/// What the notification at the bottom right says: that it asks npm, that this version is the latest, that a newer one is out, or
-/// that npm could not be reached, and why.
+/// What the notification at the bottom right says: that it asks, that this version is the latest, that a newer one is out, the same of
+/// an alpha build, that a local build has nothing to check, or that npm or GitHub could not be reached, and why, or did not answer.
 #[derive(Clone, Debug, PartialEq)]
 pub(in crate::app) enum Notice {
     Checking,
     Latest(String),
     Newer { latest: String, current: String },
-    Failed(String),
+    /// This alpha, by the short commit it was built from, is the newest.
+    AlphaLatest(String),
+    /// A newer alpha is out: the short commits of both.
+    AlphaNewer { latest: String, current: String },
+    /// An alpha built on the machine, of no commit, with nothing to check: its version.
+    Local(String),
+    /// What could not be reached, npm or GitHub, and why.
+    Failed { from: &'static str, why: String },
+    /// What answered with no version or commit, npm or GitHub, and the status of its answer: 404 from GitHub while no alpha is
+    /// published, as between two builds; 403 or 429 when it limits how often it is asked.
+    Refused { from: &'static str, status: u16 },
     /// A product written in a version of the format newer than uspecsui reads: its title, and its version.
     Format { product: String, version: String },
     /// Open on Remote that opened nothing, and why.
     Remote(String),
 }
 
-/// The command that updates uspecsui, and the page of its package.
+/// The command that updates a release of uspecsui, and the page of its package.
 pub(in crate::app) const UPDATE_COMMAND: &str = "npm install -g uspecsui@latest";
 pub(in crate::app) const PACKAGE_PAGE: &str = "https://www.npmjs.com/package/uspecsui";
+/// The command that installs the newest alpha, and the page of its release.
+pub(in crate::app) const ALPHA_COMMAND: &str = "curl -fsSL https://github.com/untillpro/uspecs/releases/download/uspecsui-alpha/install.sh | sh";
+pub(in crate::app) const ALPHA_PAGE: &str = "https://github.com/untillpro/uspecs/releases/tag/uspecsui-alpha";
+/// Where npm says the latest version, and GitHub the commit of the tag of the newest alpha.
+const NPM_LATEST: &str = "https://registry.npmjs.org/uspecsui/latest";
+const ALPHA_TAG: &str = "https://api.github.com/repos/untillpro/uspecs/git/ref/tags/uspecsui-alpha";
 
-/// Asks npm for the latest uspecsui, as the page can, since the registry lets any page ask, and says what it answers.
+/// What this uspecsui is: a release, from npm; an alpha, a version with a `-`, and the commit it was built from, which the workflow
+/// `uspecsui` sets in `USPECSUI_COMMIT`, 7 to 40 hex digits; or an alpha built on the machine, of no commit, or of a value that is none.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(in crate::app) enum Channel {
+    Release,
+    Alpha(&'static str),
+    Local,
+}
+
+/// What this uspecsui is.
+pub(in crate::app) fn channel() -> Channel {
+    channel_of(env!("CARGO_PKG_VERSION"), option_env!("USPECSUI_COMMIT"))
+}
+
+fn channel_of(version: &str, commit: Option<&'static str>) -> Channel {
+    if !version.contains('-') {
+        return Channel::Release;
+    }
+    match commit.map(str::trim).filter(|commit| (7..=40).contains(&commit.len()) && commit.bytes().all(|byte| byte.is_ascii_hexdigit())) {
+        Some(commit) => Channel::Alpha(commit),
+        None => Channel::Local,
+    }
+}
+
+/// The command that updates this uspecsui, what it does, the page it comes from, and the name of the button that opens the page.
+pub(in crate::app) fn update_offer() -> (&'static str, &'static str, &'static str, &'static str) {
+    match channel() {
+        Channel::Release => (UPDATE_COMMAND, " updates uspecsui.", PACKAGE_PAGE, "npm page"),
+        Channel::Alpha(_) | Channel::Local => (ALPHA_COMMAND, " installs the newest alpha.", ALPHA_PAGE, "Release page"),
+    }
+}
+
+/// A commit as the notification shows it, its first 7 digits.
+fn short(commit: &str) -> String {
+    commit.chars().take(7).collect()
+}
+
+/// Whether the commit of the tag is the one this alpha was built from, which may be given shorter.
+fn same_commit(tag: &str, built: &str) -> bool {
+    built.len() >= 7 && tag.to_ascii_lowercase().starts_with(&built.to_ascii_lowercase())
+}
+
+/// Why a page of the web gave no JSON: the status it answered with, or why it could not be reached.
+enum Fault {
+    Status(u16),
+    Unreached(String),
+}
+
+/// Asks a page of the web for its JSON, as the page of the window can, since npm and GitHub let any page ask: its body, or why not.
+async fn fetch_json(url: &str) -> Result<serde_json::Value, Fault> {
+    let url = serde_json::to_string(url).unwrap_or_default();
+    let script = format!(
+        r#"try {{
+            const response = await fetch({url}, {{ cache: 'no-store' }});
+            if (!response.ok) return {{ status: response.status }};
+            return {{ body: await response.json() }};
+        }} catch (error) {{
+            return {{ error: String(error && error.message || error) }};
+        }}"#
+    );
+    match document::eval(&script).join::<serde_json::Value>().await {
+        Ok(mut value) => {
+            if let Some(status) = value.get("status").and_then(|status| status.as_u64()) {
+                Err(Fault::Status(u16::try_from(status).unwrap_or(0)))
+            } else if let Some(error) = value.get("error").and_then(|error| error.as_str()) {
+                Err(Fault::Unreached(error.to_string()))
+            } else {
+                Ok(value["body"].take())
+            }
+        }
+        Err(error) => Err(Fault::Unreached(error.to_string())),
+    }
+}
+
+/// The notice of a fault of npm or GitHub.
+fn fault_notice(from: &'static str, fault: Fault) -> Notice {
+    match fault {
+        Fault::Status(status) => Notice::Refused { from, status },
+        Fault::Unreached(why) => Notice::Failed { from, why },
+    }
+}
+
+/// Checks for a newer uspecsui, and says what it finds: a release asks npm for the latest version; an alpha asks GitHub for the commit
+/// of the tag `uspecsui-alpha`, which the workflow moves to each build; an alpha built on the machine asks nothing.
 pub(in crate::app) fn check_for_updates(state: State) {
     let mut notice = state.notice;
+    let current = env!("CARGO_PKG_VERSION").to_string();
+    let built = match channel() {
+        Channel::Local => {
+            tracing::info!("Check for Updates: uspecsui {current} is a local build, of no alpha; nothing to check");
+            notice.set(Some(Notice::Local(current)));
+            return;
+        }
+        Channel::Alpha(commit) => Some(commit),
+        Channel::Release => None,
+    };
     notice.set(Some(Notice::Checking));
     spawn(async move {
-        let answer = document::eval(
-            r#"try {
-                const response = await fetch('https://registry.npmjs.org/uspecsui/latest', { cache: 'no-store' });
-                if (!response.ok) return { error: 'npm answered ' + response.status };
-                return { version: (await response.json()).version };
-            } catch (error) {
-                return { error: String(error && error.message || error) };
-            }"#,
-        )
-        .join::<serde_json::Value>()
-        .await;
-        let current = env!("CARGO_PKG_VERSION").to_string();
-        let said = match answer {
-            Ok(value) => match (value.get("version").and_then(|version| version.as_str()), value.get("error").and_then(|error| error.as_str())) {
-                (Some(latest), _) if newer(latest, &current) => Notice::Newer { latest: latest.to_string(), current },
-                (Some(_), _) => Notice::Latest(current),
-                (None, error) => Notice::Failed(error.unwrap_or("no version in its answer").to_string()),
+        let said = match built {
+            None => match fetch_json(NPM_LATEST).await {
+                Ok(body) => match body.get("version").and_then(|version| version.as_str()) {
+                    Some(latest) if newer(latest, &current) => Notice::Newer { latest: latest.to_string(), current },
+                    Some(_) => Notice::Latest(current),
+                    None => Notice::Failed { from: "npm", why: "no version in its answer".to_string() },
+                },
+                Err(fault) => fault_notice("npm", fault),
             },
-            Err(error) => Notice::Failed(error.to_string()),
+            // The tag is of the commit, as `gh release create` makes it; an annotated tag would name a tag object, not a commit
+            Some(built) => match fetch_json(ALPHA_TAG).await {
+                Ok(body) => match body.pointer("/object/sha").and_then(|sha| sha.as_str()).filter(|_| body.pointer("/object/type").and_then(|kind| kind.as_str()) == Some("commit")) {
+                    Some(latest) if same_commit(latest, built) => Notice::AlphaLatest(short(built)),
+                    Some(latest) => Notice::AlphaNewer { latest: short(latest), current: short(built) },
+                    None => Notice::Failed { from: "GitHub", why: "no commit in its answer".to_string() },
+                },
+                Err(fault) => fault_notice("GitHub", fault),
+            },
         };
         match &said {
             Notice::Newer { latest, current } => tracing::info!("Check for Updates: uspecsui {latest} is out; this is {current}"),
             Notice::Latest(current) => tracing::info!("Check for Updates: uspecsui {current} is the latest"),
-            Notice::Failed(why) => tracing::warn!("Check for Updates: npm could not be reached: {why}"),
+            Notice::AlphaNewer { latest, current } => tracing::info!("Check for Updates: a newer alpha is out, built from {latest}; this one is built from {current}"),
+            Notice::AlphaLatest(built) => tracing::info!("Check for Updates: this alpha, built from {built}, is the newest"),
+            Notice::Failed { from, why } => tracing::warn!("Check for Updates: {from} could not be reached: {why}"),
+            Notice::Refused { from, status } => tracing::warn!("Check for Updates: {from} answered {status}"),
             _ => {}
         }
         notice.set(Some(said));
@@ -180,17 +291,45 @@ pub(in crate::app) fn newer(version: &str, than: &str) -> bool {
     numbers(version) > numbers(than)
 }
 
+/// What a status that npm or GitHub answered with says.
+fn refusal(from: &str, status: u16) -> String {
+    match (from, status) {
+        ("GitHub", 404) => "No alpha of uspecsui is published now, as between two builds; check again later.".to_string(),
+        (_, 403 | 429) => format!("{from} limits how often it is asked, and answered {status}; check again later."),
+        _ => format!("{from} answered {status}."),
+    }
+}
+
 /// The notification at the bottom right, as VS Code's: an icon, what it says, its actions, and a close button; it stays until it is
 /// closed, or another takes its place.
 #[component]
 pub(in crate::app) fn Notification() -> Element {
     let state = use_context::<State>();
-    let mut copied = use_signal(|| false);
+    // The notice whose command was copied, so that the next notice shows Copy command again
+    let mut copied = use_signal(|| None::<Notice>);
     let mut notice = state.notice;
     let Some(said) = notice.read().clone() else {
         return rsx! {};
     };
-    let (tone, shape) = if matches!(said, Notice::Failed(_) | Notice::Format { .. } | Notice::Remote(_)) { ("ic warning", "error") } else { ("ic", "info") };
+    let (tone, shape) = if matches!(said, Notice::Failed { .. } | Notice::Refused { .. } | Notice::Format { .. } | Notice::Remote(_)) { ("ic warning", "error") } else { ("ic", "info") };
+    // The command that updates this uspecsui, to copy, and the page it comes from
+    let offer = update_offer();
+    let (command, page, page_name) = (offer.0, offer.2, offer.3);
+    let is_copied = copied.read().as_ref() == Some(&said);
+    let copied_notice = said.clone();
+    let actions = rsx! {
+        div { class: "acts",
+            button {
+                class: "sh-btn sm primary",
+                onclick: move |_| {
+                    copy_text(command);
+                    copied.set(Some(copied_notice.clone()));
+                },
+                if is_copied { "Copied" } else { "Copy command" }
+            }
+            button { class: "sh-btn sm", onclick: move |_| open_url(page), "{page_name}" }
+        }
+    };
     rsx! {
         div { class: "sh-notice", role: "status",
             span { class: "{tone}", {icon(shape)} }
@@ -198,29 +337,18 @@ pub(in crate::app) fn Notification() -> Element {
                 match said {
                     Notice::Checking => rsx! { div { "Checking for updates…" } },
                     Notice::Latest(current) => rsx! { div { "uspecsui {current} is the latest." } },
-                    Notice::Failed(why) => rsx! { div { "npm could not be reached: {why}" } },
+                    Notice::AlphaLatest(built) => rsx! { div { "This alpha, built from {built}, is the newest." } },
+                    Notice::Local(current) => rsx! { div { "uspecsui {current} is a local build, of no alpha; nothing to check." } },
+                    Notice::Failed { from, why } => rsx! { div { "{from} could not be reached: {why}" } },
+                    Notice::Refused { from, status } => rsx! { div { "{refusal(from, status)}" } },
                     Notice::Remote(why) => rsx! { div { "Open on Remote: {why}" } },
                     Notice::Format { product, version } => rsx! {
                         div { "{product} is written in SpecsHub {version}; uspecsui reads {SPECSHUB}, and may miss what is new." }
                         div { class: "sub",
-                            span { class: "sh-mono", "{UPDATE_COMMAND}" }
-                            " updates uspecsui."
+                            span { class: "sh-mono", "{offer.0}" }
+                            "{offer.1}"
                         }
-                        div { class: "acts",
-                            button {
-                                class: "sh-btn sm primary",
-                                onclick: move |_| {
-                                    copy_text(UPDATE_COMMAND);
-                                    copied.set(true);
-                                },
-                                if *copied.read() { "Copied" } else { "Copy command" }
-                            }
-                            button {
-                                class: "sh-btn sm",
-                                onclick: move |_| open_url(PACKAGE_PAGE),
-                                "npm page"
-                            }
-                        }
+                        {actions}
                     },
                     Notice::Newer { latest, current } => rsx! {
                         div { "uspecsui {latest} is out; this is {current}." }
@@ -230,21 +358,15 @@ pub(in crate::app) fn Notification() -> Element {
                             span { class: "sh-mono", "npx uspecsui@latest" }
                             " runs it."
                         }
-                        div { class: "acts",
-                            button {
-                                class: "sh-btn sm primary",
-                                onclick: move |_| {
-                                    copy_text(UPDATE_COMMAND);
-                                    copied.set(true);
-                                },
-                                if *copied.read() { "Copied" } else { "Copy command" }
-                            }
-                            button {
-                                class: "sh-btn sm",
-                                onclick: move |_| open_url(PACKAGE_PAGE),
-                                "npm page"
-                            }
+                        {actions}
+                    },
+                    Notice::AlphaNewer { latest, current } => rsx! {
+                        div { "A newer alpha of uspecsui is out, built from {latest}; this one is built from {current}." }
+                        div { class: "sub",
+                            span { class: "sh-mono", "{ALPHA_COMMAND}" }
+                            " installs it."
                         }
+                        {actions}
                     },
                 }
             }
@@ -253,7 +375,7 @@ pub(in crate::app) fn Notification() -> Element {
                 role: "button",
                 title: "Close",
                 onclick: move |_| {
-                    copied.set(false);
+                    copied.set(None);
                     notice.set(None);
                 },
                 {icon("close")}
@@ -283,5 +405,26 @@ mod tests {
         assert!(!newer("0.3.0", "0.3.0"));
         assert!(!newer("0.2.9", "0.3.0"));
         assert!(!newer("0.3.0-beta.1", "0.3.0"));
+    }
+
+    #[test]
+    fn channels() {
+        assert_eq!(channel_of("0.8.0", Some("abc1234")), Channel::Release);
+        assert_eq!(channel_of("0.9.0-alpha", Some("abc1234")), Channel::Alpha("abc1234"));
+        assert_eq!(channel_of("0.9.0-alpha", Some(" ")), Channel::Local);
+        assert_eq!(channel_of("0.9.0-alpha", None), Channel::Local);
+        assert_eq!(channel_of("0.9.0-alpha", Some("dev")), Channel::Local);
+        assert_eq!(channel_of("0.9.0-alpha", Some("abc12")), Channel::Local);
+        assert_eq!(channel_of("0.9.0-alpha", Some("abc123z")), Channel::Local);
+    }
+
+    #[test]
+    fn commits() {
+        let tag = "2b3f0c9d1e2a3b4c5d6e7f8091a2b3c4d5e6f708";
+        assert!(same_commit(tag, tag));
+        assert!(same_commit(tag, "2B3F0C9"));
+        assert!(!same_commit(tag, "2b3f0c"));
+        assert!(!same_commit(tag, "1111111"));
+        assert_eq!(short(tag), "2b3f0c9");
     }
 }

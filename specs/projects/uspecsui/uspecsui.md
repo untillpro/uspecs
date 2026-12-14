@@ -55,6 +55,7 @@ flowchart TD
   uspecs3["uspecs3"]
   git["Git"]
   npm["Npm"]
+  github["GitHub"]
   analyst -->|npx uspecsui| launcher
   analyst -->|install.sh, then uspecsui| installer
   launcher -->|the folder to open| app
@@ -70,6 +71,7 @@ flowchart TD
   packaging -->|assets.css, by icons/build.sh| specs
   app -->|remote get-url origin, rev-parse| git
   app -->|the latest version asked| npm
+  app -->|the commit of the tag uspecsui-alpha asked| github
   model -->|a specification, by uv run in the parity test| uspecs3
   classDef technology fill:#C9E7B7,color:#333
 ```
@@ -82,4 +84,5 @@ flowchart TD
 
 - [uspecs3](../uspecs3/uspecs3.md): `uspecs.py`, which the parity test runs
 - Npm (external): the latest version of the package
+- GitHub (external): the commit of the tag `uspecsui-alpha`, the newest alpha build, for an alpha build
 - Git (external): the remote of a folder, for Open on Remote

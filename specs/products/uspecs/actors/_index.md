@@ -9,9 +9,11 @@ An actor is someone or something that acts in the use cases of the product: a Ro
 | [`Analyst`]     | Role   | Systems analyst |
 | [`CodingAgent`] | System | Coding agent    |
 | [`Git`]         | System |                 |
+| [`GitHub`]      | System | GitHub          |
 | [`Npm`]         | System |                 |
 
 [`Analyst`]: Analyst.md
 [`CodingAgent`]: CodingAgent.md
 [`Git`]: Git.md
+[`GitHub`]: GitHub.md
 [`Npm`]: Npm.md

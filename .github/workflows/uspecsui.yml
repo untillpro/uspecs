@@ -27,8 +27,11 @@ defaults:
 
 jobs:
   # Whether to build: yes when what the release was built from, the commit of its tag, and this one differ in more than install.sh and the
-  # .md files, so that a build that a newer push cancelled is not lost; yes when the tag is missing, or the run was started by hand
+  # .md files, so that a build that a newer push cancelled is not lost; yes when the tag is missing, or the run was started by hand; and
+  # never on another branch, or for a commit older than the tag, a run of it again, since Check for Updates of an alpha calls whatever
+  # commit the tag names the newest alpha: build is then `older`, and neither job below runs
   changes:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
       build: ${{ steps.diff.outputs.build }}
@@ -41,7 +44,9 @@ jobs:
         run: |
           base=$(git rev-parse --verify --quiet "refs/tags/uspecsui-alpha^{commit}") || base=
           build=true
-          if [ "$GITHUB_EVENT_NAME" = push ] && [ -n "$base" ] &&
+          if [ -n "$base" ] && [ "$base" != "$GITHUB_SHA" ] && git merge-base --is-ancestor "$GITHUB_SHA" "$base"; then
+            build=older
+          elif [ "$GITHUB_EVENT_NAME" = push ] && [ -n "$base" ] &&
             git diff --quiet "$base" "$GITHUB_SHA" -- .github/workflows/uspecsui.yml projects/rust/uspecsui \
               ':(exclude)projects/rust/uspecsui/*.md' ':(exclude)projects/rust/uspecsui/install/install.sh'; then
             build=false
@@ -72,7 +77,10 @@ jobs:
         with:
           components: llvm-tools
       - run: cargo install dioxus-cli --version 0.7.10 --locked
+      # The commit built, which the tag of the release names, and Check for Updates compares with it
       - run: dx build --release --platform desktop
+        env:
+          USPECSUI_COMMIT: ${{ github.sha }}
       - uses: actions/upload-artifact@v7
         with:
           name: win32-x64
@@ -88,7 +96,10 @@ jobs:
         with:
           components: llvm-tools
       - run: cargo install dioxus-cli --version 0.7.10 --locked
+      # The commit built, which the tag of the release names, and Check for Updates compares with it
       - run: dx build --release --platform desktop
+        env:
+          USPECSUI_COMMIT: ${{ github.sha }}
       # dx exits 0 with an empty .app when it cannot strip the binary; codesign fails when the binary is missing or unsigned
       - run: codesign -dv target/dx/uspecsui/release/macos/Uspecsui.app/Contents/MacOS/uspecsui
       # dx build names icon.icns in Info.plist but leaves it out of the app, as only dx bundle copies it; the app is signed again, ad hoc, as
@@ -122,7 +133,9 @@ jobs:
           shasum -a 256 uspecsui-*.tar.gz > SHA256SUMS
           cat SHA256SUMS
 
-      # Deleted and made again, so that the tag is the commit that was built; the version of Cargo.toml is in its title
+      # Deleted and made again, so that the tag is the commit that was built; the version of Cargo.toml is in its title. Its files go with
+      # the call that makes it, which publishes it, and so makes the tag, only once they are uploaded: Check for Updates of an alpha reads
+      # the tag, and never offers a release with no install.sh
       - name: The release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -132,5 +145,5 @@ jobs:
           url="https://github.com/${GITHUB_REPOSITORY}/releases/download/$tag/install.sh"
           gh release delete "$tag" --yes --cleanup-tag || true
           gh release create "$tag" --target "$GITHUB_SHA" --title "uspecsui $version" --prerelease \
-            --notes "The newest build of main, ${GITHUB_SHA}. Install it on a Mac in Terminal, and on Windows in Git Bash: \`curl -fsSL $url | sh\`; on Windows, uspecsui then runs from Git Bash, cmd, and PowerShell"
-          gh release upload "$tag" uspecsui-*.tar.gz SHA256SUMS install/install.sh
+            --notes "The newest build of main, ${GITHUB_SHA}. Install it on a Mac in Terminal, and on Windows in Git Bash: \`curl -fsSL $url | sh\`; on Windows, uspecsui then runs from Git Bash, cmd, and PowerShell" \
+            uspecsui-*.tar.gz SHA256SUMS install/install.sh

@@ -30,6 +30,7 @@ flowchart TD
   specs[("Specifications")]:::technology
   git["Git"]
   npm["Npm"]
+  github["GitHub"]
   tree -->|ContextMenu, a right click on a row| menus
   pages -->|a folder or a file of a project, off the UI thread| hub
   pages -->|an interaction context, a component, a diagram| drawings
@@ -37,6 +38,7 @@ flowchart TD
   menus -->|Settings| state
   menus -->|remote get-url origin, rev-parse| git
   menus -->|the latest version asked| npm
+  menus -->|the commit of the tag uspecsui-alpha asked| github
   classDef technology fill:#C9E7B7,color:#333
 ```
 

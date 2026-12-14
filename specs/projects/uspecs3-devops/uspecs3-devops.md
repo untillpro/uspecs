@@ -18,7 +18,7 @@ The release of uspecs 2 is [uspecs2-devops](../uspecs2-devops/uspecs2-devops.md)
 ## Components
 
 - Check, `workflows/check.yml`: the skill against its rules, the hub with its checker, the tests of the skill, and the parser of uspecsui against the checker; delivers nothing
-- Alpha, `workflows/uspecsui.yml`: builds uspecsui for Windows and for macOS into the prerelease `uspecsui-alpha`
+- Alpha, `workflows/uspecsui.yml`: builds uspecsui for Windows and for macOS into the prerelease `uspecsui-alpha`, of main only and never of a commit older than its tag, with the commit built in `USPECSUI_COMMIT`, which Check for Updates of the app compares with the tag
 
 ## Flows
 

@@ -33,6 +33,7 @@ win-notification code {
   border-radius: var(--radius-xs);
   background: var(--surface);
   font: 400 var(--font-size-small)/var(--leading-body) var(--font-mono);
+  overflow-wrap: anywhere;
 }
 win-notification .btn {
   padding: 0 var(--space-2);

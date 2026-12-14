@@ -673,7 +673,7 @@ svg.sh-i.lg{width:24px;height:24px;flex-basis:24px;stroke-width:1.5}
 .sh-notice{position:absolute;right:12px;bottom:calc(var(--statusbar-h) + 12px);z-index:30;display:flex;gap:var(--space-2);width:400px;padding:var(--space-3) var(--space-2) var(--space-3) var(--space-3);border:1px solid var(--line);border-radius:var(--radius-md);background:var(--raised);box-shadow:var(--shadow-popover);font-size:13px}
 .sh-notice>.ic{display:inline-flex;margin-top:2px;color:var(--info)}
 .sh-notice .msg{flex:1;min-width:0}
-.sh-notice .msg .sub{margin-top:2px;color:var(--text-muted);font-size:12px}
+.sh-notice .msg .sub{margin-top:2px;color:var(--text-muted);font-size:12px;overflow-wrap:anywhere}
 .sh-notice .acts{display:flex;justify-content:flex-end;gap:var(--space-2);margin-top:var(--space-2)}
 .sh-notice>.x{align-self:flex-start;width:20px;height:20px}
 .sh-palette{width:600px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--raised);box-shadow:var(--shadow-popover);overflow:hidden}
