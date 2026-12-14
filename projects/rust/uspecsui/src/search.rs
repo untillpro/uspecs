@@ -1,4 +1,4 @@
-//! The search of the files of the projects of a workspace, what the Scope of each takes, with the crates of ripgrep: the folders and the
+//! The search of the files of the projects of a specifications hub, what the Scope of each takes, with the crates of ripgrep: the folders and the
 //! files of each listed by a walk of `ignore` on several threads, what Git ignores left out, and kept, so that Names matches their names
 //! in memory; their text searched by `grep-searcher` and `grep-regex`, case-insensitive and literal, on several threads, a search
 //! cancelled by the next, its results sent in batches as they are found.

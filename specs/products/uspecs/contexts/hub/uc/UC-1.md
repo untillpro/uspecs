@@ -11,7 +11,7 @@ The analyst opens a specification, one product or a hub of them, in the window.
 - primary_actor: [`Analyst`]
 - channels: [`Window`]
 - precondition: The analyst has a folder of products, or one product
-- success_guarantee: The window shows the [`Hub`] whole, its [`Product`]s, and in a workspace its [`Library`], its [`Deliverable`]s, and its [`Project`]s, as it was closed on them
+- success_guarantee: The window shows the [`Hub`] whole, its [`Product`]s, and in a specifications hub its [`Library`], its [`Deliverable`]s, and its [`Project`]s, as it was closed on them
 - minimal_guarantee: No file of the specification changes
 
 ## main
@@ -37,15 +37,15 @@ The analyst opens a specification, one product or a hub of them, in the window.
 - ending: back
 - back_to: 3
 
-## 2b. The folder is a uspecs workspace
+## 2b. The folder is in a specifications hub
 
-1. System reads what `specshub.yml` names into the [`Hub`]: its [`Product`]s, its [`Library`], of `specs/library` when it names none, its [`Deliverable`]s, and its [`Project`]s, as `uspecs.py` reads them ([Hub-BR-2])
+1. System reads what `hub.yml` names into the [`Hub`]: its [`Product`]s, its [`Library`], of `specs/library` when it names none, its [`Deliverable`]s, and its [`Project`]s, as `uspecs.py` reads them ([Hub-BR-2])
    - outcomes: new [`Library`], new [`Deliverable`], new [`Project`]
 
 - ending: back
 - back_to: 3
 
-## 2c. A path of `specshub.yml` of a workspace names no specification
+## 2c. A path of `hub.yml` of a specifications hub names no specification
 
 1. System reads the rest of the [`Hub`], and shows a [`Problem`] for the path, as `uspecs.py` reports it; the Library, when its folder does not exist, is shown with its kinds and their defaults, empty ([Library-BR-1])
 
@@ -69,6 +69,6 @@ The analyst opens a specification, one product or a hub of them, in the window.
 [BR-1]: ../../../normative/BR-1.md
 [R-2]: ../../../normative/R-2.md
 [R-5]: ../../../normative/R-5.md
-[Hub-BR-2]: ../model/Hub.md#hub-br-2-a-workspace
+[Hub-BR-2]: ../model/Hub.md#hub-br-2-a-specifications-hub
 [`Problem`]: ../model/Problem.md
 [Library-BR-1]: ../model/Library.md#library-br-1-its-kinds-and-their-defaults-always

@@ -123,7 +123,7 @@ class DesignLoader(ItemLoader):
         for name, path, line in self.library_ds:
             folder: Path | None = library / LIBRARY_SYSTEMS / name if library is not None else None
             if folder is None or not (folder / index_name()).is_file():
-                where: str = f"`{LIBRARY_SYSTEMS}/` of the Library" if library is not None else "the Library, and the product is in no workspace with `library:`"
+                where: str = f"`{LIBRARY_SYSTEMS}/` of the Library" if library is not None else "the Library, and the product is in no hub with `library:`"
                 self.error(path, line, "ProductDesign-BR-2", f"`{name}` names no design system of {where}")
             elif name in own:
                 self.error(path, line, "ProductDesign-BR-3", f"`{name}` names a design system of the Library and one of the product, `{DESIGN_FOLDER}/{DS}/{name}/`; rename one")

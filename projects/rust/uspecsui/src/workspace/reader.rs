@@ -1,4 +1,4 @@
-//! The reading of a workspace from its folder: its Library, its deliverables, and its projects, with their components.
+//! The reading of a specifications hub from its folder: its Library, its deliverables, and its projects, with their components.
 
 use super::*;
 
@@ -157,7 +157,7 @@ fn read_project(root: &Path, file: &Path) -> Option<Project> {
     Some(Project { name, doc, folder, root: project_root, matcher, scope, components, own })
 }
 
-/// Reads the workspace at a root.
+/// Reads the specifications hub at a root.
 pub fn read_workspace(root: &Path) -> Option<Workspace> {
     let config = config_of(root)?;
     let library = config.library.as_deref().and_then(|folder| read_library(root, folder, &config));

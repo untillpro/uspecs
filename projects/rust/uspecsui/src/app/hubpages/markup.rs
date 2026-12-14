@@ -1,4 +1,4 @@
-//! The Markdown of a file of the workspace, as blocks, each text with its links, which open the pages of the files they name.
+//! The Markdown of a file of the specifications hub, as blocks, each text with its links, which open the pages of the files they name.
 
 use super::*;
 use uspecs_model::{blocks, Block, ListItem};
@@ -159,7 +159,7 @@ pub(super) fn pieces(line: &str) -> Vec<Piece> {
     found
 }
 
-/// The link from a file of the workspace to another, both from its root.
+/// The link from a file of the specifications hub to another, both from its root.
 pub(super) fn relative(from: &str, to: &str) -> String {
     let mut from: Vec<&str> = from.split('/').collect();
     from.pop();
@@ -170,7 +170,7 @@ pub(super) fn relative(from: &str, to: &str) -> String {
     parts.join("/")
 }
 
-/// A path from the root of the workspace, with `..` and `.` resolved, for a link of a file.
+/// A path from the root of the specifications hub, with `..` and `.` resolved, for a link of a file.
 pub(super) fn resolve(from: &str, target: &str) -> String {
     let mut parts: Vec<&str> = from.split('/').collect();
     parts.pop();
@@ -186,7 +186,7 @@ pub(super) fn resolve(from: &str, target: &str) -> String {
     parts.join("/")
 }
 
-/// The page that a file of the workspace is, if any: the Library, a rule set by its index or a topic of it, a deliverable, a project,
+/// The page that a file of the specifications hub is, if any: the Library, a rule set by its index or a topic of it, a deliverable, a project,
 /// or a product by its index.
 fn page_of_file(draw: &Draw, path: &str) -> Option<Page> {
     let workspace = draw.workspace;

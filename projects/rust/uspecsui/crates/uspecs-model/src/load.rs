@@ -32,10 +32,19 @@ fn index_in(folder: &Path, first: &'static str) -> PathBuf {
     if index.is_file() { index } else if folder.join(other).is_file() { folder.join(other) } else { index }
 }
 
-/// The name of the index of every folder, from `index:` of `.uspecs/specshub.yml` of the hub that holds a folder: `README.md` when it names
+/// The first file of a hub, which makes a folder the root of one, `.specshub/hub.yml`; then that of a hub before 0.24, `.uspecs/specshub.yml`,
+/// read until `uspecs.py fix` moves it, and never written, as `uspecs.py` reads them.
+pub const HUB_CONFIG: [&str; 2] = [".specshub/hub.yml", ".uspecs/specshub.yml"];
+
+/// The first file of the hub whose root is a folder, the first of [`HUB_CONFIG`] that is there; none when the folder is the root of no hub.
+pub fn hub_config(root: &Path) -> Option<PathBuf> {
+    HUB_CONFIG.iter().map(|config| root.join(config)).find(|config| config.is_file())
+}
+
+/// The name of the index of every folder, from `index:` of `.specshub/hub.yml` of the hub that holds a folder: `README.md` when it names
 /// it, `_index.md` otherwise, as `uspecs.py` has it.
 fn hub_index(folder: &Path) -> &'static str {
-    let named = folder.ancestors().find_map(|hub| fs::read_to_string(hub.join(".uspecs").join("specshub.yml")).ok()).and_then(|config| {
+    let named = folder.ancestors().find_map(|hub| hub_config(hub).and_then(|config| fs::read_to_string(config).ok())).and_then(|config| {
         config.lines().find_map(|line| line.strip_prefix("index:").map(|value| value.trim().trim_matches(['"', '\'']).to_string()))
     });
     if named.as_deref() == Some(LEGACY_INDEX) { LEGACY_INDEX } else { INDEX }
@@ -414,15 +423,15 @@ impl Walk {
     }
 
     /// The design systems of the Library that the product takes, `- ds: <name>, <name>` in the body of `design/_index.md`, before
-    /// `## Contents`, each `design-systems/<name>` of the folder that `library:` of `.uspecs/specshub.yml` names, by its name; none that
+    /// `## Contents`, each `design-systems/<name>` of the folder that `library:` of `.specshub/hub.yml` names, by its name; none that
     /// is not there, which `uspecs.py` tells (ProductDesign-BR-2).
     fn library_systems(&self, design: &Path) -> Vec<(String, PathBuf)> {
         let Ok(text) = fs::read_to_string(design.join(INDEX)).or_else(|_| fs::read_to_string(design.join(LEGACY_INDEX))) else { return Vec::new() };
         let Some(names) = text.lines().take_while(|line| !line.starts_with("## ")).find_map(|line| line.strip_prefix("- ds:").map(str::to_string)) else {
             return Vec::new();
         };
-        let Some(workspace) = design.ancestors().find(|folder| folder.join(".uspecs").join("specshub.yml").is_file()) else { return Vec::new() };
-        let config = fs::read_to_string(workspace.join(".uspecs").join("specshub.yml")).unwrap_or_default();
+        let Some((workspace, config)) = design.ancestors().find_map(|folder| hub_config(folder).map(|config| (folder, config))) else { return Vec::new() };
+        let config = fs::read_to_string(config).unwrap_or_default();
         let Some(library) = config.lines().find_map(|line| line.strip_prefix("library:").map(|value| value.trim().trim_matches(['"', '\'']).to_string())) else {
             return Vec::new();
         };

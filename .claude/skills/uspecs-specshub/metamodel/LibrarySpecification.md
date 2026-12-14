@@ -1,10 +1,10 @@
 # LibrarySpecification
 
-What the products and the projects of a [SpecificationsHub](SpecificationsHub.md) share, each taking only what it names: rule sets, several of each kind, and the design systems that their channels name, with the origins they are read from. It is the folder that `library:` of `.uspecs/specshub.yml` names, by default `specs/library/`, with its index, `_index.md`, titled `# Library`; each rule set is a folder of its kind, a [RuleSet](RuleSet.md), named in kebab-case. A product or a project takes the rule set `default` of each kind that holds for it, by convention, and the rule sets that it names, and nothing else of the Library applies to it; no single rule is waived, a whole rule set is left out, and `default` is never left out. Its own rules are a rule set in its folder, which adds to those it takes. Not the deliverable kind `library`, a library of code that is released on its own.
+What the products and the projects of a [SpecificationsHub](SpecificationsHub.md) share, each taking only what it names: rule sets, several of each kind, and the design systems that their channels name, with the origins they are read from. It is the folder that `library:` of `.specshub/hub.yml` names, by default `specs/library/`, with its index, `_index.md`, titled `# Library`; each rule set is a folder of its kind, a [RuleSet](RuleSet.md), named in kebab-case. A product or a project takes the rule set `default` of each kind that holds for it, by convention, and the rule sets that it names, and nothing else of the Library applies to it; no single rule is waived, a whole rule set is left out, and `default` is never left out. Its own rules are a rule set in its folder, which adds to those it takes. Not the deliverable kind `library`, a library of code that is released on its own.
 
 ```text
 specs/library/
-  _index.md                       # Library, what the workspace shares
+  _index.md                       # Library, what the hub shares
   product-spec-rules/<name>/      ProductSpecRuleSet, PSR-n
   project-spec-rules/<name>/      ProjectSpecRuleSet, PJSR-n
   code-rules/<name>/              CodeRuleSet, CR-n
@@ -20,7 +20,7 @@ The rules that hold for a product or a project are printed by `uspecs.py rules <
 
 | Field                                          | Written | Meaning                                                                                                                                                           |
 | ---------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `description`                                  | description | What the products and the projects of the workspace share, after `# Library`                                                                                  |
+| `description`                                  | description | What the products and the projects of the hub share, after `# Library`                                                                                  |
 | `product_spec_rules: RuleSet*`          | folder  | `product-spec-rules/`, a folder per ProductSpecRuleSet, of [ProductSpecRules](ProductSpecRule.md); a product names those it takes in `product_spec_rule_sets:` of its `_index.md` |
 | `project_spec_rules: RuleSet*`          | folder  | `project-spec-rules/`, a folder per ProjectSpecRuleSet, of [ProjectSpecRules](ProjectSpecRule.md); a project names those it takes in `project_spec_rule_sets:`                  |
 | `code_rules: RuleSet*`                  | folder  | `code-rules/`, a folder per CodeRuleSet, of [CodeRules](CodeRule.md), e.g. `go`, `flutter`, `security`; a project names those it takes in `code_rule_sets:`               |

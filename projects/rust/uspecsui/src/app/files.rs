@@ -256,7 +256,7 @@ pub(super) fn component_page(state: State, workspace: &Workspace, project: &Proj
     }
 }
 
-/// The head of the page of a folder or of a file: its kind, its project, its path from the root of the workspace, and its name.
+/// The head of the page of a folder or of a file: its kind, its project, its path from the root of the specifications hub, and its name.
 fn entry_head(state: State, project: &Project, words: &str, dir: bool, file: &str, name: &str) -> Element {
     let project_page = Page::Hub(format!("project/{}", project.name));
     let project_name = project.name.clone();

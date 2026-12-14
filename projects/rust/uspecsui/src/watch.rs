@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use notify::{EventKind, RecursiveMode, Watcher};
 use tokio::sync::mpsc::UnboundedSender;
-use uspecs_model::{Loader, Model};
+use uspecs_model::{Loader, Model, HUB_CONFIG};
 
 use crate::hub::{self, Hub};
 use crate::workspace;
@@ -108,7 +108,7 @@ fn log_read(model: &Model, first: bool) {
 }
 
 /// A change to a file that the loader reads: not a read, and nothing under a name that starts with a dot, such as `.git` or `.overview.md`;
-/// in a workspace, only in the folders its config names, or the config itself, so that a build of its code reads nothing again.
+/// in a specifications hub, only in the folders its config names, or the config itself, so that a build of its code reads nothing again.
 fn is_relevant(root: &Path, event: &notify::Event) -> bool {
     let folders: Option<Vec<PathBuf>> = workspace::config_of(root).map(|config| {
         let mut folders: Vec<PathBuf> = config.products.iter().chain(&config.deliverables).chain(&config.projects).map(|folder| root.join(folder)).collect();
@@ -117,7 +117,7 @@ fn is_relevant(root: &Path, event: &notify::Event) -> bool {
     });
     !matches!(event.kind, EventKind::Access(_))
         && event.paths.iter().any(|path| {
-            if path.ends_with(workspace::CONFIG) {
+            if HUB_CONFIG.iter().any(|config| path.ends_with(config)) {
                 return true;
             }
             let within = folders.as_ref().is_none_or(|folders| folders.iter().any(|folder| path.starts_with(folder)));

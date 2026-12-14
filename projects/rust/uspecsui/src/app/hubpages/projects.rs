@@ -3,7 +3,7 @@
 
 use super::*;
 
-/// A file of the workspace whole: its head, its description, its fields, and a section per `##`.
+/// A file of the specifications hub whole: its head, its description, its fields, and a section per `##`.
 /// A channel that a deliverable provides, and its page, if the product has it.
 type Provided = (String, Option<Page>);
 

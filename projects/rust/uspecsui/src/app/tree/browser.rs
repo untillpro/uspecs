@@ -57,7 +57,7 @@ pub(in crate::app) fn Browser() -> Element {
         })
         .collect();
     let filtering = filter.active();
-    // The sections of the workspace show what matches the text of Names, and, with Starred only or a workset shown, what each holds,
+    // The sections of the specifications hub show what matches the text of Names, and, with Starred only or a workset shown, what each holds,
     // the Library, a rule set, a rule, a deliverable, or a project, with what is under it
     let listed: Option<Vec<BTreeSet<String>>> = {
         let sets: Vec<BTreeSet<String>> = [&filter.starred, &filter.workset].into_iter().flatten().map(|(items, _)| hub_stars(items)).collect();
@@ -92,7 +92,7 @@ pub(in crate::app) fn Browser() -> Element {
     let hub_rows = hub_view.as_ref().map_or(0, HubView::matches);
     let (files, lines) = if hub_view.is_some() && !filter.text.is_empty() { (file_found.files(), file_found.lines()) } else { (0, 0) };
     shown |= hub_rows > 0 || files > 0;
-    // With Starred only or a workset, what of the workspace each holds shows, the Library, a section, a deliverable, or a project
+    // With Starred only or a workset, what of the specifications hub each holds shows, the Library, a section, a deliverable, or a project
     shown |= hub_view.is_some() && filter.text.is_empty() && listed.as_ref().is_some_and(|sets| sets.iter().all(|set| !set.is_empty()));
     // The files counted apart, `+` when the search stopped at its limit
     let more = if file_found.capped { "+" } else { "" };
@@ -102,7 +102,7 @@ pub(in crate::app) fn Browser() -> Element {
         SearchBy::Names => format!("{}", rows + hub_rows),
         SearchBy::Contents => {
             let matches: usize = filter.found.values().map(|found| found.values().map(|found| found.matches(&filter.text)).sum::<usize>()).sum();
-            // The files of a workspace alone, as a product alone has no projects
+            // The files of a specifications hub alone, as a product alone has no projects
             if hub_view.is_some() { format!("{matches} in {rows} items · {lines}{more} in {files} {files_words}") } else { format!("{matches} in {rows} items") }
         }
     };

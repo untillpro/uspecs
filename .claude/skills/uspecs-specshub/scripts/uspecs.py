@@ -2,10 +2,10 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""The command of the uspecs-specshub skill: check a SpecsHub specification, or a uspecs workspace, against the MetaModel and the format of the skill,
+"""The command of the uspecs-specshub skill: check a SpecsHub specification, or a hub, against the MetaModel and the format of the skill,
 fix it, query it, and run the checks of its projects; a command each, `check` by default, so that `uspecs.py <path>` checks.
 
-- check <path>: check a specification, or the root of a uspecs workspace, the folder with .uspecs/specshub.yml, and every specification it names;
+- check <path>: check a specification, or the root of a hub, the folder with .specshub/hub.yml, and every specification it names;
   every error names the rule of the skill it breaks
 - fix <path>: first rewrite the link definitions and the sections that the checker writes in every Markdown file, then check
 - approve <path>: first approve every proposed item with no `// TODO`, but those that reference an item that stays less decided, print those it
@@ -17,8 +17,8 @@ fix it, query it, and run the checks of its projects; a command each, `check` by
 - find <path> <words>, show <path> <id>...: the items that a search matches, or items with what they link and what links them
 - reserve <path> <series>...: reserve the next numbers of series of numbered items, unique across every branch and every person, on the branch
   _uspecs-ids of the remote, and print the IDs
-- rules <path> [id...]: the rules that hold for a product or a project of a workspace, or those named in full
-- repos <hub> [name]: the repositories of a workspace, or the folders of one that no project covers
+- rules <path> [id...]: the rules that hold for a product or a project of a hub, or those named in full
+- repos <hub> [name]: the repositories of a hub, or the folders of one that no project covers
 - run <hub> [project...]: the `## Checks` of the projects that the files changed since the default branch touch, or of those named
 - mount <hub> [name...]: the repositories of repos.yml in the profile, a bare clone each and the checkout of its default branch, and `.repos/<name>`
   a link to it; with --pull, each checkout of a default branch moved forward, when nothing in it is changed
@@ -37,7 +37,7 @@ import sys
 from pathlib import Path
 
 from _lib.format import MODEL_MAP, OVERVIEW, index_name, set_index
-from _lib.migrate import add_hub_name, migrate
+from _lib.migrate import add_hub_name, ignored_hub_note, migrate, move_hub_folder, rename_viewer_folders
 from _lib.migrate_design import NOTES as MIGRATION_NOTES
 from _lib.mount import Outcome, branch_hub, branch_repositories, data_dir, mount
 from _lib.model import SKILL_DIR, SPECSHUB, TRACING_RULE, Tracing, load_tracing
@@ -49,13 +49,13 @@ from _lib.deliverables import ProductFacts
 from _lib.library import KINDS, check_takers, rule_set_at, fetch, overview, parse_series, read_rule_set
 from _lib.project import Reporter
 from _lib.run import BASE_ENV, run_checks
-from _lib.workspace import DEFAULT_REPOS, SPECSHUB_YML, USPECS, Workspace, YamlError, YamlValue, hub_of, index_of, is_product, parse_yaml
+from _lib.workspace import DEFAULT_REPOS, Workspace, YamlError, YamlValue, config_of, hub_of, index_of, is_product, parse_yaml
 
-PATH_HELP: str = "the folder of a specification, the one with the index of its ProductSpecification, or the root of a uspecs workspace, the one with .uspecs/"
-HUB_HELP: str = "the root of a uspecs workspace, the folder with .uspecs/"
+PATH_HELP: str = "the folder of a specification, the one with the index of its ProductSpecification, or the root of a hub, the one with .specshub/"
+HUB_HELP: str = "the root of a hub, the folder with .specshub/"
 # The commands, each with what it does; the first is the one taken when none is named
 COMMANDS: dict[str, str] = {
-    "check": "check a specification, or a uspecs workspace and every specification it names",
+    "check": "check a specification, or a hub and every specification it names",
     "fix": "rewrite the link definitions and the sections that the checker writes, then check",
     "approve": "approve every proposed item with no // TODO, keeping proposed those that reference an item that stays less decided, and say why; then fix",
     "skill": "check the rules of the skill against its checks, and the links of its Markdown files, and run Pyright on scripts/",
@@ -64,13 +64,13 @@ COMMANDS: dict[str, str] = {
     "find": "print the items of the specification whose text has the words, case aside, one line each",
     "show": "print the items of the specification, each with what it links and what links it",
     "reserve": f"reserve the next numbers of the series of numbered items, each followed by a count, 1 when omitted, e.g. G UC 4, on the branch {BRANCH} of the remote, and print the IDs",
-    "rules": "the overview of the approved rules that hold for a product or a project of a workspace, a line each; with IDs, e.g. security/CR-1, those rules in full",
-    "repos": "list the repositories of a workspace, its own first, `.`; with a name, or `.`, the folders of that repository that no project covers",
+    "rules": "the overview of the approved rules that hold for a product or a project of a hub, a line each; with IDs, e.g. security/CR-1, those rules in full",
+    "repos": "list the repositories of a hub, its own first, `.`; with a name, or `.`, the folders of that repository that no project covers",
     "run": "run the checks of the projects that the files changed since the default branch touch, in order, stopping at the first that fails; with projects, all their checks",
     "mount": "clone the repositories of repos.yml into the profile, a bare clone each with the checkout of its default branch, and link .repos/<name> to it",
     "branch": "make a worktree of the repository of the hub on a branch, in the profile, with its repositories mounted; with repositories, a worktree of each on the branch, linked",
 }
-# The commands that take the folder of one product specification, not the root of a workspace
+# The commands that take the folder of one product specification, not the root of a hub
 PRODUCT_ONLY: tuple[str, ...] = ("index", "find", "show", "reserve")
 
 
@@ -100,11 +100,11 @@ def build_parser() -> argparse.ArgumentParser:
     reserve_command.add_argument("series", nargs="+", metavar="SERIES", help="a series, e.g. UC, then a count, 1 when omitted")
     reserve_command.add_argument("--remote", default=REMOTE, help=f"the remote whose branch {BRANCH} holds the counters, {REMOTE} by default")
     rules = command("rules")
-    rules.add_argument("path", help="the folder of a product or a project of a workspace")
+    rules.add_argument("path", help="the folder of a product or a project of a hub")
     rules.add_argument("ids", nargs="*", metavar="ID", help="a rule, e.g. security/CR-1")
     repos = command("repos")
     repos.add_argument("path", metavar="hub", help=HUB_HELP)
-    repos.add_argument("name", nargs="?", help="a repository of repos.yml, or `.`, the repository of the workspace")
+    repos.add_argument("name", nargs="?", help="a repository of repos.yml, or `.`, the repository of the hub")
     run = command("run")
     run.add_argument("path", metavar="hub", help=HUB_HELP)
     run.add_argument("projects", nargs="*", metavar="PROJECT", help="a project, all of whose checks run")
@@ -177,7 +177,7 @@ def main() -> int:
         migrate_indexes(root)
     if Workspace.holds(root):
         if command in PRODUCT_ONLY:
-            parser.error(f"{command} takes the folder of one product of the workspace")
+            parser.error(f"{command} takes the folder of one product of the hub")
         return check_workspace(root, command == "fix", command == "approve")
     if requests and not (root / index_name()).is_file():
         print(f"error: {root} has no {index_name()}, the one that holds the ProductSpecification of a specification", file=sys.stderr)
@@ -252,7 +252,7 @@ def check_product(prd: Prd, tracing: Tracing, fix: bool, approve: bool, prefix: 
 
 
 def workspace_of(folder: Path) -> Path | None:
-    """The root of the workspace that holds a folder: the nearest folder up with `.uspecs/specshub.yml`."""
+    """The root of the hub that holds a folder: the nearest folder up with `.specshub/hub.yml`, or `.uspecs/specshub.yml` before 0.24."""
     for candidate in [folder, *folder.parents]:
         if Workspace.holds(candidate):
             return candidate
@@ -263,13 +263,13 @@ def print_rules(folder: Path, ids: list[str]) -> int:
     """The overview of the rules that hold for a product or a project, or, with IDs, those rules in full."""
     root: Path | None = workspace_of(folder)
     if root is None:
-        print(f"error: {folder} is in no uspecs workspace; `uspecs.py rules` takes the folder of a product or a project of one", file=sys.stderr)
+        print(f"error: {folder} is in no hub; `uspecs.py rules` takes the folder of a product or a project of one", file=sys.stderr)
         return 2
     workspace = Workspace(root)
     workspace.load()
     taker = workspace.taker(folder)
     if taker is None:
-        print(f"error: {folder} is no product or project of the workspace at {root}", file=sys.stderr)
+        print(f"error: {folder} is no product or project of the hub at {root}", file=sys.stderr)
         return 2
     check_takers(workspace.library, [taker], workspace)
     for path, line_no, rule, message in sorted(workspace.errors):
@@ -314,13 +314,14 @@ def reserve_rules(folder: Path, rule_set: tuple[str, str, bool], remote: str, re
 
 
 def migrate_indexes(root: Path) -> None:
-    """Rename the index of each folder of the specifications of a workspace, or of one product specification, to the name of the index of the hub,
-    `_index.md` unless `index:` names `README.md`, with the links that name them, and raise the version from 0.20; before anything is loaded."""
+    """Rename the index of each folder of the specifications of a hub, or of one product specification, to the name of the index of the hub,
+    `_index.md` unless `index:` names `README.md`, with the links that name them, and raise the version from 0.20; of a hub, move `.uspecs/` to
+    `.specshub/` first, and rename the folder of the viewer of each design system to `.anatomy/`; before anything is loaded."""
+    MIGRATION_NOTES.clear()
     folders: list[Path] = [root]
     skip: set[Path] = set()
-    config: Path | None = None
-    if Workspace.holds(root):
-        config = root / USPECS / SPECSHUB_YML
+    config: Path | None = config_of(root)
+    if config is not None:
         try:
             keys: dict[str, tuple[YamlValue, int]] = parse_yaml(config.read_text(encoding="utf-8"))
         except YamlError:
@@ -333,10 +334,18 @@ def migrate_indexes(root: Path) -> None:
                     folders.append(root / path.strip("/"))
         repos: YamlValue = keys["repos"][0] if "repos" in keys else DEFAULT_REPOS
         skip = {(root / (repos if isinstance(repos, str) else DEFAULT_REPOS).strip("/")).resolve()}
+    # The folders of the viewer first, then the folder of the hub, so that neither is taken for the other
+    if viewers := rename_viewer_folders(folders, root):
+        print(f"fixed: the folder of the viewer of the anatomy of {viewers} design system(s) renamed from .specshub/ to .anatomy/")
+    if config is not None:
+        if moved := move_hub_folder(root):
+            print(f"fixed: .uspecs/ moved to .specshub/, the folder of the hub: {', '.join(moved)}")
+        ignored_hub_note(root)
+        config = config_of(root)
     indexes, links, versions, rules, systems, channels, designs = migrate(root, folders, skip, config, SPECSHUB)
     named: str | None = add_hub_name(config) if config else None
-    if named:
-        print(f"fixed: `name: {named}` added to {SPECSHUB_YML}, the name of the hub, which names the counters of its IDs")
+    if named and config:
+        print(f"fixed: `name: {named}` added to {config.name}, the name of the hub, which names the counters of its IDs")
     if indexes or versions:
         print(f"fixed: {indexes} index(es) renamed to {index_name()}, the links in {links} file(s), the version raised to {SPECSHUB} in {versions} file(s)")
     if rules:
@@ -352,7 +361,7 @@ def migrate_indexes(root: Path) -> None:
 
 
 def run_workspace(root: Path, names: list[str], base: str | None) -> int:
-    """Run the checks of the projects of a workspace that the changes touch, or of those named; a project that does not load runs nothing."""
+    """Run the checks of the projects of a hub that the changes touch, or of those named; a project that does not load runs nothing."""
     workspace = Workspace(root)
     workspace.load()
     code: int = 1 if workspace.errors else run_checks(workspace, names, base)
@@ -362,7 +371,7 @@ def run_workspace(root: Path, names: list[str], base: str | None) -> int:
 
 
 def mount_workspace(root: Path, command: str, args: argparse.Namespace) -> int:
-    """Mount the repositories of a workspace, or branch it or some of them; a line per repository, and 1 when one failed."""
+    """Mount the repositories of a hub, or branch it or some of them; a line per repository, and 1 when one failed."""
     workspace = Workspace(root)
     workspace.load()
     names: list[str] = [str(name) for name in args.names]
@@ -382,19 +391,19 @@ def mount_workspace(root: Path, command: str, args: argparse.Namespace) -> int:
 
 
 def list_repos(root: Path, name: str | None) -> int:
-    """The repositories of a uspecs workspace, or the folders of one that no project covers."""
+    """The repositories of a hub, or the folders of one that no project covers."""
     workspace = Workspace(root)
     workspace.load()
     text, found = workspace.repos_text(name or None)
     if not found:
-        print(f"error: {name} is no repository of the workspace; `uspecs.py repos <hub>` alone lists them", file=sys.stderr)
+        print(f"error: {name} is no repository of the hub; `uspecs.py repos <hub>` alone lists them", file=sys.stderr)
         return 1
     print(text, end="")
     return 0
 
 
 def check_workspace(root: Path, fix: bool, approve: bool) -> int:
-    """Check a uspecs workspace and every specification it names."""
+    """Check a hub and every specification it names."""
     workspace = Workspace(root)
     workspace.load()
     errors: list[tuple[str, int, str, str]] = []
@@ -415,7 +424,7 @@ def check_workspace(root: Path, fix: bool, approve: bool) -> int:
                 [(doc.path, line, target) for doc in prd.docs for target, line in doc.links],
                 {item.id for item in prd.of_kind("Channel")},
             ))
-            # A file of the Library is reported from the workspace, `specs/library/...`, once, though each product that names it reports it
+            # A file of the Library is reported from the hub, `specs/library/...`, once, though each product that names it reports it
             errors += [(posixpath.normpath(prefix + path), line_no, rule, message) for path, line_no, rule, message in prd.errors]
     if indexes := workspace.check(facts, fix):
         print(f"fixed: the rules of {indexes} index(es) of rule sets")

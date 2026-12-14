@@ -15,7 +15,7 @@ Feature: Search the hub
 
   @SC-50 @approved @UC-5-main @R-5
   Scenario: The search of the hub finds in every section
-    Given the workspace shop, with the project ordering-backend, its closed subsystem Payments, and its component OrderBill, and the rule set default of its Library
+    Given the specifications hub shop, with the project ordering-backend, its closed subsystem Payments, and its component OrderBill, and the rule set default of its Library
     When the analyst types order in the search, by Names
     Then the tree shows the items of the products whose ID or name holds order, and ordering-backend under Projects
     And Architecture and Payments open by themselves to OrderBill, and close again when the search is cleared
@@ -23,14 +23,14 @@ Feature: Search the hub
 
   @SC-55 @approved @UC-5-main @UC-5-R1
   Scenario: Names finds the files of a project by their names
-    Given the workspace shop, with the project ordering-backend, whose Scope takes tabs/tabs.go and tabs/tabs_test.go, and whose .gitignore ignores tabs/tabs.log
+    Given the specifications hub shop, with the project ordering-backend, whose Scope takes tabs/tabs.go and tabs/tabs_test.go, and whose .gitignore ignores tabs/tabs.log
     When the analyst types tabs. in the search, by Names
     Then the tree shows tabs.go and tabs_test.go under tabs/, open, under the component Tabs, whose path it is, under the Architecture of ordering-backend, each once, with no row of Scope, and not tabs.log
     And the box counts the rows that match, then the files, as 0 · 2 files
 
   @SC-56 @approved @UC-5-1a @UC-5-R1
   Scenario: Contents finds the lines of the files that match
-    Given the workspace shop, with the project ordering-backend, whose file tabs/tabs.go holds func OpenTab on its line 12
+    Given the specifications hub shop, with the project ordering-backend, whose file tabs/tabs.go holds func OpenTab on its line 12
     When the analyst types opentab in the search, by Contents
     Then the tree shows tabs.go under tabs/, under the component Tabs of ordering-backend, with its line 12 under it, 12 before it, OpenTab marked
     And the box counts the lines in the files after the matches in the items, the count ending in … while the search runs

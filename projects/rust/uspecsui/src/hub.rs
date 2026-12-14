@@ -33,7 +33,7 @@ const HOMES: [&str; 2] = ["products", "specs/products"];
 /// The folder whose products a window shows, for the folder it was opened on: that folder, when it is a product or holds products; else
 /// the first of its `products/` and `specs/products/` that holds them.
 pub fn home(folder: &Path) -> PathBuf {
-    // A folder in a workspace opens the workspace whole, its products, its Library, its deliverables, and its projects
+    // A folder in a specifications hub opens the specifications hub whole, its products, its Library, its deliverables, and its projects
     if let Some(root) = workspace::root_of(folder) {
         return root;
     }
@@ -68,7 +68,7 @@ pub fn products(home: &Path) -> Vec<PathBuf> {
 #[derive(Debug)]
 pub struct Hub {
     pub products: Vec<Arc<Model>>,
-    /// The workspace, when the hub is one: its Library, its deliverables, and its projects.
+    /// The specifications hub, when the folder is in one: its Library, its deliverables, and its projects.
     pub workspace: Option<Arc<Workspace>>,
     /// The deliverables of each product, with the channels of the product each provides, from its `deliverables.md`.
     pub delivered: Vec<Delivered>,

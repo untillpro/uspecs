@@ -12,7 +12,7 @@ from pathlib import Path
 from .design_tokens import Tokens
 from .format import (
     FIX_COMMAND, ASSETS, COMPONENT_KINDS, COMPONENTS, FRAME, IC, IC_KINDS, ICON_PROPERTY, LAYOUTS, NAVIGATION, PART, SCRIPTS, SHARED_PART, START,
-    START_FIELD, STYLES, TAG, THEMES, TOKENS, TOKENS_CSS, SPECSHUB_FOLDER, VIEWER_CSS, VIEWER_JS,
+    START_FIELD, STYLES, TAG, THEMES, TOKENS, TOKENS_CSS, ANATOMY_FOLDER, VIEWER_CSS, VIEWER_JS,
 )
 from .items import Drawing, Field, Item, field_value
 from .md import LABEL, natural
@@ -147,7 +147,7 @@ class Pages(Tokens):
     # --- the files that the checker writes
 
     def drawn_systems(self) -> list[Item]:
-        """The design systems that a UI channel draws with, whose `.specshub/` holds the viewer that the pages of their channels link."""
+        """The design systems that a UI channel draws with, whose `.anatomy/` holds the viewer that the pages of their channels link."""
         return [system for system in self.design_systems if any(self.is_ui(design) for design in self.drawn_by(system))]
 
     def generated_design(self) -> tuple[dict[Path, str], list[Path]]:
@@ -160,7 +160,7 @@ class Pages(Tokens):
         # The viewer, once per design system that a UI channel draws with, for all the pages of its channels, which link it
         for system in self.drawn_systems():
             for name, text in self.viewer_files().items():
-                written[system.file.parent / SPECSHUB_FOLDER / name] = text
+                written[system.file.parent / ANATOMY_FOLDER / name] = text
         stale: list[Path] = []
         # The bundles of each design system and extension, written from its parts; those of one with no components are stale; a bundle written by
         # hand, with no header of the checker, is kept, as writing it would lose what no part holds yet
@@ -192,8 +192,8 @@ class Pages(Tokens):
                 self.error(path, 1, "HTMLDesignSystem-BR-3", f"{TOKENS_CSS} is not as the checker writes it from {TOKENS}; run `{FIX_COMMAND}`")
             elif path.name in (STYLES, SCRIPTS) and any(path.parent == system.file.parent for system in self.systems()):
                 self.error(path, 1, "HTMLDesignSystem-BR-5", f"{path.name} is not as the checker writes it from the parts in `{COMPONENTS}/`; edit the parts, then run `{FIX_COMMAND}`")
-            elif path.parent.name == SPECSHUB_FOLDER:
-                self.error(path, 1, "UIChannelDesign-BR-1", f"{SPECSHUB_FOLDER}/{path.name} is not as the checker writes it from the viewer of the skill; run `{FIX_COMMAND}`")
+            elif path.parent.name == ANATOMY_FOLDER:
+                self.error(path, 1, "UIChannelDesign-BR-1", f"{ANATOMY_FOLDER}/{path.name} is not as the checker writes it from the viewer of the skill; run `{FIX_COMMAND}`")
             else:
                 self.error(path, 1, "UIChannelDesign-BR-1", f"{path.name} is not as the checker writes it; run `{FIX_COMMAND}`")
         for system in self.systems():
@@ -226,7 +226,7 @@ class Pages(Tokens):
         return (VIEWER / "viewer.css").read_text(encoding="utf-8"), (VIEWER / "viewer.js").read_text(encoding="utf-8")
 
     def viewer_files(self) -> dict[str, str]:
-        """The copies of the viewer that the checker writes into `.specshub/` of a design system, each under a line that says so."""
+        """The copies of the viewer that the checker writes into `.anatomy/` of a design system, each under a line that says so."""
         styles, script = self.viewer()
         return {
             VIEWER_CSS: "/* Written by the checker of the uspecs-specshub skill from its viewer; never edit it by hand */\n" + styles,
@@ -234,11 +234,11 @@ class Pages(Tokens):
         }
 
     def viewer_part(self, folder: Path, name: str, design: Item) -> str:
-        """The styles or the script of the viewer in a page in `folder`: a link to its copy in `.specshub/` of the design system of the channel, or,
+        """The styles or the script of the viewer in a page in `folder`: a link to its copy in `.anatomy/` of the design system of the channel, or,
         with none, its text."""
         system: Item | None = self.system_of_design.get(design)
         if system is not None:
-            href: str = os.path.relpath(system.file.parent / SPECSHUB_FOLDER / name, folder).replace(os.sep, "/")
+            href: str = os.path.relpath(system.file.parent / ANATOMY_FOLDER / name, folder).replace(os.sep, "/")
             return f'<link rel="stylesheet" href="{href}">' if name == VIEWER_CSS else f'<script src="{href}"></script>'
         styles, script = self.viewer()
         return f"<style>\n{styles.rstrip()}\n</style>" if name == VIEWER_CSS else f"<script>\n{script.rstrip()}\n</script>"

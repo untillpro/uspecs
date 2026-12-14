@@ -93,7 +93,7 @@ pub enum Page {
     Product(String),
     Item(String),
     Collection(String),
-    /// A page of the workspace, by its place in it, e.g. `library/code-rules/python#CR-2` or `project/uspecs3/architecture`.
+    /// A page of the specifications hub, by its place in it, e.g. `library/code-rules/python#CR-2` or `project/uspecs3/architecture`.
     Hub(String),
 }
 

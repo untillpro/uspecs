@@ -13,7 +13,7 @@ The hub that holds products: the hub itself, the deliverables, the projects with
 ### Differences with our approach
 
 - **What it holds**
-  - Ours: the products, the deliverables they run on, the projects that build them, and the Library of what they share, in one repository, the uspecs workspace
+  - Ours: the products, the deliverables they run on, the projects that build them, and the Library of what they share, in one folder, the root of the hub
   - arc42: one system. The RUP: one project
 - **What is shared**
   - Ours: rule sets and design systems in the Library, each named by the products or the projects that take it, `default` holding for all

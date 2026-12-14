@@ -1,4 +1,4 @@
-"""`uspecs.py run <workspace>`: the checks of the projects that the changes touch, ProjectSpecification-BR-5."""
+"""`uspecs.py run <hub>`: the checks of the projects that the changes touch, ProjectSpecification-BR-5."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ def git(folder: Path, *args: str) -> str | None:
 
 
 def default_base(top: Path, workspace: Workspace) -> str | None:
-    """The default branch of a repository: from `repos.yml` for a mounted one, from `origin/HEAD` for the repository of the workspace; its remote
+    """The default branch of a repository: from `repos.yml` for a mounted one, from `origin/HEAD` for the repository of the hub; its remote
     branch when there is one."""
     branch: str | None = None
     # A mounted repository, a link of `.repos/` to a checkout in the profile, or a folder of its own; its default branch from `repos.yml`

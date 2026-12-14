@@ -1,13 +1,13 @@
 # Library
 
-What the products and the projects of a workspace share: its design systems, and its rule sets of three kinds, of product specifications, of project specifications, and of code, each kind with its `default`, which holds for every product or project of its kind.
+What the products and the projects of a specifications hub share: its design systems, and its rule sets of three kinds, of product specifications, of project specifications, and of code, each kind with its `default`, which holds for every product or project of its kind.
 
 - status: approved
 - type: Entity
-- identity: one per hub, its folder, `library:` of `specshub.yml`, `specs/library` by default
+- identity: one per hub, its folder, `library:` of `hub.yml`, `specs/library` by default
 - owner: [`Hub`]
 - fields:
-  - folder: string(255), its path from the root of the workspace
+  - folder: string(255), its path from the root of the specifications hub
   - design_systems*: string(255), the names of its design systems, each a folder of `design-systems/`, which a product names by `- ds:` of its design
   - rule_sets*: [`RuleSet`], of each kind, `default` first
 

@@ -19,7 +19,7 @@ UNGROUPED: str = "Ungrouped"
 # The sections named after a collection field of an item in the same file: the UCRequirements of a use case, and the own rules of
 # a ModelElement, a `###` item each
 REQUIREMENTS: str = "Requirements"
-# The index of every folder of a specification: `_index.md` since 0.21, or the name that `index:` of `.uspecs/specshub.yml` gives; `README.md`
+# The index of every folder of a specification: `_index.md` since 0.21, or the name that `index:` of `.specshub/hub.yml` gives; `README.md`
 # before 0.21. The checker renames the one of them that is not the index of the hub to it
 DEFAULT_INDEX: str = "_index.md"
 LEGACY_INDEX: str = "README.md"
@@ -35,7 +35,7 @@ def index_name() -> str:
 
 
 def set_index(name: str) -> None:
-    """Name the index of every folder, as `index:` of `.uspecs/specshub.yml` of the hub does, before anything is loaded."""
+    """Name the index of every folder, as `index:` of `.specshub/hub.yml` of the hub does, before anything is loaded."""
     _index[0] = name
 
 
@@ -156,7 +156,7 @@ MANY_ITEMS: int = 1000
 GLOSSARY: str = "glossary.md"
 # The ProductDeliverables of a product, its C2 view: what it runs on, beside its design
 DELIVERABLES: str = "deliverables.md"
-# The own rule set of a product, in a workspace, see LibrarySpecification
+# The own rule set of a product, in a hub, see LibrarySpecification
 SPEC_RULES: str = "spec-rules"
 GLOSSARY_TITLE: str = "Glossary"
 GLOSSARY_PRODUCT: str = "Product"
@@ -192,9 +192,9 @@ SCRIPTS: str = "components.js"
 SHARED_PART: str = "_shared"
 PART_SUFFIXES: tuple[str, str] = (".css", ".js")
 ASSETS: str = "assets.css"
-# A folder of what the checker writes for readers where they need it, which the checker never reads, as it never reads `.overview.md`: in the shared design
-# system, `ds/.specshub/`, the viewer of the pages of the anatomy, which the pages link
-SPECSHUB_FOLDER: str = ".specshub"
+# The folder of the viewer of the pages of the anatomy in each design system that a UI channel draws with, `<name>/.anatomy/`, which the checker writes
+# for readers and never reads, as it never reads `.overview.md`, and which the pages link; `.specshub/` before 0.24, the name of the folder of a hub since
+ANATOMY_FOLDER: str = ".anatomy"
 VIEWER_CSS: str = "anatomy.css"
 VIEWER_JS: str = "anatomy.js"
 COMPONENTS: str = "components"
@@ -383,7 +383,7 @@ SCOPE_VALUE: re.Pattern[str] = re.compile(r"`([A-Za-z][A-Za-z0-9]*)`")
 # What `uspecs.py metamodel` prints for each kind of item to write: the elements of the MetaModel, with those they extend, and the parts of format.md, by their
 # headings; every kind gets SpecificationItem and the parts of every item
 MODEL_MAP: dict[str, tuple[list[str], list[str]]] = {
-    "SpecificationsHub": (["SpecificationsHub", "Specification"], ["Workspace"]),
+    "SpecificationsHub": (["SpecificationsHub", "Specification"], ["Root"]),
     "ProductSpecification": (["ProductSpecification"], ["Files"]),
     "Stakeholder": (["Stakeholder"], ["Items"]),
     "ExternalSpec": (["ExternalSpec", "Upstream"], ["Items"]),
@@ -414,9 +414,9 @@ MODEL_MAP: dict[str, tuple[list[str], list[str]]] = {
     "HTMLDesignSystem": (["HTMLDesignSystem", "UIDesignSystem", "InteractionDesignSystem", "Token", "HTMLComponent"], ["Design"]),
     "HTMLComponent": (["HTMLComponent", "UIComponent", "InteractionDesignComponent", "DesignItem", "HTMLDesignSystem", "Upstream"], ["Design"]),
     "HTMLInteractionContext": (["HTMLInteractionContext", "UIInteractionContext", "InteractionContext", "Part", "DesignItem", "HTMLComponent", "Upstream"], ["Design"]),
-    "Deliverable": (["Deliverable", "ProductDeliverables"], ["Workspace", "Deliverables"]),
+    "Deliverable": (["Deliverable", "ProductDeliverables"], ["Root", "Deliverables"]),
     "ProductDeliverables": (["ProductDeliverables", "Deliverable"], ["Deliverables"]),
-    "ProjectSpecification": (["ProjectSpecification", "Subsystem", "Issue"], ["Workspace", "Project specification"]),
+    "ProjectSpecification": (["ProjectSpecification", "Subsystem", "Issue"], ["Root", "Project specification"]),
     "Subsystem": (["Subsystem", "ProjectSpecification"], ["Project specification"]),
     "Issue": (["Issue", "ProjectSpecification"], ["Project specification"]),
     "LibrarySpecification": (["LibrarySpecification", "RuleSet", "Specification"], ["Library"]),

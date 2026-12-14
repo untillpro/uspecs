@@ -1,5 +1,5 @@
 //! A page that the checker writes in a specification, the anatomy of an interaction context or the navigation map of a channel, in a
-//! window of its own beside the main one: the page and the files it loads served from the workspace of the product, so that it works as
+//! window of its own beside the main one: the page and the files it loads served from the specifications hub of the product, so that it works as
 //! it does in a browser, the design systems of the Library it links included, its parts named under the mouse; loaded again as a file of
 //! the design changes.
 //!
@@ -67,7 +67,7 @@ const SERVED: &str = "http://anatomy.localhost";
 #[cfg(not(windows))]
 const SERVED: &str = "anatomy://localhost";
 
-/// The page in a frame that fills the window, `page` its path in the workspace, served by the protocol `anatomy` from the workspace, so
+/// The page in a frame that fills the window, `page` its path in the specifications hub, served by the protocol `anatomy` from the specifications hub, so
 /// that the paths in it, such as `../../../ds/tokens.css` or `../../../../../../library/design-systems/<name>/tokens.css`, find their
 /// files; drawn again as a file of the design of the product, `root`, changes.
 #[component]
@@ -92,13 +92,13 @@ fn PageWindow(root: PathBuf, page: String, fragment: String) -> Element {
     }
 }
 
-/// The workspace of a product, the nearest folder above it that holds `.uspecs/specshub.yml`, as the Library is found from; the folder
-/// of the product itself when none does.
+/// The specifications hub of a product, the nearest folder above it that holds `.specshub/hub.yml`, or `.uspecs/specshub.yml` before 0.24, as the Library
+/// is found from; the folder of the product itself when none does.
 fn workspace_of(root: &Path) -> PathBuf {
-    root.ancestors().find(|folder| folder.join(".uspecs").join("specshub.yml").is_file()).unwrap_or(root).to_path_buf()
+    root.ancestors().find(|folder| uspecs_model::hub_config(folder).is_some()).unwrap_or(root).to_path_buf()
 }
 
-/// The path in the workspace of a page of the product, by `/`.
+/// The path in the specifications hub of a page of the product, by `/`.
 fn served_page(root: &Path, workspace: &Path, page: &str) -> String {
     let product: Vec<String> = root
         .strip_prefix(workspace)
@@ -107,7 +107,7 @@ fn served_page(root: &Path, workspace: &Path, page: &str) -> String {
     product.into_iter().chain(std::iter::once(page.to_string())).collect::<Vec<_>>().join("/")
 }
 
-/// The response to a request under the protocol `anatomy`: the file of the workspace that it asks for, or 404.
+/// The response to a request under the protocol `anatomy`: the file of the specifications hub that it asks for, or 404.
 fn respond(root: &Path, uri: &str) -> Response<Cow<'static, [u8]>> {
     let built = match served_file(root, uri) {
         Some((bytes, kind)) => Response::builder().header("Content-Type", kind).header("Cache-Control", "no-store").body(Cow::Owned(bytes)),
@@ -116,7 +116,7 @@ fn respond(root: &Path, uri: &str) -> Response<Cow<'static, [u8]>> {
     built.unwrap_or_else(|_| Response::new(Cow::Owned(Vec::new())))
 }
 
-/// The file of the workspace that a request asks for, with its type; none outside it.
+/// The file of the specifications hub that a request asks for, with its type; none outside it.
 fn served_file(root: &Path, uri: &str) -> Option<(Vec<u8>, &'static str)> {
     let rest = uri.trim_start_matches('/').replace("%20", " ");
     let relative = Path::new(&rest);
@@ -187,15 +187,21 @@ mod tests {
         let library = root.join("specs/library/design-systems/shop");
         std::fs::create_dir_all(product.join("design")).expect("the product");
         std::fs::create_dir_all(&library).expect("the library");
-        std::fs::create_dir_all(root.join(".uspecs")).expect("the config folder");
+        std::fs::create_dir_all(root.join(".specshub")).expect("the config folder");
         std::fs::write(library.join("tokens.css"), b":root{}").expect("the tokens");
 
-        // A product with no workspace is served alone
+        // A product with no specifications hub is served alone
         assert_eq!(workspace_of(&product), product);
         assert_eq!(served_page(&product, &product, "design/channels/Web/index.html"), "design/channels/Web/index.html");
 
-        // In a workspace, the page by its path in it, and the Library that it links served too
-        std::fs::write(root.join(".uspecs/specshub.yml"), b"library: specs/library").expect("the config");
+        // A hub before 0.24, by `.uspecs/specshub.yml`, until `uspecs.py fix` moves it
+        std::fs::create_dir_all(root.join(".uspecs")).expect("the old config folder");
+        std::fs::write(root.join(".uspecs/specshub.yml"), b"library: specs/library").expect("the old config");
+        assert_eq!(workspace_of(&product), root);
+        std::fs::remove_dir_all(root.join(".uspecs")).expect("the old config gone");
+
+        // In a hub, the page by its path in it, and the Library that it links served too
+        std::fs::write(root.join(".specshub/hub.yml"), b"library: specs/library").expect("the config");
         let workspace = workspace_of(&product);
         assert_eq!(workspace, root);
         assert_eq!(served_page(&product, &workspace, "design/channels/Web/index.html"), "specs/products/shop/design/channels/Web/index.html");

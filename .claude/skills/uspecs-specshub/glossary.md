@@ -14,11 +14,11 @@ A list of [SpecificationItems](metamodel/SpecificationItem.md) and of specificat
 
 ### Specifications hub
 
-A collection of specifications: the products, the deliverables they run on, the projects that build them, and what they share, at the paths that `.uspecs/specshub.yml` gives; a specification of specifications, which links each level to the one under it alone ([SpecificationsHub](metamodel/SpecificationsHub.md)).
+A collection of specifications: the products, the deliverables they run on, the projects that build them, and what they share, at the paths that `.specshub/hub.yml` gives; a specification of specifications, which links each level to the one under it alone ([SpecificationsHub](metamodel/SpecificationsHub.md)).
 
 ### Library
 
-What the products and the projects of a specifications hub share, each taking only the rule sets it names: the rules of their specifications and of their code, and the design systems of their channels, at the folder that `library:` of `.uspecs/specshub.yml` names ([LibrarySpecification](metamodel/LibrarySpecification.md)); not the deliverable kind `library`, a library of code released on its own.
+What the products and the projects of a specifications hub share, each taking only the rule sets it names: the rules of their specifications and of their code, and the design systems of their channels, at the folder that `library:` of `.specshub/hub.yml` names ([LibrarySpecification](metamodel/LibrarySpecification.md)); not the deliverable kind `library`, a library of code released on its own.
 
 ### Rule set
 
@@ -32,9 +32,9 @@ A rule for agents that a specifications hub adds, about a specification or about
 
 What is delivered and runs, or is installed, as a container of C4 is, e.g. a server app, a web app, or a library released on its own: a product runs on deliverables, and a deliverable is built from projects and names no product, so several products can run on one ([Deliverable](metamodel/Deliverable.md)). A file of the hub, not a specification.
 
-### uspecs workspace
+### Root of a hub
 
-The repository that holds a specifications hub, with `.uspecs/` at its root, where people and agents work on products and on the software projects that implement them: the hub; the code repositories of `.uspecs/repos.yml`, mounted in it; and what is tracked of them, such as their issues.
+The folder with `.specshub/`, `.uspecs/` before 0.24, where people and agents work on products and on the software projects that implement them: the specifications of the hub; the code repositories of `.specshub/repos.yml`, mounted in it; and the code of its own, if any; a repository may hold several hubs, each named once.
 
 ### MetaModel
 

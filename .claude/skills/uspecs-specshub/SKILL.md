@@ -2,7 +2,7 @@
 name: uspecs-specshub
 description: Edit and apply specifications written in SpecsHub, a typed language for the specifications of products and of the software projects that implement them -- typed items in a fixed folder format, which a checker verifies. Use it when someone wants to create, change, check, read, or apply the specification of a product or of a software project.
 metadata:
-  specshub: "0.23"
+  specshub: "0.24"
 ---
 
 # SpecsHub
@@ -13,7 +13,7 @@ It has the types of a product: its goals, rules, requirements, use cases, scenar
 
 In short: SpecsHub is a typed language for the specifications of products and of the software projects that implement them; tools check it, and AI builds software and tests from it. A specification written in SpecsHub is a SpecsHub specification, or a specification for short.
 
-Status: prototype. It has no tests and needs none; check a change by running the checker on the [example](examples/shop/README.md), a workspace, and on the specifications it touches.
+Status: prototype. It has no tests and needs none; check a change by running the checker on the [example](examples/shop/README.md), a hub, and on the specifications it touches.
 
 The skill writes version `specshub` of the specification format, in its frontmatter, and a specification names the version it is written in, in the frontmatter of its root `_index.md` ([BR-29](rules/BR-29.md)). A change to the format raises the version, and gets a line in [CHANGELOG.md](CHANGELOG.md), with what a specification has to do; then every specification is migrated, and gets the new version.
 

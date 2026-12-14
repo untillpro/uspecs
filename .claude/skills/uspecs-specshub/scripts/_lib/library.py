@@ -1,4 +1,4 @@
-"""The Library of a uspecs workspace: its rule sets, which products and projects take by name, the own rule sets of a product or a
+"""The Library of a hub: its rule sets, which products and projects take by name, the own rule sets of a product or a
 project, the rules that hold for a specification, and the checks of their form."""
 
 from __future__ import annotations
@@ -216,7 +216,7 @@ def index_current(rule_set: RuleSet) -> bool:
 
 
 class Library:
-    """The Library of a workspace, from its folder."""
+    """The Library of a hub, from its folder."""
 
     def __init__(self, folder: Path, report: Reporter) -> None:
         self.folder: Path = folder
@@ -232,7 +232,7 @@ class Library:
             if not doc.sections or doc.sections[0].level != 1 or doc.sections[0].title != "Library":
                 self.report.error(readme, 1, "LibrarySpecification-BR-1", "the index of the Library is titled `# Library`")
             elif not first_paragraph(doc, doc.sections[0].start, doc.sections[0].end)[0]:
-                self.report.error(readme, doc.sections[0].line, "LibrarySpecification-BR-1", "its description follows its title: what the products and the projects of the workspace share")
+                self.report.error(readme, doc.sections[0].line, "LibrarySpecification-BR-1", "its description follows its title: what the products and the projects of the hub share")
         for path in sorted(self.folder.iterdir()):
             if path.name.startswith("."):
                 continue
@@ -309,7 +309,7 @@ def check_takers(library: Library | None, takers: list[Taker], report: Reporter)
                     continue
                 rule_set: RuleSet | None = library.resolve(kind, name) if library else None
                 if rule_set is None:
-                    where: str = f"`{kind}/` of the Library" if library else "the Library, and the workspace has none; add `library:` to specshub.yml"
+                    where: str = f"`{kind}/` of the Library" if library else "the Library, and the hub has none; add `library:` to hub.yml"
                     report.error(taker.file, line, "LibrarySpecification-BR-2", f"`{name}` names no rule set of {where}")
                 elif rule_set not in taker.taken:
                     taker.taken.append(rule_set)

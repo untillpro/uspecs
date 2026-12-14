@@ -8,8 +8,8 @@
 # Linguist only affects GitHub's own UI (language bar, diff highlighting, file view highlighting). It's not used by git, editors, CI, or build tooling, so it's purely cosmetic/informational at the platform level.
 *.vsql linguist-language=SQL
 /specs/library/design-systems/uspecs/tokens.css linguist-generated=true
-/specs/library/design-systems/uspecs/.specshub/anatomy.css linguist-generated=true
-/specs/library/design-systems/uspecs/.specshub/anatomy.js linguist-generated=true
+/specs/library/design-systems/uspecs/.anatomy/anatomy.css linguist-generated=true
+/specs/library/design-systems/uspecs/.anatomy/anatomy.js linguist-generated=true
 /specs/products/uspecs/design/channels/Window/ds/components.css linguist-generated=true
 /specs/products/uspecs/design/channels/Window/ds/components.js linguist-generated=true
 /specs/products/uspecs/design/channels/Window/ic/Anatomy.html linguist-generated=true
@@ -24,8 +24,8 @@
 /specs/products/uspecs/design/channels/Window/index.html linguist-generated=true
 /specs/products/uspecs/.overview.md linguist-generated=true
 /.claude/skills/uspecs-specshub/examples/shop/specs/library/design-systems/shop/tokens.css linguist-generated=true
-/.claude/skills/uspecs-specshub/examples/shop/specs/library/design-systems/shop/.specshub/anatomy.css linguist-generated=true
-/.claude/skills/uspecs-specshub/examples/shop/specs/library/design-systems/shop/.specshub/anatomy.js linguist-generated=true
+/.claude/skills/uspecs-specshub/examples/shop/specs/library/design-systems/shop/.anatomy/anatomy.css linguist-generated=true
+/.claude/skills/uspecs-specshub/examples/shop/specs/library/design-systems/shop/.anatomy/anatomy.js linguist-generated=true
 /.claude/skills/uspecs-specshub/examples/shop/specs/library/design-systems/shop/components.css linguist-generated=true
 /.claude/skills/uspecs-specshub/examples/shop/specs/library/design-systems/shop/components.js linguist-generated=true
 /.claude/skills/uspecs-specshub/examples/shop/specs/products/kitchen/design/channels/KitchenScreen/ds/components.css linguist-generated=true

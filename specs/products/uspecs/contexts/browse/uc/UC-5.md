@@ -24,7 +24,7 @@ The analyst finds what the hub holds by its names or by its text, in place in th
 
 ## 1a. The analyst searches by Contents
 
-1. System shows in the [`Tree`] the [`Item`]s and the rules whose text holds it, case aside, their descriptions, fields, steps, and rules, and the files of the Scope of each [`Project`] whose text holds it, each with its lines that match under it, a line of a file with its number, and how many matches in how many items, then, in a workspace, how many lines in how many files, e.g. `8 in 4 items · 6 in 3 files` ([UC-5-R1])
+1. System shows in the [`Tree`] the [`Item`]s and the rules whose text holds it, case aside, their descriptions, fields, steps, and rules, and the files of the Scope of each [`Project`] whose text holds it, each with its lines that match under it, a line of a file with its number, and how many matches in how many items, then, in a specifications hub, how many lines in how many files, e.g. `8 in 4 items · 6 in 3 files` ([UC-5-R1])
    - outcomes: [`Tree`].search
 
 - ending: success

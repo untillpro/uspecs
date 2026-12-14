@@ -75,7 +75,7 @@ Feature: Open an item
 
   @SC-46 @approved @UC-4-1c @UC-4-R10
   Scenario: A link of the Rules of a project opens the rule set in the Library
-    Given the project ordering-backend of the workspace shop, which takes code-rules/default of the Library and has its own rule CR-1 in payments.md
+    Given the project ordering-backend of the specifications hub shop, which takes code-rules/default of the Library and has its own rule CR-1 in payments.md
     When the analyst opens ordering-backend in the tree
     Then it opens to Architecture, its count that of its parts, then Rules, its count 1, with no row of Scope, Architecture opening to the files at the root of its Scope, then its parts by name, and its page shows its root, its stack, and its owner, and its sections Parts, folded, and Flows first, then Scope, then Requires and the rest of its file, then Rules
     And Rules shows a link code-rules/default, then the topic Payments, and under it CR-1
@@ -83,7 +83,7 @@ Feature: Open an item
 
   @SC-47 @approved @UC-4-1d @UC-4-R11 @UC-4-R12
   Scenario: A component opens its own page, with its paths
-    Given the project ordering-backend of the workspace shop, with the component Tabs, `tabs/`, and a diagram of its flows
+    Given the project ordering-backend of the specifications hub shop, with the component Tabs, `tabs/`, and a diagram of its flows
     When the analyst picks Tabs, CMP, under the Architecture of ordering-backend in the tree
     Then the preview tab shows the page of Tabs: keeps the open tab of each table and its orders, ordering-backend, and its path tabs/, a link, and no list of its folders and files
     And the row of Tabs opens to the folders and files of tabs/
@@ -91,7 +91,7 @@ Feature: Open an item
 
   @SC-64 @approved @UC-4-1d @UC-4-R11
   Scenario: A subsystem with a file opens its own Architecture, with its flows
-    Given the project ordering-backend of the workspace shop, with the subsystem Payments, `subsystems/payments.md`, its components Bill and Provider, and a diagram of its flows
+    Given the project ordering-backend of the specifications hub shop, with the subsystem Payments, `subsystems/payments.md`, its components Bill and Provider, and a diagram of its flows
     When the analyst picks Payments, SUB, under the Architecture of ordering-backend in the tree
     Then the preview tab shows the page of Payments: a subsystem of ordering-backend, a link, its description, its path payments/, Parts folded, Bill and Provider a line each once it is opened, and its Flows, its principle and its diagram drawn
     And the row of Payments opens to its own folders and files, then Bill and Provider, by name, with no row of Components or Subsystems
@@ -117,7 +117,7 @@ Feature: Open an item
 
   @SC-48 @approved @UC-4-1e @UC-4-R9
   Scenario: The placeholder of an empty default says what it would hold
-    Given the workspace shop, whose Library has no folder product-spec-rules/default
+    Given the specifications hub shop, whose Library has no folder product-spec-rules/default
     When the analyst picks default under Product specification rule sets
     Then the preview tab shows its page: Product specification rule set, specs/library/product-spec-rules/default not yet, all products, no rules, and that its first rule makes it
     And the search does not find it, and it has no star
@@ -131,7 +131,7 @@ Feature: Open an item
 
   @SC-54 @approved @UC-4-main @UC-4-R13 @UC-4-R10
   Scenario: A deliverable names the project that builds it, and the project the deliverable
-    Given the deliverable uspecsui of the workspace uspecs, built from the project uspecsui, and built by the project uspecs3-devops
+    Given the deliverable uspecsui of the specifications hub uspecs, built from the project uspecsui, and built by the project uspecs3-devops
     When the analyst picks uspecsui under Deliverables
     Then its page shows Kind, Delivered, Built from uspecsui, Built by uspecs3-devops, and Builds, each project a link
     And a click on uspecs3-devops shows the page of the project, whose fields show Builds uspecsui, a link to the deliverable

@@ -1,6 +1,6 @@
 # ProjectSpecification
 
-The specification of a software project, as a Go project or a Rust project is, not of a repository, which may hold several: defined by its scope, its root, a folder given by its path from the root of the uspecs workspace that holds its [SpecificationsHub](SpecificationsHub.md), and patterns in the syntax of `.gitignore` under that root. A root under the folder where the repositories are mounted names its repository, e.g. `.repos/shop/apps/backend/`; a root outside it is in the repository of the workspace itself, e.g. `code/backend/`.
+The specification of a software project, as a Go project or a Rust project is, not of a repository, which may hold several: defined by its scope, its root, a folder given by its path from the root of its hub, the folder of its [SpecificationsHub](SpecificationsHub.md) with `.specshub/`, and patterns in the syntax of `.gitignore` under that root. A root under the folder where the repositories are mounted names its repository, e.g. `.repos/shop/apps/backend/`; a root outside it is in the repository of the hub itself, e.g. `code/backend/`.
 
 It is the index of the project for whoever develops it, an agent or a person, brief: its [Architecture](Architecture.md), the root [Subsystem](Subsystem.md), with its components, its subsystems, each a file once it has subsystems or flows of its own, and its flows, how they interact; with its scope, what it needs, its commands, the checks that every change passes, its issues, and what it exposes and uses. It is `<ID>.md` in a folder of its own, `<ID>/<ID>.md`, its ID in kebab-case, e.g. `specs/projects/order-backend/order-backend.md`, its subsystems in `subsystems/` and its issues in `issues/` of that folder; its description says what it is for. It names no product.
 
@@ -12,7 +12,7 @@ It is the index of the project for whoever develops it, an agent or a person, br
 | ---------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `id`                               | title   | `# <ID>`, the name of its folder and of its file, in kebab-case, e.g. `order-backend`                                                                        |
 | `description`                      | description | What it is for, in a sentence or two                                                                                                                     |
-| `root`                             | bullet  | Its folder, a path from the root of the workspace in backticks, ending in `/`, e.g. `` `.repos/shop/apps/backend/` ``                                         |
+| `root`                             | bullet  | Its folder, a path from the root of the hub in backticks, ending in `/`, e.g. `` `.repos/shop/apps/backend/` ``                                         |
 | `stack`                            | bullet  | Its languages and frameworks, no versions, which its files hold                                                                                               |
 | `owner`                            | bullet  | Who answers for it                                                                                                                                            |
 | `docs: ProjectSpecification` (optional) | bullet | The project that holds its README and its folders of documentation, linked, when another one does; the docs next to its code are its own                  |
@@ -27,7 +27,7 @@ It is the index of the project for whoever develops it, an agent or a person, br
 | `architecture: Architecture`       | section | `## Components`, `## Subsystems`, and `## Flows`, in that order: its [Architecture](Architecture.md), the root subsystem, its components, its subsystems, and how they interact, and with the projects it uses |
 | `issues: Issue*`                   | section | `## Issues`: a bullet per file of `issues/`, its title linked, then its subsystem, if any, see [Issue](Issue.md)                                              |
 | `exposes` (optional)               | section | `## Exposes`: a bullet per interface, its name, its kind, e.g. HTTP API, Go package, event, CLI, or file format, the file that defines it, and what it is for |
-| `uses` (optional)                  | section | `## Uses`: a bullet per project of the workspace it uses, linked, and what it uses of it, in a few words; or per external system, unlinked, marked `(external)` |
+| `uses` (optional)                  | section | `## Uses`: a bullet per project of the hub it uses, linked, and what it uses of it, in a few words; or per external system, unlinked, marked `(external)` |
 
 ## Rules
 
@@ -41,7 +41,7 @@ Its file is `<ID>/<ID>.md`, titled `# <ID>`, in kebab-case, with its description
 
 ### ProjectSpecification-BR-2: A file is in one project at most
 
-A file of a repository is in the scope of one project at most; a project nested in the root of another is left out of it by a `!` pattern. A file in none is no error: no check of a project runs for it, and `uspecs.py repos <workspace> <name>` lists the folders that no project covers. The tests and the docs next to the code of a project are its own. Checked when the code is there.
+A file of a repository is in the scope of one project at most; a project nested in the root of another is left out of it by a `!` pattern. A file in none is no error: no check of a project runs for it, and `uspecs.py repos <hub> <name>` lists the folders that no project covers. The tests and the docs next to the code of a project are its own. Checked when the code is there.
 
 - checked_by: tool
 - violation: `order-backend`, root `.repos/shop/`, and `fiscal`, root `.repos/shop/apps/fiscal/`, with no `!apps/fiscal/` in the scope of `order-backend`
@@ -55,9 +55,9 @@ Each path of a component, of a subsystem, of an issue, and of the config of a ch
 - violation: a subsystem `packages/orders/` that was renamed `packages/ordering/`
 - fix: the path brought to the code
 
-### ProjectSpecification-BR-4: It uses projects of the workspace
+### ProjectSpecification-BR-4: It uses projects of the hub
 
-Each linked entry of `## Uses` is a project of the workspace, and what it uses of it is one of the `## Exposes` of that project; an entry that is not linked is marked `(external)`.
+Each linked entry of `## Uses` is a project of the hub, and what it uses of it is one of the `## Exposes` of that project; an entry that is not linked is marked `(external)`.
 
 - checked_by: tool, partly
 - violation: `- [platfrom](../platfrom/platfrom.md): the queue API`, a project that does not exist; `- Payment provider: payments`, unmarked
@@ -65,7 +65,7 @@ Each linked entry of `## Uses` is a project of the workspace, and what it uses o
 
 ### ProjectSpecification-BR-5: Its checks pass
 
-Every change of a project passes its `## Checks` before it is called done. `uspecs.py run <workspace>` takes the files changed in each repository that holds a project, since its merge base with the default branch, `default_branch` of `repos.yml` for a mounted repository, `origin/HEAD` for the repository of the workspace, or the reference of `--base` or `USPECS_BASE`, with the changes not committed and the files not tracked; maps each to its project by the scopes; finds on the PATH the command of each tool of `## Requires` of those projects; and runs, from the root of each project, in order, every check whose `on` matches a file changed of it, stopping at the first that fails. `uspecs.py run <workspace> <project>...` runs every check of the projects named. No check is bound to a subsystem, as a change of one part may break another; what a check covers is no CodeRule, [AgentRule-BR-3](AgentRule.md#agentrule-br-3-it-says-what-nothing-else-does).
+Every change of a project passes its `## Checks` before it is called done. `uspecs.py run <hub>` takes the files changed in each repository that holds a project, since its merge base with the default branch, `default_branch` of `repos.yml` for a mounted repository, `origin/HEAD` for the repository of the hub, or the reference of `--base` or `USPECS_BASE`, with the changes not committed and the files not tracked; maps each to its project by the scopes; finds on the PATH the command of each tool of `## Requires` of those projects; and runs, from the root of each project, in order, every check whose `on` matches a file changed of it, stopping at the first that fails. `uspecs.py run <hub> <project>...` runs every check of the projects named. No check is bound to a subsystem, as a change of one part may break another; what a check covers is no CodeRule, [AgentRule-BR-3](AgentRule.md#agentrule-br-3-it-says-what-nothing-else-does).
 
 - checked_by: tool
 - violation: a change of `payments/bill.go` of `order-backend`, and `go vet ./...` of its `## Checks` fails; `## Requires` names ``Go, `go` `` and `go` is not on the PATH

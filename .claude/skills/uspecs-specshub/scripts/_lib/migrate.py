@@ -1,7 +1,9 @@
 """The migration that the checker runs before it loads a specification: the index of each folder renamed to the name of the index of the hub, `_index.md`
-unless `index:` of `.uspecs/specshub.yml` names `README.md` (BR-11), with the links that name them, the version raised from 0.20 or 0.21, the rules of each file of a rule set put under `## Rules`, the design system of the Library that the shells
-of a product name moved into `design/_index.md`, and the design of 0.21 migrated to the classes of 0.22, see migrate_design.py; and `name:` added to
-`specshub.yml` with none, from the folder of the root of the hub."""
+unless `index:` of `.specshub/hub.yml` names `README.md` (BR-11), with the links that name them, the version raised from 0.20 to 0.23 to the version of the skill, the rules of each file of a rule set put under `## Rules`, the design system of the Library that the shells
+of a product name moved into `design/_index.md`, and the design of 0.21 migrated to the classes of 0.22, see migrate_design.py; `name:` added to
+`hub.yml` with none, from the folder of the root of the hub; and, of 0.23 to 0.24, the folder of the hub, `.uspecs/`, moved to `.specshub/`, its
+`specshub.yml` named `hub.yml`, and the folder of the viewer of the anatomy of each design system, `.specshub/`, renamed to `.anatomy/`. Each step
+does nothing to what is migrated already."""
 
 from __future__ import annotations
 
@@ -10,15 +12,21 @@ import re
 import subprocess
 from pathlib import Path
 
-from .format import INDEX_NAMES, index_name
+from .format import ANATOMY_FOLDER, INDEX_NAMES, VIEWER_CSS, VIEWER_JS, index_name
+from .generated import GITATTRIBUTES, MARK, repository_of
 from .library import RULES_SECTION, rule_set_at
-from .migrate_design import migrate_design
+from .migrate_design import NOTES, migrate_design, move, remove
+from .workspace import HUB_FOLDER, HUB_YML, OLD_HUB_FOLDER, OLD_HUB_YML, library_of
 
 # A link of Markdown, inline, `[label](target)`, or a definition, `[label]: target`
 LINK_TARGET: re.Pattern[str] = re.compile(r"(\]\(|\]: )([^)\s]+)")
-# The versions that the migration raises, and the line that names it, in `.uspecs/specshub.yml` and in the frontmatter of a product
-FROM_VERSIONS: tuple[str, ...] = ("0.20", "0.21", "0.22")
-VERSION_LINE: re.Pattern[str] = re.compile(r'^(specshub:\s*)"?0\.2[012]"?\s*$', re.MULTILINE)
+# The versions that the migration raises, and the line that names it, in `.specshub/hub.yml` and in the frontmatter of a product
+FROM_VERSIONS: tuple[str, ...] = ("0.20", "0.21", "0.22", "0.23")
+VERSION_LINE: re.Pattern[str] = re.compile(r'^(specshub:\s*)"?0\.2[0-3]"?\s*$', re.MULTILINE)
+# A line of `.gitattributes` that marks a copy of the viewer in its folder before 0.24, `<name>/.specshub/anatomy.js`, as generated (BR-31)
+OLD_VIEWER_LINE: re.Pattern[str] = re.compile(rf'^("?)(/.*/){re.escape(HUB_FOLDER)}/({re.escape(VIEWER_CSS)}|{re.escape(VIEWER_JS)})("? {re.escape(MARK)})$')
+# A line of `.gitignore` that names the folder of a hub before 0.24, `.uspecs`
+OLD_HUB_IGNORED: re.Pattern[str] = re.compile(rf"^\s*!?/?(\*\*/)?{re.escape(OLD_HUB_FOLDER)}/?\s*$", re.MULTILINE)
 # The field `ds` of a shell, which names a design system of the Library before 0.21
 SHELL_DS: re.Pattern[str] = re.compile(r"- ds: ([a-z0-9][a-z0-9-]*)\s*")
 
@@ -86,7 +94,7 @@ def rewrite_links(root: Path, skip: set[Path], renamed: dict[Path, Path]) -> int
 
 
 def add_hub_name(config: Path) -> str | None:
-    """Add `name:` to a `specshub.yml` with none, before its `specshub:`, the name of the folder of the root of the hub in kebab-case, which names
+    """Add `name:` to a `hub.yml` with none, before its `specshub:`, the name of the folder of the root of the hub in kebab-case, which names
     the counters of the IDs of its products and its rule sets (SpecificationsHub-BR-1); the name added, or None."""
     if not config.is_file():
         return None
@@ -101,7 +109,7 @@ def add_hub_name(config: Path) -> str | None:
 
 
 def raise_version(files: list[Path], version: str) -> int:
-    """Raise `specshub: "0.20"`, `"0.21"`, or `"0.22"` to the version of the skill in the files that name it; the number of files changed."""
+    """Raise `specshub: "0.20"`, `"0.21"`, `"0.22"`, or `"0.23"` to the version of the skill in the files that name it; the number of files changed."""
     changed: int = 0
     for path in files:
         if not path.is_file():
@@ -189,9 +197,118 @@ def move_design_systems(folders: list[Path]) -> int:
     return changed
 
 
+def move_hub_folder(root: Path) -> list[str]:
+    """Move the folder of a hub of 0.23 or before, `.uspecs/`, to `.specshub/`, its `specshub.yml` named `hub.yml`, a file at a time, by `git mv`
+    where git tracks it, and remove `.uspecs/` when it is left empty; the files moved, by their paths from the root. Nothing when the root has
+    `.specshub/hub.yml` already, or no `.uspecs/specshub.yml`; a file whose new path is taken is left, with a note, and so is a `.uspecs/` beside
+    `.specshub/hub.yml`, which nothing reads."""
+    old: Path = root / OLD_HUB_FOLDER
+    new: Path = root / HUB_FOLDER
+    if (old / OLD_HUB_YML).is_file() and (new / HUB_YML).is_file():
+        NOTES.append(f"{OLD_HUB_FOLDER}/ is beside {HUB_FOLDER}/{HUB_YML}, and nothing reads it: merge what it holds into {HUB_FOLDER}/ by hand, and remove {OLD_HUB_FOLDER}/")
+    if not (old / OLD_HUB_YML).is_file() or (new / HUB_YML).is_file():
+        return []
+    new.mkdir(exist_ok=True)
+    moved: list[str] = []
+    for path in sorted(old.iterdir()):
+        target: Path = new / (HUB_YML if path.name == OLD_HUB_YML else path.name)
+        if target.exists():
+            NOTES.append(f"{OLD_HUB_FOLDER}/{path.name} is left, as {HUB_FOLDER}/{target.name} is there already; merge them by hand, and remove {OLD_HUB_FOLDER}/")
+            continue
+        move(path, target)
+        moved.append(f"{HUB_FOLDER}/{target.name}")
+    if old.is_dir() and not any(old.iterdir()):
+        old.rmdir()
+    return moved
+
+
+def rename_viewer_folders(folders: list[Path], root: Path) -> int:
+    """Rename the folder of the viewer of the anatomy in each design system under the folders, `.specshub/` before 0.24, to `.anatomy/`: a folder
+    `.specshub/` with `anatomy.css` or `anatomy.js`, and with no `hub.yml`, so that the folder of a hub is never taken for one; its copies of the
+    viewer moved by `git mv` where git tracks them, or removed when `.anatomy/` has them already, as `uspecs.py fix` writes them again, and the
+    folder removed when it is left empty. The lines of `.gitattributes` of the repository that mark the old copies are moved with them. The number
+    of folders renamed. The design systems of the Library of the hub are taken too, when `fix` runs on a product alone, as its pages are written
+    with the viewer of the design system of the Library that they draw with."""
+    renamed: int = 0
+    hub: Path = (root / HUB_FOLDER).resolve()
+    library: Path | None = library_of(root.resolve())
+    tops: list[Path] = [*folders, *([library] if library is not None and all(library.resolve() != top.resolve() for top in folders) else [])]
+    for top in tops:
+        if not top.is_dir():
+            continue
+        for current, dirs, _ in os.walk(top):
+            dirs[:] = sorted(name for name in dirs if not name.startswith(".") or name == HUB_FOLDER)
+            folder: Path = Path(current)
+            if folder.name != HUB_FOLDER:
+                continue
+            dirs[:] = []
+            viewer: list[Path] = [folder / name for name in (VIEWER_CSS, VIEWER_JS) if (folder / name).is_file()]
+            if folder.resolve() == hub or (folder / HUB_YML).exists() or not viewer:
+                continue
+            target: Path = folder.parent / ANATOMY_FOLDER
+            target.mkdir(exist_ok=True)
+            for path in viewer:
+                if (target / path.name).exists():
+                    remove(path)
+                else:
+                    move(path, target / path.name)
+            if not any(folder.iterdir()):
+                folder.rmdir()
+            renamed += 1
+    move_viewer_attributes(root)
+    return renamed
+
+
+def move_viewer_attributes(root: Path) -> int:
+    """Mark the copies of the viewer in `.anatomy/` as generated in `.gitattributes` at the root of the repository of a hub, in place of the lines
+    that marked them in `.specshub/` before 0.24, when the old copy is gone and the new one is there (BR-31); the number of lines changed."""
+    repository: Path | None = repository_of(root)
+    if repository is None or not (repository / GITATTRIBUTES).is_file():
+        return 0
+    file: Path = repository / GITATTRIBUTES
+    with file.open(encoding="utf-8", newline="") as handle:
+        text: str = handle.read()
+    changed: int = 0
+
+    def replace(match: re.Match[str]) -> str:
+        nonlocal changed
+        # A quoted pattern escapes `\\` and `\"`, as git reads it
+        folder: str = re.sub(r'\\(["\\])', r"\1", match.group(2)) if match.group(1) else match.group(2)
+        if (repository / folder[1:] / HUB_FOLDER / match.group(3)).exists() or not (repository / folder[1:] / ANATOMY_FOLDER / match.group(3)).exists():
+            return match.group(0)
+        changed += 1
+        return f"{match.group(1)}{folder}{ANATOMY_FOLDER}/{match.group(3)}{match.group(4)}"
+
+    lines: list[str] = text.split("\n")
+    new: str = "\n".join(OLD_VIEWER_LINE.sub(replace, line.rstrip("\r")) + ("\r" if line.endswith("\r") else "") for line in lines)
+    if changed:
+        file.write_text(new, encoding="utf-8", newline="")
+    return changed
+
+
+def ignored(root: Path, path: str) -> bool:
+    """Whether git ignores a path under the root of a hub, by every `.gitignore` of its repository, the path there or not; False with no git."""
+    try:
+        return subprocess.run(["git", "-C", str(root), "check-ignore", "-q", "--no-index", path], capture_output=True).returncode == 0
+    except OSError:
+        return False
+
+
+def ignored_hub_note(root: Path) -> None:
+    """A note when the repository of a hub ignores `.specshub/` or `.anatomy/`, the folders of 0.24, as git reads every `.gitignore` of it, or,
+    with no git, when `.gitignore` at the root of the hub names `.uspecs/`, the folder of a hub before 0.24; the migration edits none of them."""
+    file: Path = root / ".gitignore"
+    if repository_of(root) is not None:
+        hidden: list[str] = [name for name, path in ((HUB_FOLDER, f"{HUB_FOLDER}/{HUB_YML}"), (ANATOMY_FOLDER, f"x/{ANATOMY_FOLDER}/{VIEWER_JS}")) if ignored(root, path)]
+        if hidden:
+            NOTES.append(f".gitignore of the repository ignores {' and '.join(f'{name}/' for name in hidden)}, the folder{'s' if len(hidden) > 1 else ''} of 0.24: name {HUB_FOLDER}/ in place of {OLD_HUB_FOLDER}/, and {ANATOMY_FOLDER}/, the folder of the viewer of the anatomy, where it names {HUB_FOLDER}/ for it")
+    elif file.is_file() and OLD_HUB_IGNORED.search(file.read_text(encoding="utf-8")):
+        NOTES.append(f".gitignore names {OLD_HUB_FOLDER}/, the folder of a hub before 0.24: name {HUB_FOLDER}/ in its place, and {ANATOMY_FOLDER}/, the folder of the viewer of the anatomy, where it names {HUB_FOLDER}/ for it")
+
+
 def migrate(root: Path, folders: list[Path], skip: set[Path], config: Path | None, version: str) -> tuple[int, int, int, int, int, int, int]:
     """Rename the indexes of the folders of the specifications, rewrite the links under the root that name them, raise the version in the
-    indexes renamed and in `specshub.yml`, put the rules of the files of rule sets under `## Rules`, move the `ds` of the shells into `design/_index.md`,
+    indexes renamed and in `hub.yml`, put the rules of the files of rule sets under `## Rules`, move the `ds` of the shells into `design/_index.md`,
     and migrate the design to the classes of 0.22; how many indexes, files of links, versions, files of rules, products with shells, channels, and
     designs it changed."""
     renamed: dict[Path, Path] = rename_indexes(folders)

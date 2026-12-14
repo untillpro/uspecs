@@ -22,7 +22,7 @@ fn reindex(hub: Signal<Option<Arc<Hub>>>, mut file_index: Signal<Option<Arc<sear
 }
 
 /// A key of a folder of a project, `project/<p>/dir/<path>`, which has no page: the Scope of its project, the page shown, and the key
-/// itself, whose rows of the tree, down to the component whose path holds the folder, open when the workspace is read.
+/// itself, whose rows of the tree, down to the component whose path holds the folder, open when the specifications hub is read.
 fn folder_scope(key: &str) -> Option<(String, String)> {
     let rest = key.strip_prefix("project/")?;
     let (project, _) = rest.split_once("/dir/")?;
@@ -70,7 +70,7 @@ pub fn App() -> Element {
         tabs.sort_by_key(|tab| !tab.pinned);
         active = tabs.iter().position(|tab| tab.page == shown).unwrap_or(0);
         if let Some(key) = &opened {
-            // A page of the workspace by its place, e.g. `library/code-rules/python#CR-2` or `project/uspecsui`; else an item of a product
+            // A page of the specifications hub by its place, e.g. `library/code-rules/python#CR-2` or `project/uspecsui`; else an item of a product
             let hub_page = ["library", "deliverable/", "project/"].iter().any(|start| key.starts_with(start));
             // A folder, which has no page, the Scope of its project, the folder open in the tree
             let page = match folder_scope(key) {
@@ -106,7 +106,7 @@ pub fn App() -> Element {
     let found_for = use_signal(String::new);
     let folded = use_signal(HashSet::<String>::new);
     let expanded = use_signal(|| saved.expanded.iter().cloned().collect::<HashSet<String>>());
-    // A folder of --open, its rows opened once the workspace is read, as the components over it are known only then
+    // A folder of --open, its rows opened once the specifications hub is read, as the components over it are known only then
     let mut open_folder = use_signal(|| start_open.clone());
     let panel = use_signal(|| saved.panel.tab);
     let todo_who = use_signal(|| saved.panel.who.clone());

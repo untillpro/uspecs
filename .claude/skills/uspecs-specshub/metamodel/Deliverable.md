@@ -20,11 +20,11 @@ A library used as source by another project, e.g. a shared folder that a web app
 
 ### Deliverable-BR-1: Its file
 
-Its file is `<ID>.md`, titled `# <ID>`, in kebab-case, with its description and its bullets `kind`, `delivered`, and `built_from`, and `built_by` and `builds` at most, and nothing after them; each project of `built_from` and `built_by` is linked, and is a project of the workspace; `built_by` names one project.
+Its file is `<ID>.md`, titled `# <ID>`, in kebab-case, with its description and its bullets `kind`, `delivered`, and `built_from`, and `built_by` and `builds` at most, and nothing after them; each project of `built_from` and `built_by` is linked, and is a project of the hub; `built_by` names one project.
 
 - checked_by: tool
-- violation: `- built_from: [order-backend](../projects/order-backend/order-backend.md), platform`, with no project `platform` in the workspace; `- kind: server`
-- fix: the project `platform` added to the workspace and linked; `- kind: server_app`
+- violation: `- built_from: [order-backend](../projects/order-backend/order-backend.md), platform`, with no project `platform` in the hub; `- kind: server`
+- fix: the project `platform` added to the hub and linked; `- kind: server_app`
 
 ### Deliverable-BR-2: A library is released
 

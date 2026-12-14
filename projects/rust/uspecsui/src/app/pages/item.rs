@@ -8,7 +8,7 @@ pub(in crate::app) fn home(model: &Model, state: State, gone: Option<&str>) -> E
     let title = model.product.as_ref().map_or(String::new(), |product| product.title.clone());
     let description = model.product.as_ref().map_or(String::new(), |product| product.description.clone());
     let mut fields = model.product.as_ref().map_or(Vec::new(), |product| product.fields.clone());
-    // The rule sets it takes from the Library, each a link to it there, in a workspace, which has one, in place of their field
+    // The rule sets it takes from the Library, each a link to it there, in a specifications hub, which has one, in place of their field
     let sets = product_sets(state.hub.read().as_ref().and_then(|hub| hub.workspace.as_deref()), model);
     if sets.is_some() {
         fields.retain(|field| field.key != PRODUCT_SETS);

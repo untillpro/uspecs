@@ -136,7 +136,7 @@ pub(super) fn library_chip(state: State, path: &str, label: &str, note: &str) ->
 
 /// The paths in the Library of the rule sets that a product takes, `product-spec-rules/<name>`: those its `product_spec_rule_sets`
 /// names, and the default, which holds for every product, as `Workspace::taken` has them, those with rules alone, each with how many it
-/// holds. None outside a workspace, which has no Library.
+/// holds. None outside a specifications hub, which has no Library.
 pub(super) fn product_sets(workspace: Option<&Workspace>, model: &Model) -> Option<Vec<(String, usize)>> {
     let named: Vec<String> = model
         .product

@@ -24,8 +24,8 @@ The plugin uspecs3 of Claude Code, with every skill it publishes: for now `uspec
 ## Checks
 
 - `uv run .claude/skills/uspecs-specshub/scripts/uspecs.py skill`: the rules of the skill against its checks, the links of its files, and Pyright on its scripts; on `/.claude/skills/`
-- `uv run .claude/skills/uspecs-specshub/scripts/uspecs.py .claude/skills/uspecs-specshub/examples/shop`: the example, a workspace that every change of the skill is checked on; on `/.claude/skills/`
-- `uv run .claude/skills/uspecs-specshub/scripts/uspecs.py .`: the specifications of this workspace, against the skill as it is now; on `/.claude/skills/`
+- `uv run .claude/skills/uspecs-specshub/scripts/uspecs.py .claude/skills/uspecs-specshub/examples/shop`: the example, a hub that every change of the skill is checked on; on `/.claude/skills/`
+- `uv run .claude/skills/uspecs-specshub/scripts/uspecs.py .`: the specifications of this hub, against the skill as it is now; on `/.claude/skills/`
 - `uv run projects/uspecs/tests/test_reserve.py`: `uspecs.py reserve` against bare remotes of its own; on `/.claude/skills/uspecs-specshub/scripts/`, `/projects/uspecs/tests/`
 
 ## Components
@@ -33,7 +33,7 @@ The plugin uspecs3 of Claude Code, with every skill it publishes: for now `uspec
 - MetaModel, `.claude/skills/uspecs-specshub/metamodel/`, `.claude/skills/uspecs-specshub/rules/`, `.claude/skills/uspecs-specshub/_suppl/`: the types of SpecsHub, each a file with its fields and its rules, and the rules across them; in `_suppl/`, for people alone, as `SKILL.md` does not link it, the MetaModel next to the industry and the sources it draws on
 - Format, `.claude/skills/uspecs-specshub/format.md`, `.claude/skills/uspecs-specshub/format/`, `.claude/skills/uspecs-specshub/glossary.md`, `.claude/skills/uspecs-specshub/CHANGELOG.md`: how a specification is written in files, the terms it does not define, and the versions of the format, each with what a specification has to do
 - Procedures, `.claude/skills/uspecs-specshub/SKILL.md`, `.claude/skills/uspecs-specshub/guides/`: what the agent does to create, change, and check a specification
-- Example, `.claude/skills/uspecs-specshub/examples/`: a workspace that every change is checked on
+- Example, `.claude/skills/uspecs-specshub/examples/`: a hub that every change is checked on
 - Plugin, `.claude/.claude-plugin/`, `.claude-plugin/`: the manifest of the plugin and of the marketplace
 - Tests, `projects/uspecs/tests/`: `uspecs.py reserve` against bare remotes of their own
 
@@ -72,5 +72,5 @@ flowchart TD
 
 ## Exposes
 
-- uspecs.py, CLI, `.claude/skills/uspecs-specshub/scripts/uspecs.py`: checks a specification or a workspace, for agents, the CI, and the parity test of uspecsui
+- uspecs.py, CLI, `.claude/skills/uspecs-specshub/scripts/uspecs.py`: checks a specification or a hub, for agents, the CI, and the parity test of uspecsui
 - uspecs-specshub, a skill, `.claude/skills/uspecs-specshub/SKILL.md`: edits and applies specifications in SpecsHub

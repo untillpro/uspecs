@@ -71,7 +71,7 @@ class ItemLoader:
         try:
             return path.relative_to(self.root).as_posix()
         except ValueError:
-            # A file of the Library of the workspace, outside the specification, by its path from it
+            # A file of the Library of the hub, outside the specification, by its path from it
             return Path(os.path.relpath(path, self.root)).as_posix()
 
     def error(self, path: Path, line: int, rule: str, message: str) -> None:

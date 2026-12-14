@@ -1,4 +1,4 @@
-"""A uspecs workspace: `.uspecs/specshub.yml` and `.uspecs/repos.yml`, the specifications they name, the repositories, and the checks of its rules."""
+"""A specifications hub, from its root: `.specshub/hub.yml` and `.specshub/repos.yml`, the specifications they name, the repositories, and the checks of its rules."""
 
 from __future__ import annotations
 
@@ -15,9 +15,13 @@ from .model import CHANGELOG, ENUMS, SPECSHUB, changes_since, version_key
 from .library import RuleSet, Library, Taker, check_indexes, check_takers, read_taker
 from .project import KEBAB, Project, Reporter, list_files
 
-USPECS: str = ".uspecs"
-SPECSHUB_YML: str = "specshub.yml"
+# The folder that marks the root of a hub, and its files
+HUB_FOLDER: str = ".specshub"
+HUB_YML: str = "hub.yml"
 REPOS_YML: str = "repos.yml"
+# The folder of a hub and its first file before 0.24, which the checker and uspecsui read until `uspecs.py fix` moves them, and never write
+OLD_HUB_FOLDER: str = ".uspecs"
+OLD_HUB_YML: str = "specshub.yml"
 DEFAULT_REPOS: str = ".repos"
 WORKSPACE_KEYS: list[str] = ["name", "specshub", "products", "deliverables", "projects", "library", "repos", "index"]
 WORKSPACE_REQUIRED: list[str] = ["name", "specshub", "products", "deliverables", "projects"]
@@ -40,7 +44,7 @@ def scalar(text: str) -> str:
 
 
 def parse_yaml(text: str) -> dict[str, tuple[YamlValue, int]]:
-    """The keys of a YAML file in the subset that `.uspecs/` uses, with their lines: a scalar, a list `[a, b]`, or a block list of scalars or of
+    """The keys of a YAML file in the subset that `.specshub/` uses, with their lines: a scalar, a list `[a, b]`, or a block list of scalars or of
     mappings of scalars."""
     result: dict[str, tuple[YamlValue, int]] = {}
     current: list[str | dict[str, str]] | None = None
@@ -99,11 +103,20 @@ class Repository:
     line: int
 
 
+def config_of(root: Path) -> Path | None:
+    """The first file of the hub whose root is a folder, `.specshub/hub.yml`, or `.uspecs/specshub.yml` of a hub before 0.24 that is not migrated
+    yet; None when the folder is the root of no hub."""
+    for config in (root / HUB_FOLDER / HUB_YML, root / OLD_HUB_FOLDER / OLD_HUB_YML):
+        if config.is_file():
+            return config
+    return None
+
+
 def library_of(folder: Path) -> Path | None:
-    """The folder of the Library of the workspace that holds a folder, from `library:` of its `specshub.yml`; None when it has none."""
+    """The folder of the Library of the hub that holds a folder, from `library:` of its `hub.yml`; None when it has none."""
     for root in [folder, *folder.parents]:
-        config: Path = root / USPECS / SPECSHUB_YML
-        if not config.is_file():
+        config: Path | None = config_of(root)
+        if config is None:
             continue
         try:
             value: tuple[YamlValue, int] | None = parse_yaml(config.read_text(encoding="utf-8")).get("library")
@@ -116,11 +129,11 @@ def library_of(folder: Path) -> Path | None:
 
 
 def index_of(folder: Path) -> str | None:
-    """The name of the index of every folder of the hub that holds a folder, from `index:` of its `specshub.yml`; None when it names none, or
+    """The name of the index of every folder of the hub that holds a folder, from `index:` of its `hub.yml`; None when it names none, or
     none of `_index.md` and `README.md`, which `Workspace.load` reports."""
     for root in [folder, *folder.parents]:
-        config: Path = root / USPECS / SPECSHUB_YML
-        if not config.is_file():
+        config: Path | None = config_of(root)
+        if config is None:
             continue
         try:
             value: tuple[YamlValue, int] | None = parse_yaml(config.read_text(encoding="utf-8")).get("index")
@@ -131,11 +144,11 @@ def index_of(folder: Path) -> str | None:
 
 
 def hub_of(folder: Path) -> tuple[Path, str] | None:
-    """The root of the hub that holds a folder, the folder or the nearest above it with `.uspecs/specshub.yml`, and its name from `name:`, ""
-    when it has none or a wrong one, which `Workspace.load` reports; None when no hub holds the folder."""
+    """The root of the hub that holds a folder, the folder or the nearest above it with `.specshub/hub.yml`, or `.uspecs/specshub.yml` before 0.24,
+    and its name from `name:`, "" when it has none or a wrong one, which `Workspace.load` reports; None when no hub holds the folder."""
     for root in [folder, *folder.parents]:
-        config: Path = root / USPECS / SPECSHUB_YML
-        if not config.is_file():
+        config: Path | None = config_of(root)
+        if config is None:
             continue
         try:
             value: tuple[YamlValue, int] | None = parse_yaml(config.read_text(encoding="utf-8")).get("name")
@@ -160,12 +173,12 @@ def is_project(folder: Path) -> bool:
 
 
 class Workspace(Reporter):
-    """A uspecs workspace, from its root: the folder with `.uspecs/`."""
+    """A specifications hub, from its root: the folder with `.specshub/`, or with `.uspecs/` before 0.24."""
 
     def __init__(self, root: Path) -> None:
         super().__init__(root)
-        self.config: Path = root / USPECS / SPECSHUB_YML
-        self.repos_file: Path = root / USPECS / REPOS_YML
+        self.config: Path = config_of(root) or root / HUB_FOLDER / HUB_YML
+        self.repos_file: Path = self.config.parent / REPOS_YML
         self.repos: str = DEFAULT_REPOS
         self.repositories: list[Repository] = []
         self.products: list[Path] = []
@@ -173,19 +186,21 @@ class Workspace(Reporter):
         self.projects: list[Project] = []
         self.library: Library | None = None
         self.takers: list[Taker] = []
-        # The name of the hub, `name:` of `specshub.yml`, which names the counters of the IDs of its products and its rule sets
+        # The name of the hub, `name:` of `hub.yml`, which names the counters of the IDs of its products and its rule sets
         self.name: str = ""
-        # False when the workspace is written in a newer version of the format than the skill, which then checks nothing more
+        # False when the hub is written in a newer version of the format than the skill, which then checks nothing more
         self.supported: bool = True
 
     @staticmethod
     def holds(folder: Path) -> bool:
-        return (folder / USPECS / SPECSHUB_YML).is_file()
+        return config_of(folder) is not None
 
     def load(self) -> None:
-        for path in sorted((self.root / USPECS).iterdir()):
-            if path.name not in (SPECSHUB_YML, REPOS_YML):
-                self.error(path, 1, "SpecificationsHub-BR-1", f"`{USPECS}/` holds `{SPECSHUB_YML}` and `{REPOS_YML}` alone")
+        if self.config.parent.name == OLD_HUB_FOLDER:
+            self.notes.append(f"{self.rel(self.config)}:1: the folder of a hub before 0.24; run `uspecs.py fix` on the root of the hub, which moves it to `{HUB_FOLDER}/{HUB_YML}`, with `{REPOS_YML}`")
+        for path in sorted(self.config.parent.iterdir()):
+            if path.name not in (self.config.name, REPOS_YML):
+                self.error(path, 1, "SpecificationsHub-BR-1", f"`{self.config.parent.name}/` holds `{self.config.name}` and `{REPOS_YML}` alone")
         try:
             config: dict[str, tuple[YamlValue, int]] = parse_yaml(self.config.read_text(encoding="utf-8"))
         except YamlError as problem:
@@ -193,7 +208,7 @@ class Workspace(Reporter):
             return
         for key, (_, line) in config.items():
             if key not in WORKSPACE_KEYS:
-                self.error(self.config, line, "SpecificationsHub-BR-1", f"`{key}` is no key of {SPECSHUB_YML}; its keys: {', '.join(WORKSPACE_KEYS)}")
+                self.error(self.config, line, "SpecificationsHub-BR-1", f"`{key}` is no key of {self.config.name}; its keys: {', '.join(WORKSPACE_KEYS)}")
         for key in WORKSPACE_REQUIRED:
             if key not in config:
                 example: str = (
@@ -217,7 +232,7 @@ class Workspace(Reporter):
         if "repos" in config:
             repos, line = config["repos"]
             if not isinstance(repos, str) or not repos or repos.startswith(("/", "..")):
-                self.error(self.config, line, "SpecificationsHub-BR-1", "`repos` is a folder, a path from the root of the workspace")
+                self.error(self.config, line, "SpecificationsHub-BR-1", "`repos` is a folder, a path from the root of the hub")
             else:
                 self.repos = repos.strip("/")
         if "index" in config:
@@ -237,7 +252,7 @@ class Workspace(Reporter):
             path, line = config["library"]
             library_folder: Path = self.root / path.strip("/") if isinstance(path, str) else self.root
             if not isinstance(path, str) or not path or path.startswith(("/", "..")):
-                self.error(self.config, line, "SpecificationsHub-BR-1", "`library` is a folder, a path from the root of the workspace, e.g. `specs/library`")
+                self.error(self.config, line, "SpecificationsHub-BR-1", "`library` is a folder, a path from the root of the hub, e.g. `specs/library`")
             elif not library_folder.is_dir():
                 self.error(self.config, line, "SpecificationsHub-BR-2", f"`{path}` of `library` is no folder")
             else:
@@ -249,7 +264,7 @@ class Workspace(Reporter):
     def check_name(self, line: int) -> None:
         """The name of the hub once among the hubs of its repository, which share the branch of the counters of the IDs (SpecificationsHub-BR-1)."""
         done: subprocess.CompletedProcess[str] = subprocess.run(
-            ["git", "-C", str(self.root), "ls-files", "--full-name", "--", ":(top,glob)**/.uspecs/specshub.yml", ":(top).uspecs/specshub.yml"],
+            ["git", "-C", str(self.root), "ls-files", "--full-name", "--", f":(top,glob)**/{HUB_FOLDER}/{HUB_YML}", f":(top){HUB_FOLDER}/{HUB_YML}", f":(top,glob)**/{OLD_HUB_FOLDER}/{OLD_HUB_YML}", f":(top){OLD_HUB_FOLDER}/{OLD_HUB_YML}"],
             capture_output=True,
             encoding="utf-8",
             errors="replace",
@@ -265,7 +280,7 @@ class Workspace(Reporter):
             if other.resolve() == self.config.resolve() or not other.is_file():
                 continue
             found: tuple[Path, str] | None = hub_of(other.parent.parent)
-            if found is not None and found[1] == self.name:
+            if found is not None and found[0].resolve() != self.root.resolve() and found[1] == self.name:
                 self.error(self.config, line, "SpecificationsHub-BR-1", f"`name: {self.name}` names the hub `{listed}` of the repository too")
 
     def check_product_ids(self) -> None:
@@ -287,7 +302,7 @@ class Workspace(Reporter):
         return None
 
     def check_version(self, value: tuple[YamlValue, int] | None) -> bool:
-        """The version of the format that `specshub.yml` names, against the one the skill writes (BR-29); False when it is newer."""
+        """The version of the format that `hub.yml` names, against the one the skill writes (BR-29); False when it is newer."""
         if value is None:
             return True
         version, line = value
@@ -401,7 +416,7 @@ class Workspace(Reporter):
                     self.notes.append(f"{self.rel(project.file)}:{project.root_line}: the code of {project.id} is not there, `{project.root_rel}`; mount {rest[0]} to check its paths")
                     continue
             elif not (project.root or self.root).is_dir():
-                self.error(project.file, project.root_line, "ProjectSpecification-BR-3", f"`{project.root_rel}` is no folder of the workspace")
+                self.error(project.file, project.root_line, "ProjectSpecification-BR-3", f"`{project.root_rel}` is no folder of the hub")
                 continue
             project.check_paths()
             project.check_coverage()
@@ -444,15 +459,15 @@ class Workspace(Reporter):
     # --- uspecs.py repos
 
     def repos_text(self, name: str | None) -> tuple[str, bool]:
-        """The repositories with where they are mounted, the repository of the workspace first, `.`; with a name, or `.`, the folders of that repository
+        """The repositories with where they are mounted, the repository of the hub first, `.`; with a name, or `.`, the folders of that repository
         that no project covers. False when it names none."""
         from .mount import checkout_state
 
         mounted: str = self.repos + "/"
         if name is None:
             own: list[str] = [project.id for project in self.projects if project.root_rel and not project.root_rel.startswith(mounted)]
-            out: list[str] = [f"# The repositories of the workspace, {self.rel(self.repos_file)} mounted in {self.repos}/", ""]
-            out.append(f"- . (workspace): its own; projects: {', '.join(own) or 'none'}")
+            out: list[str] = [f"# The repositories of the hub, {self.rel(self.repos_file)} mounted in {self.repos}/", ""]
+            out.append(f"- . (hub): its own; projects: {', '.join(own) or 'none'}")
             for repository in self.repositories:
                 folder: Path = self.root / self.repos / repository.name
                 covering: list[str] = [project.id for project in self.projects if project.root_rel and project.root_rel.strip("/").startswith(f"{self.repos}/{repository.name}")]

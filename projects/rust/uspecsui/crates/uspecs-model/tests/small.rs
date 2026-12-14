@@ -17,7 +17,7 @@ const FILES: [(&str, &str); 27] = [
     ("design/ds/base/README.md", "# Design system\n\nWhat the channels share.\n\n- type: HTMLDesignSystem\n- themes: light, dark\n- layouts: phone 390x844, tablet 820x1180\n\n- Colour: one accent\n"),
     ("design/ds/base/tokens.css", ":root {}\n"),
     // What the checker writes for readers, in a dot-folder that neither reads
-    ("design/ds/base/.specshub/anatomy.js", "// the viewer\n"),
+    ("design/ds/base/.anatomy/anatomy.js", "// the viewer\n"),
     ("design/ds/base/components/README.md", "# Components\n\nThe shared components.\n"),
     ("design/ds/base/components/Button.md", "# Button: Button\n\nA button.\n\n- status: proposed\n- tag: `shop-button`\n"),
     (

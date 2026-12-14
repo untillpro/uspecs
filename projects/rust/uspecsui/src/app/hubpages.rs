@@ -1,4 +1,4 @@
-//! The pages of a workspace: the Library, a kind of it, a rule set or a design system, a rule, a deliverable, a project, and its scope,
+//! The pages of a specifications hub: the Library, a kind of it, a rule set or a design system, a rule, a deliverable, a project, and its scope,
 //! its architecture, and its rules, each drawn from the Markdown of its file, its links opening the pages they name.
 
 use super::*;
@@ -10,7 +10,7 @@ mod projects;
 use markup::*;
 use projects::*;
 
-/// The file of a page of the workspace, from its root, and the line it starts at.
+/// The file of a page of the specifications hub, from its root, and the line it starts at.
 pub(super) fn hub_file(workspace: &Workspace, key: &str) -> Option<(String, usize)> {
     Some(match workspace.place(key)? {
         ws::Place::Library(library) => (library.index.as_ref().map_or_else(|| library.folder.clone(), |index| index.path.clone()), 1),
@@ -32,7 +32,7 @@ pub(super) fn hub_file(workspace: &Workspace, key: &str) -> Option<(String, usiz
     })
 }
 
-/// What a tab of a page of the workspace names: its mark, its label, and its title.
+/// What a tab of a page of the specifications hub names: its mark, its label, and its title.
 pub(super) fn hub_label(hub: &Hub, key: &str) -> (Element, String, String) {
     let Some(workspace) = hub.workspace.as_ref() else { return (rsx! {}, key.to_string(), String::new()) };
     match workspace.place(key) {
@@ -80,7 +80,7 @@ fn part_title(part: &str) -> &'static str {
     }
 }
 
-/// The breadcrumbs of a page of the workspace: the hub, its section, and what holds it.
+/// The breadcrumbs of a page of the specifications hub: the hub, its section, and what holds it.
 pub(super) fn hub_crumbs(hub: &Hub, state: State, key: &str) -> Element {
     let Some(workspace) = hub.workspace.as_ref() else { return rsx! {} };
     let library = || ("Library".to_string(), Some(Page::Hub("library".to_string())));
@@ -156,17 +156,17 @@ fn topic_title(set: &RuleSet, rule: &Rule) -> String {
     set.topics.iter().find(|topic| topic.path == rule.path).map_or_else(String::new, |topic| topic.title.clone())
 }
 
-/// What draws a page of the workspace: the hub, for the links to its products, the workspace, and the state.
+/// What draws a page of the specifications hub: the hub, for the links to its products, the specifications hub, and the state.
 struct Draw<'a> {
     hub: &'a Hub,
     workspace: &'a Workspace,
     state: State,
 }
 
-/// The page of the workspace that a key names.
+/// The page of the specifications hub that a key names.
 pub(super) fn hub_page(hub: &Hub, state: State, key: &str) -> Element {
     let Some(workspace) = hub.workspace.as_ref() else {
-        return rsx! { p { class: "status", "This folder is no workspace." } };
+        return rsx! { p { class: "status", "This folder is in no specifications hub." } };
     };
     let draw = Draw { hub, workspace, state };
     match workspace.place(key) {
@@ -186,7 +186,7 @@ pub(super) fn hub_page(hub: &Hub, state: State, key: &str) -> Element {
         // folder open in the tree
         Some(ws::Place::Dir(project, _)) => part_page(&draw, &format!("project/{}/scope", project.name), project, "scope"),
         Some(ws::Place::File(project, path)) => rsx! { FilePage { key: "{key}", project: project.name.clone(), path } },
-        None => rsx! { p { class: "status", "{key} is not in the workspace." } },
+        None => rsx! { p { class: "status", "{key} is not in the specifications hub." } },
     }
 }
 
@@ -212,7 +212,7 @@ fn head(kind: Element, words: &str, place: &str, file: &str, id: &str, name: &st
     }
 }
 
-/// The star of a page of the workspace, in its head.
+/// The star of a page of the specifications hub, in its head.
 fn page_star(draw: &Draw, key: &str) -> Element {
     let starred = draw.state.is_starred(&Star::Hub(key.to_string()));
     let name = key.rsplit(['/', '#']).next().unwrap_or(key);

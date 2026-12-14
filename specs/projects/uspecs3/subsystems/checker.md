@@ -1,6 +1,6 @@
 # Checker
 
-`uspecs.py` and its modules: it checks, fixes, and queries a specification or a workspace, mounts and branches its repositories, runs the checks of its projects, reserves IDs, and checks the skill itself.
+`uspecs.py` and its modules: it checks, fixes, and queries a specification or a hub, mounts and branches its repositories, runs the checks of its projects, reserves IDs, and checks the skill itself.
 
 - path: `.claude/skills/uspecs-specshub/scripts/`
 
@@ -16,20 +16,20 @@
 - Overview, `.claude/skills/uspecs-specshub/scripts/_lib/overview_sections.py`, `.claude/skills/uspecs-specshub/scripts/_lib/overview.py`: `.overview.md` of a product, written and checked, and the list of every file that the checker writes
 - Specification, `.claude/skills/uspecs-specshub/scripts/_lib/prd.py`: `Prd`, the top of the stack, whose `check` runs every check of a product in its order
 - Marks, `.claude/skills/uspecs-specshub/scripts/_lib/generated.py`: the files that the checker writes marked as generated in `.gitattributes`, as `git check-attr` reads them
-- Workspace, `.claude/skills/uspecs-specshub/scripts/_lib/workspace.py`: `.uspecs/specshub.yml` and `repos.yml`, parsed by a YAML reader of its own, and the checks across the specifications
+- Workspace, `.claude/skills/uspecs-specshub/scripts/_lib/workspace.py`: `.specshub/hub.yml` and `repos.yml`, or `.uspecs/specshub.yml` of a hub before 0.24 until it is migrated, parsed by a YAML reader of its own, and the checks across the specifications
 - Projects, `.claude/skills/uspecs-specshub/scripts/_lib/project.py`, `.claude/skills/uspecs-specshub/scripts/_lib/flows.py`: a project specification, its subsystems, issues, scope, and flows, the nodes and arrows of their diagrams and their foundation parts in `flows.py`, and `Reporter`, which the Workspace and the Library report through
 - Deliverables, `.claude/skills/uspecs-specshub/scripts/_lib/deliverables.py`: the deliverables, and `deliverables.md` of each product, from the `ProductFacts` that the CLI gathers
 - Library, `.claude/skills/uspecs-specshub/scripts/_lib/library.py`: the rule sets of the Library and the own ones, which takes which, and `uspecs.py rules`
 - Run, `.claude/skills/uspecs-specshub/scripts/_lib/run.py`: `uspecs.py run`, the files changed mapped to the projects by their scopes, and their `## Checks` run
 - Mount, `.claude/skills/uspecs-specshub/scripts/_lib/mount.py`: `uspecs.py mount` and `uspecs.py branch`, a bare clone per URL in the profile, worktrees, and the links of `.repos/`
-- Migrate, `.claude/skills/uspecs-specshub/scripts/_lib/migrate.py`, `.claude/skills/uspecs-specshub/scripts/_lib/migrate_design.py`: the files of an older version of the format rewritten, before `fix` and `approve` load them
+- Migrate, `.claude/skills/uspecs-specshub/scripts/_lib/migrate.py`, `.claude/skills/uspecs-specshub/scripts/_lib/migrate_design.py`: the files of an older version of the format rewritten, before `fix` and `approve` load them: the folder of the viewer of each design system renamed to `.anatomy/`, then `.uspecs/` of a hub moved to `.specshub/`, by `git mv` where git tracks them
 - Reserve, `.claude/skills/uspecs-specshub/scripts/_lib/reserve.py`: the next numbers of a series, on the branch `_uspecs-ids` of the remote, pushed with a lease, retried on a race
 - Query, `.claude/skills/uspecs-specshub/scripts/_lib/query.py`: `uspecs.py metamodel`, `index`, `find`, and `show`, which change nothing
 - Skill, `.claude/skills/uspecs-specshub/scripts/_lib/skill.py`, `.claude/skills/uspecs-specshub/scripts/pyrightconfig.json`: `uspecs.py skill`, the rules of the skill against the rule IDs that the checks report, read from the code by `ast`, its links, and Pyright
 
 ## Flows
 
-A product is one object, `Prd`, whose class stacks Loading, Fix, Checks, Design, Overview, and Specification, each a layer of mixins that calls the layers under it on the same object and never one above; a product never loads its workspace, nor the workspace a product: the CLI loads each, and hands the Workspace the `ProductFacts` of each product. No check prints: each reports an error that names its rule, and the CLI prints them, as Run and Mount print their own progress. The CLI is a foundation part, with a diagram of its own.
+A product is one object, `Prd`, whose class stacks Loading, Fix, Checks, Design, Overview, and Specification, each a layer of mixins that calls the layers under it on the same object and never one above; a product never loads its hub, nor the hub a product: the CLI loads each, and hands the Workspace the `ProductFacts` of each product. No check prints: each reports an error that names its rule, and the CLI prints them, as Run and Mount print their own progress. The CLI is a foundation part, with a diagram of its own.
 
 ```mermaid
 flowchart TD

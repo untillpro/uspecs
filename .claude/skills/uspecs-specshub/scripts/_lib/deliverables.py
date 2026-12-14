@@ -1,4 +1,4 @@
-"""The deliverables of a workspace, and the ProductDeliverables of a product, `deliverables.md`: their files, and the checks of their rules."""
+"""The deliverables of a hub, and the ProductDeliverables of a product, `deliverables.md`: their files, and the checks of their rules."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ FIELD: re.Pattern[str] = re.compile(r"([a-z_]+): ?(.*)")
 
 @dataclass
 class ProductFacts:
-    """What the checks of a workspace need of a product specification: its actors, its external systems, the links of its files, and its channels."""
+    """What the checks of a hub need of a product specification: its actors, its external systems, the links of its files, and its channels."""
 
     folder: Path
     actors: set[str]
@@ -33,7 +33,7 @@ class ProductFacts:
 
 @dataclass
 class Deliverable:
-    """A file of the deliverables of a workspace."""
+    """A file of the deliverables of a hub."""
 
     file: Path
     id: str
@@ -95,11 +95,11 @@ def read_deliverable(file: Path, report: Reporter, kinds: frozenset[str]) -> Del
 
 
 def check_deliverable(deliverable: Deliverable, report: Reporter, projects: set[Path]) -> None:
-    """Each project of `built_from` and `built_by` is a project of the workspace."""
+    """Each project of `built_from` and `built_by` is a project of the hub."""
     named: list[tuple[str, int]] = deliverable.built_from + ([deliverable.built_by] if deliverable.built_by else [])
     for target, line in named:
         if (deliverable.file.parent / target.split("#")[0]).resolve() not in projects:
-            report.error(deliverable.file, line, "Deliverable-BR-1", f"{target} names no project of the workspace")
+            report.error(deliverable.file, line, "Deliverable-BR-1", f"{target} names no project of the hub")
 
 
 def channels_of(line: str) -> list[str]:
@@ -131,7 +131,7 @@ def check_product_deliverables(facts: ProductFacts, report: Reporter, deliverabl
             link = re.match(r"- \[([^\]]+)\]\(([^)\s]+)\): \S", line)
             target: Deliverable | None = deliverables.get((file.parent / link.group(2)).resolve()) if link else None
             if link is None or target is None:
-                report.error(file, number, "ProductDeliverables-BR-1", f"a line of `## {DELIVERABLES_TITLE}` is a deliverable of the workspace, its ID linked to its file, then a colon and what it does for the product: {line}")
+                report.error(file, number, "ProductDeliverables-BR-1", f"a line of `## {DELIVERABLES_TITLE}` is a deliverable of the hub, its ID linked to its file, then a colon and what it does for the product: {line}")
             else:
                 listed[target.id] = target
             # The channels of the product that it provides, after `; channels:`, by their IDs

@@ -1,6 +1,6 @@
 # Hub
 
-The specifications that a window opens, shown whole: its products, its Library, its deliverables, and its projects, as `specshub.yml` of a uspecs workspace names them; or a folder of products, or one product, a hub of its products alone.
+The specifications that a window opens, shown whole: its products, its Library, its deliverables, and its projects, as `.specshub/hub.yml` of a specifications hub names them; or a folder of products, or one product, a hub of its products alone.
 
 - status: approved
 - type: Entity
@@ -8,7 +8,7 @@ The specifications that a window opens, shown whole: its products, its Library, 
 - fields:
   - name: string(255), the name of the folder of its repository, which the line of the hub in the tree shows
   - products*: [`Product`], in the order of their names
-  - library?: [`Library`], what its products and projects share, always one in a workspace
+  - library?: [`Library`], what its products and projects share, always one in a specifications hub
   - deliverables*: [`Deliverable`], in the order of their IDs
   - projects*: [`Project`], in the order of their IDs
 
@@ -24,15 +24,15 @@ The products of a hub are the folder opened, when it is a product; else its subf
   - [Maxim]
 - status: approved
 
-### Hub-BR-2: A workspace
+### Hub-BR-2: A specifications hub
 
-A folder with `.uspecs/specshub.yml` at its root, or under one, is a uspecs workspace, and its hub holds what `specshub.yml` names: the products of `products:`, the deliverables of `deliverables:`, the projects of `projects:`, and the Library of `library:`, or of `specs/library` when it names none, as `uspecs.py` reads them, each read and checked, its problems those that `uspecs.py` reports; Hub-BR-1 finds the products of a folder that is no workspace, which has no Library, no deliverables, and no projects.
+A folder with `.specshub/hub.yml` at its root, or `.uspecs/specshub.yml` of a hub before 0.24 until `uspecs.py fix` moves it, or a folder under one, is in a specifications hub, and its hub holds what `hub.yml` names: the products of `products:`, the deliverables of `deliverables:`, the projects of `projects:`, and the Library of `library:`, or of `specs/library` when it names none, as `uspecs.py` reads them, each read and checked, its problems those that `uspecs.py` reports; Hub-BR-1 finds the products of a folder that is in no specifications hub, which has no Library, no deliverables, and no projects.
 
 - upstreams:
   - [Maxim]
 - status: approved
 
-The tree shows the Library of a workspace whatever its folder holds, so that what it is for is seen from the first hub: an empty folder, or none, is a Library with its kinds and their defaults, empty.
+The tree shows the Library of a specifications hub whatever its folder holds, so that what it is for is seen from the first hub: an empty folder, or none, is a Library with its kinds and their defaults, empty.
 
 [`Product`]: Product.md
 [`Library`]: Library.md

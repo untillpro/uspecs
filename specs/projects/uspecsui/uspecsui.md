@@ -26,7 +26,7 @@ The viewer of the specifications, a desktop app in Rust with Dioxus, and its npm
 ## Components
 
 - Model, `crates/uspecs-model/`: reads a specification into its model, its items and their links; `tests/parity.rs` checks it against `uspecs.py`
-- Hub, `src/hub.rs`, `src/watch.rs`, `src/workspace.rs`, `src/workspace/`, `src/search.rs`: the products of a folder, or of the workspace it is in, with its Library, its deliverables, and its projects, read off the UI thread, and read again when their files change; the files of the Scope of each project listed and searched on threads of their own, with the crates of ripgrep
+- Hub, `src/hub.rs`, `src/watch.rs`, `src/workspace.rs`, `src/workspace/`, `src/search.rs`: the products of a folder, or of the hub it is in, with its Library, its deliverables, and its projects, read off the UI thread, and read again when their files change; the files of the Scope of each project listed and searched on threads of their own, with the crates of ripgrep
 - State, `src/state.rs`, `src/settings.rs`: what the app keeps between runs, and what the person chooses
 - Launcher, `npm/`, `scripts/`: the npm package, its launcher, and the staging of its app
 - Installer, `install/`: installs the alpha on Windows and on macOS
@@ -60,7 +60,7 @@ flowchart TD
   installer -->|the folder to open| app
   app -->|the folder, on a thread of its own, the text searched| hub
   specs -->|the paths changed| hub
-  hub -->|reads the workspace, Library, projects| specs
+  hub -->|reads the hub, Library, projects| specs
   hub -->|a product's folder| model
   model -->|reads a product's files| specs
   hub -->|snapshots of the hub, matches, off the UI thread| app

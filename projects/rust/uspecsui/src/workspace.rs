@@ -1,12 +1,14 @@
-//! The workspace of a hub, as `.uspecs/specshub.yml` names its folders: beside its products, which have models of their own, its Library,
+//! The folders of a hub, as `.specshub/hub.yml` names them: beside its products, which have models of their own, its Library,
 //! with its design systems and its rule sets, its deliverables, and its projects, each read as the Markdown of its files, off the UI thread.
 //!
-//! The pages of the workspace are keyed by their place in it: `library`, `library/code-rules`, `library/code-rules/python`, a rule
+//! The pages of the specifications hub are keyed by their place in it: `library`, `library/code-rules`, `library/code-rules/python`, a rule
 //! `library/code-rules/python#CR-2`, `deliverable/uspecsui`, `project/uspecs3`, its parts `project/uspecs3/scope`,
 //! `project/uspecs3/architecture`, `project/uspecs3/rules`, and a rule of its own `project/uspecsui#CR-1`.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+
+use uspecs_model::hub_config;
 
 mod reader;
 mod scope;
@@ -14,10 +16,7 @@ mod scope;
 pub use reader::*;
 pub use scope::*;
 
-/// The file that makes a folder a workspace.
-pub const CONFIG: &str = ".uspecs/specshub.yml";
-
-/// The folders of a workspace, relative to its root, as its config names them.
+/// The folders of a hub, relative to its root, as its config names them.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Config {
     pub name: Option<String>,
@@ -27,7 +26,7 @@ pub struct Config {
     pub library: Option<String>,
 }
 
-/// The config of a workspace: each key a value or a list in brackets, `products: [specs/products]`, comments and anything else skipped.
+/// The config of a specifications hub: each key a value or a list in brackets, `products: [specs/products]`, comments and anything else skipped.
 pub fn parse_config(text: &str) -> Config {
     let mut config = Config::default();
     for line in text.lines() {
@@ -53,9 +52,9 @@ pub fn parse_config(text: &str) -> Config {
     config
 }
 
-/// The root of the workspace that a folder is in: the folder, or the nearest above it, with `.uspecs/specshub.yml`.
+/// The root of the specifications hub that a folder is in: the folder, or the nearest above it, with `.specshub/hub.yml`, or `.uspecs/specshub.yml` before 0.24.
 pub fn root_of(folder: &Path) -> Option<PathBuf> {
-    folder.ancestors().find(|folder| folder.join(CONFIG).is_file()).map(Path::to_path_buf)
+    folder.ancestors().find(|folder| hub_config(folder).is_some()).map(Path::to_path_buf)
 }
 
 /// What `--open` names, by its hub too: `<hub>/<product>:<id>` is `<product>:<id>` of the hub whose `name:` is `<hub>`, as the counters
@@ -70,12 +69,12 @@ pub fn unhub(open: &str, hub: Option<&str>) -> Result<String, String> {
     }
 }
 
-/// The config of the workspace at a root.
+/// The config of the specifications hub at a root.
 pub fn config_of(root: &Path) -> Option<Config> {
-    std::fs::read_to_string(root.join(CONFIG)).ok().map(|text| parse_config(&text))
+    hub_config(root).and_then(|config| std::fs::read_to_string(config).ok()).map(|text| parse_config(&text))
 }
 
-/// A Markdown file of the workspace: its path from the root, its title, its description, its fields, `- key: value` after the
+/// A Markdown file of the specifications hub: its path from the root, its title, its description, its fields, `- key: value` after the
 /// description, and its sections, each by its `##` heading.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Doc {
@@ -285,7 +284,7 @@ pub struct Component {
     pub name: String,
     pub paths: Vec<String>,
     pub what: String,
-    /// The file that lists it, from the root of the workspace, and its line there.
+    /// The file that lists it, from the root of the specifications hub, and its line there.
     pub path: String,
     pub line: usize,
     pub subsystem: bool,
@@ -362,7 +361,7 @@ pub struct Workspace {
     pub projects: Vec<Project>,
 }
 
-/// What a key of a page names in the workspace.
+/// What a key of a page names in the specifications hub.
 pub enum Place<'a> {
     Library(&'a Library),
     Kind(&'a LibraryKind),

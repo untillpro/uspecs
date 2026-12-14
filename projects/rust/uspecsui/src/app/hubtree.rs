@@ -1,4 +1,4 @@
-//! The sections of the tree of a hub: Products, a row per product with its collections under it, then, in a workspace, the Library,
+//! The sections of the tree of a hub: Products, a row per product with its collections under it, then, in a specifications hub, the Library,
 //! with its kinds, their rule sets, their topics, and their rules, the deliverables, and the projects, each with its architecture, the
 //! files at the root of its scope, and its rules. A section and a kind of the Library are open until closed, by a key of their own in
 //! `State::expanded`, `~` before the key of the section; everything else opens by its key there, as a group of a product does.
@@ -23,7 +23,7 @@ pub(super) fn kind_key(folder: &str) -> String {
     format!("@kind:{folder}")
 }
 
-/// The key of a row of the workspace that opens, by the key of its page, or by the path of a topic.
+/// The key of a row of the specifications hub that opens, by the key of its page, or by the path of a topic.
 pub(super) fn ws_key(key: &str) -> String {
     format!("@ws:{key}")
 }
@@ -33,7 +33,7 @@ pub(super) fn is_shut(expanded: &HashSet<String>, key: &str) -> bool {
     expanded.contains(&format!("{CLOSED}{key}"))
 }
 
-/// The rows of the tree down to a page of the workspace, which open when it opens.
+/// The rows of the tree down to a page of the specifications hub, which open when it opens.
 pub(super) fn hub_reveal(hub: &Hub, key: &str) -> Vec<String> {
     let Some(workspace) = hub.workspace.as_ref() else { return Vec::new() };
     let path = key.split('#').next().unwrap_or_default();
@@ -157,7 +157,7 @@ pub(super) fn chain<'a>(level: &'a [ws::Component], name: &str) -> Vec<&'a ws::C
     Vec::new()
 }
 
-/// What a star of a page of the workspace is kept as in Starred and in a workset, before the key of its page, so that it names no
+/// What a star of a page of the specifications hub is kept as in Starred and in a workset, before the key of its page, so that it names no
 /// product and no item of one.
 pub(super) const HUB_STAR: &str = "@hub:";
 
@@ -172,8 +172,8 @@ pub(super) fn section_star(state: State, name: &str, starred: bool) -> Element {
     star_button(state, Star::Hub(name.to_lowercase()), name, starred)
 }
 
-/// What the sections of the workspace share: the workspace, the page open, the rows open, and the text searched, in lower case, the
-/// rows of the workspace showing only what holds it; the pages starred, by their keys; and, with Starred only or a workset shown, the
+/// What the sections of the specifications hub share: the specifications hub, the page open, the rows open, and the text searched, in lower case, the
+/// rows of the specifications hub showing only what holds it; the pages starred, by their keys; and, with Starred only or a workset shown, the
 /// keys of each, a row showing when each holds it or what is over it.
 pub(super) struct HubView<'a> {
     pub(super) workspace: &'a Workspace,
@@ -184,12 +184,12 @@ pub(super) struct HubView<'a> {
     pub(super) stars: BTreeSet<String>,
     pub(super) listed: Option<Vec<BTreeSet<String>>>,
     /// The folders and the files that match the search, by names or by contents, under the Scope of their projects; and whether it
-    /// searches by contents, which matches nothing else of the workspace.
+    /// searches by contents, which matches nothing else of the specifications hub.
     pub(super) files: Arc<search::FileFound>,
     pub(super) contents: bool,
 }
 
-/// The keys of the pages of the workspace among keys of Starred or of a workset.
+/// The keys of the pages of the specifications hub among keys of Starred or of a workset.
 pub(super) fn hub_stars<'a>(keys: impl IntoIterator<Item = &'a String>) -> BTreeSet<String> {
     keys.into_iter().filter_map(|key| key.strip_prefix(HUB_STAR)).map(str::to_string).collect()
 }
@@ -223,7 +223,7 @@ impl HubView<'_> {
         !self.text.is_empty() || self.contents
     }
 
-    /// Whether words hold the text of Names; by contents, nothing of the workspace but its files matches.
+    /// Whether words hold the text of Names; by contents, nothing of the specifications hub but its files matches.
     fn hit(&self, words: &[&str]) -> bool {
         !self.contents && (self.text.is_empty() || words.iter().any(|word| word.to_lowercase().contains(&self.text)))
     }
@@ -275,7 +275,7 @@ impl HubView<'_> {
         fold_button(self.state, self.expanded, own.map(str::to_string), under, name)
     }
 
-    /// The rows that match, of the sections of the workspace.
+    /// The rows that match, of the sections of the specifications hub.
     pub(super) fn matches(&self) -> usize {
         if self.text.is_empty() {
             return 0;
@@ -320,14 +320,14 @@ pub(super) fn section_head(state: State, name: &str, count: usize, open: bool, t
     }
 }
 
-/// A row of the workspace: its twisty, when it opens, by `toggle`; its mark; its ID or name; what it is, muted; its count and its
+/// A row of the specifications hub: its twisty, when it opens, by `toggle`; its mark; its ID or name; what it is, muted; its count and its
 /// status; a click opens its page, if it has one, else opens or closes it, and a right click its menu.
 #[allow(clippy::too_many_arguments)]
 fn ws_row(view: &HubView, key: &str, depth: usize, toggle: Option<(String, bool)>, mark: Element, id: &str, name: &str, count: Option<usize>, status: &str, target: Option<Page>, class: &str) -> Element {
     ws_row_full(view, key, depth, toggle, mark, id, name, count, status, target, class, false, "")
 }
 
-/// A row of the workspace, as `ws_row` draws it, with its star when `star`, the star of the page it opens, and a note after its
+/// A row of the specifications hub, as `ws_row` draws it, with its star when `star`, the star of the page it opens, and a note after its
 /// name, faint, such as the component that a folder is of.
 #[allow(clippy::too_many_arguments)]
 fn ws_row_full(

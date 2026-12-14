@@ -339,7 +339,7 @@ def open_layout(readme: Path, systems: dict[str, Path]) -> bool:
     own: Path = readme.parent.parent.parent / "ds" / named
     system: Path | None = systems.get(named) or (own if named and (own / index_name()).is_file() else None)
     if "layouts" not in fields and system is None:
-        NOTES.append(f"{readme.parent.name}/{index_name()}: `- layout: {opens.strip()}` is kept, as its design system `{named}` is not found; write `- layouts:`, the layout it opens in first, by hand, or run `fix` on the root of the workspace")
+        NOTES.append(f"{readme.parent.name}/{index_name()}: `- layout: {opens.strip()}` is kept, as its design system `{named}` is not found; write `- layouts:`, the layout it opens in first, by hand, or run `fix` on the root of the hub")
         return False
     others: list[str] = names_field(read(system / index_name()), "layouts") if system is not None and (system / index_name()).is_file() else []
     if "layouts" in fields:
@@ -415,8 +415,8 @@ def migrate_channel(folder: Path, system: str | None, systems: dict[str, Path]) 
 
 
 def library_systems(folders: list[Path]) -> dict[str, Path]:
-    """The design systems of the Library under the folders, `design-systems/<name>/`, by their names, and those of the Library of the workspace
-    that holds each folder, `library:` of its `specshub.yml`, when only a product is migrated."""
+    """The design systems of the Library under the folders, `design-systems/<name>/`, by their names, and those of the Library of the hub
+    that holds each folder, `library:` of its `hub.yml`, when only a product is migrated."""
     found: dict[str, Path] = {}
     tops: list[Path] = list(folders)
     for top in folders:
@@ -440,7 +440,6 @@ def library_systems(folders: list[Path]) -> dict[str, Path]:
 def migrate_design(folders: list[Path]) -> tuple[int, int]:
     """Migrate the design of each product under the folders, and the design systems of the Library under them; how many channels and how many
     products, or design systems of the Library, it changed."""
-    NOTES.clear()
     library: dict[str, Path] = library_systems(folders)
     channels_changed: int = 0
     changed: int = 0

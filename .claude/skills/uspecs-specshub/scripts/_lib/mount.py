@@ -1,7 +1,7 @@
-"""`uspecs.py mount` and `uspecs.py branch`: the code repositories of a workspace in the profile, and `.repos/` links to them (SpecificationsHub).
+"""`uspecs.py mount` and `uspecs.py branch`: the code repositories of a hub in the profile, and `.repos/` links to them (SpecificationsHub).
 
 The store of a repository is a bare clone per URL, `<data>/<host>/<owner>/<repo>.git`, shared by every hub and every checkout of the machine; its
-checkouts are worktrees of it, `<data>/<host>/<owner>/<repo>/<branch>`, the default branch the shared one; `.repos/<name>` of a workspace is a link
+checkouts are worktrees of it, `<data>/<host>/<owner>/<repo>/<branch>`, the default branch the shared one; `.repos/<name>` of a hub is a link
 to one of them, a junction on Windows, which needs no rights, and a symbolic link elsewhere. A folder that is no link is a clone of its own, which
 mounting leaves as it is."""
 
@@ -178,7 +178,7 @@ def select(workspace: Workspace, names: list[str]) -> tuple[list[Repository], li
 
 
 def mount(workspace: Workspace, names: list[str], update: bool) -> list[Outcome]:
-    """Mount the repositories of a workspace: the bare clone, the checkout of the default branch, and the link of `.repos/` to it; with update,
+    """Mount the repositories of a hub: the bare clone, the checkout of the default branch, and the link of `.repos/` to it; with update,
     each checkout of the default branch pulled."""
     chosen, unknown = select(workspace, names)
     outcomes: list[Outcome] = [Outcome(name, "no repository of repos.yml", True) for name in unknown]

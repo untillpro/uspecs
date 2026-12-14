@@ -1,6 +1,6 @@
 # SpecificationsHub
 
-A collection of specifications: the products, the deliverables they run on, and the projects that build them; a specification of specifications, which links each level to the one under it alone. It is held by a uspecs workspace, the repository with `.uspecs/` at its root, where people and agents work on products and on the software projects that implement them. `.uspecs/` holds two files alone, `specshub.yml` and `repos.yml`; the specifications sit in folders of their own, by default `specs/products/`, `specs/deliverables/`, and `specs/projects/`; the code repositories of `repos.yml` are mounted in the folder that `repos` names, each at `<repos>/<name>`, which git ignores. `uspecs.py` takes the root of the workspace in place of the folder of one product, and checks every specification of it, see [format.md](../format/hub.md#workspace).
+A collection of specifications: the products, the deliverables they run on, and the projects that build them; a specification of specifications, which links each level to the one under it alone. Its root is the folder with `.specshub/`, where people and agents work on products and on the software projects that implement them, and a repository may hold several hubs. `.specshub/` holds two files alone, `hub.yml` and `repos.yml`, `.uspecs/` with `specshub.yml` before 0.24, which `uspecs.py fix` moves; the specifications sit in folders of their own, by default `specs/products/`, `specs/deliverables/`, and `specs/projects/`; the code repositories of `repos.yml` are mounted in the folder that `repos` names, each at `<repos>/<name>`, which git ignores. `uspecs.py` takes the root of the hub in place of the folder of one product, and checks every specification of it, see [format.md](../format/hub.md#root).
 
 - extends: [Specification](Specification.md)
 
@@ -9,23 +9,23 @@ A collection of specifications: the products, the deliverables they run on, and 
 | Field                                        | Written | Meaning                                                                                                                                                      |
 | -------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `name`                                       | yaml    | The name of the hub, in kebab-case, once among the hubs of its repository, e.g. `ordering`: it names the counters of the IDs of its products and its rule sets, `<hub>/<product>/<series>`, see [Reserve IDs](../SKILL.md#reserve-ids); `uspecs.py fix` adds it, from the folder of the root of the hub |
-| `specshub`                                   | yaml    | The version of the format that the hub is written in, `specshub: "0.20"`, in `specshub.yml`, as the frontmatter of a product names it, [BR-29](../rules/BR-29.md) |
-| `products: ProductSpecification*`                         | yaml    | `products:` of `specshub.yml`, a list of paths from the root of the workspace, required, `[]` for none: each a product specification, or a folder whose subfolders are product specifications, e.g. `specs/products` |
-| `projects: ProjectSpecification*`            | yaml    | `projects:` of `specshub.yml`, in the same form, required: each a project specification, or a folder of them, e.g. `specs/projects`                           |
-| `deliverables: Deliverable*`                 | yaml    | `deliverables:` of `specshub.yml`, in the same form, required: each a deliverable, a file, or a folder of them, e.g. `specs/deliverables`                     |
-| `library: LibrarySpecification` (optional) | yaml | `library:` of `specshub.yml`, one folder from the root of the workspace, e.g. `specs/library`: what its products and projects share, see [LibrarySpecification](LibrarySpecification.md) |
-| `repos` (optional)                           | yaml    | `repos:` of `specshub.yml`, the folder where the repositories are mounted, `.repos` by default                                                               |
-| `index` (optional)                           | yaml    | `index:` of `specshub.yml`, the name of the index of every folder of its specifications, `_index.md` by default, or `README.md`, which GitHub shows when a folder is opened, see [BR-11](../rules/BR-11.md) |
-| `repositories: Repository*`                  | yaml    | `repos:` of `repos.yml`, a list, each with `name`, the folder it is mounted in, `url`, and `default_branch`; `repos.yml` may be left out when it lists none; `uspecs.py mount` links `.repos/<name>` to the checkout of `default_branch` of a bare clone in the profile, keyed by `url`, see [format.md](../format/hub.md#workspace)   |
+| `specshub`                                   | yaml    | The version of the format that the hub is written in, `specshub: "0.20"`, in `hub.yml`, as the frontmatter of a product names it, [BR-29](../rules/BR-29.md) |
+| `products: ProductSpecification*`                         | yaml    | `products:` of `hub.yml`, a list of paths from the root of the hub, required, `[]` for none: each a product specification, or a folder whose subfolders are product specifications, e.g. `specs/products` |
+| `projects: ProjectSpecification*`            | yaml    | `projects:` of `hub.yml`, in the same form, required: each a project specification, or a folder of them, e.g. `specs/projects`                           |
+| `deliverables: Deliverable*`                 | yaml    | `deliverables:` of `hub.yml`, in the same form, required: each a deliverable, a file, or a folder of them, e.g. `specs/deliverables`                     |
+| `library: LibrarySpecification` (optional) | yaml | `library:` of `hub.yml`, one folder from the root of the hub, e.g. `specs/library`: what its products and projects share, see [LibrarySpecification](LibrarySpecification.md) |
+| `repos` (optional)                           | yaml    | `repos:` of `hub.yml`, the folder where the repositories are mounted, `.repos` by default                                                               |
+| `index` (optional)                           | yaml    | `index:` of `hub.yml`, the name of the index of every folder of its specifications, `_index.md` by default, or `README.md`, which GitHub shows when a folder is opened, see [BR-11](../rules/BR-11.md) |
+| `repositories: Repository*`                  | yaml    | `repos:` of `repos.yml`, a list, each with `name`, the folder it is mounted in, `url`, and `default_branch`; `repos.yml` may be left out when it lists none; `uspecs.py mount` links `.repos/<name>` to the checkout of `default_branch` of a bare clone in the profile, keyed by `url`, see [format.md](../format/hub.md#root)   |
 
 ## Rules
 
 ### SpecificationsHub-BR-1: Its files
 
-`.uspecs/` holds `specshub.yml`, and `repos.yml` when the workspace has repositories, and nothing else; `specshub.yml` has `name`, in kebab-case and once among the hubs of its repository, `specshub`, `products`, `deliverables`, and `projects`, and `library`, `repos`, and `index` at most, `index` `_index.md` or `README.md`, and `repos.yml` a list `repos`, each with `name`, `url`, and `default_branch`, its name once.
+`.specshub/` holds `hub.yml`, and `repos.yml` when the hub has repositories, and nothing else; `hub.yml` has `name`, in kebab-case and once among the hubs of its repository, `specshub`, `products`, `deliverables`, and `projects`, and `library`, `repos`, and `index` at most, `index` `_index.md` or `README.md`, and `repos.yml` a list `repos`, each with `name`, `url`, and `default_branch`, its name once.
 
 - checked_by: tool
-- violation: a `specshub.yml` with no `projects:`; one with no `name:`, or the `name:` of another hub of the repository; a repository with no `default_branch`
+- violation: a `hub.yml` with no `projects:`; one with no `name:`, or the `name:` of another hub of the repository; a repository with no `default_branch`
 - fix: `projects: []`, or the folder of the projects; `name: ordering`, which `uspecs.py fix` adds from the folder of the root; its `default_branch`, e.g. `main`
 
 ### SpecificationsHub-BR-2: Each path names specifications

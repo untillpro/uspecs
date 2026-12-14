@@ -1,4 +1,4 @@
-//! The diagrams of the pages: a fenced block of `mermaid`, in the body of an item or in the Markdown of a page of the workspace, such as
+//! The diagrams of the pages: a fenced block of `mermaid`, in the body of an item or in the Markdown of a page of the specifications hub, such as
 //! `## Flows` of a project, is a container with its source, which a script of the page draws as its diagram, in the colours of the look
 //! and the appearance, and draws again when its source or the look or the appearance changes; a block that Mermaid cannot read shows
 //! its source as code, with why under it. A diagram drawn has its tools at its top right on a hover, as GitHub has them: Expand, which

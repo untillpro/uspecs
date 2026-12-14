@@ -26,9 +26,9 @@ The specification of a product, the root of a product specification, held by its
 | `contexts: Context*`                    | folder  | Its contexts, a flat list                                                                                                                                                                                                                                       |
 | `verification: Grouped<Feature \| Review>` (optional) | folder | The Features of the Scenarios of ProductRequirements, `.feature` files, and the Reviews, see [Feature](Feature.md)                                                                                                                                       |
 | `design: ProductDesign` (optional)      | folder  | How it works, apart from what it does: its design systems and the design of its channels, see [ProductDesign](ProductDesign.md)                                                                                                                                                                      |
-| `deliverables: ProductDeliverables` (optional) | file | `deliverables.md`, in a workspace: what the product runs on, its deliverables and the flows between them, see [ProductDeliverables](ProductDeliverables.md) |
-| `product_spec_rule_sets` (optional) | bullet | In a workspace, the ProductSpecRuleSets of the [Library](LibrarySpecification.md) it takes, by their names, separated by commas, e.g. `- product_spec_rule_sets: shop` |
-| `spec_rules: RuleSet` (optional) | folder | `spec-rules/` at its root, in a workspace: its own ProductSpecRuleSet, a [RuleSet](RuleSet.md) named by the product |
+| `deliverables: ProductDeliverables` (optional) | file | `deliverables.md`, in a hub: what the product runs on, its deliverables and the flows between them, see [ProductDeliverables](ProductDeliverables.md) |
+| `product_spec_rule_sets` (optional) | bullet | In a hub, the ProductSpecRuleSets of the [Library](LibrarySpecification.md) it takes, by their names, separated by commas, e.g. `- product_spec_rule_sets: shop` |
+| `spec_rules: RuleSet` (optional) | folder | `spec-rules/` at its root, in a hub: its own ProductSpecRuleSet, a [RuleSet](RuleSet.md) named by the product |
 
 ## Rules
 

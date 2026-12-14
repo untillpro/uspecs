@@ -1,4 +1,4 @@
-// The viewer of the anatomy of an interaction context, which the checker writes into design/ds/.specshub/anatomy.js, and each page links after
+// The viewer of the anatomy of an interaction context, which the checker writes into <name>/.anatomy/anatomy.js of its design system, and each page links after
 // its own data, ANATOMY: it outlines the part under the mouse, and shows what its component is and what it does there; a click pins
 // a part, and the list under the drawing picks one. The tip shows the opening clause of each text, and the list the whole, its entry marked. The outline and the tip follow a pinned part as anything on the page scrolls, cut to what of
 // it is in view. An interaction context with named drawings shows one of them, the one named after `#` in the address, or the first. A

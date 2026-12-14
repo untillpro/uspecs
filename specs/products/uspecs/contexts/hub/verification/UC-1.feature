@@ -21,15 +21,15 @@ Feature: Open a specification
     And a notification says that uspecsui reads 0.14, with npm install -g uspecsui@latest to copy
 
   @SC-44 @approved @UC-1-2b @R-5
-  Scenario: A workspace opens whole, its products, its Library, its deliverables, and its projects
-    Given the workspace shop, whose specshub.yml names specs/products, specs/deliverables, specs/projects, and specs/library
+  Scenario: A specifications hub opens whole, its products, its Library, its deliverables, and its projects
+    Given the specifications hub shop, whose hub.yml names specs/products, specs/deliverables, specs/projects, and specs/library
     When the analyst opens it
     Then the tree shows the line of the hub, shop, then the sections Products, Library, Deliverables, and Projects, each with its count
     And Products has a row per product, and no switch of a product is shown
 
   @SC-45 @approved @UC-1-2c
-  Scenario: A workspace with no folder of its Library opens with the Library empty
-    Given the workspace shop with no folder specs/library, and a path of specshub.yml that names no specification
+  Scenario: A specifications hub with no folder of its Library opens with the Library empty
+    Given the specifications hub shop with no folder specs/library, and a path of hub.yml that names no specification
     When the analyst opens it
     Then the panel shows a problem for the path, as uspecs.py reports it
     And the Library shows Design systems, then the three kinds of rule sets, each with its default, muted and in italics, empty

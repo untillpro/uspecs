@@ -297,7 +297,7 @@ class Project:
             value: str = field_match.group(2) if field_match else ""
             paths: list[str] = backticked(value)
             if len(paths) != 1 or not paths[0].endswith("/") or paths[0].startswith(("/", "../")) or ".." in paths[0].split("/"):
-                self.error(self.file, root.line, "ProjectSpecification-BR-1", f"`root` is a folder, a path from the root of the workspace in backticks, ending in `/`: {value}")
+                self.error(self.file, root.line, "ProjectSpecification-BR-1", f"`root` is a folder, a path from the root of the hub in backticks, ending in `/`: {value}")
             else:
                 self.root_rel = paths[0]
         if scope := main.sections.get("Scope"):
@@ -515,15 +515,15 @@ class Project:
                     self.error(part.file, line_no, "Subsystem-BR-8", f"the arrow {sender} to {receiver} is not of {sub.title}: in the main diagram")
 
     def check_uses(self, projects: dict[Path, Project]) -> None:
-        """Each linked use is a project of the workspace; an unlinked one is marked `(external)`."""
+        """Each linked use is a project of the hub; an unlinked one is marked `(external)`."""
         for entry in self.uses:
             if entry.link is None:
                 if not entry.external:
-                    self.error(self.file, entry.line, "ProjectSpecification-BR-4", f"{entry.name} is no project of the workspace: link it, or mark it `(external)`")
+                    self.error(self.file, entry.line, "ProjectSpecification-BR-4", f"{entry.name} is no project of the hub: link it, or mark it `(external)`")
                 continue
             target: Path = (self.file.parent / entry.link.split("#")[0]).resolve()
             if target not in projects:
-                self.error(self.file, entry.line, "ProjectSpecification-BR-4", f"{entry.link} names no project of the workspace")
+                self.error(self.file, entry.line, "ProjectSpecification-BR-4", f"{entry.link} names no project of the hub")
 
     def code_paths(self) -> list[tuple[Path, int, str]]:
         """The paths that its files give, from its root: of components, of subsystems, and of issues, with where each is written."""

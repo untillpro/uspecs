@@ -106,7 +106,7 @@ pub(super) struct State {
     /// The folders and the files that match the search by names, and the files whose text matches the search by contents, found so far.
     pub(super) by_name: Memo<Arc<search::FileFound>>,
     pub(super) by_text: Signal<Arc<search::FileFound>>,
-    /// Whether the files of the projects of a workspace are being listed, as after opening, which the search of files waits for.
+    /// Whether the files of the projects of a specifications hub are being listed, as after opening, which the search of files waits for.
     pub(super) listing: Memo<bool>,
     /// The line of a file that a line found opens at: the key of the page of the file, the number of the line, and the text searched.
     pub(super) file_line: Signal<Option<(String, usize, String)>>,
@@ -224,7 +224,7 @@ pub(super) const SEARCH_PAUSE: Duration = Duration::from_millis(300);
 pub(super) enum Star {
     Item(String),
     Group(String),
-    /// A page of the workspace, by its key: the Library, a rule set, a rule, a deliverable, or a project, kept among the items of
+    /// A page of the specifications hub, by its key: the Library, a rule set, a rule, a deliverable, or a project, kept among the items of
     /// Starred, `@hub:` before its key.
     Hub(String),
 }
