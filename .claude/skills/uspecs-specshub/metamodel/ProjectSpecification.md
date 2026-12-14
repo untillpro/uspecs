@@ -2,7 +2,7 @@
 
 The specification of a software project, as a Go project or a Rust project is, not of a repository, which may hold several: defined by its scope, its root, a folder given by its path from the root of its hub, the folder of its [SpecificationsHub](SpecificationsHub.md) with `.specshub/`, and patterns in the syntax of `.gitignore` under that root. A root under the folder where the repositories are mounted names its repository, e.g. `.repos/shop/apps/backend/`; a root outside it is in the repository of the hub itself, e.g. `code/backend/`.
 
-It is the index of the project for whoever develops it, an agent or a person, brief: its [Architecture](Architecture.md), the root [Subsystem](Subsystem.md), with its components, its subsystems, each a file once it has subsystems or flows of its own, and its flows, how they interact; with its scope, what it needs, its commands, the checks that every change passes, its issues, and what it exposes and uses. It is `<ID>.md` in a folder of its own, `<ID>/<ID>.md`, its ID in kebab-case, e.g. `specs/projects/order-backend/order-backend.md`, its subsystems in `subsystems/` and its issues in `issues/` of that folder; its description says what it is for. It names no product.
+It is the index of the project for whoever develops it, an agent or a person, brief: its [Architecture](Architecture.md), the root [Subsystem](Subsystem.md), with its components, its subsystems, each a file with its components and its flows, and its flows, how they interact; with its scope, what it needs, its commands, the checks that every change passes, its issues, and what it exposes and uses. It is `<ID>.md` in a folder of its own, `<ID>/<ID>.md`, its ID in kebab-case, e.g. `specs/projects/order-backend/order-backend.md`, its subsystems in `subsystems/` and its issues in `issues/` of that folder; its description says what it is for. It names no product.
 
 - extends: [Specification](Specification.md)
 
@@ -79,3 +79,11 @@ Every file of the scope in a folder under the root is in a component or a subsys
 - checked_by: tool
 - violation: `tools/fixtures.go` of `order-backend`, in its scope, in no component
 - fix: a component Fixtures, `tools/`, or `!tools/` in the scope when it is no part of the project
+
+### ProjectSpecification-BR-7: Its CI is its own
+
+The CI of a project, the pipelines that build it and run its checks, in whatever CI system, is a component of it, e.g. CI, `.github/` of GitHub Actions, or `.gitlab-ci.yml` and `ci/` of GitLab CI; pipelines that do more, a release, a deployment, a cherry-pick, a push to another repository, or the issues and the milestones of the repository, are a project of their own, `<repo>-devops`, with the pipelines of CI beside them, as a folder is in one project: its root the folder of the pipelines, or the root of the repository with a scope of their files when they are files at its root, such as `.gitlab-ci.yml`; the projects they serve leave them out of their scope. CI that serves several projects of a repository is a component of the project at the root of the repository, or, when none is, a project `<repo>-devops` too, as a file is in one project at most ([ProjectSpecification-BR-2](#projectspecification-br-2-a-file-is-in-one-project-at-most)). The agent reads the pipelines when it writes or reads the project.
+
+- checked_by: agent
+- violation: `.github/` of the repository `shop`, which only builds and tests `shop-app`, root `.repos/shop/`, as a project `shop-devops`; or `.github/` with a workflow that deploys, as a component CI of `shop-app`
+- fix: a component CI, `.github/`, of `shop-app`; or a project `shop-devops`, root `.repos/shop/.github/`, and `!/.github/` in the scope of `shop-app`

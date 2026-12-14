@@ -9,7 +9,7 @@ A problem found in the code of a [ProjectSpecification](ProjectSpecification.md)
 | `name`                   | title   | What is wrong, in a few words                                                                               |
 | `todo`                   | body    | `// TODO(<who>): <what would fix it>`, the first line of its body                                           |
 | `path`                   | bullet  | The files or folders where it is, from the root of the project, in backticks, in its scope                 |
-| `subsystem` (optional)   | bullet  | The subsystem it is in, linked to its file, or named when it is a line of its parent; none for the project |
+| `subsystem` (optional)   | bullet  | The subsystem it is in, linked to its file; none for the project |
 | `consequence`            | bullet  | What it causes                                                                                              |
 | `details` (optional)     | body    | As long as it needs, after the bullets: how it happens, an example, what a fix would take                  |
 

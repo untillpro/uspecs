@@ -416,6 +416,7 @@ class Project:
     def check(self, projects: dict[Path, Project]) -> None:
         self.check_files()
         self.check_links()
+        self.check_subsystem_files()
         self.check_flows()
         self.check_uses(projects)
 
@@ -440,6 +441,20 @@ class Project:
                         self.error(inner, 1, "ProjectSpecification-BR-1", f"no line of {whose} links it")
             elif path.resolve() != self.file.resolve():
                 self.error(path, 1, "ProjectSpecification-BR-1", f"the folder of a project holds `{self.id}.md`, `subsystems/`, `issues/`, and its own rules, `spec-rules/` and `code-rules/`, alone")
+
+    def check_subsystem_files(self) -> None:
+        """Every subsystem is a file of `subsystems/`, with its components and its flows, and the line of its parent links it."""
+        folder: Path = (self.folder / "subsystems").resolve()
+        for part in self.parts:
+            for entry in part.subsystems:
+                target: Path | None = (part.file.parent / entry.link.split("#")[0]).resolve() if entry.link else None
+                if target is None or target.parent != folder:
+                    self.error(part.file, entry.line, "Subsystem-BR-9", f"the subsystem {entry.name} is a file of `subsystems/`, with its components and its flows, linked by this line; or a component, in `## Components`, when it has no parts of its own")
+        for part in self.parts[1:]:
+            count: int = len(part.components) + len(part.subsystems)
+            if count < 2:
+                title: Section | None = part.doc.sections[0] if part.doc.sections else None
+                self.error(part.file, title.line if title else 1, "Subsystem-BR-9", f"a subsystem has two parts at least, in `## Components` and `## Subsystems`, and it has {count}; with one part or none it is a component of its parent")
 
     def check_links(self) -> None:
         docs: list[Doc] = [part.doc for part in self.parts] + [issue.doc for issue in self.issues]

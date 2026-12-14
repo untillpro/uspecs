@@ -2,7 +2,7 @@
 
 A part of a [ProjectSpecification](ProjectSpecification.md), recursive: it lists its components, its subsystems, and how they interact, its flows, the C3 view of C4 for its part; the root subsystem of a project is its [Architecture](Architecture.md), in the file of the project. Not the [System](System.md), the product as the actor of a step.
 
-An index, brief, for whoever develops the project: a line per component and per subsystem, its name, its path, and what it does, in about fifteen words; how it works is in the code and its docs. A part whose code holds two or more parts with responsibilities of their own is a subsystem, not a component (Subsystem-BR-7). A subsystem is a line of its parent until it has subsystems or flows of its own; then it is a file, `subsystems/<ID>.md` of the folder of the project, its ID in kebab-case, and the line of its parent links it.
+An index, brief, for whoever develops the project: a line per component and per subsystem, its name, its path, and what it does, in about fifteen words; how it works is in the code and its docs. A part whose code holds two or more parts with responsibilities of their own is a subsystem, not a component (Subsystem-BR-7). A subsystem is a file, `subsystems/<ID>.md` of the folder of the project, its ID in kebab-case, with its components and its flows, and the line of its parent links it ([Subsystem-BR-9](#subsystem-br-9-a-subsystem-is-a-file)); a part with no parts of its own is a component.
 
 A component is a [SubsystemComponent](SubsystemComponent.md), a component of the code, as in C4, a line of `## Components`, never a file; not the [InteractionDesignComponent](InteractionDesignComponent.md) of a design system.
 
@@ -14,7 +14,7 @@ A component is a [SubsystemComponent](SubsystemComponent.md), a component of the
 | `description`            | description | What it does, in a sentence or two                                                                                                                |
 | `path`                   | bullet  | Its folder, from the root of the project, in backticks, in the scope of the project                                                                   |
 | `components: SubsystemComponent*` | section | `## Components`: a bullet per component, a [SubsystemComponent](SubsystemComponent.md): its name, its paths in backticks, from the root of the project, then a colon and what it does, e.g. ``- Orders, `orders/`: takes an order and keeps its lines`` |
-| `subsystems: Subsystem*` | section | `## Subsystems`: a bullet per subsystem in the same form, its name linked to its file once it has one                                                  |
+| `subsystems: Subsystem*` | section | `## Subsystems`: a bullet per subsystem in the same form, its name linked to its file, `subsystems/<ID>.md` ([Subsystem-BR-9](#subsystem-br-9-a-subsystem-is-a-file)) |
 | `flows` (optional)       | section | `## Flows`: its interaction principle, then one Mermaid `flowchart TD`, see below; required with two parts or more                                   |
 
 ## Flows
@@ -86,7 +86,7 @@ Each arrow matches an interaction in the code, from the sender to the receiver, 
 
 ### Subsystem-BR-7: A part with parts of its own is a subsystem
 
-A part whose code holds two or more parts with responsibilities of their own, that a developer needs to tell apart to find their way, is a subsystem, not a component; a component is one unit of code with one responsibility behind one entry point, such as a module or a class with its helpers. A subsystem is a line of its parent while its parts are plain from its folder, and a file when they are not.
+A part whose code holds two or more parts with responsibilities of their own, that a developer needs to tell apart to find their way, is a subsystem, not a component; a component is one unit of code with one responsibility behind one entry point, such as a module or a class with its helpers. A subsystem is always a file ([Subsystem-BR-9](#subsystem-br-9-a-subsystem-is-a-file)).
 
 - checked_by: agent
 - violation: a component App, `src/app/`, that holds the window, the tree, the pages, and the menus
@@ -99,3 +99,11 @@ A part with arrows to more than 4 other parts of its file, and to more than a th
 - checked_by: tool
 - violation: the Window of the App, with arrows to its seven other parts, drawn in the main diagram
 - fix: `### Window` under `## Flows`, with the arrows of the Window, and the main diagram without them
+
+### Subsystem-BR-9: A subsystem is a file
+
+Every subsystem is a file, `subsystems/<ID>.md` of the folder of the project, with its parts, two at least, in `## Components` and `## Subsystems`, and `## Flows`, how they interact, and the line of its parent in `## Subsystems` links it; a part with no parts of its own is a component, in `## Components`, as [Subsystem-BR-7](#subsystem-br-7-a-part-with-parts-of-its-own-is-a-subsystem) says.
+
+- checked_by: tool
+- violation: ``- Fiscal, `fiscal/`: the receipts of each country`` in `## Subsystems`, linked to no file
+- fix: `subsystems/fiscal.md` with its components and its flows, and the name Fiscal of the line linked to it; or the line moved to `## Components` when it has no parts of its own

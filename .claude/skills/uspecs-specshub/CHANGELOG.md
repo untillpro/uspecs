@@ -2,6 +2,12 @@
 
 The versions of the specification format, `specshub`, that the skill writes, the newest first, each with what a specification has to do. The minor is raised for a new form that no specification breaks, the major for a change that makes specifications fail, once the format is at 1.0; before it, `0.x` raises the minor for both, and makes no promise.
 
+## 0.26
+
+- A subsystem is a file, Subsystem-BR-9, checked by the tool: `subsystems/<ID>.md` with its components and its flows, and the line of its parent links it; a subsystem written as a line of its parent alone, which 0.25 allowed until it had subsystems or flows of its own, is an error; a part with no parts of its own is a component
+- The CI of a project is its own, ProjectSpecification-BR-7, checked by the agent: the pipelines that build and check it, in whatever CI system, are a component of it; pipelines that release, deploy, cherry-pick, push to another repository, or manage its issues and milestones are a project of their own, `<repo>-devops`
+- Run `uspecs.py fix` on the root of the hub: it raises the version; then write a file for each subsystem that `check` reports, or move its line to `## Components`, and read the pipelines of each project
+
 ## 0.25
 
 - A project says the commit of its repository that its specification was read at, `- read_at: <commit>` of its file, optional, ProjectSpecification-BR-1, checked by the tool for its form alone; `uspecs.py drift <hub> [project...]` lists each component and subsystem whose files changed since, to read again, and `check` says nothing of it; transitional, while the code of a project may change before its specification, removed once every change goes through the specification first

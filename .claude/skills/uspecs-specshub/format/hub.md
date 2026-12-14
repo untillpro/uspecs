@@ -104,7 +104,7 @@ A project specification is the index of a software project for whoever develops 
 <project>/
   <project>.md           ProjectSpecification, with its Architecture, the root subsystem
   subsystems/
-    payments.md          a Subsystem with subsystems or flows of its own
+    payments.md          a Subsystem, with its components and its flows
   issues/
     charge-no-dead-letter.md   an Issue
   code-rules/            its own CodeRuleSet, see Library
@@ -112,7 +112,7 @@ A project specification is the index of a software project for whoever develops 
 ```
 
 - Its file is its ID, in kebab-case, its title too; its description says what it is for; its bullets are `root`, `stack`, `owner`, and `read_at`, `docs`, `project_spec_rule_sets`, and `code_rule_sets` at most; then its sections, each optional but `## Components`, in this order: `## Scope`, `## Requires`, `## Commands`, `## Checks`, `## Components`, `## Subsystems`, `## Flows`, `## Issues`, `## Exposes`, `## Uses` ([ProjectSpecification-BR-1](../metamodel/ProjectSpecification.md#projectspecification-br-1-its-file))
-- A component or a subsystem is a line, its name, its paths from the root of the project in backticks, and what it does; a subsystem with a file is linked; the components and the subsystems cover every file of the scope in a folder, the files right at the root aside ([ProjectSpecification-BR-6](../metamodel/ProjectSpecification.md#projectspecification-br-6-its-components-cover-its-scope)); a use is a project of the hub, linked, or a system marked `(external)` ([ProjectSpecification-BR-4](../metamodel/ProjectSpecification.md#projectspecification-br-4-it-uses-projects-of-the-hub)):
+- A component or a subsystem is a line, its name, its paths from the root of the project in backticks, and what it does; a subsystem is a file of `subsystems/`, with its components and its flows, and its line links it ([Subsystem-BR-9](../metamodel/Subsystem.md#subsystem-br-9-a-subsystem-is-a-file)); CI is a component of the project it builds and checks, and pipelines that release or deploy are a project of their own ([ProjectSpecification-BR-7](../metamodel/ProjectSpecification.md#projectspecification-br-7-its-ci-is-its-own)); the components and the subsystems cover every file of the scope in a folder, the files right at the root aside ([ProjectSpecification-BR-6](../metamodel/ProjectSpecification.md#projectspecification-br-6-its-components-cover-its-scope)); a use is a project of the hub, linked, or a system marked `(external)` ([ProjectSpecification-BR-4](../metamodel/ProjectSpecification.md#projectspecification-br-4-it-uses-projects-of-the-hub)):
 
   ````markdown
   # order-backend
