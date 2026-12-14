@@ -2,18 +2,22 @@
 channel dropped; the design system of a product, `design/ds/`, moved into a folder of its own, `design/ds/<product>/`; the class of each design
 system and of each channel design written in `- type:`, and the design system of each channel design in `- ds:`; the shell of each channel,
 `Shell.md`, moved into the indexes, where the channel starts into that of its design, its frame into the extension of its design system, or into the
-design system, and its themes and its layouts into the design system with the tokens; and the components of a design system linked by its name,
-`<name>/<ID>`, in place of `ds/<ID>`. Each step does nothing to what is migrated already."""
+design system, its upstreams into the file of its frame, when the product holds it, and its themes and its layouts into the design system with
+the tokens, and into the channel design; and the components of a design system linked by its name, `<name>/<ID>`, in place of `ds/<ID>`. Of 0.22 to
+0.23, the layout that a channel design opens in, `- layout:`, written as the first of its layouts, `- layouts:`. Each step does nothing to what is
+migrated already."""
 
 from __future__ import annotations
 
 import os
+import posixpath
 import re
 import shutil
 import subprocess
 from pathlib import Path
 
 from .format import DEFAULT_CHANNEL_DESIGN, DEFAULT_DESIGN_SYSTEM, DESCRIPTIONS, LEGACY_DESCRIPTIONS, index_name
+from .workspace import library_of
 
 # The kind of a channel before 0.22, and a field of an index, `- name: value`
 CHANNEL_KIND: re.Pattern[str] = re.compile(r"- kind: \S+\s*")
@@ -22,6 +26,14 @@ DS_LIST: re.Pattern[str] = re.compile(r"- ds: (.*)")
 # A link to a component of the design system of a product before 0.22, `` [`ds/<ID>`] ``
 OLD_COMPONENT: re.Pattern[str] = re.compile(r"\[`ds/([A-Z][A-Za-z0-9]*)`\]")
 SHELL: str = "Shell.md"
+# A definition of a link of Markdown, `[label]: target`, and an entry of `upstreams`, `  - [label]`, with its sub-bullets indented under it
+LINK_DEFINITION: re.Pattern[str] = re.compile(r"\[([^\]]+)\]: (\S+)")
+UPSTREAM: re.Pattern[str] = re.compile(r"  - \[([^\]]+)\].*")
+PART_FIELD: re.Pattern[str] = re.compile(r"(    - part: )(.*)")
+# A label of a link written inline, e.g. on the line of `- upstreams: [A], [B]`
+INLINE_LABEL: re.Pattern[str] = re.compile(r"\[([^\]]+)\]")
+# What the migration could not do, which `uspecs.py fix` prints as notes
+NOTES: list[str] = []
 
 
 def git(folder: Path, *args: str) -> bool:
@@ -225,13 +237,130 @@ def replace_description(path: Path, text: str) -> None:
     write(path, lines)
 
 
+def link_targets(path: Path) -> dict[str, Path]:
+    """The definitions of the links of a file, by their labels, each target resolved from its folder; URLs and anchors aside."""
+    found: dict[str, Path] = {}
+    for line in read(path):
+        if (match := LINK_DEFINITION.fullmatch(line)) is not None and "://" not in match.group(2) and not match.group(2).startswith("#"):
+            found[match.group(1)] = (path.parent / match.group(2).split("#")[0]).resolve()
+    return found
+
+
+def upstream_entries(lines: list[str]) -> list[tuple[str, list[str]]]:
+    """The entries of `upstreams`, the lines of the field after `- upstreams:`, each its label with its lines, its sub-bullets included."""
+    entries: list[tuple[str, list[str]]] = []
+    for line in lines:
+        if (match := UPSTREAM.fullmatch(line)) is not None:
+            entries.append((match.group(1), [line]))
+        elif entries and line.startswith("    "):
+            entries[-1][1].append(line)
+    return entries
+
+
+def merged_entry(have: list[str], added: list[str]) -> list[str]:
+    """An entry of `upstreams` with the parts of another entry of the same upstream added to its `part`, each once, and its other sub-bullets kept;
+    an entry with no `part` rests on the whole upstream, so when either has none, the merged one has none."""
+    parts: list[str] = [part.strip() for line in added if (match := PART_FIELD.fullmatch(line)) is not None for part in match.group(2).split(",") if part.strip()]
+    lines: list[str] = list(have)
+    at: int | None = next((number for number, line in enumerate(lines) if PART_FIELD.fullmatch(line)), None)
+    if at is None:
+        return lines
+    if not parts:
+        return lines[:at] + lines[at + 1 :]
+    match: re.Match[str] | None = PART_FIELD.fullmatch(lines[at])
+    if match is not None:
+        known: list[str] = [part.strip() for part in match.group(2).split(",") if part.strip()]
+        lines[at] = match.group(1) + ", ".join(dict.fromkeys([*known, *parts]))
+    return lines
+
+
+def shell_upstreams(field: list[str]) -> list[tuple[str, list[str]]]:
+    """The entries of `upstreams` of a shell, the lines of its field: the labels written inline on `- upstreams:`, each an entry of its own, then
+    those of its sub-bullets."""
+    inline: str = field[0].partition(":")[2] if field else ""
+    return [(label, [f"  - [{label}]"]) for label in INLINE_LABEL.findall(inline)] + upstream_entries(field[1:])
+
+
+def move_upstreams(added: list[tuple[str, list[str]]], targets: dict[str, Path], frame: Path) -> None:
+    """Add the upstreams of a shell, its entries, to the file of the frame of its channel: an upstream that the frame has gets the parts of the
+    shell added, any other its entry, and the definition of each link it adds, from the targets of the links of the shell, from the folder of the
+    frame."""
+    lines: list[str] = read(frame)
+    fields: dict[str, tuple[int, str]] = index_fields(lines)
+    upstreams: list[str] = ["- upstreams:", *(line for _, entry in added for line in entry)]
+    if "upstreams" in fields:
+        start: int = fields["upstreams"][0]
+        end: int = start + 1
+        while end < len(lines) and lines[end].startswith("  "):
+            end += 1
+        entries: list[tuple[str, list[str]]] = upstream_entries(lines[start + 1 : end])
+        labels: list[str] = [label for label, _ in entries]
+        for label, entry in added:
+            if label in labels:
+                index: int = labels.index(label)
+                entries[index] = (label, merged_entry(entries[index][1], entry))
+            else:
+                entries.append((label, entry))
+        lines[start + 1 : end] = [line for _, entry in entries for line in entry]
+    else:
+        after, end = head_end(lines)
+        first: int = after
+        while end > after and not lines[first].strip():
+            first += 1
+        lines[first:first] = upstreams if end > after else ["", *upstreams]
+    defined: set[str] = {match.group(1) for line in lines if (match := LINK_DEFINITION.fullmatch(line)) is not None}
+    definitions: list[str] = [
+        f"[{label}]: {posixpath.normpath(os.path.relpath(targets[label], frame.parent).replace(os.sep, '/'))}"
+        for label, _ in added if label in targets and label not in defined
+    ]
+    if definitions:
+        while lines and not lines[-1].strip():
+            lines.pop()
+        lines += [*([""] if not any(LINK_DEFINITION.fullmatch(line) for line in lines[-1:]) else []), *definitions, ""]
+    write(frame, lines)
+
+
+def names_field(lines: list[str], key: str) -> list[str]:
+    """The names of a field of an index that lists them, separated by commas, e.g. `layouts`, each its first word, without a size."""
+    value: str = index_fields(lines).get(key, (0, ""))[1]
+    return [entry.split()[0] for entry in value.split(",") if entry.strip()]
+
+
+def open_layout(readme: Path, systems: dict[str, Path]) -> bool:
+    """Write the layout that a channel design of 0.22 opens in, `- layout:`, as the first of its layouts, `- layouts:`, then the other layouts of
+    its design system; whether it changed. With no `- layouts:` and its design system not found, the field is kept, and a note says so, as
+    writing the one layout would narrow the channel to it."""
+    lines: list[str] = read(readme)
+    fields: dict[str, tuple[int, str]] = index_fields(lines)
+    if "layout" not in fields:
+        return False
+    number, opens = fields["layout"]
+    named: str = fields.get("ds", (0, ""))[1].strip()
+    own: Path = readme.parent.parent.parent / "ds" / named
+    system: Path | None = systems.get(named) or (own if named and (own / index_name()).is_file() else None)
+    if "layouts" not in fields and system is None:
+        NOTES.append(f"{readme.parent.name}/{index_name()}: `- layout: {opens.strip()}` is kept, as its design system `{named}` is not found; write `- layouts:`, the layout it opens in first, by hand, or run `fix` on the root of the workspace")
+        return False
+    others: list[str] = names_field(read(system / index_name()), "layouts") if system is not None and (system / index_name()).is_file() else []
+    if "layouts" in fields:
+        others = names_field(lines, "layouts")
+        lines[fields["layouts"][0]] = f"- layouts: {', '.join(dict.fromkeys([opens.strip(), *others]))}"
+    layouts: list[str] = list(dict.fromkeys([opens.strip(), *others])) if opens.strip() else others
+    if "layouts" in fields or not layouts:
+        del lines[number]
+    else:
+        lines[number] = f"- layouts: {', '.join(layouts)}"
+    write(readme, lines)
+    return True
+
+
 def migrate_channel(folder: Path, system: str | None, systems: dict[str, Path]) -> bool:
     """Migrate the design of a channel: its class and its design system in its index, and its shell moved into the indexes; whether it changed."""
     readme: Path = folder / index_name()
     shell: Path = folder / SHELL
     if not readme.is_file():
         return False
-    changed: bool = False
+    changed: bool = open_layout(readme, systems)
     fields: dict[str, tuple[int, str]] = index_fields(read(readme))
     added: list[str] = []
     if "type" not in fields:
@@ -243,6 +372,8 @@ def migrate_channel(folder: Path, system: str | None, systems: dict[str, Path]) 
         text, shell_fields = read_shell(shell)
         if "start" in shell_fields and "start" not in fields:
             added += shell_fields["start"]
+        # The themes and the layouts of the shell are those its channel offers, of those of its design system
+        added += [shell_fields[key][0] for key in ("themes", "layouts") if key in shell_fields and key not in fields]
         drop_shell_section(readme)
         if text:
             replace_description(readme, text)
@@ -257,6 +388,23 @@ def migrate_channel(folder: Path, system: str | None, systems: dict[str, Path]) 
             holder: Path | None = extension if extension.is_file() else (target / index_name() if target is not None else None)
             if holder is not None and "frame" not in index_fields(read(holder)):
                 add_fields(holder, [f"- frame: {frame}"])
+        # The upstreams of the shell go to the file of its frame, when the product holds it; a component of the Library has none
+        entries: list[tuple[str, list[str]]] = shell_upstreams(shell_fields.get("upstreams", []))
+        if entries:
+            label: str = frame.strip("[]") if frame.startswith("[") and frame.endswith("]") else ""
+            # The links of the shell into `design/ds/` of 0.21 point where `own_system` moved the files from, into `design/ds/<product>/`
+            old_ds: Path = (folder.parent.parent / "ds").resolve()
+            moved: Path | None = target.resolve() if target is not None and target.resolve().parent == old_ds else None
+            targets: dict[str, Path] = {
+                name: moved / path.relative_to(old_ds) if moved is not None and not path.exists() and path.is_relative_to(old_ds) and not path.is_relative_to(moved) else path
+                for name, path in link_targets(shell).items()
+            }
+            frame_file: Path | None = targets.get(label)
+            product: Path = folder.parent.parent.parent.resolve()
+            if frame_file is not None and frame_file.is_file() and frame_file.is_relative_to(product):
+                move_upstreams(entries, targets, frame_file)
+            else:
+                NOTES.append(f"{product.name}/design/channels/{folder.name}/{SHELL}: its upstreams are dropped, as its frame is no file of the product; put them where the product says what it was read from: " + "; ".join(line.strip() for _, entry in entries for line in entry))
         for key in ("themes", "layouts"):
             names: list[str] = [name.strip() for name in shell_fields.get(key, [""])[0].partition(":")[2].split(",") if name.strip()]
             if names and target is not None:
@@ -267,9 +415,15 @@ def migrate_channel(folder: Path, system: str | None, systems: dict[str, Path]) 
 
 
 def library_systems(folders: list[Path]) -> dict[str, Path]:
-    """The design systems of the Library under the folders, `design-systems/<name>/`, by their names."""
+    """The design systems of the Library under the folders, `design-systems/<name>/`, by their names, and those of the Library of the workspace
+    that holds each folder, `library:` of its `specshub.yml`, when only a product is migrated."""
     found: dict[str, Path] = {}
+    tops: list[Path] = list(folders)
     for top in folders:
+        library: Path | None = library_of(top.resolve()) if top.is_dir() else None
+        if library is not None and library.is_dir() and library not in tops:
+            tops.append(library)
+    for top in tops:
         if not top.is_dir():
             continue
         for current, dirs, _ in os.walk(top):
@@ -286,6 +440,7 @@ def library_systems(folders: list[Path]) -> dict[str, Path]:
 def migrate_design(folders: list[Path]) -> tuple[int, int]:
     """Migrate the design of each product under the folders, and the design systems of the Library under them; how many channels and how many
     products, or design systems of the Library, it changed."""
+    NOTES.clear()
     library: dict[str, Path] = library_systems(folders)
     channels_changed: int = 0
     changed: int = 0

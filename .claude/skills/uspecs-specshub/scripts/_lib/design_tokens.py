@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import cast
 
 from .checks import Checker
-from .format import LAYOUT_FIELD, LAYOUTS, THEMES, TOKENS
+from .format import LAYOUTS, THEMES, TOKENS
 from .items import Item, field_value
 from .model import MODEL
 
@@ -119,11 +119,17 @@ class Tokens(Checker):
                 sizes[words[0]] = size
         return sizes
 
-    def opening_layout(self, design: Item, layouts: list[str]) -> str | None:
-        """The layout that the drawings of a channel design open in, of the layouts of its design system: its `layout` when that is one of them
-        (UIChannelDesign-BR-2), or else the first; None with no layouts."""
-        opens: str = (field_value(design, LAYOUT_FIELD) or "").strip()
-        return opens if opens in layouts else (layouts[0] if layouts else None)
+    def own_names(self, design: Item, key: str) -> list[str]:
+        """The themes or the layouts that a UI channel design names, `themes` or `layouts`, in its order, as written."""
+        return [entry.strip() for entry in (field_value(design, key) or "").split(",") if entry.strip()]
+
+    def channel_names(self, design: Item, system: Item | None, key: str) -> list[str]:
+        """The themes or the layouts that the drawings of a UI channel design offer, of those of the design system it draws with: those it names,
+        in its order, each by its first word, as uspecsui reads them, or, with none of them, all of them (UIChannelDesign-BR-2, which reports the
+        rest); the first is the one they open in."""
+        names: list[str] = self.names_of(system, key) if system is not None else []
+        kept: list[str] = list(dict.fromkeys(name for entry in self.own_names(design, key) if (name := entry.split()[0]) in names))
+        return kept or names
 
     def read_tokens(self, system: Item) -> tuple[dict[tuple[str, ...], Token], dict[str, dict[str, dict[tuple[str, ...], object]]]] | None:
         """The tokens of the set `base`, and the values of each context of each modifier, from `tokens.resolver.json` of a design system, with the

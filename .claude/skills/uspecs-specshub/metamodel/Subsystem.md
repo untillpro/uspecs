@@ -24,7 +24,7 @@ A component is a [SubsystemComponent](SubsystemComponent.md), a component of the
 A project or a subsystem with two parts or more, its components and its subsystems together, has `## Flows`. The nodes of the diagram are defined above it, so it carries no links and no descriptions.
 
 - `flowchart TD`, top down; `LR` only for a chain of four nodes at most
-- A node is a component or a subsystem of the file, several in one node, their names joined by commas, when they do the same; or a neighbour: a component or a subsystem of its parent, a project or an external system of `## Uses` of the project; or a store, a device, or an actor
+- A node is a component or a subsystem of the file, several in one node, their names joined by commas, when they do the same; or a neighbour: a component or a subsystem of a subsystem above it, its parent or one up to the file of the project, a project or an external system of `## Uses` of the project; or a store, a device, or an actor
 - Every component and subsystem of the file is a node of one of its diagrams, and every node has an edge at least
 - One arrow per direction between two nodes, its label what is sent that way
 - A foundation part, with arrows to more than 4 other parts of the file and to more than a third of them, has a diagram of its own, `### <name>` under `## Flows`, which takes its arrows out of the main diagram
@@ -46,7 +46,7 @@ A flow between two parts is drawn in the subsystem that holds both, the deepest 
 
 ### Subsystem-BR-2: Its nodes are defined above it
 
-Each node of the diagrams of a file is a component or a subsystem of the file or of its parent, a project or an external system of `## Uses` of the project, a technology node, or an actor; each component and subsystem of the file is a node of one of its diagrams, and each node has an edge at least; two nodes have one arrow per direction at most, its label what is sent that way; a label of an edge names three items at most, and `...` after them.
+Each node of the diagrams of a file is a component or a subsystem of the file, or of a subsystem above it, its parent and up to the file of the project, a project or an external system of `## Uses` of the project, a technology node, or an actor; each component and subsystem of the file is a node of one of its diagrams, and each node has an edge at least; two nodes have one arrow per direction at most, its label what is sent that way; a label of an edge names three items at most, and `...` after them.
 
 - checked_by: tool
 - violation: a node `Cache` that the file does not list; a component `Audit` with no node; a node `Kitchen` with no edge; two arrows from the Window to the Hub, `the folder` and `the text searched`; an edge `onOrderPlaced, onBillClosed, onShiftReport, onRefund`

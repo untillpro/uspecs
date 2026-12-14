@@ -272,6 +272,10 @@ pub struct Library {
     pub folder: String,
     pub index: Option<Doc>,
     pub kinds: Vec<LibraryKind>,
+    /// Its origins, `origins/`, a file each, which the components of its design systems link as `library/<ID>`.
+    pub origins: Vec<Doc>,
+    /// A product that takes one of its design systems, whose model holds its origins, to open them in.
+    pub taker: Option<String>,
 }
 
 /// A component or a subsystem of a project, a line of `## Components` or `## Subsystems`: its name, its paths from the root of the

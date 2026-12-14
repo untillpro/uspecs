@@ -284,14 +284,17 @@ fn container_qid(container: &Container) -> Option<String> {
 /// rule of such an element gets it too, e.g. `ordering/Order-BR-1`; a DesignItem always gets it, e.g. `TableQR/Bill`, and makes no other
 /// item take its own.
 fn qualify(model: &mut Model) {
+    // An origin of the Library, a file outside the root, is qualified as `library/<ID>`, so that it never takes the ID of one of the product
+    let of_library = |model: &Model, item: &Item| matches!(item.kind, Kind::Origin | Kind::Stakeholder | Kind::ExternalSpec) && model.files[item.file].starts_with("../");
     let mut counts: HashMap<String, usize> = HashMap::new();
-    for item in model.items.iter().filter(|item| !item.kind.is_design()) {
+    for item in model.items.iter().filter(|item| !item.kind.is_design() && !of_library(model, item)) {
         *counts.entry(item.id.clone()).or_insert(0) += 1;
     }
     for index in 0..model.items.len() {
         let item = &model.items[index];
         let container = container_qid(&item.container);
         let qid = match (&container, item.parent) {
+            _ if of_library(model, item) => format!("library/{}", item.id),
             (Some(container), _) if item.kind.is_design() => format!("{container}/{}", item.id),
             (Some(container), _) if item.kind.is_language() && counts[&item.id] > 1 => format!("{container}/{}", item.id),
             (_, Some(element)) if item.is_element_rule() => {

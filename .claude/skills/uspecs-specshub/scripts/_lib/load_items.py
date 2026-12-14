@@ -11,7 +11,7 @@ from pathlib import Path
 
 from .format import (
     index_name, index_missing, CHANNELS, COMPONENTS, CONTENTS, DECIDED, DESCRIPTIONS, DESIGN, DESIGN_FOLDER, DS, GENERATED, GLOSSARY, GROUP_HEADING,
-    GROUP_LEVELS, IC, LANGUAGE, LEGACY, LOWER_KEBAB, MANY_ITEMS, PREFIXED, ENTITY_GRANTS, CHANNEL_GRANTS, OLD_GRANTS, RULES, TYPE, TYPED, UPSTREAMS,
+    GROUP_LEVELS, IC, LANGUAGE, LEGACY, LIBRARY_QUALIFIER, LOWER_KEBAB, MANY_ITEMS, PREFIXED, ENTITY_GRANTS, CHANNEL_GRANTS, OLD_GRANTS, RULES, TYPE, TYPED, UPSTREAMS,
 )
 from .items import Drawing, Field, Group, Index, Item, Term, Upstream, group_path, todo_texts
 from .md import (
@@ -55,6 +55,8 @@ class ItemLoader:
         self.library_ds: list[tuple[str, Path, int]] = []
         # The folders of the design systems of the Library that the product takes, with their names
         self.library_systems: dict[Path, str] = {}
+        # `origins/` of the Library, loaded with its design systems, whose components link them as their upstreams, each `library/<ID>`
+        self.library_origins: Path | None = None
         # `design/channels/_index.md`, whose sections the checker writes from the groups of `channels/_index.md`
         self.channels_index: Doc | None = None
         # The glossary, `glossary.md`, if any, and its terms, which are no items
@@ -270,10 +272,13 @@ class ItemLoader:
         return item
 
     def in_specification(self, path: Path) -> Path:
-        """A path as the specification has it: one in a design system of the Library that the product takes, as in `design/ds/<name>/`."""
+        """A path as the specification has it: one in a design system of the Library that the product takes, as in `design/ds/<name>/`, and one
+        in the origins of the Library as in `library/origins/`, a folder that no product has."""
         for folder, name in self.library_systems.items():
             if path.is_relative_to(folder):
                 return self.root / DESIGN_FOLDER / DS / name / path.relative_to(folder)
+        if self.library_origins is not None and path.is_relative_to(self.library_origins):
+            return self.root / LIBRARY_QUALIFIER / "origins" / path.relative_to(self.library_origins)
         return path
 
     def default_description(self, folder: Path) -> str | None:
@@ -465,9 +470,11 @@ class ItemLoader:
 
     def qualify(self) -> None:
         # A DesignItem is always qualified by its container, its channel or `ds`, and never makes another item take its qualified ID
-        counts: Counter[str] = Counter(item.id for item in self.items if item.kind not in DESIGN)
+        counts: Counter[str] = Counter(item.id for item in self.items if item.kind not in DESIGN and not (self.library_origins is not None and item.file.is_relative_to(self.library_origins)))
         for item in self.items:
-            if item.kind in DESIGN and item.container is not None:
+            if self.library_origins is not None and item.file.is_relative_to(self.library_origins):
+                item.qid = f"{LIBRARY_QUALIFIER}/{item.id}"
+            elif item.kind in DESIGN and item.container is not None:
                 item.qid = f"{item.container.qid}/{item.id}"
             elif item.kind in LANGUAGE and item.container is not None and counts[item.id] > 1:
                 item.qid = f"{item.container.qid}/{item.id}"

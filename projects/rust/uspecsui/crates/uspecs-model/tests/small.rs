@@ -26,7 +26,7 @@ const FILES: [(&str, &str); 27] = [
     ),
     (
         "design/channels/Web/README.md",
-        "# Web\n\nOne page.\n\n- type: UIChannelDesign\n- ds: base\n- layout: tablet\n- start:\n  - [`Web/Order`], when the customer opens the shop\n",
+        "# Web\n\nOne page.\n\n- type: UIChannelDesign\n- ds: base\n- themes: dark, light, dark, none\n- layouts: tablet\n- start:\n  - [`Web/Order`], when the customer opens the shop\n",
     ),
     ("design/channels/Web/ds/README.md", "# Design system of Web\n\nThe components of the web shop.\n\n- frame: [`Web/Frame`]\n"),
     ("design/channels/Web/ds/components/README.md", "# Components\n\nThe components of the web shop.\n"),
@@ -135,7 +135,9 @@ fn small_specification() {
     assert_eq!(system.body.len(), 1);
     // Its layouts, each with the size of its screen, and the one the channel opens in
     assert_eq!(system.layouts().iter().map(|layout| (layout.name.as_str(), layout.size)).collect::<Vec<_>>(), [("phone", Some((390, 844))), ("tablet", Some((820, 1180)))]);
-    assert_eq!(model.layout_of("Web").as_deref(), Some("tablet"));
+    // The channel offers those it names alone, in its order, each once, of those of its design system, with their sizes
+    assert_eq!(model.layouts_of("Web").iter().map(|layout| (layout.name.as_str(), layout.size)).collect::<Vec<_>>(), [("tablet", Some((820, 1180)))]);
+    assert_eq!(model.themes_of("Web"), ["dark", "light"]);
     assert_eq!(model.frame_of("Web").map(|(of, frame)| (of.folder.as_str(), frame.value.as_str())), Some(("design/channels/Web/ds", "[`Web/Frame`]")));
     // The groups of the channel designs, as the checker writes them
     let channels = &model.indexes[model.index_by_path["design/channels"]];

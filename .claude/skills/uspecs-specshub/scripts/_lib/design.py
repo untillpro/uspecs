@@ -12,7 +12,7 @@ from .design_parts import Parts
 from .design_pages import plain
 from .design_tokens import LAYOUT, THEME, as_dict, layout_size
 from .format import (
-    ASSETS, CODE_POINT, COMPONENT_KINDS, CUSTOM_ELEMENT, DESIGN, DESIGN_FOLDER, FRAME, IC_KINDS, ICON_ATTRIBUTE, LAYOUT_FIELD, LAYOUTS, LOWER_KEBAB, PART,
+    ASSETS, CODE_POINT, COMPONENT_KINDS, CUSTOM_ELEMENT, DESIGN, DESIGN_FOLDER, FRAME, IC_KINDS, ICON_ATTRIBUTE, LAYOUTS, LIBRARY_QUALIFIER, LOWER_KEBAB, PART,
     SHOWN, SHOWN_LIST, SHOWS, START, START_FIELD, TAG, THEMES, TITLED_ELEMENT, TOKENS, TYPE,
 )
 from .items import Drawing, Field, Item, field_value
@@ -66,8 +66,8 @@ class Designer(Parts):
                 if not doc.path.is_relative_to(library):
                     continue
                 for label, line in doc.labels:
-                    if (target := self.resolve(label)) is not None and not target.file.is_relative_to(library):
-                        self.error(doc.path, line, "InteractionDesignSystem-BR-1", f"[{label}] is an item of {self.root.name}; a design system of the Library links no item of a product, as several take it")
+                    if (target := self.resolve(label)) is not None and not target.file.is_relative_to(library) and not (self.library_origins is not None and target.file.is_relative_to(self.library_origins)):
+                        self.error(doc.path, line, "InteractionDesignSystem-BR-1", f"[{label}] is an item of {self.root.name}; a design system of the Library links no item of a product, as several take it, and its own items and the origins of the Library alone, `[{LIBRARY_QUALIFIER}/<ID>]`")
 
     def check_product_design(self) -> None:
         """Each design system of the Library that the product takes is named by a channel design (ProductDesign-BR-2); no design system of the product
@@ -131,20 +131,26 @@ class Designer(Parts):
         contexts: list[Item] = self.contexts_of(design)
         self.check_starts(design)
         frame: str | None = self.check_frame(design) if self.is_ui(design) else None
-        self.check_opening_layout(design)
+        self.check_channel_names(design)
         for context in contexts:
             self.check_context(context, design, frame, components)
 
-    def check_opening_layout(self, design: Item) -> None:
-        """The layout that a channel design opens in, `layout`, one of the layouts of the design system it draws with (UIChannelDesign-BR-2)."""
-        value: Field | None = design.fields.get(LAYOUT_FIELD)
-        if value is None:
-            return
+    def check_channel_names(self, design: Item) -> None:
+        """The themes and the layouts that a UI channel design offers, `themes` and `layouts`: names of those of the design system it draws with,
+        separated by commas, each once, the first layout the one its drawings open in (UIChannelDesign-BR-2)."""
         system: Item | None = self.system_of_design.get(design)
-        layouts: list[str] = self.names_of(system, LAYOUTS) if system is not None else []
-        if value.value.strip() not in layouts:
-            named: str = ", ".join(f"`{name}`" for name in layouts) if layouts else "none"
-            self.error(design.file, value.line, "UIChannelDesign-BR-2", f"`{LAYOUT_FIELD}` is one of the layouts of the design system that {design.id} draws with, {named}; `{value.value.strip()}` is not")
+        for key in (THEMES, LAYOUTS):
+            value: Field | None = design.fields.get(key)
+            if value is None:
+                continue
+            names: list[str] = self.names_of(system, key) if system is not None else []
+            own: list[str] = self.own_names(design, key)
+            named: str = ", ".join(f"`{name}`" for name in names) if names else "none"
+            unknown: list[str] = [name for name in own if name not in names]
+            if not own or len(set(own)) != len(own):
+                self.error(design.file, value.line, "UIChannelDesign-BR-2", f"`{key}` is names of the {key} of the design system that {design.id} draws with, {named}, separated by commas, each once")
+            elif unknown:
+                self.error(design.file, value.line, "UIChannelDesign-BR-2", f"`{key}` names {key} of the design system that {design.id} draws with, {named}; " + ", ".join(f"`{name}`" for name in unknown) + (" is not" if len(unknown) == 1 else " are not"))
 
     def check_frame(self, design: Item) -> str | None:
         """The frame of a channel, named once, by the design system it names or by its extension, a component of the one that names it

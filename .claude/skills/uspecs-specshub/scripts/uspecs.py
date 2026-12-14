@@ -38,6 +38,7 @@ from pathlib import Path
 
 from _lib.format import MODEL_MAP, OVERVIEW, index_name, set_index
 from _lib.migrate import add_hub_name, migrate
+from _lib.migrate_design import NOTES as MIGRATION_NOTES
 from _lib.mount import Outcome, branch_hub, branch_repositories, data_dir, mount
 from _lib.model import SKILL_DIR, SPECSHUB, TRACING_RULE, Tracing, load_tracing
 from _lib.prd import Prd
@@ -345,7 +346,9 @@ def migrate_indexes(root: Path) -> None:
     if channels:
         print(f"fixed: `kind` dropped from {channels} channel(s), as a channel has a design of its own class since 0.22")
     if designs:
-        print(f"fixed: the design of {designs} product(s) or design system(s) of the Library migrated to 0.22: `- type:` and `- ds:` written, `Shell.md` moved into the indexes, and the design system of a product in `design/ds/<name>/`")
+        print(f"fixed: the design of {designs} product(s) or design system(s) of the Library migrated: `- type:` and `- ds:` written, `Shell.md` moved into the indexes, the design system of a product in `design/ds/<name>/`, and `- layout:` of a channel design written as the first of its `- layouts:`")
+    for note in MIGRATION_NOTES:
+        print(f"note: {note}")
 
 
 def run_workspace(root: Path, names: list[str], base: str | None) -> int:

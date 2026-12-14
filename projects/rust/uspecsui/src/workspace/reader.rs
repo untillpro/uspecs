@@ -41,7 +41,34 @@ fn read_set(root: &Path, folder: &Path) -> RuleSet {
     RuleSet { name, folder: relative(root, folder), index, topics, empty: false }
 }
 
-fn read_library(root: &Path, folder: &str) -> Option<Library> {
+/// The first product that takes a design system of the Library, `- ds:` of its `design/_index.md` naming one, whose model holds the
+/// origins of the Library.
+fn taker_of(root: &Path, config: &Config, library: &Path) -> Option<String> {
+    for products in &config.products {
+        for product in entries(&root.join(products)).0 {
+            let index = ["_index.md", "README.md"].iter().find_map(|name| std::fs::read_to_string(product.join("design").join(name)).ok()).unwrap_or_default();
+            let names = index.lines().take_while(|line| !line.starts_with("## ")).find_map(|line| line.strip_prefix("- ds:").map(str::to_string)).unwrap_or_default();
+            if names.split(',').map(str::trim).any(|name| !name.is_empty() && library.join("design-systems").join(name).is_dir()) {
+                return product.file_name().map(|name| name.to_string_lossy().into_owned());
+            }
+        }
+    }
+    None
+}
+
+/// The files of a folder and of its groups, its subfolders, as the checker loads a Grouped folder, at most `depth` deep: those of each folder
+/// before those of its subfolders, each in the order of its name.
+fn files_under(folder: &Path, depth: usize) -> Vec<PathBuf> {
+    let (folders, mut files) = entries(folder);
+    if depth > 0 {
+        for sub in &folders {
+            files.extend(files_under(sub, depth - 1));
+        }
+    }
+    files
+}
+
+fn read_library(root: &Path, folder: &str, config: &Config) -> Option<Library> {
     let path = root.join(folder);
     if !path.is_dir() {
         return None;
@@ -57,7 +84,8 @@ fn read_library(root: &Path, folder: &str) -> Option<Library> {
         }
         kinds.push(LibraryKind { folder: kind.to_string(), title: title.to_string(), code: code.to_string(), sets });
     }
-    Some(Library { folder: folder.to_string(), index: read(root, &path.join("_index.md")), kinds })
+    let origins = files_under(&path.join("origins"), 8).iter().filter_map(|file| read(root, file)).collect();
+    Some(Library { folder: folder.to_string(), index: read(root, &path.join("_index.md")), kinds, origins, taker: taker_of(root, config, &path) })
 }
 
 /// What the scope of a project holds at its root: its folders, each ending in `/`, then its files.
@@ -132,7 +160,7 @@ fn read_project(root: &Path, file: &Path) -> Option<Project> {
 /// Reads the workspace at a root.
 pub fn read_workspace(root: &Path) -> Option<Workspace> {
     let config = config_of(root)?;
-    let library = config.library.as_deref().and_then(|folder| read_library(root, folder));
+    let library = config.library.as_deref().and_then(|folder| read_library(root, folder, &config));
     let mut deliverables = Vec::new();
     for folder in &config.deliverables {
         let (_, files) = entries(&root.join(folder));

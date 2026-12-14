@@ -1,6 +1,6 @@
 # LibrarySpecification
 
-What the products and the projects of a [SpecificationsHub](SpecificationsHub.md) share, each taking only what it names: rule sets, several of each kind, and the design systems that their channels name. It is the folder that `library:` of `.uspecs/specshub.yml` names, by default `specs/library/`, with its index, `_index.md`, titled `# Library`; each rule set is a folder of its kind, a [RuleSet](RuleSet.md), named in kebab-case. A product or a project takes the rule set `default` of each kind that holds for it, by convention, and the rule sets that it names, and nothing else of the Library applies to it; no single rule is waived, a whole rule set is left out, and `default` is never left out. Its own rules are a rule set in its folder, which adds to those it takes. Not the deliverable kind `library`, a library of code that is released on its own.
+What the products and the projects of a [SpecificationsHub](SpecificationsHub.md) share, each taking only what it names: rule sets, several of each kind, and the design systems that their channels name, with the origins they are read from. It is the folder that `library:` of `.uspecs/specshub.yml` names, by default `specs/library/`, with its index, `_index.md`, titled `# Library`; each rule set is a folder of its kind, a [RuleSet](RuleSet.md), named in kebab-case. A product or a project takes the rule set `default` of each kind that holds for it, by convention, and the rule sets that it names, and nothing else of the Library applies to it; no single rule is waived, a whole rule set is left out, and `default` is never left out. Its own rules are a rule set in its folder, which adds to those it takes. Not the deliverable kind `library`, a library of code that is released on its own.
 
 ```text
 specs/library/
@@ -9,6 +9,7 @@ specs/library/
   project-spec-rules/<name>/      ProjectSpecRuleSet, PJSR-n
   code-rules/<name>/              CodeRuleSet, CR-n
   design-systems/<name>/          the design systems that the channels name
+  origins/                        Origin, what the design systems are read from, `library/<ID>`
 ```
 
 The rules that hold for a product or a project are printed by `uspecs.py rules <path>`, upon the request of an agent, in two steps, so that it reads in full only those it needs, of up to about a thousand: the overview, a line per approved rule, its qualified ID, its name, and its `when`, by rule set, its own first; then the fetch, `uspecs.py rules <path> <ID>...`, the rules named in full; an ID that does not hold for the path, or holds but is not approved, is an error, so that no rule of a collection it does not take is applied.
@@ -24,12 +25,13 @@ The rules that hold for a product or a project are printed by `uspecs.py rules <
 | `project_spec_rules: RuleSet*`          | folder  | `project-spec-rules/`, a folder per ProjectSpecRuleSet, of [ProjectSpecRules](ProjectSpecRule.md); a project names those it takes in `project_spec_rule_sets:`                  |
 | `code_rules: RuleSet*`                  | folder  | `code-rules/`, a folder per CodeRuleSet, of [CodeRules](CodeRule.md), e.g. `go`, `flutter`, `security`; a project names those it takes in `code_rule_sets:`               |
 | `design_systems` (optional)                    | folder  | `design-systems/<name>/`, the design systems that the channels of the products name                                                                              |
+| `origins: Origin*` (optional)                  | folder  | `origins/`, a file per [Origin](Origin.md), as in `origins/` of a product, what the design systems are read from, each qualified as `library/<ID>`              |
 
 ## Rules
 
 ### LibrarySpecification-BR-1: Its files
 
-The Library holds its index, titled `# Library` with its description, and the folders `product-spec-rules/`, `project-spec-rules/`, `code-rules/`, and `design-systems/` alone; each folder of a kind of rules holds a folder per rule set, named in kebab-case.
+The Library holds its index, titled `# Library` with its description, and the folders `product-spec-rules/`, `project-spec-rules/`, `code-rules/`, `design-systems/`, and `origins/` alone; each folder of a kind of rules holds a folder per rule set, named in kebab-case.
 
 - checked_by: tool
 - violation: `specs/library/rules/`; `code-rules/Security/`
@@ -58,3 +60,11 @@ The rule set named `default` of a kind holds for every product or project of tha
 - checked_by: tool
 - violation: `- code_rule_sets: default, go`; a rule about Go in `code-rules/default/`
 - fix: `- code_rule_sets: go`; the rule moved to `code-rules/go/`
+
+### LibrarySpecification-BR-5: Its origins are what its design systems are read from
+
+The origins of the Library, `origins/`, are files of Origins as in `origins/` of a product, each with its type, a Stakeholder or an ExternalSpec, and its ID qualified as `library/<ID>` wherever it is linked, so that it never takes the ID of an origin of a product; a component of a design system of the Library links them as its upstreams, and each ExternalSpec of them is named by one at least. They are loaded and checked with the design systems of the Library, in each product that takes one.
+
+- checked_by: tool
+- violation: `library/origins/POS-CODE.md` with no `- type:`; `- upstreams:` with `[POS-CODE]` in a component of `library/design-systems/shop/`; an ExternalSpec of `library/origins/` that no component names
+- fix: `- type: ExternalSpec`; `[library/POS-CODE]`, linking `../../../origins/POS-CODE.md`; the upstream added to the components read from it, or the origin removed

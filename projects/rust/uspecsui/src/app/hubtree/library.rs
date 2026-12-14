@@ -112,6 +112,7 @@ pub(in crate::app) fn library_section(view: &HubView, library: &ws::Library) -> 
                 for kind in shown {
                     {kind_view(view, kind)}
                 }
+                {origins_view(view, library)}
             }
         }
     }
@@ -138,4 +139,34 @@ fn kind_view(view: &HubView, kind: &LibraryKind) -> Element {
             }
         }
     }
+}
+
+/// The origins of the Library, `origins/`, a row each, which opens it as an item of a product that takes a design system of the Library,
+/// `library/<ID>`; none with Starred only or a workset, or when the search names none.
+fn origins_view(view: &HubView, library: &ws::Library) -> Element {
+    let shown: Vec<&ws::Doc> = library.origins.iter().filter(|origin| view.hit(&[&origin.title])).collect();
+    if view.listing() || shown.is_empty() {
+        return rsx! {};
+    }
+    let key = kind_key("origins");
+    let open = view.unshut(&key);
+    rsx! {
+        div { key: "{key}", class: "group",
+            {ws_row(view, &format!("{key}-row"), 1, Some((format!("{CLOSED}{key}"), open)), file_icon("origins"), "", "Origins", Some(shown.len()), "", None, "cat kind")}
+            if open {
+                for origin in shown {
+                    {origin_row(view, library, origin)}
+                }
+            }
+        }
+    }
+}
+
+fn origin_row(view: &HubView, library: &ws::Library, origin: &ws::Doc) -> Element {
+    let (id, name) = origin.title.split_once(": ").unwrap_or((origin.title.as_str(), ""));
+    let kind = origin.field("type").unwrap_or("Origin");
+    let code = if kind == "Stakeholder" { "SH" } else { "ES" };
+    let target = library.taker.as_ref().map(|product| Page::Item(format!("{product}:library/{id}")));
+    let status = origin.field("status").unwrap_or_default().to_string();
+    ws_row(view, &format!("library/origins/{id}"), 2, None, tile("product", code, kind), id, name, None, &status, target, "")
 }

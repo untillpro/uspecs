@@ -242,6 +242,7 @@ classDiagram
   LibrarySpecification *-- "*" RuleSet : product_spec_rules
   LibrarySpecification *-- "*" RuleSet : project_spec_rules
   LibrarySpecification *-- "*" RuleSet : code_rules
+  LibrarySpecification *-- "*" Origin : origins
   Outcome *-- "*" Attribute : fields
   Path *-- "1..*" Step : steps
   ProductDeliverables *-- "1..*" Deliverable : deliverables
@@ -301,7 +302,7 @@ Grouped:
   - [Glossary](../metamodel/Glossary.md): The glossary of a specification, `glossary.md` beside its root `_index.md`, optional: the important terms that its model does not define, such as a brand, a mode, a document, or an action, for a reader who meets them in its prose or its sources.
   - [InteractionDesignSystem](../metamodel/InteractionDesignSystem.md): The components that channels draw with, and what they share, such as the tokens of a UI: of any medium, a screen, an API, or a game.
   - [Issue](../metamodel/Issue.md): A problem found in the code of a ProjectSpecification, until it is fixed: not a rule, which says what must hold, and not a task, which a tracker holds.
-  - [LibrarySpecification](../metamodel/LibrarySpecification.md): What the products and the projects of a SpecificationsHub share, each taking only what it names: rule sets, several of each kind, and the design systems that their channels name.
+  - [LibrarySpecification](../metamodel/LibrarySpecification.md): What the products and the projects of a SpecificationsHub share, each taking only what it names: rule sets, several of each kind, and the design systems that their channels name, with the origins they are read from.
   - [ProductDeliverables](../metamodel/ProductDeliverables.md): The C2 view of a product, in C4 terms: what the product runs on, and how its parts work together, `deliverables.md` at the root of the product specification, beside `design/`, in the folder of a ProductSpecification of a SpecificationsHub.
   - [ProductDesign](../metamodel/ProductDesign.md): How the product works, apart from what it does: its design systems, the design of each of its channels, and later its technical design.
   - [ProjectSpecification](../metamodel/ProjectSpecification.md): The specification of a software project, as a Go project or a Rust project is, not of a repository, which may hold several: defined by its scope, its root, a folder given by its path from the root of the uspecs workspace that holds its SpecificationsHub, and patterns in the syntax of `.gitignore` under that root.

@@ -4,7 +4,7 @@ The screen on the wall of the kitchen, wide and read from a step away: the queue
 
 - type: UIChannelDesign
 - ds: shop
-- layout: tablet
+- layouts: tablet, phone
 - start:
   - [`KitchenScreen/Queue`]
 

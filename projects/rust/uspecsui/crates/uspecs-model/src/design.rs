@@ -100,11 +100,39 @@ impl Model {
         self.design_system(&named)
     }
 
-    /// The layout that the drawings of a channel open in, `- layout:` of its channel design, when it is one of the layouts of the design
-    /// system that the channel draws with (UIChannelDesign-BR-2); none for the first of them.
-    pub fn layout_of(&self, channel: &str) -> Option<String> {
-        let named = self.channel_design(channel)?.field("layout")?.value.trim().to_string();
-        self.system_of(channel)?.names("layouts").contains(&named).then_some(named)
+    /// The themes that the drawings of a channel offer, of those of the design system it draws with: those that its channel design names,
+    /// `- themes:`, in its order, each once, or, with none of them, all of them (UIChannelDesign-BR-2); the first is the one they open in.
+    pub fn themes_of(&self, channel: &str) -> Vec<String> {
+        let all = self.system_of(channel).map_or_else(Vec::new, |system| system.names("themes"));
+        let own = self.channel_design(channel).map_or_else(Vec::new, |design| design.names("themes"));
+        if own.is_empty() {
+            return all;
+        }
+        let mut kept: Vec<String> = Vec::new();
+        for name in own {
+            if all.contains(&name) && !kept.contains(&name) {
+                kept.push(name);
+            }
+        }
+        if kept.is_empty() { all } else { kept }
+    }
+
+    /// The layouts that the drawings of a channel offer, each with the size of its screen from the design system it draws with: those that its
+    /// channel design names, `- layouts:`, in its order, each once, or, with none of them, all of them (UIChannelDesign-BR-2); the first is the one
+    /// they open in.
+    pub fn layouts_of(&self, channel: &str) -> Vec<Layout> {
+        let all = self.system_of(channel).map_or_else(Vec::new, Design::layouts);
+        let own = self.channel_design(channel).map_or_else(Vec::new, |design| design.names("layouts"));
+        if own.is_empty() {
+            return all;
+        }
+        let mut kept: Vec<Layout> = Vec::new();
+        for name in own {
+            if let Some(layout) = all.iter().find(|layout| layout.name == name).filter(|layout| !kept.contains(layout)) {
+                kept.push(layout.clone());
+            }
+        }
+        if kept.is_empty() { all } else { kept }
     }
 
     /// The frame of a UI channel, `- frame:` of the extension of its design system, or else of the design system.

@@ -172,13 +172,16 @@ CHANNELS: str = "channels"
 DS: str = "ds"
 IC: str = "ic"
 LIBRARY_SYSTEMS: str = "design-systems"
+# The origins of the Library, `origins/`, which its design systems come from, each qualified as `library/<ID>`
+LIBRARY_ORIGINS: str = "origins"
+LIBRARY_QUALIFIER: str = "library"
+# A link to an origin of the Library, `[library/<ID>]`, as a component of one of its design systems names it
+LIBRARY_LABEL: re.Pattern[str] = re.compile(rf"\[({LIBRARY_QUALIFIER}/[^\]/]+)\]")
 # The fields of the `_index.md` of a design system and of a channel design, read from the MetaModel by their class; the extension of a channel has
 # its frame alone
 FRAME: str = "frame"
 THEMES: str = "themes"
 LAYOUTS: str = "layouts"
-# The layout that a UI channel design opens in, one of the layouts of its design system
-LAYOUT_FIELD: str = "layout"
 START_FIELD: str = "start"
 TOKENS: str = "tokens.resolver.json"
 TOKENS_CSS: str = "tokens.css"

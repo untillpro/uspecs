@@ -132,8 +132,9 @@ pub(super) fn look_of(model: &Model, channel: &str) -> ChannelLook {
     if own.is_some_and(std::path::Path::is_dir) {
         from.push(own_path);
     }
-    let themes = system.map_or_else(Vec::new, |system| system.names("themes"));
-    ChannelLook { head, themes, layouts: system.map_or_else(Vec::new, Design::layouts), opens: model.layout_of(channel), from: from.join(" and ") }
+    let layouts = model.layouts_of(channel);
+    let opens = layouts.first().map(|layout| layout.name.clone());
+    ChannelLook { head, themes: model.themes_of(channel), layouts, opens, from: from.join(" and ") }
 }
 
 /// The anatomy of an interaction context that the checker writes beside its file, if it has, at a named drawing. Whether it is up to

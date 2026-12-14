@@ -10,13 +10,30 @@ from .checks_glossary import GlossaryChecks
 from .format import (
     FIX_COMMAND,
     ACTORS, ATTRIBUTE, CHANNEL_ACTORS, CHANNEL_GRANTS, WHEN, CONTENTS, DECIDED, DESIGN, ELEMENT_TYPES,
-    EXPOSES, GENERATED, ITEMS, LANGUAGE, LEGACY, LIFECYCLE, LOWER_KEBAB,
+    EXPOSES, GENERATED, ITEMS, LANGUAGE, LEGACY, LIBRARY_LABEL, LIBRARY_SYSTEMS, LIFECYCLE, LOWER_KEBAB,
     NAME_REQUIRED, ORIGINS, PASCAL, PLAIN_WORD, PREFIXES, RENAMED_FIELDS, STATED, STATUS,
     TRACEABLE, TRANSITION, TRANSITIONS_OF, TYPE, UC_PARTS, UPPER_KEBAB, UPSTREAMS, VERIFIED, WHO,
 )
 from .items import Field, Item, field_value
 from .md import LABEL, LINK_LIST, Doc, Section
 from .model import CHANGELOG, DERIVED, ENUMS, FIELDS, MODEL, REQUIRED, SPECSHUB, changes_since, version_key
+
+
+def library_upstreams(text: str) -> set[str]:
+    """The upstreams of the Library, `[library/<ID>]`, that the field `- upstreams:` of a file names, on its line or in its sub-bullets; a mention
+    anywhere else, in a description or a code fence, cites nothing (LibrarySpecification-BR-5)."""
+    found: set[str] = set()
+    inside: bool = False
+    for line in text.split("\n"):
+        if line.startswith("- "):
+            inside = line.startswith("- upstreams:")
+            if inside:
+                found |= {match.group(1) for match in LIBRARY_LABEL.finditer(line)}
+        elif inside and line.startswith("  - "):
+            found |= {match.group(1) for match in LIBRARY_LABEL.finditer(line)}
+        elif inside and not line.startswith("    "):
+            inside = False
+    return found
 
 
 class Checker(GlossaryChecks):
@@ -456,8 +473,13 @@ class Checker(GlossaryChecks):
     def check_cited(self) -> None:
         """An ExternalSpec is an Origin once an item names it as an upstream; a source that no item cites is listed in `.coverage.md`."""
         cited: set[str] = {upstream.id for item in self.items for upstream in item.upstreams}
+        # An origin of the Library is cited by a component of any of its design systems, which the product may not take
+        if self.library_origins is not None and (systems := self.library_origins.parent / LIBRARY_SYSTEMS).is_dir():
+            cited |= {label for path in systems.rglob("*.md") for label in library_upstreams(path.read_text(encoding="utf-8"))}
         for spec in self.of_kind("ExternalSpec"):
-            if spec.qid not in cited:
+            if spec.qid not in cited and self.library_origins is not None and spec.file.is_relative_to(self.library_origins):
+                self.item_error(spec, "LibrarySpecification-BR-5", f"no component of a design system of the Library names {spec.qid} as an upstream; link it from the components read from it, or remove it")
+            elif spec.qid not in cited:
                 self.item_error(spec, "ExternalSpec-BR-2", f"no item names {spec.qid} as an upstream; list it under Sources of .coverage.md until an item rests on it")
 
     def check_coverage(self) -> None:

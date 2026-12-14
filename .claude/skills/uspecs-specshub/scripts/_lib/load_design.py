@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .format import (
     FIX_COMMAND, index_name, index_missing, CHANNEL_DESIGN, CHANNEL_DS_FILES, CHANNELS, COMPONENTS, CONTENTS, DEFAULT_CHANNEL_DESIGN, DEFAULT_DESIGN_SYSTEM,
-    DESIGN_FOLDER, DESIGN_SYSTEM, DS, DS_FILES, FRAME, IC, LAYOUTS, LIBRARY_SYSTEMS, LOWER_KEBAB, NAVIGATION, PART_SUFFIXES, SHARED_PART, THEMES,
+    DESIGN_FOLDER, DESIGN_SYSTEM, DS, DS_FILES, FRAME, IC, LAYOUTS, LIBRARY_ORIGINS, LIBRARY_SYSTEMS, LOWER_KEBAB, NAVIGATION, PART_SUFFIXES, SHARED_PART, THEMES,
     TOKENS, TOKENS_CSS, TYPE,
 )
 from .items import Field, Item
@@ -130,6 +130,10 @@ class DesignLoader(ItemLoader):
             else:
                 self.library_systems[folder] = name
                 self.load_design_system(folder, name, library=True)
+        # The origins of the Library, which the components of its design systems link as their upstreams (InteractionDesignSystem-BR-1)
+        if library is not None and self.library_systems and (library / LIBRARY_ORIGINS).is_dir():
+            self.library_origins = library / LIBRARY_ORIGINS
+            self.load_subfolders(self.library_origins, partial(self.load_kinds_folder, name="origins"))
 
     def load_design_system(self, folder: Path, name: str, library: bool) -> Item:
         """A design system: its _index.md, with its class in `- type:`, its files, and `components/`, a file per component of the class that its

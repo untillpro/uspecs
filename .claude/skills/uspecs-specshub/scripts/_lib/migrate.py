@@ -17,8 +17,8 @@ from .migrate_design import migrate_design
 # A link of Markdown, inline, `[label](target)`, or a definition, `[label]: target`
 LINK_TARGET: re.Pattern[str] = re.compile(r"(\]\(|\]: )([^)\s]+)")
 # The versions that the migration raises, and the line that names it, in `.uspecs/specshub.yml` and in the frontmatter of a product
-FROM_VERSIONS: tuple[str, ...] = ("0.20", "0.21")
-VERSION_LINE: re.Pattern[str] = re.compile(r'^(specshub:\s*)"?0\.2[01]"?\s*$', re.MULTILINE)
+FROM_VERSIONS: tuple[str, ...] = ("0.20", "0.21", "0.22")
+VERSION_LINE: re.Pattern[str] = re.compile(r'^(specshub:\s*)"?0\.2[012]"?\s*$', re.MULTILINE)
 # The field `ds` of a shell, which names a design system of the Library before 0.21
 SHELL_DS: re.Pattern[str] = re.compile(r"- ds: ([a-z0-9][a-z0-9-]*)\s*")
 
@@ -101,7 +101,7 @@ def add_hub_name(config: Path) -> str | None:
 
 
 def raise_version(files: list[Path], version: str) -> int:
-    """Raise `specshub: "0.20"` or `"0.21"` to the version of the skill in the files that name it; the number of files changed."""
+    """Raise `specshub: "0.20"`, `"0.21"`, or `"0.22"` to the version of the skill in the files that name it; the number of files changed."""
     changed: int = 0
     for path in files:
         if not path.is_file():

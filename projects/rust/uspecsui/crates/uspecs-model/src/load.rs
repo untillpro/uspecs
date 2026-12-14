@@ -381,10 +381,16 @@ impl Walk {
                 _ => self.problem(&entry.path, "BR-12", "`design/` holds its index, `ds/`, and `channels/`"),
             }
         }
+        let mut origins: Option<PathBuf> = None;
         for (name, library) in self.library_systems(folder) {
             if !own.contains(&name) {
+                origins = library.parent().and_then(Path::parent).map(|library| library.join("origins"));
                 self.design_system(&library, &name, true);
             }
+        }
+        // The origins of the Library, which the components of its design systems link as their upstreams, `library/<ID>`
+        if let Some(origins) = origins.filter(|origins| origins.is_dir()) {
+            self.subfolders(&origins, &Load::Kinds("origins"));
         }
         if let Some(channels) = channels {
             self.channel_designs(&channels);

@@ -24,7 +24,7 @@ DEFAULT: str = "default"
 # The field of a product or a project that names the rule sets of a kind it takes
 REFERENCE_FIELDS: dict[str, str] = {"product_spec_rule_sets": "product-spec-rules", "project_spec_rule_sets": "project-spec-rules", "code_rule_sets": "code-rules"}
 # What the Library holds besides the kinds of rule set: the design systems that the channels name
-LIBRARY_ENTRIES: frozenset[str] = frozenset({*KINDS, "design-systems"})
+LIBRARY_ENTRIES: frozenset[str] = frozenset({*KINDS, "design-systems", "origins"})
 RULE_BULLETS: list[str] = ["status", "when", "violation", "fix"]
 STATUSES: list[str] = ["proposed", "approved", "deferred", "rejected"]
 # A `when` that names no work, so that an agent could not pick the rule by it

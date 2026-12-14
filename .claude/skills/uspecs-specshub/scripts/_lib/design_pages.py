@@ -123,6 +123,19 @@ class Pages(Tokens):
             folder / SCRIPTS: f"// {said}\n(function () {{\n" + "\n".join(texts[".js"]) + "})();\n",
         }
 
+    def hand_written(self, system: Item) -> list[Path]:
+        """The bundles of a design system with components that the checker did not write, with no header of its own, e.g. those of a design system
+        of 0.20 not split yet, or split in part; kept as they are, parts or none, and reported, until the author removes them, as writing them
+        would lose what no part holds yet (HTMLDesignSystem-BR-5)."""
+        if not self.has_bundles(system):
+            return []
+        folder: Path = system.file.parent
+        kept: list[Path] = []
+        for path, header in ((folder / STYLES, "/* Written by "), (folder / SCRIPTS, "// Written by ")):
+            if path.is_file() and not path.read_text(encoding="utf-8").startswith(header):
+                kept.append(path)
+        return kept
+
     def icons_of(self, system: Item | None) -> dict[str, str]:
         """The names of the glyphs that `assets.css` of a design system defines, `--icon-<name>`, each with its value."""
         path: Path | None = system.file.parent / ASSETS if system is not None else None
@@ -149,11 +162,12 @@ class Pages(Tokens):
             for name, text in self.viewer_files().items():
                 written[system.file.parent / SPECSHUB_FOLDER / name] = text
         stale: list[Path] = []
-        # The bundles of each design system and extension, written from its parts; those of one with no components are stale
+        # The bundles of each design system and extension, written from its parts; those of one with no components are stale; a bundle written by
+        # hand, with no header of the checker, is kept, as writing it would lose what no part holds yet
         for system in self.systems():
-            bundles: dict[Path, str] = self.bundles(system)
+            bundles: dict[Path, str] = {path: text for path, text in self.bundles(system).items() if path not in self.hand_written(system)}
             written.update(bundles)
-            stale += [path for path in (system.file.parent / STYLES, system.file.parent / SCRIPTS) if not bundles and path.is_file()]
+            stale += [path for path in (system.file.parent / STYLES, system.file.parent / SCRIPTS) if not self.has_bundles(system) and path.is_file()]
         for design in self.channel_designs:
             folder: Path = design.file.parent
             contexts: list[Item] = self.contexts_of(design)
@@ -182,6 +196,9 @@ class Pages(Tokens):
                 self.error(path, 1, "UIChannelDesign-BR-1", f"{SPECSHUB_FOLDER}/{path.name} is not as the checker writes it from the viewer of the skill; run `{FIX_COMMAND}`")
             else:
                 self.error(path, 1, "UIChannelDesign-BR-1", f"{path.name} is not as the checker writes it; run `{FIX_COMMAND}`")
+        for system in self.systems():
+            for path in self.hand_written(system):
+                self.error(path, 1, "HTMLDesignSystem-BR-5", f"{path.name} is written by hand, so `{FIX_COMMAND}` keeps it as it is; split it into the parts of the components, `<Name>{path.suffix}` beside the file of each and `{SHARED_PART}{path.suffix}`, then remove it, and run `{FIX_COMMAND}`, which writes it from the parts")
         for path in stale:
             if path.suffix == ".html":
                 self.error(path, 1, "UIChannelDesign-BR-1", f"{path.name} is the page of no interaction context; run `{FIX_COMMAND}`, which removes it")
@@ -277,9 +294,9 @@ class Pages(Tokens):
         steps: list[Item] = [step for step in self.labels_of(context, "supports") if step.kind == "ActionStep"]
         leads: list[Item] = [target for target in self.labels_of(context, "leads_to") if target.kind in IC_KINDS]
         system: Item | None = self.system_of_design.get(design)
-        themes: list[str] = self.names_of(system, THEMES) if system is not None else []
-        layouts: list[str] = self.names_of(system, LAYOUTS) if system is not None else []
-        opens: str | None = self.opening_layout(design, layouts)
+        themes: list[str] = self.channel_names(design, system, THEMES)
+        layouts: list[str] = self.channel_names(design, system, LAYOUTS)
+        opens: str | None = layouts[0] if layouts else None
         sizes: dict[str, tuple[int, int]] = {name: size for name, size in self.sizes_of(system).items() if name in layouts} if system is not None else {}
         drawings: list[Drawing] = self.drawings_of(context)
         names: list[str] = [drawing.name for drawing in drawings if drawing.name is not None]

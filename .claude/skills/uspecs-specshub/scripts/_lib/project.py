@@ -452,7 +452,12 @@ class Project:
                     self.error(part.file, title.line if title else 1, "Subsystem-BR-4", f"it has {count} parts, components and subsystems, and no `## Flows`: its principle, then a `flowchart TD` of how they interact")
                 continue
             own: set[str] = {entry.name for entry in part.components + part.subsystems}
-            parent: set[str] = {entry.name for entry in part.parent.components + part.parent.subsystems} if part.parent else set()
+            # The parts of each subsystem above it, up to the file of the project, which a flow that crosses its border reaches
+            parent: set[str] = set()
+            above: Part | None = part.parent
+            while above is not None:
+                parent |= {entry.name for entry in above.components + above.subsystems}
+                above = above.parent
             # `## Flows` with its subsections, a `### <Part>` per foundation part, up to the next `##`
             end: int = next((other.line - 1 for other in part.doc.sections if other.line > section.line and other.level <= 2), len(part.doc.lines))
             subsections: list[Section] = [other for other in part.doc.sections if section.line < other.line <= end and other.level == 3]
@@ -468,7 +473,7 @@ class Project:
                     continue
                 unknown: list[str] = [name for name in names if name not in own | parent | uses]
                 if unknown:
-                    self.error(part.file, section.line, "Subsystem-BR-2", f"the node {node_id} names {', '.join(unknown)}, which is no component or subsystem of the file or of its parent, and no project or system of `## Uses`; or mark it `:::technology`, or draw an actor `([...])`")
+                    self.error(part.file, section.line, "Subsystem-BR-2", f"the node {node_id} names {', '.join(unknown)}, which is no component or subsystem of the file or of a subsystem above it, and no project or system of `## Uses`; or mark it `:::technology`, or draw an actor `([...])`")
             if nodes:
                 for name in sorted(own - named):
                     self.error(part.file, section.line, "Subsystem-BR-2", f"{name} is a component or a subsystem of the file, and no node of its diagram")
