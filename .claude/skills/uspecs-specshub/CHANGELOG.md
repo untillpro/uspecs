@@ -2,6 +2,11 @@
 
 The versions of the specification format, `specshub`, that the skill writes, the newest first, each with what a specification has to do. The minor is raised for a new form that no specification breaks, the major for a change that makes specifications fail, once the format is at 1.0; before it, `0.x` raises the minor for both, and makes no promise.
 
+## 0.25
+
+- A project says the commit of its repository that its specification was read at, `- read_at: <commit>` of its file, optional, ProjectSpecification-BR-1, checked by the tool for its form alone; `uspecs.py drift <hub> [project...]` lists each component and subsystem whose files changed since, to read again, and `check` says nothing of it; transitional, while the code of a project may change before its specification, removed once every change goes through the specification first
+- Run `uspecs.py fix` on the root of the hub: it raises the version; give each project its `read_at` when its specification is next read
+
 ## 0.24
 
 - The folder that marks the root of a hub is `.specshub/`, named after what it marks, in place of `.uspecs/`, named after the tool, SpecificationsHub-BR-1, checked by the tool: `.specshub/hub.yml`, in place of `.uspecs/specshub.yml`, with the same keys, and `.specshub/repos.yml`, in place of `.uspecs/repos.yml`; the checker and uspecsui find a hub by `.specshub/hub.yml`, and read `.uspecs/specshub.yml` of a hub of 0.23 or before until it is migrated, with a note; only `.specshub/` is written

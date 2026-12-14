@@ -16,7 +16,9 @@ KEBAB: re.Pattern[str] = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 # The sections of a project, in their order, and those of a subsystem file
 PROJECT_SECTIONS: list[str] = ["Scope", "Requires", "Commands", "Checks", "Components", "Subsystems", "Flows", "Issues", "Exposes", "Uses"]
 SUBSYSTEM_SECTIONS: list[str] = ["Components", "Subsystems", "Flows"]
-PROJECT_BULLETS: list[str] = ["root", "stack", "owner", "docs", "project_spec_rule_sets", "code_rule_sets"]
+PROJECT_BULLETS: list[str] = ["root", "read_at", "stack", "owner", "docs", "project_spec_rule_sets", "code_rule_sets"]
+# The commit that a project was read at, `read_at`, short or full, transitional, see drift.py
+COMMIT: re.Pattern[str] = re.compile(r"[0-9a-f]{7,64}")
 PROJECT_REQUIRED: frozenset[str] = frozenset({"root", "stack", "owner"})
 ISSUE_BULLETS: list[str] = ["path", "subsystem", "consequence"]
 ISSUE_REQUIRED: frozenset[str] = frozenset({"path", "consequence"})
@@ -207,6 +209,7 @@ class Project:
         self.checks: list[Check] = []
         self.root_rel: str | None = None
         self.root_line: int = 1
+        self.read_at: str | None = None
         self.scope: Scope = Scope([])
         self.files: list[str] | None = None
 
@@ -300,6 +303,13 @@ class Project:
                 self.error(self.file, root.line, "ProjectSpecification-BR-1", f"`root` is a folder, a path from the root of the hub in backticks, ending in `/`: {value}")
             else:
                 self.root_rel = paths[0]
+        if read_at := main.bullets.get("read_at"):
+            read_match = FIELD.fullmatch(read_at.text)
+            commit: str = read_match.group(2).strip() if read_match else ""
+            if COMMIT.fullmatch(commit):
+                self.read_at = commit
+            else:
+                self.error(self.file, read_at.line, "ProjectSpecification-BR-1", f"`read_at` is the commit of its repository that it was read at, 7 to 64 lowercase hex digits, unquoted: {commit}")
         if scope := main.sections.get("Scope"):
             lines: list[str] = main.doc.lines[scope.start : scope.end]
             fenced: list[str] = []
@@ -563,9 +573,10 @@ class Project:
             return
         self.scoped_files()
         files: list[str] = [rel for rel in self.files or [] if "/" in rel]
-        paths: list[str] = [path.strip().removeprefix("./").strip("/") for part in self.parts for entry in part.components + part.subsystems for path in entry.paths]
+        # A leading `/` anchors a pattern at the root, as in the scope; a plain path is from the root either way
+        paths: list[str] = [path.strip().removeprefix("./").rstrip("/") for part in self.parts for entry in part.components + part.subsystems for path in entry.paths]
         patterns: list[re.Pattern[str]] = [pattern_regex(path)[0] for path in paths if GLOB_CHARS.search(path)]
-        plain: list[str] = [path for path in paths if path and not GLOB_CHARS.search(path)]
+        plain: list[str] = [path.lstrip("/") for path in paths if path.lstrip("/") and not GLOB_CHARS.search(path)]
 
         def covered(rel: str) -> bool:
             folders: list[str] = ["/".join(rel.split("/")[: count + 1]) for count in range(rel.count("/") + 1)]

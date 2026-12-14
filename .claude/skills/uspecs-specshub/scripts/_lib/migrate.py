@@ -1,5 +1,5 @@
 """The migration that the checker runs before it loads a specification: the index of each folder renamed to the name of the index of the hub, `_index.md`
-unless `index:` of `.specshub/hub.yml` names `README.md` (BR-11), with the links that name them, the version raised from 0.20 to 0.23 to the version of the skill, the rules of each file of a rule set put under `## Rules`, the design system of the Library that the shells
+unless `index:` of `.specshub/hub.yml` names `README.md` (BR-11), with the links that name them, the version raised from 0.20 to 0.24 to the version of the skill, the rules of each file of a rule set put under `## Rules`, the design system of the Library that the shells
 of a product name moved into `design/_index.md`, and the design of 0.21 migrated to the classes of 0.22, see migrate_design.py; `name:` added to
 `hub.yml` with none, from the folder of the root of the hub; and, of 0.23 to 0.24, the folder of the hub, `.uspecs/`, moved to `.specshub/`, its
 `specshub.yml` named `hub.yml`, and the folder of the viewer of the anatomy of each design system, `.specshub/`, renamed to `.anatomy/`. Each step
@@ -21,8 +21,8 @@ from .workspace import HUB_FOLDER, HUB_YML, OLD_HUB_FOLDER, OLD_HUB_YML, library
 # A link of Markdown, inline, `[label](target)`, or a definition, `[label]: target`
 LINK_TARGET: re.Pattern[str] = re.compile(r"(\]\(|\]: )([^)\s]+)")
 # The versions that the migration raises, and the line that names it, in `.specshub/hub.yml` and in the frontmatter of a product
-FROM_VERSIONS: tuple[str, ...] = ("0.20", "0.21", "0.22", "0.23")
-VERSION_LINE: re.Pattern[str] = re.compile(r'^(specshub:\s*)"?0\.2[0-3]"?\s*$', re.MULTILINE)
+FROM_VERSIONS: tuple[str, ...] = ("0.20", "0.21", "0.22", "0.23", "0.24")
+VERSION_LINE: re.Pattern[str] = re.compile(r'^(specshub:\s*)"?0\.2[0-4]"?\s*$', re.MULTILINE)
 # A line of `.gitattributes` that marks a copy of the viewer in its folder before 0.24, `<name>/.specshub/anatomy.js`, as generated (BR-31)
 OLD_VIEWER_LINE: re.Pattern[str] = re.compile(rf'^("?)(/.*/){re.escape(HUB_FOLDER)}/({re.escape(VIEWER_CSS)}|{re.escape(VIEWER_JS)})("? {re.escape(MARK)})$')
 # A line of `.gitignore` that names the folder of a hub before 0.24, `.uspecs`

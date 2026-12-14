@@ -33,8 +33,8 @@ them, opens its products, one at a time, which the heading Products of the tree 
   --open <id>   open the page of an item, by its product and its qualified ID, e.g. shop:UC-3 or shop:payment/Payment, or
                 of a folder, a group, or a Feature, by its product and its path, e.g. shop:actors/guests or shop:normative/pos,
                 or of the glossary, e.g. shop:glossary; with no product, the first; in a hub, by the name of the hub too,
-                e.g. shop/ordering:UC-3, as the counters of the IDs name it; in a workspace, a page of it by its
-                place, e.g. library/code-rules/python#CR-2, deliverable/uspecsui, project/uspecsui/architecture
+                e.g. shop/ordering:UC-3, as the counters of the IDs name it; in a hub, a page of it by its place,
+                e.g. library/code-rules/python#CR-2, deliverable/uspecsui, project/uspecsui/architecture
   --verbose     write the debug lines to the log too, as USPECSUI_LOG=debug does; the log is a file a day in
                 ~/.local/state/uspecsui/logs, or $XDG_STATE_HOME/uspecsui/logs, the last 7 kept
   --version     print the version

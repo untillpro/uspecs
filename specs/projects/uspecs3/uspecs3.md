@@ -3,6 +3,7 @@
 The plugin uspecs3 of Claude Code, with every skill it publishes: for now `uspecs-specshub`, the MetaModel of SpecsHub, its format and rules, the procedures of the agent, and the checker; with the tests of the skill.
 
 - root: `./`
+- read_at: 830ecde
 - stack: Python, Markdown
 - owner: Maxim
 - code_rule_sets: python

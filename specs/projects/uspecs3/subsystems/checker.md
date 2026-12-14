@@ -1,6 +1,6 @@
 # Checker
 
-`uspecs.py` and its modules: it checks, fixes, and queries a specification or a hub, mounts and branches its repositories, runs the checks of its projects, reserves IDs, and checks the skill itself.
+`uspecs.py` and its modules: it checks, fixes, and queries a specification or a hub, mounts and branches its repositories, runs the checks of its projects, lists what changed in their code since they were read, reserves IDs, and checks the skill itself.
 
 - path: `.claude/skills/uspecs-specshub/scripts/`
 
@@ -21,6 +21,7 @@
 - Deliverables, `.claude/skills/uspecs-specshub/scripts/_lib/deliverables.py`: the deliverables, and `deliverables.md` of each product, from the `ProductFacts` that the CLI gathers
 - Library, `.claude/skills/uspecs-specshub/scripts/_lib/library.py`: the rule sets of the Library and the own ones, which takes which, and `uspecs.py rules`
 - Run, `.claude/skills/uspecs-specshub/scripts/_lib/run.py`: `uspecs.py run`, the files changed mapped to the projects by their scopes, and their `## Checks` run
+- Drift, `.claude/skills/uspecs-specshub/scripts/_lib/drift.py`: `uspecs.py drift`, the components and subsystems of each project whose files changed since its `read_at`; transitional
 - Mount, `.claude/skills/uspecs-specshub/scripts/_lib/mount.py`: `uspecs.py mount` and `uspecs.py branch`, a bare clone per URL in the profile, worktrees, and the links of `.repos/`
 - Migrate, `.claude/skills/uspecs-specshub/scripts/_lib/migrate.py`, `.claude/skills/uspecs-specshub/scripts/_lib/migrate_design.py`: the files of an older version of the format rewritten, before `fix` and `approve` load them: the folder of the viewer of each design system renamed to `.anatomy/`, then `.uspecs/` of a hub moved to `.specshub/`, by `git mv` where git tracks them
 - Reserve, `.claude/skills/uspecs-specshub/scripts/_lib/reserve.py`: the next numbers of a series, on the branch `_uspecs-ids` of the remote, pushed with a lease, retried on a race
@@ -50,6 +51,7 @@ flowchart TD
   deliverables["Deliverables"]
   library["Library"]
   run["Run"]
+  drift["Drift"]
   mount["Mount"]
   migrate["Migrate"]
   reserve["Reserve"]
@@ -84,6 +86,8 @@ flowchart TD
   library -->|## Rules of each index of a rule set| specs
   run -->|the files changed| projects
   run -->|diff --name-only| git
+  drift -->|the parts and read_at of each project| projects
+  drift -->|diff --name-only --relative| git
   mount -->|clone --bare, worktree add| git
   migrate -->|indexes renamed, links, versions, ...| specs
   reserve -->|_uspecs-ids, by fetch and push| git
@@ -109,6 +113,7 @@ flowchart TD
   workspace["Workspace"]
   library["Library"]
   run["Run"]
+  drift["Drift"]
   mount["Mount"]
   migrate["Migrate"]
   reserve["Reserve"]
@@ -121,6 +126,7 @@ flowchart TD
   cli -->|ProductFacts| workspace
   cli -->|a Taker, IDs| library
   cli -->|the Workspace, the projects, --base| run
+  cli -->|the Workspace, the projects| drift
   cli -->|the Workspace, the names, --pull| mount
   cli -->|the folders of the hub, SPECSHUB| migrate
   cli -->|the items, the series, the remote| reserve

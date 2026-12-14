@@ -20,6 +20,7 @@ fix it, query it, and run the checks of its projects; a command each, `check` by
 - rules <path> [id...]: the rules that hold for a product or a project of a hub, or those named in full
 - repos <hub> [name]: the repositories of a hub, or the folders of one that no project covers
 - run <hub> [project...]: the `## Checks` of the projects that the files changed since the default branch touch, or of those named
+- drift <hub> [project...]: the parts of each project, or of those named, whose code changed since `read_at`, the commit it was read at; transitional
 - mount <hub> [name...]: the repositories of repos.yml in the profile, a bare clone each and the checkout of its default branch, and `.repos/<name>`
   a link to it; with --pull, each checkout of a default branch moved forward, when nothing in it is changed
 - branch <hub> <name> [repo...]: a worktree of the repository of the hub on the branch, in the profile, with its repositories mounted; with
@@ -36,6 +37,7 @@ import posixpath
 import sys
 from pathlib import Path
 
+from _lib.drift import drift
 from _lib.format import MODEL_MAP, OVERVIEW, index_name, set_index
 from _lib.migrate import add_hub_name, ignored_hub_note, migrate, move_hub_folder, rename_viewer_folders
 from _lib.migrate_design import NOTES as MIGRATION_NOTES
@@ -67,6 +69,7 @@ COMMANDS: dict[str, str] = {
     "rules": "the overview of the approved rules that hold for a product or a project of a hub, a line each; with IDs, e.g. security/CR-1, those rules in full",
     "repos": "list the repositories of a hub, its own first, `.`; with a name, or `.`, the folders of that repository that no project covers",
     "run": "run the checks of the projects that the files changed since the default branch touch, in order, stopping at the first that fails; with projects, all their checks",
+    "drift": "list the parts of each project, or of those named, whose code changed since `read_at`, the commit its specification was read at, to read again",
     "mount": "clone the repositories of repos.yml into the profile, a bare clone each with the checkout of its default branch, and link .repos/<name> to it",
     "branch": "make a worktree of the repository of the hub on a branch, in the profile, with its repositories mounted; with repositories, a worktree of each on the branch, linked",
 }
@@ -109,6 +112,9 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("path", metavar="hub", help=HUB_HELP)
     run.add_argument("projects", nargs="*", metavar="PROJECT", help="a project, all of whose checks run")
     run.add_argument("--base", metavar="REF", help=f"the reference of git to diff against, in place of the default branch of each repository, e.g. HEAD for the uncommitted changes alone; or {BASE_ENV}")
+    drift_command = command("drift")
+    drift_command.add_argument("path", metavar="hub", help=HUB_HELP)
+    drift_command.add_argument("projects", nargs="*", metavar="PROJECT", help="a project; all of them when none is named")
     mount_command = command("mount")
     mount_command.add_argument("path", metavar="hub", help=HUB_HELP)
     mount_command.add_argument("names", nargs="*", metavar="NAME", help="a repository of repos.yml; all of them when none is named")
@@ -165,13 +171,15 @@ def main() -> int:
         return reserve_rules(root, rule_set, str(args.remote), requests)
     if command == "rules":
         return print_rules(root, [str(rule) for rule in args.ids])
-    if command in ("repos", "run", "mount", "branch"):
+    if command in ("repos", "run", "drift", "mount", "branch"):
         if not Workspace.holds(root):
             parser.error(f"{command} takes {HUB_HELP}")
         if command == "repos":
             return list_repos(root, args.name)
         if command in ("mount", "branch"):
             return mount_workspace(root, command, args)
+        if command == "drift":
+            return drift_workspace(root, [str(name) for name in args.projects])
         return run_workspace(root, [str(name) for name in args.projects], args.base)
     if command in ("fix", "approve"):
         migrate_indexes(root)
@@ -368,6 +376,20 @@ def run_workspace(root: Path, names: list[str], base: str | None) -> int:
     for path, line_no, rule, message in sorted(workspace.errors):
         print(f"error: {path}:{line_no}: uspecs-specshub/{rule}: {message}")
     return code
+
+
+def drift_workspace(root: Path, names: list[str]) -> int:
+    """The parts of the projects of a hub whose code changed since each was read; 1 when a name is no project, the hub does not load, or the
+    drift of a project could not be found, as its code or its commit is not there."""
+    workspace = Workspace(root)
+    workspace.load()
+    lines, unknown, failed = drift(workspace, names)
+    print("\n".join(lines))
+    for name in unknown:
+        print(f"error: {name} is no project of the hub", file=sys.stderr)
+    for path, line_no, rule, message in sorted(workspace.errors):
+        print(f"error: {path}:{line_no}: uspecs-specshub/{rule}: {message}")
+    return 1 if unknown or failed or workspace.errors else 0
 
 
 def mount_workspace(root: Path, command: str, args: argparse.Namespace) -> int:

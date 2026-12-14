@@ -413,7 +413,7 @@ class Workspace(Reporter):
                     self.error(project.file, project.root_line, "SpecificationsHub-BR-3", f"`{project.root_rel}` is under `{self.repos}/`, and names no repository of {REPOS_YML}" + (f"; its repositories: {', '.join(sorted(names))}" if names else ""))
                     continue
                 if not (project.root or self.root).is_dir():
-                    self.notes.append(f"{self.rel(project.file)}:{project.root_line}: the code of {project.id} is not there, `{project.root_rel}`; mount {rest[0]} to check its paths")
+                    self.notes.append(f"{self.rel(project.file)}:{project.root_line}: the code of {project.id} is not there, `{project.root_rel}`; mount {rest[0]} to check its paths and their coverage, ProjectSpecification-BR-3 and BR-6")
                     continue
             elif not (project.root or self.root).is_dir():
                 self.error(project.file, project.root_line, "ProjectSpecification-BR-3", f"`{project.root_rel}` is no folder of the hub")
