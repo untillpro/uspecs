@@ -281,7 +281,7 @@ pub struct Product {
 }
 
 /// The version of the specification format that this parser reads, `specshub`, as the uspecs-specshub skill writes it.
-pub const SPECSHUB: &str = "0.26";
+pub const SPECSHUB: &str = "0.27";
 
 /// The index of every folder of a specification since 0.21, and before it, which the checker renames; both are read.
 pub const INDEX: &str = "_index.md";

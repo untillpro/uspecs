@@ -1,5 +1,5 @@
 """The migration that the checker runs before it loads a specification: the index of each folder renamed to the name of the index of the hub, `_index.md`
-unless `index:` of `.specshub/hub.yml` names `README.md` (BR-11), with the links that name them, the version raised from 0.20 to 0.25 to the version of the skill, the rules of each file of a rule set put under `## Rules`, the design system of the Library that the shells
+unless `index:` of `.specshub/hub.yml` names `README.md` (BR-11), with the links that name them, the version raised from 0.20 to 0.26 to the version of the skill, the rules of each file of a rule set put under `## Rules`, the design system of the Library that the shells
 of a product name moved into `design/_index.md`, and the design of 0.21 migrated to the classes of 0.22, see migrate_design.py; `name:` added to
 `hub.yml` with none, from the folder of the root of the hub; and, of 0.23 to 0.24, the folder of the hub, `.uspecs/`, moved to `.specshub/`, its
 `specshub.yml` named `hub.yml`, and the folder of the viewer of the anatomy of each design system, `.specshub/`, renamed to `.anatomy/`. Each step
@@ -12,7 +12,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from .format import ANATOMY_FOLDER, INDEX_NAMES, VIEWER_CSS, VIEWER_JS, index_name
+from .format import ANATOMY_FOLDER, COVERAGE, INDEX_NAMES, PROPOSALS_FOLDER, VIEWER_CSS, VIEWER_JS, index_name
 from .generated import GITATTRIBUTES, MARK, repository_of
 from .library import RULES_SECTION, rule_set_at
 from .migrate_design import NOTES, migrate_design, move, remove
@@ -21,7 +21,7 @@ from .workspace import HUB_FOLDER, HUB_YML, OLD_HUB_FOLDER, OLD_HUB_YML, library
 # A link of Markdown, inline, `[label](target)`, or a definition, `[label]: target`
 LINK_TARGET: re.Pattern[str] = re.compile(r"(\]\(|\]: )([^)\s]+)")
 # The versions that the migration raises, and the line that names it, in `.specshub/hub.yml` and in the frontmatter of a product
-FROM_VERSIONS: tuple[str, ...] = ("0.20", "0.21", "0.22", "0.23", "0.24", "0.25")
+FROM_VERSIONS: tuple[str, ...] = ("0.20", "0.21", "0.22", "0.23", "0.24", "0.25", "0.26")
 VERSION_LINE: re.Pattern[str] = re.compile(rf'^(specshub:\s*)"?(?:{"|".join(re.escape(version) for version in FROM_VERSIONS)})"?\s*$', re.MULTILINE)
 # A line of `.gitattributes` that marks a copy of the viewer in its folder before 0.24, `<name>/.specshub/anatomy.js`, as generated (BR-31)
 OLD_VIEWER_LINE: re.Pattern[str] = re.compile(rf'^("?)(/.*/){re.escape(HUB_FOLDER)}/({re.escape(VIEWER_CSS)}|{re.escape(VIEWER_JS)})("? {re.escape(MARK)})$')
@@ -292,6 +292,31 @@ def ignored(root: Path, path: str) -> bool:
         return subprocess.run(["git", "-C", str(root), "check-ignore", "-q", "--no-index", path], capture_output=True).returncode == 0
     except OSError:
         return False
+
+
+def proposal_folders(root: Path, folders: list[Path]) -> list[str]:
+    """The folder of the proposals beside each `.coverage.md` under the folders of the specifications, at any depth but in no folder whose name
+    starts with a dot, relative to the root, so that git reads every `.gitignore` on the way to it; the checker reads nothing of a coverage."""
+    found: list[str] = []
+    base: Path = root.resolve()
+    for folder in folders:
+        for current, dirs, files in os.walk(folder):
+            dirs[:] = sorted(name for name in dirs if not name.startswith("."))
+            here: Path = Path(current).resolve()
+            if COVERAGE in files and here.is_relative_to(base):
+                found.append((here / PROPOSALS_FOLDER).relative_to(base).as_posix())
+    return found
+
+
+def ignored_proposals_note(root: Path, folders: list[Path]) -> None:
+    """A note when the repository ignores `.proposals/`, the folder of 0.27, beside a coverage under the folders of the specifications, or, when
+    none has a coverage yet, under the root; the migration edits no `.gitignore`."""
+    if repository_of(root) is None:
+        return
+    found: list[str] = proposal_folders(root, folders)
+    hidden: list[str] = [folder for folder in found if ignored(root, f"{folder}/P-1-x.md")] if found else [PROPOSALS_FOLDER] if ignored(root, f"x/{PROPOSALS_FOLDER}/P-1-x.md") else []
+    if hidden:
+        NOTES.append(f".gitignore of the repository ignores {', '.join(f'{folder}/' for folder in hidden)}, the folder of 0.27 beside .coverage.md that holds the proposals to improve the model: name {PROPOSALS_FOLDER}/, as {ANATOMY_FOLDER}/ is, so that git keeps them")
 
 
 def ignored_hub_note(root: Path) -> None:

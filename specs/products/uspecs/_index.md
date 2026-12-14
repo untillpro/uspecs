@@ -1,5 +1,5 @@
 ---
-specshub: "0.26"
+specshub: "0.27"
 ---
 
 # uspecs

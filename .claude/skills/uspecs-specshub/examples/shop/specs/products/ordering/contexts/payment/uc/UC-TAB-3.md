@@ -23,7 +23,7 @@
    - outcomes: new [`Payment`] `Started`
 5. [`TableGuest`] returns to the app
 6. System writes the [`Payment`] to the [`Bill`] in the [`POS`], with the [`Tip`] in field EFT Tips ([R-POS-12], [R-POS-14])
-7. System shows a confirmation and a receipt ([UC-TAB-3-R1], [UC-TAB-3-R2])
+7. System shows a confirmation and a [`Receipt`] ([UC-TAB-3-R1], [UC-TAB-3-R2])
 
 - ending: success
 
@@ -130,6 +130,7 @@ So no newsletter and no offer goes to it, as [Article 5 of the GDPR](https://eur
 [KB-2]: ../../../knowledge/KB-2.md
 [R-POS-12]: ../../../normative/R-POS-12.md
 [R-POS-14]: ../../../normative/R-POS-14.md
+[`Receipt`]: ../model/Receipt.md
 [UC-TAB-3-R1]: #uc-tab-3-r1-receipt-options
 [UC-TAB-3-R2]: #uc-tab-3-r2-email-for-the-receipt-only
 [`Share`]: ../model/Share.md

@@ -12,6 +12,7 @@ A product specification is a folder, its root `_index.md` the ProductSpecificati
   glossary.md            optional: the important terms that the model does not define, by context
   .overview.md           generated: the overview for readers
   .coverage.md           written by the agent: how far the specification covers its sources
+  .proposals/            written by the agent: a file per proposal to improve the model, P-1-receipt.md
   origins/
     _index.md            index: the Stakeholders and the ExternalSpecs, by group
     ProductManagement.md a Stakeholder, `- type: Stakeholder`
@@ -108,24 +109,26 @@ It holds the sections below. Each item is linked, the heading of each section li
 
 ## Coverage
 
-`.coverage.md` says how far the specification covers its sources: what they hold that it does not, and why. The agent writes it while it creates, transforms, or checks the specification, see [SKILL.md](../guides/gaps.md); the checker reads no dot-file and never writes this one ([BR-12](../rules/BR-12.md)), so it may hold `- [ ]` items, links, and free text.
+`.coverage.md` says how far the specification covers its sources: what they hold that it does not, and why, and what in the model blocks it or bends it. The agent writes it while it creates, transforms, or checks the specification, see [Gaps of the model](../guides/gaps.md), and `.proposals/` beside it, a file per proposal to improve the model, see [Proposals](#proposals); the checker reads no dot-file and never writes these ([BR-12](../rules/BR-12.md)), so they may hold `- [ ]` items, links, and free text.
 
 ```markdown
 # Coverage of Kiosk & QR Ordering Platform
 
-How far this specification covers its sources, as the agent notes it. The gaps of the model below are an input to the next version of specshub. An item is checked once it is done, or dropped with a word why.
+How far this specification covers its sources, as the agent notes it. The critical items block a faithful description; the proposals are an input to the next version of SpecsHub, the most important first. An item is checked once it is done, or dropped with a word why.
 
 ## Sources
 
 - [PRD](origins/PRD.md) 1.0 of 2026-01-15: ordering on the open tab of a table, R-QR-2; checking and paying its bill, R-QR-8 to R-QR-13
 
-## Gaps of the model
+## Critical
 
-- [ ] What the receipt of a paid bill shows has no element that types it: its lines, its total, its tip, and its VAT
-  - Seen in: R-QR-13, the hosted receipt and the emailed receipt
-  - Rule: none; a ModelElement has fields, not the sections and totals of a document
-  - Workaround: UC-TAB-3-R1 says where the receipt goes, not what it shows
-  - Change: a kind of ModelElement for a document, with its sections and computed fields
+None.
+
+## Proposals to improve the model
+
+- [x] [P-1: What a receipt shows](.proposals/P-1-receipt.md) -- a document is the Entity it records, or a ValueObject, with the fields it shows: [`Receipt`](contexts/payment/model/Receipt.md)
+  - Met in: before specshub 0.6, when the versions had no number
+  - Closed in: specshub 0.6
 
 ## Left out
 
@@ -136,15 +139,78 @@ How far this specification covers its sources, as the agent notes it. The gaps o
 - [ ] Ordering at the kiosk, and ahead for pickup
 ```
 
-The [example](../examples/shop/specs/products/ordering/.coverage.md) of the skill has one in full.
+The [example](../examples/shop/specs/products/ordering/.coverage.md) of the skill has one in full, with the file of its proposal.
 
-- Its title is `Coverage of` and the name of the product; under it, the sentence that its gaps are an input to the next version of SpecsHub
-- Its sections come in this order, each left out when it has no item:
+- Its title is `Coverage of` and the name of the product; under it, the sentence that its critical items block a faithful description, and that its proposals are an input to the next version of SpecsHub, the most important first
+- Its sections come in this order, each left out when it has no item, but `## Critical`, which then says `None.`, so that a reader sees that nothing blocks the specification:
   - `## Sources`: the sources that the specification is made from, see [Sources](../guides/sources.md), each with its version or commit, and the parts taken, cited by items or not; then a `- [ ]` per source found out of date, with what is out of date and where
-  - `## Gaps of the model`: what the MetaModel cannot express, see [Gaps of the model](../guides/gaps.md): the gap, then `Seen in`, `Rule`, by its qualified ID or none, `Workaround`, and `Change`, the change to the skill that would close it
+  - `## Critical`: what the specification cannot say, not even in words, see [Two kinds](../guides/gaps.md#two-kinds): a `- [ ]` per gap, what was asked, then `Seen in`, `Rule`, by its qualified ID or none, `Met in`, `Lost`, what is left out or distorted, and `Change`, the change to the skill that would close it
+  - `## Proposals to improve the model`: what the specification says in words, by a workaround, the open ones first, the most important first, then the checked ones, see [Rank the proposals](../guides/gaps.md#rank-the-proposals): a line per proposal, `- [ ]`, then its ID and its title, `P-<n>: <title>`, as a link to its file in `.proposals/`, then ` -- ` and why it stands there, with `Met in: specshub <version>` under it, and `Closed in: specshub <version>` once a version closes it; a gap checked before 0.27 is a line of its own, with no number and no file
   - `## Left out`: content of the sources that is not a PRD, such as technical design, an operational procedure, or a test hook of one environment, until it has another home
   - `## Not converted yet`: the parts of the sources that the specification does not hold yet
-- Each item is a `- [ ]`, checked once it is done, or dropped with a word why; a checked item stays, as a record, until the person removes it
+- Each item is a `- [ ]`, checked once it is done, or dropped with a word why; a checked item stays, as a record, until the person removes it, and a checked proposal keeps its file
+
+### Proposals
+
+A proposal is a file of `.proposals/`, beside `.coverage.md`: `P-<n>-<slug>.md`, numbered on from the highest that `.proposals/` or the lines of `## Proposals to improve the model` hold, and the slug a few words in kebab-case.
+
+````markdown
+# P-1: What a receipt shows
+
+## Problem
+
+What the receipt of a paid bill shows has no element that types it: its lines, its total, its tip, and its VAT.
+
+- Seen in: R-QR-13, the hosted receipt and the emailed receipt
+- Rule: none; a ModelElement has fields, not the sections and totals of a document
+- Met in: before specshub 0.6, when the versions had no number
+- Closed in: specshub 0.6
+
+## Before
+
+The workaround, as the specification had it: UC-TAB-3-R1 says where the receipt goes, not what it shows.
+
+```markdown
+### UC-TAB-3-R1: Receipt options
+
+The receipt is on screen, as a QR code to a hosted receipt, and optionally by email.
+```
+
+## After
+
+The items once the model changed, as the specification has them: the receipt is a ValueObject, which the last step of UC-TAB-3 shows; UC-TAB-3-R1 still says where it goes.
+
+```markdown
+7. System shows a confirmation and a [`Receipt`] ([UC-TAB-3-R1], [UC-TAB-3-R2])
+```
+
+```markdown
+# Receipt
+
+What a guest gets once a payment succeeds: on screen, as a hosted receipt behind a QR code, and by email.
+
+- status: proposed
+- type: ValueObject
+- fields:
+  - lines+: [`BillLine`], the lines of the [`Bill`] it pays
+  - share?: [`Share`], the part of the bill that the guest pays, when it is one
+  - total: decimal, 2 decimal places, computed by [Receipt-BR-1]
+  - tip?: [`Tip`]
+  - vat+: one per VAT rate of its lines, as the POS bill gives it
+    - rate: decimal, 1 decimal place, a percentage
+    - amount: decimal, 2 decimal places
+```
+
+## Change
+
+A kind of ModelElement for a document, with its sections and its computed fields; closed otherwise in 0.6: a document is the Entity it records, or a ValueObject when it is not kept, with the fields it shows, see Model elements of `format/model.md`.
+````
+
+- Its title is its ID and the gap, in a few words
+- `## Problem`: the gap, in a sentence, then `Seen in`, `Rule`, by its qualified ID or none, `Met in`, and `Closed in` once a version closes it
+- `## Before`: the workaround, the items or their parts that it bends, as the specification has them, a `markdown` block each, with a line of what it loses when that is not plain
+- `## After`: the same items once the model changes, as they would be written then, with any item the change adds; once closed, as the specification has them
+- `## Change`: the change to the skill that would close it: an element, a field, or a rule, new or changed; once closed, what closed it, when that is not the change proposed
 
 ## Glossary
 

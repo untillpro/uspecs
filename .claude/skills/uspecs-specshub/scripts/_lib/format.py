@@ -197,6 +197,10 @@ ASSETS: str = "assets.css"
 ANATOMY_FOLDER: str = ".anatomy"
 VIEWER_CSS: str = "anatomy.css"
 VIEWER_JS: str = "anatomy.js"
+# The coverage of a product, `.coverage.md`, and the folder of the proposals to improve the model beside it, which the agent writes; the checker
+# reads nothing of them (BR-12), and `fix` looks for a coverage only to find where its proposals go
+PROPOSALS_FOLDER: str = ".proposals"
+COVERAGE: str = ".coverage.md"
 COMPONENTS: str = "components"
 NAVIGATION: str = "index.html"
 # The files of a design system, with what `## Contents` says of each; `tokens.css` and the bundles are written by the checker, and `assets.css`

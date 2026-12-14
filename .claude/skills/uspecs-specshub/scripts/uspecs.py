@@ -39,7 +39,7 @@ from pathlib import Path
 
 from _lib.drift import drift
 from _lib.format import MODEL_MAP, OVERVIEW, index_name, set_index
-from _lib.migrate import add_hub_name, ignored_hub_note, migrate, move_hub_folder, rename_viewer_folders
+from _lib.migrate import add_hub_name, ignored_hub_note, ignored_proposals_note, migrate, move_hub_folder, rename_viewer_folders
 from _lib.migrate_design import NOTES as MIGRATION_NOTES
 from _lib.mount import Outcome, branch_hub, branch_repositories, data_dir, mount
 from _lib.model import SKILL_DIR, SPECSHUB, TRACING_RULE, Tracing, load_tracing
@@ -350,6 +350,7 @@ def migrate_indexes(root: Path) -> None:
             print(f"fixed: .uspecs/ moved to .specshub/, the folder of the hub: {', '.join(moved)}")
         ignored_hub_note(root)
         config = config_of(root)
+    ignored_proposals_note(root, folders)
     indexes, links, versions, rules, systems, channels, designs = migrate(root, folders, skip, config, SPECSHUB)
     named: str | None = add_hub_name(config) if config else None
     if named and config:
