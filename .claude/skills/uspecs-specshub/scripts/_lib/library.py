@@ -33,6 +33,8 @@ RULES_SECTION: str = "Rules"
 INDEX_HEADERS: list[str] = ["ID", "Name", "Status", "When", "File"]
 HEADING: re.Pattern[str] = re.compile(r"([A-Z]+)-([1-9][0-9]*): (\S.*)")
 BULLET_FIELD: re.Pattern[str] = re.compile(r"([a-z_]+): ?(.*)")
+# A code span, whose text is quoted, not written, e.g. a `// TODO` that a rule about the marks shows
+CODE_SPAN: re.Pattern[str] = re.compile(r"`[^`]*`")
 
 
 @dataclass
@@ -177,6 +179,57 @@ def read_rule(doc: Doc, section: Section, rule_set: RuleSet, report: Reporter) -
     if any(line.strip() for line in doc.lines[after:end]):
         report.error(doc.path, section.line, "AgentRule-BR-1", f"{rule.id} ends with its bullets; its explanation goes before them")
     return rule
+
+
+def approve_rules(rule_sets: list[RuleSet], within: Path | None, ids: frozenset[str] | None) -> tuple[int, dict[str, str]]:
+    """Set `proposed` to `approved` in the status of every proposed rule of the rule sets, under a folder, or of the IDs, by its ID or its qualified
+    ID, when given, but a rule with a `// TODO` mark, kept with why, as SpecificationItem-BR-12 says, a mark in a code span being a mention, as in
+    a rule about the marks; a rule has no tracing, so none stays for a reference. Return how many, and the rules kept with why, by their qualified IDs."""
+    kept: dict[str, str] = {}
+    lines_of: dict[Path, list[int]] = {}
+    for rule_set in rule_sets:
+        for rule in rule_set.rules:
+            if rule.status != "proposed":
+                continue
+            if within is not None and not (rule.file.resolve() == within.resolve() or rule.file.resolve().is_relative_to(within.resolve())):
+                continue
+            if ids is not None and rule.id not in ids and rule_set.qualified(rule) not in ids:
+                continue
+            if has_todo_mark(rule.lines):
+                kept[rule_set.qualified(rule)] = "it has a `// TODO`"
+                continue
+            at: int | None = next((number for number, line in enumerate(rule.lines) if is_status_proposed(line)), None)
+            if at is None:
+                kept[rule_set.qualified(rule)] = "its `- status: proposed` bullet is not found as written"
+                continue
+            lines_of.setdefault(rule.file, []).append(rule.line + at)
+    approved: int = 0
+    for path, numbers in lines_of.items():
+        lines: list[str] = path.read_text(encoding="utf-8").split("\n")
+        for number in numbers:
+            if is_status_proposed(lines[number - 1]):
+                lines[number - 1] = re.sub(r"proposed\s*$", "approved", lines[number - 1])
+                approved += 1
+        path.write_text("\n".join(lines), encoding="utf-8", newline="\n")
+    return approved, kept
+
+
+def is_status_proposed(line: str) -> bool:
+    """Whether a line is the bullet `- status: proposed` of a rule, as `read_rule` reads it, whatever its spaces."""
+    found = BULLET_FIELD.fullmatch(line.strip()[2:]) if line.strip().startswith("- ") else None
+    return found is not None and found.group(1) == "status" and found.group(2).strip() == "proposed"
+
+
+def has_todo_mark(lines: list[str]) -> bool:
+    """Whether the lines hold a `// TODO` mark, outside a code span and outside a fenced block, where one is quoted, as a rule about the marks does."""
+    fenced: bool = False
+    for line in lines:
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+            continue
+        if not fenced and "// TODO" in CODE_SPAN.sub("", line):
+            return True
+    return False
 
 
 def index_lines(rule_set: RuleSet) -> list[str]:

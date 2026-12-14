@@ -36,6 +36,16 @@ def library_upstreams(text: str) -> set[str]:
     return found
 
 
+def under(path: Path, folder: Path | None) -> bool:
+    """Whether a path is the folder, or under it; True with no folder."""
+    return folder is None or path.resolve() == folder.resolve() or path.resolve().is_relative_to(folder.resolve())
+
+
+def in_scope(item: Item, within: Path | None, ids: frozenset[str] | None) -> bool:
+    """Whether an item is under the folder, when one is given, and one of the IDs, by its ID or its qualified ID, when some are given."""
+    return under(item.file, within) and (ids is None or item.id in ids or item.qid in ids)
+
+
 class Checker(GlossaryChecks):
     """The checks of a specification."""
 
@@ -290,15 +300,15 @@ class Checker(GlossaryChecks):
                 article: str = "an" if mine == "approved" else "a"
                 self.error(path, line, "SpecificationItem-BR-13", f"{article} {mine} item references items of its status or a more decided one; {holder.qid} references {target.qid}, which is {theirs}")
 
-    def approvable(self) -> tuple[list[Item], dict[str, str]]:
-        """The proposed items that can be approved, and each proposed item kept, by its ID, with why: a `// TODO` of its own or of its paths, a status
-        that is the tag of a Scenario, no VerificationCase downstream of it or of a path of its use case, or a reference to an item that stays less
-        decided, until SpecificationItem-BR-12, BR-5, and SpecificationItem-BR-13 hold."""
+    def approvable(self, within: Path | None = None, ids: frozenset[str] | None = None) -> tuple[list[Item], dict[str, str]]:
+        """The proposed items that can be approved, those under a folder, or those of the IDs, when given, and each proposed item kept, by its ID,
+        with why: a `// TODO` of its own or of its paths, a status that is the tag of a Scenario, no VerificationCase downstream of it or of a path
+        of its use case, or a reference to an item that stays less decided, until SpecificationItem-BR-12, BR-5, and SpecificationItem-BR-13 hold."""
         kept: dict[str, str] = {}
         chosen: set[Item] = set()
         covered: set[str] = self.covered()
         for item in self.items:
-            if item.kind in UC_PARTS or self.status_of(item) != "proposed":
+            if item.kind in UC_PARTS or self.status_of(item) != "proposed" or not in_scope(item, within, ids):
                 continue
             if field_value(item, STATUS) is None:
                 kept[item.qid] = "its status is a tag, which uspecs.py approve leaves as it is"
@@ -326,9 +336,10 @@ class Checker(GlossaryChecks):
                 changed = True
         return sorted(chosen, key=lambda item: (str(item.file), item.line)), kept
 
-    def approve(self) -> tuple[int, dict[str, str]]:
-        """Set `proposed` to `approved` in the status of every item that can be approved; return how many, and the items kept with why."""
-        chosen, kept = self.approvable()
+    def approve(self, within: Path | None = None, ids: frozenset[str] | None = None) -> tuple[int, dict[str, str]]:
+        """Set `proposed` to `approved` in the status of every item that can be approved, under a folder, or of the IDs, when given; return how many,
+        and the items kept with why."""
+        chosen, kept = self.approvable(within, ids)
         lines_of: dict[Path, list[int]] = {}
         for item in chosen:
             lines_of.setdefault(item.file, []).append(item.fields[STATUS].line)

@@ -6,7 +6,7 @@
 
 ## Components
 
-- CLI, `.claude/skills/uspecs-specshub/scripts/uspecs.py`, `.claude/skills/uspecs-specshub/scripts/_lib/__init__.py`: a command each, `check` when none is named; `check_product` loads a `Prd` again after each approve and fix, and `migrate_indexes` runs before anything is loaded
+- CLI, `.claude/skills/uspecs-specshub/scripts/uspecs.py`, `.claude/skills/uspecs-specshub/scripts/_lib/__init__.py`: a command each, `check` when none is named; `approve_items` approves under a path, the products and the rule sets of a hub that the path holds or is in, or one product, then the hub or the product is fixed and checked; `check_product` loads a `Prd` again after a fix, and `migrate_indexes` runs before anything is loaded
 - Markdown, `.claude/skills/uspecs-specshub/scripts/_lib/md.py`: `parse_doc`, a file into its headings, bullets, links, and link definitions, for every other part
 - Model, `.claude/skills/uspecs-specshub/scripts/_lib/model.py`, `.claude/skills/uspecs-specshub/scripts/_lib/format.py`: the MetaModel read once, at import, `MODEL` and `Tracing`, and the format as constants, among them `MODEL_MAP` of `uspecs.py metamodel`
 - Loading, `.claude/skills/uspecs-specshub/scripts/_lib/items.py`, `.claude/skills/uspecs-specshub/scripts/_lib/load_items.py`, `.claude/skills/uspecs-specshub/scripts/_lib/load_design.py`, `.claude/skills/uspecs-specshub/scripts/_lib/load.py`: the files of a product into `Item`, with its fields and upstreams, and `error`, which every layer above reports through
@@ -19,7 +19,7 @@
 - Workspace, `.claude/skills/uspecs-specshub/scripts/_lib/workspace.py`: `.specshub/hub.yml` and `repos.yml`, or `.uspecs/specshub.yml` of a hub before 0.24 until it is migrated, parsed by a YAML reader of its own, and the checks across the specifications
 - Projects, `.claude/skills/uspecs-specshub/scripts/_lib/project.py`, `.claude/skills/uspecs-specshub/scripts/_lib/flows.py`: a project specification, its subsystems, issues, scope, and flows, the nodes and arrows of their diagrams and their foundation parts in `flows.py`, and `Reporter`, which the Workspace and the Library report through
 - Deliverables, `.claude/skills/uspecs-specshub/scripts/_lib/deliverables.py`: the deliverables, and `deliverables.md` of each product, from the `ProductFacts` that the CLI gathers
-- Library, `.claude/skills/uspecs-specshub/scripts/_lib/library.py`: the rule sets of the Library and the own ones, which takes which, and `uspecs.py rules`
+- Library, `.claude/skills/uspecs-specshub/scripts/_lib/library.py`: the rule sets of the Library and the own ones, which takes which, `uspecs.py rules`, and `approve_rules`, the approval of the rules under a path
 - Run, `.claude/skills/uspecs-specshub/scripts/_lib/run.py`: `uspecs.py run`, the files changed mapped to the projects by their scopes, and their `## Checks` run
 - Drift, `.claude/skills/uspecs-specshub/scripts/_lib/drift.py`: `uspecs.py drift`, the components and subsystems of each project whose files changed since its `read_at`; transitional
 - Mount, `.claude/skills/uspecs-specshub/scripts/_lib/mount.py`: `uspecs.py mount` and `uspecs.py branch`, a bare clone per URL in the profile, worktrees, and the links of `.repos/`

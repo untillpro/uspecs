@@ -2,7 +2,7 @@
 name: uspecs-specshub
 description: Edit and apply specifications written in SpecsHub, a typed language for the specifications of products and of the software projects that implement them -- typed items in a fixed folder format, which a checker verifies. Use it when someone wants to create, change, check, read, or apply the specification of a product or of a software project.
 metadata:
-  specshub: "0.27"
+  specshub: "0.28"
 ---
 
 # SpecsHub
@@ -70,7 +70,7 @@ uv run {skill}/scripts/uspecs.py fix <folder-of-the-specification>
 ```
 
 - It first writes the link definitions at the end of every Markdown file, the `## Contents` and `## Items` of each _index.md that has them, and the sentence of the skill after the title of the _index.md of a folder of a fixed type that says nothing of what it holds, then the files of the [design](format/design.md#design) that it writes, `tokens.css`, the bundles of each design system from the parts of its components, `components.css` and `components.js`, and the pages of the anatomy, then the [overview](format/product.md#overview), `.overview.md`; without it, the checker only reports them when they are not up to date; what a rule, the docs, or a message call written *by the checker*, or *as the checker writes it*, this command writes, and this is the one place of the skill that names it
-- `uspecs.py approve` first sets every proposed item with no `// TODO` to `approved`, then fixes as the command above does; it keeps proposed, and says why, an item that would break [BR-5](rules/BR-5.md) with no VerificationCase downstream, and an item that references one it keeps, as [SpecificationItem-BR-13](metamodel/SpecificationItem.md#specificationitem-br-13-references-by-status) says; run it only when the person says that the items are agreed, e.g. when the product is as a converted specification says
+- `uspecs.py approve <path> [ID...]` first sets every proposed item with no `// TODO` under the path to `approved`, the path a hub, a product, a folder of one, a project, the Library, or a rule set, the rules of the rule sets under it too, or those of the IDs alone, e.g. `UC-3` or `security/CR-1`, then fixes the hub or the product that holds the path as the command above does; it keeps proposed, and says why, an item that would break [BR-5](rules/BR-5.md) with no VerificationCase downstream, and an item that references one it keeps, as [SpecificationItem-BR-13](metamodel/SpecificationItem.md#specificationitem-br-13-references-by-status) says; an ID that names nothing under the path, or more than one thing, e.g. `CR-1` of two rule sets, is an error, and nothing is approved; run it only on what the person says is agreed, e.g. the rules of a rule set once they are reviewed, or a hub whose product is as a converted specification says
 - Each line starts with `error:` or `todo:`, then the file and the line; an `error:` line then names the rule it breaks, with the prefix of the skill, e.g. `uspecs-specshub/ActionStep-BR-2`; `todo:` lines count the `// TODO` marks per item, and are not errors
 - The exit code is 0 without errors, 1 with errors, and 2 when the folder cannot be read
 - It checks the rules with `checked_by: tool`, and a part of those with `tool, partly`; the rest are yours, see [Check](guides/check.md)

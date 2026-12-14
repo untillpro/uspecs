@@ -8,8 +8,9 @@ fix it, query it, and run the checks of its projects; a command each, `check` by
 - check <path>: check a specification, or the root of a hub, the folder with .specshub/hub.yml, and every specification it names;
   every error names the rule of the skill it breaks
 - fix <path>: first rewrite the link definitions and the sections that the checker writes in every Markdown file, then check
-- approve <path>: first approve every proposed item with no `// TODO`, but those that reference an item that stays less decided, print those it
-  kept and why, then fix
+- approve <path> [id...]: first approve every proposed item under the path, a hub, a product, a folder of one, a project, the Library, or a rule
+  set, or those of the IDs alone, but one with a `// TODO` or that references an item that stays less decided, print those it kept and why,
+  then fix the hub or the product that holds the path
 - skill [--fix]: check the rules of the skill against its checks, the links of its Markdown files, and run Pyright on scripts/; with --fix, write
   the index of the rules across the elements and _suppl/metamodel.md
 - metamodel <kind>...: print what the MetaModel and the format say of kinds of item, compact
@@ -48,7 +49,8 @@ from _lib.query import Query, model_text
 from _lib.reserve import BRANCH, REMOTE, ReserveError, parse_requests, reserve
 from _lib.skill import check_skill
 from _lib.deliverables import ProductFacts
-from _lib.library import KINDS, check_takers, rule_set_at, fetch, overview, parse_series, read_rule_set
+from _lib.checks import under
+from _lib.library import KINDS, RuleSet, approve_rules, check_takers, rule_set_at, fetch, overview, parse_series, read_rule_set
 from _lib.project import Reporter
 from _lib.run import BASE_ENV, run_checks
 from _lib.workspace import DEFAULT_REPOS, Workspace, YamlError, YamlValue, config_of, hub_of, index_of, is_product, parse_yaml
@@ -59,7 +61,7 @@ HUB_HELP: str = "the root of a hub, the folder with .specshub/"
 COMMANDS: dict[str, str] = {
     "check": "check a specification, or a hub and every specification it names",
     "fix": "rewrite the link definitions and the sections that the checker writes, then check",
-    "approve": "approve every proposed item with no // TODO, keeping proposed those that reference an item that stays less decided, and say why; then fix",
+    "approve": "approve every proposed item under the path, or those of the IDs alone, keeping proposed one with a // TODO or that references an item that stays less decided, and say why; then fix the hub or the product that holds the path",
     "skill": "check the rules of the skill against its checks, and the links of its Markdown files, and run Pyright on scripts/",
     "metamodel": "print what the MetaModel and the format say of the kinds of item to write, compact, e.g. UseCase",
     "index": "print every folder of items with its groups and counts; with a folder, e.g. normative/pos, the rows of that folder or group, one line per item",
@@ -84,8 +86,11 @@ def build_parser() -> argparse.ArgumentParser:
     def command(name: str) -> argparse.ArgumentParser:
         return commands.add_parser(name, help=COMMANDS[name], description=COMMANDS[name])
 
-    for name in ("check", "fix", "approve"):
+    for name in ("check", "fix"):
         command(name).add_argument("path", help=PATH_HELP)
+    approve_command = command("approve")
+    approve_command.add_argument("path", help=f"{PATH_HELP}; or a folder of a product, a project, the Library, or a rule set of a hub, whose items alone are approved")
+    approve_command.add_argument("ids", nargs="*", metavar="ID", help="an item or a rule under the path, by its ID, e.g. UC-3, or security/CR-1; those alone are approved")
     command("skill").add_argument("--fix", action="store_true", help="write the index of the rules across the elements and _suppl/metamodel.md first")
     command("metamodel").add_argument("kinds", nargs="+", metavar="KIND", help="a kind of item, e.g. UseCase")
     index = command("index")
@@ -181,12 +186,18 @@ def main() -> int:
         if command == "drift":
             return drift_workspace(root, [str(name) for name in args.projects])
         return run_workspace(root, [str(name) for name in args.projects], args.base)
-    if command in ("fix", "approve"):
+    if command == "approve":
+        # The items approved, then the hub or the product that holds them fixed and checked
+        approved_in: Path | None = approve_items(root, [str(name) for name in args.ids])
+        if approved_in is None:
+            return 2
+        root, command = approved_in, "fix"
+    if command == "fix":
         migrate_indexes(root)
     if Workspace.holds(root):
         if command in PRODUCT_ONLY:
             parser.error(f"{command} takes the folder of one product of the hub")
-        return check_workspace(root, command == "fix", command == "approve")
+        return check_workspace(root, command == "fix")
     if requests and not (root / index_name()).is_file():
         print(f"error: {root} has no {index_name()}, the one that holds the ProductSpecification of a specification", file=sys.stderr)
         return 2
@@ -222,24 +233,85 @@ def main() -> int:
         for name in missing:
             print(f"error: {name} names no item", file=sys.stderr)
         return 1 if missing else 0
-    prd = check_product(prd, tracing, command == "fix", command == "approve", "")
+    prd = check_product(prd, tracing, command == "fix", "")
     for path, line_no, rule, message in sorted(prd.errors):
         print(f"error: {path}:{line_no}: uspecs-specshub/{rule}: {message}")
     print(f"{len(prd.items)} items, {len(prd.errors)} errors")
     return 1 if prd.errors else 0
 
 
-def check_product(prd: Prd, tracing: Tracing, fix: bool, approve: bool, prefix: str) -> Prd:
-    """Approve, fix, and check a loaded product specification; print what it did, its notes, and its open questions, their paths after a prefix."""
-    root: Path = prd.root
-    if approve:
-        approved, kept = prd.approve()
-        print(f"approved: {approved} item(s)" + (f" of {prefix.rstrip('/')}" if prefix else ""))
-        for qid, why in sorted(kept.items()):
-            print(f"kept proposed: {qid}: {why}")
-        prd = Prd(root, tracing)
+def approve_items(folder: Path, ids: list[str]) -> Path | None:
+    """Approve the proposed items under a folder, of the products and of the rule sets of its hub, or of one product specification outside a hub,
+    those of the IDs alone when some are given, an ID that names nothing under the folder an error that approves nothing; print how many, and each
+    kept with why. Return the root of the hub, or of the product, to fix and check, or None on an error."""
+    wanted: frozenset[str] | None = frozenset(ids) if ids else None
+    tracing: Tracing = load_tracing(TRACING_RULE)
+    hub: Path | None = workspace_of(folder)
+    # The root to fix and check after the approval: the hub, or the product
+    root: Path = hub if hub is not None else folder
+    within: Path | None = None if root == folder else folder
+    products: list[tuple[str, Prd]] = []
+    rule_sets: list[RuleSet] = []
+    if hub is not None:
+        migrate_indexes(hub)
+        workspace = Workspace(hub)
+        workspace.load()
+        for product in workspace.products:
+            if within is None or under(product, within) or under(within, product):
+                prd = Prd(product, tracing)
+                prd.load()
+                products.append((workspace.rel(product) + "/", prd))
+        rule_sets = [*(workspace.library.rule_sets.values() if workspace.library else []), *(own for taker in workspace.takers for own in taker.own)]
+        rule_sets = [rule_set for rule_set in rule_sets if within is None or under(rule_set.folder, within) or under(within, rule_set.folder)]
+    if not products and not rule_sets:
+        # One product specification, outside a hub, or in a folder of a hub that names it in no `products:`
+        product: Path | None = next((candidate for candidate in [folder, *folder.parents] if is_product(candidate)), None)
+        if product is None:
+            print(f"error: {folder} is in no product specification, and no product, project, or rule set of a hub holds it; `uspecs.py approve` takes {PATH_HELP}, or a folder of a product, a project, the Library, or a rule set of a hub", file=sys.stderr)
+            return None
+        migrate_indexes(product)
+        prd = Prd(product, tracing)
         prd.load()
-        fix = True
+        products = [("", prd)]
+        root, within = product, None if product == folder else folder
+    # What each ID under the path names, so that an ID approves one item or rule, never every item that carries it
+    holders: dict[str, list[str]] = {}
+    for prefix, prd in products:
+        for item in prd.items:
+            if under(item.file, within):
+                for name in {item.id, item.qid}:
+                    holders.setdefault(name, []).append(prefix + item.qid)
+    for rule_set in rule_sets:
+        for rule in rule_set.rules:
+            if under(rule.file, within):
+                for name in (rule.id, rule_set.qualified(rule)):
+                    holders.setdefault(name, []).append(rule_set.qualified(rule))
+    if wanted:
+        if missing := sorted(name for name in wanted if name not in holders):
+            print(f"error: {', '.join(missing)} names no item and no rule under {folder}; nothing is approved", file=sys.stderr)
+            return None
+        for name in sorted(wanted):
+            if len(holders[name]) > 1:
+                print(f"error: {name} names more than one under {folder}: {', '.join(holders[name])}; narrow the path, or name a rule by its rule set; nothing is approved", file=sys.stderr)
+                return None
+    total: int = 0
+    kept_all: dict[str, str] = {}
+    for prefix, prd in products:
+        approved, kept = prd.approve(within if within is not None and under(within, prd.root) else None, wanted)
+        total += approved
+        kept_all.update({prefix + qid: why for qid, why in kept.items()})
+    approved, kept = approve_rules(rule_sets, within, wanted)
+    total += approved
+    kept_all.update(kept)
+    print(f"approved: {total} item(s)" + (f" under {folder.relative_to(root).as_posix()}" if within is not None else ""))
+    for qid, why in sorted(kept_all.items()):
+        print(f"kept proposed: {qid}: {why}")
+    return root
+
+
+def check_product(prd: Prd, tracing: Tracing, fix: bool, prefix: str) -> Prd:
+    """Fix and check a loaded product specification; print what it did, its notes, and its open questions, their paths after a prefix."""
+    root: Path = prd.root
     if fix:
         changed: int = prd.fix()
         print(f"fixed: link definitions and contents in {changed} file(s)" + (f" of {prefix.rstrip('/')}" if prefix else ""))
@@ -425,7 +497,7 @@ def list_repos(root: Path, name: str | None) -> int:
     return 0
 
 
-def check_workspace(root: Path, fix: bool, approve: bool) -> int:
+def check_workspace(root: Path, fix: bool) -> int:
     """Check a hub and every specification it names."""
     workspace = Workspace(root)
     workspace.load()
@@ -438,7 +510,7 @@ def check_workspace(root: Path, fix: bool, approve: bool) -> int:
             prefix: str = workspace.rel(folder) + "/"
             prd = Prd(folder, tracing)
             prd.load()
-            prd = check_product(prd, tracing, fix, approve, prefix)
+            prd = check_product(prd, tracing, fix, prefix)
             items += len(prd.items)
             facts.append(ProductFacts(
                 folder,

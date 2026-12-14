@@ -1,6 +1,6 @@
 # The specifications of uspecs, in SpecsHub, see the skill uspecs-specshub
 name: uspecs
-specshub: "0.27"
+specshub: "0.28"
 products: [specs/products]
 deliverables: [specs/deliverables]
 projects: [specs/projects]

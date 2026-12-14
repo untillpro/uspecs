@@ -1,6 +1,6 @@
 # AgentRule
 
-A rule for agents, which a specifications hub adds to the format of SpecsHub and to the code, and which an agent applies when it writes and checks when it reads, as no tool does: a [ProductSpecRule](ProductSpecRule.md), a [ProjectSpecRule](ProjectSpecRule.md), or a [CodeRule](CodeRule.md). It is abstract. Not a rule of the format, `BR-n` or `<Element>-BR-n`, which says how a specification is written, and not a [BusinessRule](BusinessRule.md) of a product, which says how its business works. It is a heading of a file of a [RuleSet](RuleSet.md), `### <PREFIX>-<n>: <statement>`, its statement a sentence, then its explanation, then its bullets; a SpecificationItem, with a status and no tracing, in the form of the rules of the MetaModel, as `Order-BR-2` is, with no `checked_by`, as an agent checks every rule of a hub. Its number is unique in its rule set, a series per rule set, e.g. `CR` of `library/code-rules/security`; a new one takes it from `uspecs.py reserve <rule set> <PREFIX>`, as two branches that add to two files of a collection would write the same ID with no conflict of git. Only an approved rule holds: `uspecs.py rules` lists the approved rules alone.
+A rule for agents, which a specifications hub adds to the format of SpecsHub and to the code, and which an agent applies when it writes and checks when it reads, as no tool does: a [ProductSpecRule](ProductSpecRule.md), a [ProjectSpecRule](ProjectSpecRule.md), or a [CodeRule](CodeRule.md). It is abstract. Not a rule of the format, `BR-n` or `<Element>-BR-n`, which says how a specification is written, and not a [BusinessRule](BusinessRule.md) of a product, which says how its business works. It is a heading of a file of a [RuleSet](RuleSet.md), `### <PREFIX>-<n>: <statement>`, its statement a sentence, then its explanation, then its bullets; a SpecificationItem, with a status and no tracing, in the form of the rules of the MetaModel, as `Order-BR-2` is, with no `checked_by`, as an agent checks every rule of a hub. Its number is unique in its rule set, a series per rule set, e.g. `CR` of `library/code-rules/security`; a new one takes it from `uspecs.py reserve <rule set> <PREFIX>`, as two branches that add to two files of a collection would write the same ID with no conflict of git. Only an approved rule holds: `uspecs.py rules` lists the approved rules alone, and `uspecs.py approve <rule set>` approves the proposed rules of a rule set once the person says they are agreed, those of the IDs alone when it names some.
 
 - extends: [SpecificationItem](SpecificationItem.md)
 
@@ -35,11 +35,11 @@ The `when` of a rule names the work that makes it matter, as an agent picks the 
 
 ### AgentRule-BR-3: It says what nothing else does
 
-A ProductSpecRule or a ProjectSpecRule says what the format leaves open, never what it says already, nor against it; a CodeRule says what no check of `## Checks` of the project catches, and one that a check covers in part says only what the check misses.
+A rule says what nothing else says already, nor against it: not the format, which a ProductSpecRule or a ProjectSpecRule only extends where it leaves something open; not a check of `## Checks` of the project, which a CodeRule only completes, one that a check covers in part saying only what the check misses; not the project specification or a subsystem of it, where the structure lives, what a component is, where it is, and what it uses, which is no rule; not an item of a product, a business rule or a use case; and not a rule of a rule set that the product or the project takes, [AgentRule-BR-4](#agentrule-br-4-it-is-not-repeated). A rule is a constraint that the structure cannot show, where a developer or an author can go wrong while the result looks fine, e.g. a function that compiles and fails on its first call, or a time that is right in one zone alone.
 
 - checked_by: agent
-- violation: "PSR-2: Every use case has an ID", which the format requires; "CR-1: The code passes golangci-lint", which a check of the project runs
-- fix: the rule removed
+- violation: "PSR-2: Every use case has an ID", which the format requires; "CR-1: The code passes golangci-lint", which a check of the project runs; "CR-10: The tables of the orders are in the schema of the shop, which the schema of each market inherits", which the components of the project say, and which the compiler would refuse otherwise
+- fix: the rule removed; a fact of the structure that it carried written into the project specification or its subsystem
 
 ### AgentRule-BR-4: It is not repeated
 

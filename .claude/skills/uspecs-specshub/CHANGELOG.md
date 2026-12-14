@@ -2,6 +2,12 @@
 
 The versions of the specification format, `specshub`, that the skill writes, the newest first, each with what a specification has to do. The minor is raised for a new form that no specification breaks, the major for a change that makes specifications fail, once the format is at 1.0; before it, `0.x` raises the minor for both, and makes no promise.
 
+## 0.28
+
+- A rule of a rule set says what nothing else says already, AgentRule-BR-3, checked by the agent, now against the project specification and its subsystems, where the structure lives, the items of a product, and the rule sets taken too, not only the format and the checks of a project: a rule that only says where something lives, or what a component is, goes, and the fact of the structure it carried is written into the architecture; review the rules of each rule set against it before approving them
+- `uspecs.py approve <path> [ID...]` approves the proposed items under the path alone, a hub, a product, a folder of one, a project, the Library, or a rule set, or those of the IDs named, e.g. `UC-3` or `security/CR-1`, and reaches the agent rules of the rule sets, which it never did; the root of a hub approves everything, as before; an ID that names nothing under the path, or more than one thing, e.g. `CR-1` of two rule sets, is an error that approves nothing
+- Run `uspecs.py fix` on the root of the hub: it raises the version; nothing else changes
+
 ## 0.27
 
 - The gaps of the model in two kinds, so that what blocks a specification and what to change in SpecsHub next are read from `.coverage.md`, see Gaps of the model and Coverage: `## Critical`, what the specification cannot say, not even in words, as a rule refuses it or as the closest form makes it mean something else, listed first, and reported first, as a failure, though it blocks nothing; and `## Proposals to improve the model`, in place of `## Gaps of the model`, what the specification says in words by a workaround, a line per proposal, the most important first, with why, that links its file, `.proposals/P-<n>-<slug>.md` beside `.coverage.md`, with its Problem, its Before, the workaround as the specification has it, its After, the same items once the model changes, and its Change; the agent writes `.proposals/`, and the checker reads none of it, BR-12
