@@ -3,7 +3,6 @@
 The workflows of uspecs 3 on GitHub: the checks of every push and pull request, and the alpha of uspecsui.
 
 - root: `.github/`
-- read_at: 7a654b4
 - stack: GitHub Actions
 - owner: Maxim
 

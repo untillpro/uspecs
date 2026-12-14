@@ -3,7 +3,6 @@
 The viewer of the specifications, a desktop app in Rust with Dioxus, and its npm package; its parser, `uspecs-model`, reads a specification as the checker of the skill does.
 
 - root: `projects/rust/uspecsui/`
-- read_at: 7a654b4
 - stack: Rust, Dioxus, JavaScript
 - owner: Maxim
 

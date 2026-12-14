@@ -3,7 +3,6 @@
 The release of uspecs 2, which lives in the branch `main2`: its workflow is on `main` only because GitHub starts a workflow run by hand only from the default branch, and it is run as `gh workflow run release.yml --ref main2`, which runs the `release.yml` and `scripts/release.sh` of `main2`.
 
 - root: `.github/`
-- read_at: 864eebb
 - stack: GitHub Actions
 - owner: Maxim
 
