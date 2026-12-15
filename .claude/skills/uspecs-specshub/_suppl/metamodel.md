@@ -369,8 +369,8 @@ Grouped:
 - [HTMLDesignSystem](../metamodel/HTMLDesignSystem.md): A UI design system whose components are custom elements of HTML, with their styles and their scripts, which the checker bundles, and whose interaction contexts are drawn in HTML, HTMLInteractionContexts.
 - [Model](../metamodel/Model.md): The ModelElements that two or more contexts use alike, e.g. `Money`.
 - [Normative](../metamodel/Normative.md): The items that state what the product must do: the BusinessRules, the ProductRequirements and the UCRequirements, the AccessRules with their entity grants, and the channel grants of the channels.
-- [ProductSpecification](../metamodel/ProductSpecification.md): The specification of a product, the root of a product specification, held by its root `_index.md`.
 - [ProductSpecRule](../metamodel/ProductSpecRule.md): A AgentRule about the specification of a product, `PSR-n`, which an agent applies when it writes a product specification and checks when it reads one, e.g. who a `// TODO` names.
+- [ProductSpecification](../metamodel/ProductSpecification.md): The specification of a product, the root of a product specification, held by its root `_index.md`.
 - [ProjectSpecRule](../metamodel/ProjectSpecRule.md): A AgentRule about the specification of a project, `PJSR-n`, which an agent applies when it writes a project specification and checks when it reads one, e.g. how a project that builds an app of a platform names what it exposes.
 - [Specification](../metamodel/Specification.md): A list of SpecificationItems and of Specifications.
 - [SpecificationsHub](../metamodel/SpecificationsHub.md): A collection of specifications: the products, the deliverables they run on, and the projects that build them; a specification of specifications, which links each level to the one under it alone.

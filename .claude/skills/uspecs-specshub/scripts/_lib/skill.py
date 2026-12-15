@@ -137,7 +137,7 @@ def rules_index(rules: list[Rule]) -> str:
 def suppl_model(skill: Path) -> str:
     """The text of `_suppl/metamodel.md`, for people: the elements that others extend, and the class diagrams of the MetaModel, from its files and its Tracing."""
     model: Path = skill / "metamodel"
-    files: dict[str, Path] = {path.stem: path for path in sorted(model.glob("*.md")) if path.name not in ("README.md", ENUM_TYPES)}
+    files: dict[str, Path] = {path.stem: path for path in sorted(model.glob("*.md"), key=lambda path: path.name) if path.name not in ("README.md", ENUM_TYPES)}  # by name: Windows compares paths with no regard to case
     parents: dict[str, str] = {}
     sentences: dict[str, str] = {}
     # Each holder, with its parts: the field, its multiplicity, and the element it holds
