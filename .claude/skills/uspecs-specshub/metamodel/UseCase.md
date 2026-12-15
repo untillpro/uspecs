@@ -20,7 +20,7 @@ A write that breaks a field of a ModelElement or a business rule is refused, and
 | `minimal_guarantee`                          | bullet  | What holds after any path, including failures                                                                                                                                                                                                          |
 | `paths: Path+`                               | section | The main success scenario plus extensions, see [Path](Path.md)                                                                                                                                                                                         |
 | `requirements: UCRequirement*`               | section | "Shall" statements applying at the use case, a path or an action step, only within this use case                                                                                                                                                       |
-| `verification: VerificationStatus` (derived) | -       | `verified` when all its paths and UCRequirements are verified; for a Journey, when all the use cases its ReferenceSteps name are verified                                                                                                              |
+| `progress: Progress` (derived)               | -       | From its Scenarios, those of its paths, their steps, and its UCRequirements, the deferred and the rejected ones not counted: `implemented` when each of its paths has a Scenario and every Scenario is `implemented` or `verified`, `verified` when every one is `verified`, and `partly` when one is flagged, but not so far; for a Journey, from the use cases its ReferenceSteps name likewise |
 
 ## Journey
 

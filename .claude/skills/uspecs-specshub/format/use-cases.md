@@ -57,7 +57,7 @@ The bill shows each line with its tip.
 [R-POS-1]: ../../../normative/R-POS-1.md
 ```
 
-- The fields of the use case follow its title; `home_context` and `verification` are derived
+- The fields of the use case follow its title; `home_context` and `progress` are derived
 - No extension for a write that breaks a field of a ModelElement or a business rule: the System refuses it, and nothing changes, as the model says already, e.g. no "The name is missing" when `name` of the Entity has no mark; the step cites the rule where it applies ([UseCase](../metamodel/UseCase.md))
 - Creating, viewing, changing, and deleting the records of one Entity is one use case, `Manage` and its records, e.g. "Manage the menu items", with a path for each, unless one of them has a flow of its own ([UseCase-BR-19](../metamodel/UseCase.md#usecase-br-19-create-view-change-and-delete-in-one-use-case)); over an entity group, its steps and outcomes link the group, e.g. `new [`MenuItems`]`
 - Who may do what:
@@ -89,6 +89,8 @@ The bill shows each line with its tip.
 ## Scenarios
 
 - A [Feature](../metamodel/Feature.md) is a Gherkin `.feature` file, in `verification/` of the product for the Scenarios of ProductRequirements, or of the context of the use cases it verifies, a row of the index of its folder. Each Scenario is tagged with its ID, its status, and its upstreams, e.g. `@SC-7 @approved @UC-12-3a @R-PAY-4`, and an NFR Scenario also with `@nfr` ([Scenario-BR-1](../metamodel/Scenario.md#scenario-br-1-its-tags))
+- An approved Scenario is flagged once it is built, by a tag after its status: `@implemented`, set by the engineers, then `@verified` in its place, set by quality assurance, e.g. `@SC-7 @approved @implemented @UC-12-3a @R-PAY-4` ([Scenario-BR-7](../metamodel/Scenario.md#scenario-br-7-one-flag-once-it-is-approved), [Scenario-BR-8](../metamodel/Scenario.md#scenario-br-8-who-flags-it)). A use case and a goal are never flagged: their `progress` follows from their Scenarios ([UseCase](../metamodel/UseCase.md), [ProductGoal](../metamodel/ProductGoal.md))
+- A path that is not built for now, while the rest of its use case is, has a Scenario tagged `@deferred`, so that the use case can be implemented without it
 - // TODO: how the file of a Feature is named; the example names it after the use case its Scenarios verify, e.g. `UC-12.feature`
 
 ```gherkin

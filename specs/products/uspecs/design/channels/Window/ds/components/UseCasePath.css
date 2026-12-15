@@ -86,8 +86,12 @@ win-uc-path .anystep {
   align-items: center;
   gap: var(--space-1);
 }
-win-uc-path .at {
+win-uc-path .at,
+win-uc-path > .head win-progress-sign {
   margin-left: auto;
+}
+win-uc-path > .head win-progress-sign + .at {
+  margin-left: 0;
 }
 win-uc-path .applies {
   padding: var(--space-2) var(--space-3) 0 calc(var(--space-3) + var(--row-h) + var(--space-1-5));

@@ -16,6 +16,7 @@ win-notification .i,
 win-page-window .i,
 win-page-sections .i,
 win-page-section .i,
+win-progress-list .i,
 win-uc-path .i {
   flex: none;
   width: var(--size-icon);

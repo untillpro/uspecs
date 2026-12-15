@@ -68,6 +68,10 @@ The two ends of a link: upstream is the source, downstream what follows from it.
 
 Evaluating the product to determine whether it satisfies the specification on which it was based: "Are we building the product right?" (after Wiegers).
 
+### Implemented
+
+A [Scenario](metamodel/Scenario.md) is implemented when its engineers think that it is ready, and flag it `@implemented` ([Scenario-BR-8](metamodel/Scenario.md#scenario-br-8-who-flags-it)). A use case is when each of its paths has a Scenario and all of its Scenarios are, and a goal when its use cases are, see `progress` of [UseCase](metamodel/UseCase.md) and [ProductGoal](metamodel/ProductGoal.md).
+
 ### Verified
 
-An item is verified when the latest result of every [VerificationCase](metamodel/VerificationCase.md) directly downstream of it is a pass. The link "verified by" says which VerificationCases are to verify an item, not that they passed. Which items need one: [BR-5](rules/BR-5.md), [BR-6](rules/BR-6.md).
+An item is verified when every [VerificationCase](metamodel/VerificationCase.md) directly downstream of it passes: a Scenario flagged `@verified`, by quality assurance, who saw it hold on the real product, or a Review whose verdict is `pass`. The link "verified by" says which VerificationCases are to verify an item, not that they passed. Which items need one: [BR-5](rules/BR-5.md), [BR-6](rules/BR-6.md).

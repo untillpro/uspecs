@@ -9,7 +9,7 @@ A gap of the model is something the person asks to describe that the MetaModel c
   - Content that no element types, such as the layout of a document, an algorithm, or a grant of access that is neither an operation on data, an entity grant, nor the use of a channel, a channel grant
   - A rule that blocks a faithful description, such as a state that no step writes, or a step that cannot say where it happens
   - A structure or a size that the format does not hold, such as several products in one, or more items than its flat folders and one overview keep readable
-  - A distinction of the source that no field holds, such as a feature that a setting or a plan turns on; what is built and what is only planned is none, as it is traced down to the implementation
+  - A distinction of the source that no field holds, such as a feature that a setting or a plan turns on; what is built and what is only planned is none, as the Scenarios are flagged, see [Scenario-BR-7](../metamodel/Scenario.md#scenario-br-7-one-flag-once-it-is-approved)
 - Content that is not a PRD, such as technical design, an operational procedure, or a test hook of one environment, is no gap: leave it out, and note it under `## Left out` of `.coverage.md`, so that the person can give it another home
 
 ## Two kinds

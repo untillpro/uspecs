@@ -1,5 +1,5 @@
 //! The files read into one model: the items with their qualified IDs, the groups of the folders of items, the links between them both
-//! ways, the states of the Entities, and the problems.
+//! ways, the states of the Entities, how far each use case and each goal is, and the problems.
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -74,6 +74,7 @@ pub(crate) fn build(root: &Path, files: &[(String, Arc<Parsed>)], walk_problems:
     groups(&mut model, files);
     link(&mut model, files, &offsets);
     states(&mut model);
+    model.measure();
     glossary(&mut model, files);
     model.problems.sort_by(|a, b| (&a.file, a.line).cmp(&(&b.file, b.line)));
     model.problem_items = problem_items(&model);

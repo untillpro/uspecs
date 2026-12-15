@@ -6,6 +6,8 @@ The example of the skill, a hub: the specifications of two products, the deliver
 - Deliverables: [ordering-server](specs/deliverables/ordering-server.md), which both products run on, each listing it in its `deliverables.md`, and [kitchen-display](specs/deliverables/kitchen-display.md), which only the kitchen runs on
 - Projects: [ordering-backend](specs/projects/ordering-backend/ordering-backend.md), in `code/backend/`, and [kitchen-web](specs/projects/kitchen-web/kitchen-web.md), in `code/kitchen/`
 
+The Scenarios of the example are flagged to show each state: placing an order at a table is verified, checking the bill partly implemented, as one of its two Scenarios is, settling it not at all, and the use case of the kitchen implemented.
+
 A deliverable names no product, so the server shared by the two is one file, and a product changes what it runs on without touching the other.
 
 - `.specshub/hub.yml`: the version of the format, and the folders of the specifications

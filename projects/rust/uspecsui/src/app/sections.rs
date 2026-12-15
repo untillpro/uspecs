@@ -1,11 +1,12 @@
-//! The sections of the page of an item, after its head, its fields, and its body, which has no heading of its own: each under a rule, its
-//! heading in capitals and its count, which a click on its head folds; what its kind holds, the conditions and the paths of a use case,
-//! the fields of an element, the rows of a Lookup, the drawing and the parts of an interaction context, or the drawing of a component, the
-//! states of an Entity, the steps of a Scenario, and the requirements of a use case, the rules of an element, or the grants of an access
-//! rule; then what it links, what links it, its open questions, and its problems. Over them, on a page of two sections or more, a bar of
-//! them, each with its count, which stays over the page as it scrolls, the section in view marked, and a click going to it, and at its end
-//! the icon Collapse all, or Expand all; a page of one section has none, as a bar of one goes nowhere. What is folded is kept while the window is
-//! open, by the page, in `State::sections`.
+//! The sections of the page of an item, or of the product, after its head, its fields, and its body, which has no heading of its own: each
+//! under a rule, its heading in capitals and its count, which a click on its head folds; what its kind holds, the conditions and the paths
+//! of a use case, the fields of an element, the rows of a Lookup, the drawing and the parts of an interaction context, or the drawing of a
+//! component, the states of an Entity, the steps of a Scenario, and the requirements of a use case, the rules of an element, or the grants
+//! of an access rule; then how far it is implemented, the use cases of a goal, or the Scenarios of a use case; what it links, what links
+//! it, its open questions, and its problems. Over them, on a page of two sections or more, a bar of them, each with its count, which stays
+//! over the page as it scrolls, the section in view marked, and a click going to it, and at its end the icon Collapse all, or Expand all; a
+//! page of one section has none, as a bar of one goes nowhere. What is folded is kept while the window is open, by the page, in
+//! `State::sections`.
 
 use super::*;
 
@@ -67,8 +68,8 @@ pub(super) const SECTIONS_SCRIPT: &str = r#"(function () {
   };
 })();"#;
 
-/// The end of the key of a section folded until it is opened, such as Parts of the page of a project, which `State::sections` holds
-/// once it is opened, as it holds the key of any other section once it is folded.
+/// The end of the key of a section folded until it is opened, such as Parts of the page of a project, or of a row of the goals, which
+/// `State::sections` holds once it is opened, as it holds the key of any other section once it is folded.
 const FOLDED_FIRST: char = '+';
 
 /// Whether `State::sections` holds the key of a section or a path to have it folded, or not: held, it is folded, but held, one folded
@@ -106,8 +107,10 @@ impl State {
     pub(super) fn unfold_page(mut self, page: &Page) {
         let Page::Item(key) = page else { return };
         let prefix = format!("{key}#");
-        if self.sections.peek().iter().any(|folded| folded.starts_with(&prefix)) {
-            self.sections.write().retain(|folded| !folded.starts_with(&prefix));
+        // A row of a list folded until it is opened is held once it is, and stays as it is, as no item of the page is picked in it
+        let folds = |held: &String| held.starts_with(&prefix) && !held.ends_with(FOLDED_FIRST);
+        if self.sections.peek().iter().any(folds) {
+            self.sections.write().retain(|held| !folds(held));
         }
     }
 }
@@ -125,8 +128,8 @@ pub(super) fn go_to(id: &str, section: &str, flash: bool) {
 }
 
 /// A section of the page of an item: its id on the page, its heading, its count, none for a section that lists nothing, such as a
-/// diagram or a paragraph, whether it is the section that the page is about, Paths
-/// on the page of a use case, its action, what it holds, and whether it is folded until it is opened.
+/// diagram or a paragraph, whether it is the section that the page is about, Goals on the Product page, Use cases on the page of a goal,
+/// and Paths on that of a use case, its action, what it holds, and whether it is folded until it is opened.
 pub(super) struct Section {
     pub(super) id: String,
     pub(super) heading: String,
@@ -219,9 +222,18 @@ pub(super) fn item_sections(model: &Model, state: State, index: usize) -> Elemen
         };
         sections.push(Section::plain(id, heading, requirements.len(), body));
     }
+    // How far it is implemented: the use cases of a goal, and the Scenarios of a use case, each in place of its rows of Downstream
+    let measured = match item.kind {
+        Kind::ProductGoal => use_cases_section(model, state, index, &page).map(|section| (Kind::UseCase, section)),
+        Kind::UseCase => scenarios_section(model, state, index).map(|section| (Kind::Scenario, section)),
+        _ => None,
+    };
+    let listed = measured.as_ref().map(|(kind, _)| *kind);
+    sections.extend(measured.map(|(_, section)| section));
     // What it traces to and what traces to it, then what it names and what names it, with no link of Tracing
     let (upstream, names) = link_targets(model, &own);
-    let (downstream, named_by) = link_sources(model, index, &own);
+    let (mut downstream, named_by) = link_sources(model, index, &own);
+    downstream.retain(|(top, _)| Some(model.items[*top].kind) != listed);
     if !upstream.is_empty() {
         sections.push(Section::plain("sec-upstream", "Upstream", upstream.len(), links_table(model, state, upstream)));
     }

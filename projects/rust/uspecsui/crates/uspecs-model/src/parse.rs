@@ -39,6 +39,8 @@ static GROUP_HEADING: LazyLock<Regex> = LazyLock::new(|| re(r"^(\S.*?): (\S.*)$"
 static NOT_KEBAB: LazyLock<Regex> = LazyLock::new(|| re(r"[^a-z0-9]+"));
 
 const DECIDED: [&str; 4] = ["approved", "proposed", "deferred", "rejected"];
+/// The flags of a Scenario, its `progress`, each a tag after its status (Scenario-BR-7).
+const FLAGS: [&str; 2] = ["implemented", "verified"];
 /// The deepest level of the header of a group (Group-BR-1)
 const GROUP_LEVELS: usize = 4;
 /// The sections of a README.md that the checker writes, `## Contents`, `## Items`, `## Ungrouped`, and a section per kind, as it wrote
@@ -329,8 +331,8 @@ fn upstreams(value: &str, bullet: &Bullet) -> Vec<(String, usize)> {
     result
 }
 
-/// A `.feature` file: the name of its Feature, from its `Feature:` line, and its Scenarios, each tagged with its ID, its status, and its
-/// upstreams, with its steps.
+/// A `.feature` file: the name of its Feature, from its `Feature:` line, and its Scenarios, each tagged with its ID, its status, its
+/// flag, if any, and its upstreams, with its steps.
 fn feature(text: &str, product_level: bool, context: &Option<String>) -> Parsed {
     let mut items: Vec<Item> = Vec::new();
     let mut problems = Vec::new();
@@ -371,9 +373,18 @@ fn feature(text: &str, product_level: bool, context: &Option<String>) -> Parsed 
             if item.tagged_status.is_none() {
                 problems.push((index + 1, "SpecificationItem-BR-11", "a Scenario writes its status as a tag, e.g. `@proposed`".to_string()));
             }
+            let flags: Vec<&str> = tags.iter().map(|(tag, _)| &tag[1..]).filter(|tag| FLAGS.contains(tag)).collect();
+            if flags.len() > 1 {
+                problems.push((index + 1, "Scenario-BR-7", "a Scenario has one flag at most, `@verified` in place of `@implemented`".to_string()));
+            }
+            if let (Some(flag), false) = (flags.first(), item.tagged_status.as_deref() == Some("approved")) {
+                let status = item.tagged_status.as_deref().unwrap_or("of no status");
+                problems.push((index + 1, "Scenario-BR-7", format!("only an approved Scenario is flagged; {} is {status}, and `@{flag}`", ids[0])));
+            }
+            item.flag = flags.last().map(|flag| flag.to_string());
             item.upstreams = tags
                 .iter()
-                .filter(|(tag, _)| !tag.starts_with("@SC-") && tag != "@nfr" && !DECIDED.contains(&&tag[1..]))
+                .filter(|(tag, _)| !tag.starts_with("@SC-") && tag != "@nfr" && !DECIDED.contains(&&tag[1..]) && !FLAGS.contains(&&tag[1..]))
                 .map(|(tag, line)| (tag[1..].to_string(), *line))
                 .collect();
             item.nfr = tags.iter().any(|(tag, _)| tag == "@nfr");

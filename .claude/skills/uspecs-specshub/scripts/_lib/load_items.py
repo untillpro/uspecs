@@ -10,7 +10,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from .format import (
-    index_name, index_missing, CHANNELS, COMPONENTS, CONTENTS, DECIDED, DESCRIPTIONS, DESIGN, DESIGN_FOLDER, DS, GENERATED, GLOSSARY, GROUP_HEADING,
+    index_name, index_missing, CHANNELS, COMPONENTS, CONTENTS, DECIDED, DESCRIPTIONS, DESIGN, DESIGN_FOLDER, DS, FLAGS, GENERATED, GLOSSARY, GROUP_HEADING,
     GROUP_LEVELS, IC, LANGUAGE, LEGACY, LIBRARY_QUALIFIER, LOWER_KEBAB, MANY_ITEMS, PREFIXED, ENTITY_GRANTS, CHANNEL_GRANTS, OLD_GRANTS, RULES, TYPE, TYPED, UPSTREAMS,
 )
 from .items import Drawing, Field, Group, Index, Item, Term, Upstream, group_path, todo_texts
@@ -27,6 +27,8 @@ class ItemLoader:
         self.root: Path = root
         self.tracing: Tracing = tracing
         self.errors: list[tuple[str, int, str, str]] = []
+        # What a rule asks for and is still to do, which is no error, e.g. the Scenarios of an approved use case
+        self.pending: list[tuple[str, int, str, str]] = []
         # What the checker says before its errors, such as a specification of an older version of the format
         self.notes: list[str] = []
         self.items: list[Item] = []
@@ -81,12 +83,19 @@ class ItemLoader:
     def item_error(self, item: Item, rule: str, message: str) -> None:
         self.error(item.file, item.line, rule, message)
 
+    def item_todo(self, item: Item, rule: str, message: str) -> None:
+        """Report what a rule of the skill asks for and is still to do, a `todo:` line and no error."""
+        self.pending.append((self.rel(item.file), item.line, rule, message))
+
     def report_todos(self) -> list[str]:
+        """The `todo:` lines: the `// TODO` marks of each item and term, then what the rules ask for and is still to do."""
         return [
             f"todo: {self.rel(item.file)}:{item.line}: {item.qid}: {len(item.todos)} // TODO"
             for item in self.items
             if item.todos
-        ] + [f"todo: {GLOSSARY}:{term.line}: the term {term.name}: {len(term.todos)} // TODO" for term in self.terms if term.todos]
+        ] + [f"todo: {GLOSSARY}:{term.line}: the term {term.name}: {len(term.todos)} // TODO" for term in self.terms if term.todos] + [
+            f"todo: {file}:{line}: uspecs-specshub/{rule}: {message}" for file, line, rule, message in self.pending
+        ]
 
     # --- loading
 
@@ -456,13 +465,20 @@ class ItemLoader:
                 self.error(path, index + 1, "Scenario-BR-1", "a Scenario carries exactly one `@SC-` tag, its ID")
             else:
                 item = Item("Scenario", ids[0], path, index + 1, scenario.group(1) or None)
-                statuses: list[str] = [tag[1:] for tag, _ in tags if tag[1:] in DECIDED]
+                statuses: list[tuple[str, int]] = [(tag[1:], line_no) for tag, line_no in tags if tag[1:] in DECIDED]
                 if not statuses:
                     self.error(path, index + 1, "SpecificationItem-BR-11", "a Scenario writes its status as a tag, e.g. `@proposed`")
                 elif len(statuses) > 1:
                     self.error(path, index + 1, "Scenario-BR-1", "a Scenario carries one status tag")
-                item.tagged_status = statuses[0] if statuses else None
-                item.upstreams = [Upstream(tag[1:], line_no) for tag, line_no in tags if not tag.startswith("@SC-") and tag != "@nfr" and tag[1:] not in DECIDED]
+                if statuses:
+                    item.tagged_status, item.tagged_line = statuses[0]
+                flags: list[str] = [tag[1:] for tag, _ in tags if tag[1:] in FLAGS]
+                if len(flags) > 1:
+                    self.error(path, index + 1, "Scenario-BR-7", f"a Scenario has one flag at most, `@verified` in place of `@implemented`; found {', '.join(f'`@{flag}`' for flag in flags)}")
+                if flags and item.tagged_status != "approved":
+                    self.error(path, index + 1, "Scenario-BR-7", f"only an approved Scenario is flagged; {ids[0]} is {item.tagged_status or 'of no status'}, and `@{flags[0]}`")
+                item.flag = flags[-1] if flags else None
+                item.upstreams = [Upstream(tag[1:], line_no) for tag, line_no in tags if not tag.startswith("@SC-") and tag != "@nfr" and tag[1:] not in DECIDED and tag[1:] not in FLAGS]
                 item.product_level = product_level
                 self.items.append(item)
             tags = []

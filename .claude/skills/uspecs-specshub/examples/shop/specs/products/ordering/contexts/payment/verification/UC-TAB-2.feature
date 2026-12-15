@@ -1,6 +1,6 @@
 Feature: Check the bill
 
-  @SC-3 @approved @UC-TAB-2-main @R-POS-11
+  @SC-3 @approved @implemented @UC-TAB-2-main @R-POS-11
   Scenario: A table guest sees the live bill
     Given a table whose open tab in the POS has 2 colas, 1 of them paid
     When the table guest opens the bill

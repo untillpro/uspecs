@@ -66,6 +66,8 @@ OVERVIEW: str = ".overview.md"
 STATUS: str = "status"
 # The statuses from the most decided: an item references items of its own status or of a more decided one (SpecificationItem-BR-13)
 DECIDED: dict[str, int] = {"approved": 0, "proposed": 1, "deferred": 2, "rejected": 3}
+# The flags of a Scenario, its `progress`, each a tag after its status (Scenario-BR-7)
+FLAGS: tuple[str, ...] = ("implemented", "verified")
 STATUS_KINDS: frozenset[str] = frozenset(
     {
         "ProductGoal", "ProductNonGoal", "BusinessRule", "ProductRequirement", "UCRequirement", "AccessRule", "EntityGrant", "ChannelGrant", "Knowledge", "UC",

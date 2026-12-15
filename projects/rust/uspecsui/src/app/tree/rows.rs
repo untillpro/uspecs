@@ -282,6 +282,7 @@ pub(in crate::app) fn row(view: &View, index: usize, depth: usize) -> Element {
                 if matches > 0 { span { class: "sh-count", title: "matches", "{matches}" } }
                 if problems > 0 { span { class: "sh-count danger", title: "problems", "{problems}" } }
                 if todos > 0 { span { class: "sh-count warning", title: "open questions, the // TODO marks", "{todos}" } }
+                {item_sign(view.model, index)}
                 if !status.is_empty() { span { class: "sh-dot {tone}", title: "{status}" } }
                 {star_button(state, Star::Item(key.clone()), &qid, starred)}
             }

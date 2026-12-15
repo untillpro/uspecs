@@ -51,6 +51,12 @@ fn draw(name: &str, class: &str) -> Element {
         "error" => r#"<circle cx="8" cy="8" r="5.8"/><path d="M6 6l4 4M10 6l-4 4"/>"#,
         "question" => r#"<circle cx="8" cy="8" r="5.8"/><path d="M6.4 6.4a1.7 1.7 0 1 1 2.5 1.5c-.6.3-.9.7-.9 1.3"/><path d="M8 11.1v.1"/>"#,
         "check" => r#"<path d="M3 8.5l3 3 7-7"/>"#,
+        // How far a goal, a use case, or a Scenario is implemented: verified, a filled check; implemented, a check in a ring; partly, a
+        // half-filled ring; and not, an empty one
+        "progress-verified" => r#"<circle cx="8" cy="8" r="6.4" fill="currentColor"/><path d="M5.2 8.3l2 2 3.6-4.3" stroke="var(--canvas)"/>"#,
+        "progress-implemented" => r#"<circle cx="8" cy="8" r="6.4"/><path d="M5.2 8.3l2 2 3.6-4.3"/>"#,
+        "progress-partly" => r#"<circle cx="8" cy="8" r="6.4"/><path d="M8 1.6a6.4 6.4 0 0 0 0 12.8Z" fill="currentColor"/>"#,
+        "progress-open" => r#"<circle cx="8" cy="8" r="6.4"/>"#,
         "plus" => r#"<path d="M8 3v10M3 8h10"/>"#,
         // Collapse all and Expand all, as VS Code has them in the title of a view: two boxes stacked, a minus on the front one, or a plus
         "collapse-all" => {

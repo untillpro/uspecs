@@ -5,7 +5,7 @@ The means of [verification](../glossary.md#verification); its result is a `Verdi
 - [Scenario](Scenario.md): the method test, in Gherkin; tests behavior and quantified NFRs
 - [Review](Review.md): one of the three other methods, inspection, analysis, or demonstration, its `method`, as the three leave the same record: requirements on the architecture or on the UI and UX, and what can't be executed, such as usability, wording, or compliance text
 
-A Scenario passes when it runs to the end against the current version of the product and every `Then` holds; a pending, skipped, or failing Scenario does not pass. A Review passes when its reviewer accepts the item, recorded with the date and the version reviewed; a change to the item after that makes the Review stale, and it no longer passes.
+A Scenario passes when it runs to the end against the current version of the product and every `Then` holds; a pending, skipped, or failing Scenario does not pass. Its flag `@verified` records that it passed, see [Scenario-BR-8](Scenario.md#scenario-br-8-who-flags-it); a change to the Scenario, or to what it verifies, after that makes its flag stale, which `uspecs.py stale` lists. A Review passes when its reviewer accepts the item, recorded with the date and the version reviewed; a change to the item after that makes the Review stale, and it no longer passes.
 
 - extends: [TraceableItem](TraceableItem.md)
 

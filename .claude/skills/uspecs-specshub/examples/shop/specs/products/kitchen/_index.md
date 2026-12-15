@@ -1,5 +1,5 @@
 ---
-specshub: "0.28"
+specshub: "0.29"
 ---
 
 # Kitchen Display

@@ -22,6 +22,8 @@ fix it, query it, and run the checks of its projects; a command each, `check` by
 - repos <hub> [name]: the repositories of a hub, or the folders of one that no project covers
 - run <hub> [project...]: the `## Checks` of the projects that the files changed since the default branch touch, or of those named
 - drift <hub> [project...]: the parts of each project, or of those named, whose code changed since `read_at`, the commit it was read at; transitional
+- stale <path>: the Scenarios flagged `@implemented` or `@verified` that changed since, or whose path, requirement, or use case did, by the history
+  of git, to check again
 - mount <hub> [name...]: the repositories of repos.yml in the profile, a bare clone each and the checkout of its default branch, and `.repos/<name>`
   a link to it; with --pull, each checkout of a default branch moved forward, when nothing in it is changed
 - branch <hub> <name> [repo...]: a worktree of the repository of the hub on the branch, in the profile, with its repositories mounted; with
@@ -53,6 +55,7 @@ from _lib.checks import under
 from _lib.library import KINDS, RuleSet, approve_rules, check_takers, rule_set_at, fetch, overview, parse_series, read_rule_set
 from _lib.project import Reporter
 from _lib.run import BASE_ENV, run_checks
+from _lib.stale import stale
 from _lib.workspace import DEFAULT_REPOS, Workspace, YamlError, YamlValue, config_of, hub_of, index_of, is_product, parse_yaml
 
 PATH_HELP: str = "the folder of a specification, the one with the index of its ProductSpecification, or the root of a hub, the one with .specshub/"
@@ -72,6 +75,7 @@ COMMANDS: dict[str, str] = {
     "repos": "list the repositories of a hub, its own first, `.`; with a name, or `.`, the folders of that repository that no project covers",
     "run": "run the checks of the projects that the files changed since the default branch touch, in order, stopping at the first that fails; with projects, all their checks",
     "drift": "list the parts of each project, or of those named, whose code changed since `read_at`, the commit its specification was read at, to read again",
+    "stale": "list the Scenarios flagged @implemented or @verified that changed since they were flagged, or whose path, requirement, or use case did, by the history of git, to check again",
     "mount": "clone the repositories of repos.yml into the profile, a bare clone each with the checkout of its default branch, and link .repos/<name> to it",
     "branch": "make a worktree of the repository of the hub on a branch, in the profile, with its repositories mounted; with repositories, a worktree of each on the branch, linked",
 }
@@ -120,6 +124,7 @@ def build_parser() -> argparse.ArgumentParser:
     drift_command = command("drift")
     drift_command.add_argument("path", metavar="hub", help=HUB_HELP)
     drift_command.add_argument("projects", nargs="*", metavar="PROJECT", help="a project; all of them when none is named")
+    command("stale").add_argument("path", help=PATH_HELP)
     mount_command = command("mount")
     mount_command.add_argument("path", metavar="hub", help=HUB_HELP)
     mount_command.add_argument("names", nargs="*", metavar="NAME", help="a repository of repos.yml; all of them when none is named")
@@ -192,6 +197,8 @@ def main() -> int:
         if approved_in is None:
             return 2
         root, command = approved_in, "fix"
+    if command == "stale":
+        return stale_flags(root)
     if command == "fix":
         migrate_indexes(root)
     if Workspace.holds(root):
@@ -463,6 +470,33 @@ def drift_workspace(root: Path, names: list[str]) -> int:
     for path, line_no, rule, message in sorted(workspace.errors):
         print(f"error: {path}:{line_no}: uspecs-specshub/{rule}: {message}")
     return 1 if unknown or failed or workspace.errors else 0
+
+
+def stale_flags(root: Path) -> int:
+    """The flagged Scenarios of a product, or of every product of a hub, to check again; 1 when its history could not be read."""
+    tracing: Tracing = load_tracing(TRACING_RULE)
+    folders: list[tuple[str, Path]] = [("", root)]
+    if Workspace.holds(root):
+        workspace = Workspace(root)
+        workspace.load()
+        folders = [(workspace.rel(folder) + "/", folder) for folder in workspace.products]
+    elif not is_product(root):
+        print(f"error: {root} is no product specification, and no hub; `uspecs.py stale` takes {PATH_HELP}", file=sys.stderr)
+        return 2
+    again: int = 0
+    flagged: int = 0
+    for prefix, folder in folders:
+        prd = Prd(folder, tracing)
+        prd.load()
+        found = stale(prd)
+        if found is None:
+            print(f"error: {folder} is in no repository of git, or git is not there", file=sys.stderr)
+            return 1
+        print("".join(f"{prefix}{line}\n" for line in found[0]), end="")
+        again += len(found[0])
+        flagged += found[1]
+    print(f"{flagged} flagged Scenario{'' if flagged == 1 else 's'}, {again} to check again")
+    return 0
 
 
 def mount_workspace(root: Path, command: str, args: argparse.Namespace) -> int:

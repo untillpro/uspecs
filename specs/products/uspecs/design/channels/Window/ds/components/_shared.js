@@ -1,6 +1,6 @@
 // What the components of the window of uspecsui share: the icons and the helpers they draw with; each draws itself from its attributes, with
 // example content. Lists are written `a; b`, and the cells of a row `a | b`; in a cell, `[UC] UC-4` is the chip of an item, its kind tile
-// and its ID, `{UC-4}` a link, and `(approved)` a status. The frame moves what is inside it into its side
+// and its ID, with `~partly` after it the sign of how far it is implemented, `{UC-4}` a link, and `(approved)` a status. The frame moves what is inside it into its side
 // bar, its editor, and its panel, by their tags, once the page is parsed.
 var ICONS = {
   'spec-hub': '<path d="M8 2.2 14 5.2 8 8.2 2 5.2Z"/><path d="M2 8.2l6 3 6-3"/><path d="M2 11.2l6 3 6-3"/>',
@@ -50,11 +50,13 @@ function rows(text) {
   });
 }
 
-// A cell: the chip of an item, `[UC] UC-4`, its status, `(approved)`, or text with links, `{UC-4}`
+// A cell: the chip of an item, `[UC] UC-4`, with how far it is implemented, `[UC] UC-4 ~partly`, its status, `(approved)`, or text with
+// links, `{UC-4}`
 function rich(text) {
-  var chip = /^\[([A-Z]+)\]\s*(.+)$/.exec(text);
+  var chip = /^\[([A-Z]+)\]\s*(.+?)(?:\s+~(\w+))?$/.exec(text);
   if (chip) {
-    return '<span class="chip"><win-kind-tile kind="' + escape(chip[1]) + '"></win-kind-tile><span>' + escape(chip[2]) + '</span></span>';
+    return '<span class="chip"><win-kind-tile kind="' + escape(chip[1]) + '"></win-kind-tile><span>' + escape(chip[2]) + '</span></span>' +
+      (chip[3] ? '<win-progress-sign state="' + escape(chip[3]) + '"></win-progress-sign>' : '');
   }
   var status = /^\((\w+)\)$/.exec(text);
   if (status) {

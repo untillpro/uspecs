@@ -45,6 +45,11 @@ win-item-table .chip {
   font-size: var(--font-size-small);
   white-space: nowrap;
 }
+/* how far the item of a chip is implemented, after it */
+win-item-table .chip + win-progress-sign {
+  margin-left: var(--space-1-5);
+  vertical-align: middle;
+}
 win-item-table .ref {
   color: var(--accent);
   font-family: var(--font-mono);

@@ -4,7 +4,7 @@ An enum type has a fixed set of values, written in snake_case. A field of an enu
 
 - `ExternalSpecKind`: `regulation`, `standard`, `document`, `other`
 - `Ending`: `success`, `fail`, `back`
-- `VerificationStatus`: `verified`, `not_verified`
+- `Progress`: `partly`, `implemented`, `verified`: how far a [Scenario](Scenario.md), a [UseCase](UseCase.md), or a [ProductGoal](ProductGoal.md) is; a Scenario is never `partly`, and none of them means that it is not implemented, or not known, as it has no Scenario
 - `Verdict`: `pass`, `fail`
 - `VerificationMethod`: `inspection`, `analysis`, `demonstration`
 - `ItemStatus`: `proposed`, `approved`, `deferred`, `rejected`

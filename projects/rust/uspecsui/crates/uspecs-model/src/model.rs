@@ -5,6 +5,7 @@ use std::path::PathBuf;
 
 use crate::design::Design;
 use crate::md::{folder_of, joined, Block, Bullet};
+use crate::progress::{GoalProgress, UseCaseProgress};
 
 /// The kinds of item, as `uspecs.py` names them; a use case is `UseCase` here, `UC` there.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -199,6 +200,8 @@ pub struct Item {
     pub journey: bool,
     pub product_level: bool,
     pub tagged_status: Option<String>,
+    /// The flag of a Scenario, `implemented` as its engineers say it, or `verified` as quality assurance does (Scenario-BR-7).
+    pub flag: Option<String>,
     /// The lines of a Scenario after its heading, as written: its steps, Given, When, Then, And, and But, and its examples, if any; and
     /// whether it is tagged `@nfr`, a Scenario of a non-functional requirement.
     pub steps: Vec<String>,
@@ -238,6 +241,7 @@ impl Item {
             journey: false,
             product_level: false,
             tagged_status: None,
+            flag: None,
             steps: Vec::new(),
             nfr: false,
             drawings: Vec::new(),
@@ -281,7 +285,7 @@ pub struct Product {
 }
 
 /// The version of the specification format that this parser reads, `specshub`, as the uspecs-specshub skill writes it.
-pub const SPECSHUB: &str = "0.28";
+pub const SPECSHUB: &str = "0.29";
 
 /// The index of every folder of a specification since 0.21, and before it, which the checker renames; both are read.
 pub const INDEX: &str = "_index.md";
@@ -458,6 +462,9 @@ pub struct Model {
     pub links_in: Vec<Vec<usize>>,
     /// Per Entity, its states.
     pub states: HashMap<usize, Vec<StateRow>>,
+    /// Per use case, and per goal, how far it is, worked out from the flags of its Scenarios.
+    pub use_cases: HashMap<usize, UseCaseProgress>,
+    pub goals: HashMap<usize, GoalProgress>,
     pub problems: Vec<Problem>,
     /// Per problem, the item whose lines hold it, if any.
     pub problem_items: Vec<Option<usize>>,

@@ -1,14 +1,15 @@
 # ItemHeader: Item header
 
-The head of a page: the kind line, the kind tile and the kind in words, its context or its channel, its product, and its file; the ID in mono and the name, its status, its actions, and its star, none on a folder or a file of a project, `dir` or `file`, which are not starred; its description; and its fields, each a label and its value, the links in the accent.
+The head of a page: the kind line, the kind tile and the kind in words, its context or its channel, its product, and its file; the ID in mono and the name, its status, of a goal, a use case, or a Scenario, how far it is implemented, its sign and, muted, its count, e.g. 2 of 3 Scenarios implemented, or its word, its actions, and its star, none on a folder or a file of a project, `dir` or `file`, which are not starred; its description; and its fields, each a label and its value, the links in the accent.
 
 - upstreams:
   - [USPECSUI]
     - part: src/app.rs
 - status: approved
 - tag: `win-item-header`
-- uses: [`Window/KindTile`], [`Window/StatusBadge`]
+- uses: [`Window/KindTile`], [`Window/ProgressSign`], [`Window/StatusBadge`]
 
 [USPECSUI]: ../../../../../origins/USPECSUI.md
 [`Window/KindTile`]: KindTile.md
+[`Window/ProgressSign`]: ProgressSign.md
 [`Window/StatusBadge`]: StatusBadge.md

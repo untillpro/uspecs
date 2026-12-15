@@ -157,7 +157,8 @@ pub(in crate::app) fn linked_by_table(model: &Model, state: State, rows: LinkSou
     }
 }
 
-/// A row of a table of links: the context, the ID, the name, and, in a table of what links an item, the steps that link.
+/// A row of a table of links: the context, the ID, with how far a goal, a use case, or a Scenario is implemented, the name, and, in a table
+/// of what links an item, the steps that link.
 pub(in crate::app) fn link_row(model: &Model, state: State, index: usize, steps: Option<&[usize]>) -> Element {
     let key = model.items[index].qid.clone();
     let name = model.items[index].name.clone().unwrap_or_default();
@@ -165,7 +166,7 @@ pub(in crate::app) fn link_row(model: &Model, state: State, index: usize, steps:
     rsx! {
         tr { key: "{key}",
             td { if let Some(context) = context { {chip(model, state, context)} } }
-            td { {chip(model, state, index)} }
+            td { {chip(model, state, index)} {item_sign(model, index)} }
             td { class: "nm", "{name}" }
             if let Some(steps) = steps {
                 td {

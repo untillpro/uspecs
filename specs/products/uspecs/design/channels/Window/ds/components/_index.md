@@ -25,6 +25,8 @@ A component is a reusable part of the screens of the channels, drawn by a custom
 | [`Window/PageWindow`]        | Page window                    | `win-page-window`      | approved |
 | [`Window/PanelTabs`]         | Panel                          | `win-panel`            | approved |
 | [`Window/PartsTable`]        | Parts table                    | `win-parts-table`      | approved |
+| [`Window/ProgressList`]      | List of the progress           | `win-progress-list`    | approved |
+| [`Window/ProgressSign`]      | Sign of the progress           | `win-progress-sign`    | approved |
 | [`Window/RequirementCard`]   | Requirement card               | `win-requirement-card` | approved |
 | [`Window/SpecSearch`]        | Search of the tree             | `win-spec-search`      | approved |
 | [`Window/SpecTree`]          | Tree                           | `win-spec-tree`        | approved |
@@ -54,6 +56,8 @@ A component is a reusable part of the screens of the channels, drawn by a custom
 [`Window/PageWindow`]: PageWindow.md
 [`Window/PanelTabs`]: PanelTabs.md
 [`Window/PartsTable`]: PartsTable.md
+[`Window/ProgressList`]: ProgressList.md
+[`Window/ProgressSign`]: ProgressSign.md
 [`Window/RequirementCard`]: RequirementCard.md
 [`Window/SpecSearch`]: SpecSearch.md
 [`Window/SpecTree`]: SpecTree.md

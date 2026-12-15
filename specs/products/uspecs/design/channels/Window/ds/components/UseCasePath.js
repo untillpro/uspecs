@@ -1,5 +1,5 @@
 // A path of a use case, as a card: `path`, its label, `main` for the main one, `condition`, `upstreams`, `at`, the step where it starts,
-// `*` for any step, `ending`, success, fail, or back, `back-to`, `applies-in`, `applies-when`, and its `steps`, `label | text | interaction contexts |
+// `*` for any step, `progress`, how far it is implemented, and `progress-tip`, the Scenarios that check it, `ending`, success, fail, or back, `back-to`, `applies-in`, `applies-when`, and its `steps`, `label | text | interaction contexts |
 // outcomes`, in whose text `// TODO(Maxim):` marks an open question; on the main path, `branches`, its extensions, `step | label | ending |
 // back to | condition`, a chip each under the step where it starts, those of `*` in its head, coloured by how it ends. A click on a chip
 // goes to the card of its extension, unfolded, and one on the head of a path folds it, or unfolds it
@@ -24,6 +24,7 @@ customElements.define('win-uc-path', component(function (element) {
     (attribute(element, 'condition') ? '<span class="cond">' + prose(attribute(element, 'condition')) + '</span>' : '') +
     (attribute(element, 'upstreams') ? '<span class="ups">(' + prose(attribute(element, 'upstreams')) + ')</span>' : '') +
     (any.length ? '<span class="anystep">at any step ' + any.map(chip).join('') + '</span>' : '') +
+    (attribute(element, 'progress') ? '<win-progress-sign state="' + escape(attribute(element, 'progress')) + '" tip="' + escape(attribute(element, 'progress-tip')) + '"></win-progress-sign>' : '') +
     '<span class="at">' + (main ? counted : at === '*' ? 'at any step' : 'at step ' + escape(at)) + '</span>' +
     '<win-status-badge status="' + escape(ending) + '"' + (ending === 'back' ? ' label="back to ' + escape(attribute(element, 'back-to')) + '"' : '') + '></win-status-badge></div>' +
     (attribute(element, 'applies-in') ? '<div class="applies">applies in ' + prose(attribute(element, 'applies-in')) + '</div>' : '') +

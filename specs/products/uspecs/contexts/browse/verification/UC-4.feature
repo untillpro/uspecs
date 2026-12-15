@@ -8,11 +8,15 @@ Feature: Open an item
     And the page lists what Payment links and what links it, by context, then by ID
     And no tab shows UC-3
 
-  @SC-8 @approved @UC-4-1a @UC-4-R3
+  @SC-8 @approved @UC-4-1a @UC-4-R3 @UC-4-R15
   Scenario: Ctrl+click opens the Product page in a new tab
     Given the active tab shows shop:UC-3
+    And the goal shop:G-1 has the use cases UC-1, its two Scenarios flagged @implemented and each of its paths with one, and UC-2, one of its two Scenarios flagged
     When the analyst Ctrl+clicks the first crumb of the breadcrumbs, the product shop
-    Then a new regular tab after it shows the Product page of shop, with its items by kind, its problems, its open questions, and SpecsHub 0.14
+    Then a new regular tab after it shows the Product page of shop, with SpecsHub 0.14, then the bar of its sections, Goals, Problems, and Open questions
+    And Goals says that 1 of 2 use cases is implemented, and shows G-1, a half-filled ring, partly implemented, folded, with 1 of 2 use cases
+    And a click on G-1 opens it to UC-1, a check in a ring, implemented, and UC-2, a half-filled ring, with 1 of 2 Scenarios
+    And a click on UC-2 opens it to its Scenarios, each with the path that it checks, one implemented and one not implemented
     And the tab of UC-3 stays
 
   @SC-9 @approved @UC-4-1b @UC-4-R4
@@ -50,11 +54,14 @@ Feature: Open an item
     And design/ds/tokens.css is drawn as written, its path as its tooltip, and a click on it opens nothing
     And the links of BR-4 list none of them
 
-  @SC-42 @approved @UC-4-main @UC-4-R8
+  @SC-42 @approved @UC-4-main @UC-4-R8 @UC-4-R15
   Scenario: The page of a use case has its sections apart, its paths first among them
     Given the use case shop:UC-1, its main path of three steps, the extension 3a, which fails, and the extension 2a, which goes back to step 1
+    And its Scenarios SC-1, of the main path, flagged @implemented, and SC-2, of 2a, not flagged, and none of 3a
     When the analyst opens shop:UC-1
-    Then its page shows, after its head, the bar of its sections, Conditions, Paths, Requirements, Links, and Linked by, each with its count, and Conditions, its precondition and its guarantees, under it
+    Then its page shows, after its head, the bar of its sections, Conditions, Paths, Requirements, Scenarios, Links, and Linked by, each with its count, and Conditions, its precondition and its guarantees, under it
+    And its head says, after its status, 1 of 2 Scenarios implemented, with a half-filled ring
+    And Scenarios lists SC-1 with main, implemented, SC-2 with 2a, not implemented, and 3a, no Scenario, and Linked by lists neither SC-1 nor SC-2
     And Paths shows the main path, a card with its label on a dark pill, the chip 2a under step 2, grey, and the chip 3a under step 3, red, then the card of each extension, its rail in the colour of how it ends
     And a click on the chip 3a scrolls the page to the card of 3a, under the bar, which marks Paths as it stays over the page
     And a click on the head of 3a folds it, and the icon Collapse extensions, at the right end of the head of Paths, folds 2a too and becomes Expand extensions

@@ -1,0 +1,28 @@
+/* One sign wherever it shows, green for what is implemented and faint for what is not; nothing for what has no Scenarios */
+win-progress-sign {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  color: var(--success);
+}
+win-progress-sign[state="open"] {
+  color: var(--text-faint);
+}
+win-progress-sign[state="none"] {
+  display: none;
+}
+win-progress-sign svg {
+  width: calc(var(--size-icon) - var(--space-0-5));
+  height: calc(var(--size-icon) - var(--space-0-5));
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+win-progress-sign .fill {
+  fill: currentColor;
+}
+win-progress-sign .on {
+  stroke: var(--canvas);
+}

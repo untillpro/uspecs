@@ -6,17 +6,18 @@ A Gherkin scenario in a [Feature](Feature.md), a `.feature` file, that tests beh
 
 ## Fields
 
-| Field       | Written | Meaning                                |
-| ----------- | ------- | -------------------------------------- |
-| `id`        | tags    | Its tag `@SC-`, e.g. `@SC-7`           |
-| `upstreams` | tags    | The items it verifies, as tags         |
-| `status`    | tags    | Its tag `@proposed`, `@approved`, `@deferred`, or `@rejected` |
+| Field                           | Written | Meaning                                                                                                                                |
+| ------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                            | tags    | Its tag `@SC-`, e.g. `@SC-7`                                                                                                           |
+| `upstreams`                     | tags    | The items it verifies, as tags                                                                                                         |
+| `status`                        | tags    | Its tag `@proposed`, `@approved`, `@deferred`, or `@rejected`                                                                          |
+| `progress: Progress` (optional) | tags    | Its flag, after its status: `@implemented`, as its engineers think that it is ready, then `@verified`, as quality assurance found it so; none before |
 
 ## Rules
 
 ### Scenario-BR-1: Its tags
 
-A Scenario carries exactly one `@SC-` tag, its ID, then its status and its upstreams as tags, e.g. `@SC-7 @proposed @UC-12-2a @UC-12-R1`; an NFR Scenario also `@nfr`.
+A Scenario carries exactly one `@SC-` tag, its ID, then its status, its flag, if any, and its upstreams as tags, e.g. `@SC-7 @approved @implemented @UC-12-2a @UC-12-R1`; an NFR Scenario also `@nfr`.
 
 - checked_by: tool
 - violation: a Scenario tagged `@UC-12-2a` only, or `@SC-7 @SC-8`
@@ -61,3 +62,19 @@ A Scenario has exactly one `When`: the actions of the actor are `And` under it, 
 - checked_by: tool
 - violation: "When the guest opens the menu, Then the guest sees the prices, When the guest adds a coffee, Then the cart has 1 line"
 - fix: "When the guest opens the menu, And adds a coffee, Then the cart has 1 line", and the prices of the menu in a Scenario of the step that shows them
+
+### Scenario-BR-7: One flag, once it is approved
+
+A Scenario has one flag at most, `@implemented` or `@verified`, the second in place of the first, and only while it is `@approved`, so once its use case is ([SpecificationItem-BR-13](SpecificationItem.md#specificationitem-br-13-references-by-status)). No other item is flagged: how far a use case or a goal is follows from its Scenarios.
+
+- checked_by: tool
+- violation: `@SC-7 @approved @implemented @verified @UC-12-2a`; `@SC-8 @proposed @implemented @UC-12-3a`
+- fix: `@SC-7 @approved @verified @UC-12-2a`; UC-12 and SC-8 approved first
+
+### Scenario-BR-8: Who flags it
+
+`@implemented` is set by the engineers, when they think that the Scenario is ready: the code it needs is merged, in every repository that it touches, and its checks pass, though each side may be tested with a fake of the other. It is the last step of the plan of the change that implements it, see [Project](../guides/project.md#while-coding-in-it). `@verified` takes its place, set by quality assurance, who saw the Scenario hold on the real product; it is in no plan of a change, and the agent never sets it.
+
+- checked_by: agent
+- violation: `@implemented` while the pull request of one of two repositories is open; `@verified` set by the agent that wrote the code, as its tests pass
+- fix: no flag until both are merged, then `@implemented`; `@implemented`, and `@verified` by whoever checks it on the product

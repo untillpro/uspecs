@@ -302,7 +302,8 @@ pub(super) fn feature_page(model: &Model, state: State, group: &Group, feature: 
     }
 }
 
-/// A Scenario on the page of its Feature: its ID, its name, its status, whether it is of a non-functional requirement, and its steps.
+/// A Scenario on the page of its Feature: its ID, its name, its status, whether it is of a non-functional requirement, how far it
+/// is implemented, and its steps.
 pub(super) fn scenario_view(model: &Model, state: State, scenario: usize) -> Element {
     let item = &model.items[scenario];
     let key = item.qid.clone();
@@ -316,6 +317,7 @@ pub(super) fn scenario_view(model: &Model, state: State, scenario: usize) -> Ele
                 if !name.is_empty() { span { class: "condition", "{name}" } }
                 if !status.is_empty() { span { class: "sh-badge {tone}", "{status}" } }
                 if item.nfr { span { class: "sh-badge", title: "a Scenario of a non-functional requirement", "nfr" } }
+                {item_sign(model, scenario)}
             }
             {gherkin_steps(&item.steps)}
         }

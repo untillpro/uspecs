@@ -1,14 +1,15 @@
 # ItemTable: Item table
 
-A section of a page that lists items or groups: its heading with its count, then a row each, the chip of an item or a group, its name or the first sentence of what it holds, its kind, and its status; None when it has none.
+A section of a page that lists items or groups: its heading with its count, then a row each, the chip of an item or a group, with the sign of how far a goal, a use case, or a Scenario is implemented, its name or the first sentence of what it holds, its kind, and its status; None when it has none.
 
 - upstreams:
   - [USPECSUI]
     - part: src/app.rs
 - status: approved
 - tag: `win-item-table`
-- uses: [`Window/KindTile`], [`Window/StatusBadge`]
+- uses: [`Window/KindTile`], [`Window/ProgressSign`], [`Window/StatusBadge`]
 
 [USPECSUI]: ../../../../../origins/USPECSUI.md
 [`Window/KindTile`]: KindTile.md
+[`Window/ProgressSign`]: ProgressSign.md
 [`Window/StatusBadge`]: StatusBadge.md

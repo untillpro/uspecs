@@ -41,6 +41,7 @@ mod links;
 mod menus;
 mod pages;
 mod panel;
+mod progress;
 mod saved;
 mod sections;
 mod session;
@@ -62,6 +63,7 @@ use links::*;
 use menus::*;
 use pages::*;
 use panel::*;
+use progress::*;
 use saved::*;
 use sections::*;
 use session::*;
@@ -80,6 +82,7 @@ pub const CSS: &str = concat!(
     include_str!("../style/tree.css"),
     include_str!("../style/page.css"),
     include_str!("../style/item.css"),
+    include_str!("../style/progress.css"),
     include_str!("../style/panel.css"),
     include_str!("../style/glossary.css"),
     include_str!("../style/workspace.css"),

@@ -3,7 +3,8 @@
 
 use super::*;
 
-/// The page of the product: its fields, its problems, and its open questions; its items are in the tree, not listed here.
+/// The page of the product: its fields, then its sections: its goals, which say how far it is implemented, its problems, and its open
+/// questions; its other items are in the tree, not listed here.
 pub(in crate::app) fn home(model: &Model, state: State, gone: Option<&str>) -> Element {
     let title = model.product.as_ref().map_or(String::new(), |product| product.title.clone());
     let description = model.product.as_ref().map_or(String::new(), |product| product.description.clone());
@@ -32,6 +33,27 @@ pub(in crate::app) fn home(model: &Model, state: State, gone: Option<&str>) -> E
     // The version of the format it is written in, marked when uspecsui reads an older one
     let specshub = model.product.as_ref().and_then(|product| product.specshub.clone());
     let newer = specshub.as_deref().and_then(version_key) > version_key(SPECSHUB);
+    let page = product_key(&name_of(model));
+    let problems = rsx! {
+        if problem_count == 0 { p { class: "status", "None." } }
+        ul { class: "plain",
+            for position in 0..problem_count { {problem_line(model, state, position, true)} }
+        }
+    };
+    let questions = rsx! {
+        if todo_count == 0 { p { class: "status", "None." } }
+        ul { class: "plain",
+            for (position, (index, todo)) in todos.iter().enumerate() {
+                li { key: "{position}", {chip(model, state, model.top(*index))} span { {rich(model, state, model.items[*index].file, todo)} } }
+            }
+            for (term, n, todo) in term_todos.iter() {
+                li { key: "term-{term}-{n}", {term_chip(model, state, *term, *n)} span { {rich(model, state, glossary_file, todo)} } }
+            }
+        }
+    };
+    let mut sections: Vec<Section> = goals_section(model, state, &page).into_iter().collect();
+    sections.push(Section::plain("sec-problems", "Problems", problem_count, problems));
+    sections.push(Section::plain("sec-questions", "Open questions", todo_count, questions));
     rsx! {
         article {
             if let Some(gone) = gone { p { class: "sh-note notice", "{gone} is no longer in the specification." } }
@@ -56,27 +78,7 @@ pub(in crate::app) fn home(model: &Model, state: State, gone: Option<&str>) -> E
             }
             if !description.is_empty() { p { class: "sh-desc", {rich(model, state, from, &description)} } }
             {fields_with(model, state, from, &fields, taken_rows(state, sets.unwrap_or_default()))}
-            section { class: "sh-sec",
-                h2 { "Problems" span { class: "sh-count", "{problem_count}" } }
-                if problem_count == 0 { p { class: "status", "None." } }
-                ul { class: "plain",
-                    for position in 0..problem_count {
-                        {problem_line(model, state, position, true)}
-                    }
-                }
-            }
-            section { class: "sh-sec",
-                h2 { "Open questions" span { class: "sh-count", "{todo_count}" } }
-                if todo_count == 0 { p { class: "status", "None." } }
-                ul { class: "plain",
-                    for (position, (index, todo)) in todos.iter().enumerate() {
-                        li { key: "{position}", {chip(model, state, model.top(*index))} span { {rich(model, state, model.items[*index].file, todo)} } }
-                    }
-                    for (term, n, todo) in term_todos.iter() {
-                        li { key: "term-{term}-{n}", {term_chip(model, state, *term, *n)} span { {rich(model, state, glossary_file, todo)} } }
-                    }
-                }
-            }
+            {sections_view(state, &page, sections)}
         }
     }
 }
@@ -150,6 +152,7 @@ pub(in crate::app) fn item_page(model: &Model, state: State, index: usize) -> El
                     if !name.is_empty() { span { "{name}" } }
                     if !status.is_empty() { span { class: "sh-badge {tone}", "{status}" } }
                     if item.nfr { span { class: "sh-badge", title: "a Scenario of a non-functional requirement", "nfr" } }
+                    {head_progress(model, index)}
                     if starrable {
                         span { class: "acts",
                             {star_button(state, star, &qid, starred)}

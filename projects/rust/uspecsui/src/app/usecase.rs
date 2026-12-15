@@ -101,10 +101,11 @@ fn conditions_view(model: &Model, state: State, from: usize, conditions: &[&uspe
 }
 
 /// A path of a use case as a card, its rail in the colour of how it ends: its head, its label, the main one a dark pill, its condition,
-/// its upstreams, the extensions of any step for the main path, where it starts, or the number of steps of the main path, and how it
-/// ends, back to a step, fail, or success; where it applies, its variants and its settings; and its steps, each its number, its text, the interaction contexts that
-/// support it, its outcomes, and the extensions that start at it, a chip each. On the page of its use case, `page`, a click on its head
-/// folds it, and a chip goes to its extension; elsewhere, on the page of the path, a chip opens the page of its extension.
+/// its upstreams, the extensions of any step for the main path, how far it is implemented, where it starts, or the number of steps of the
+/// main path, and how it ends, back to a step, fail, or success; where it applies, its variants and its settings; and its steps, each its
+/// number, its text, the interaction contexts that support it, its outcomes, and the extensions that start at it, a chip each. On the page
+/// of its use case, `page`, a click on its head folds it, and a chip goes to its extension; elsewhere, on the page of the path, a chip
+/// opens the page of its extension.
 pub(super) fn path_card(model: &Model, state: State, path: usize, extensions: &[usize], page: Option<&str>) -> Element {
     let item = &model.items[path];
     let label = item.label.clone();
@@ -157,6 +158,7 @@ pub(super) fn path_card(model: &Model, state: State, path: usize, extensions: &[
                         for &extension in any.iter() { {branch_chip(model, state, extension, page)} }
                     }
                 }
+                {path_sign(model, path)}
                 span { class: "at", "{at}" }
                 if !ending.is_empty() { span { class: "sh-badge {tone}", "{ending_text}" } }
             }

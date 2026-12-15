@@ -124,6 +124,10 @@ class Item:
     mentions: list[tuple[str, int]] = field(default_factory=lambda: [])
     # A Scenario: the status it writes as a tag, e.g. `@proposed`
     tagged_status: str | None = None
+    # The line of that tag
+    tagged_line: int = 0
+    # Its flag, if any, `implemented` or `verified`
+    flag: str | None = None
     # An entity grant of an AccessRule, or a channel grant of a Channel: the rule or the channel whose file holds it
     rule: Item | None = None
     # An InteractionContext: the line of its `## Drawing`, its drawings, the one of `## Drawing` and each named one, a `###` under it, in their order,

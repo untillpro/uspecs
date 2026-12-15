@@ -2,6 +2,14 @@
 
 The versions of the specification format, `specshub`, that the skill writes, the newest first, each with what a specification has to do. The minor is raised for a new form that no specification breaks, the major for a change that makes specifications fail, once the format is at 1.0; before it, `0.x` raises the minor for both, and makes no promise.
 
+## 0.29
+
+- A use case, or any other item, is approved before its Scenarios and Reviews are written, BR-5: what is approved and has no VerificationCase yet is a `todo:` of the checker, a line per requirement or grant, and a line per use case with its paths that have none, no longer an error; `uspecs.py approve` no longer keeps it proposed
+- `uspecs.py approve` approves the Scenarios too, `@proposed` to `@approved`, under the path or by their IDs, each once its use case is approved, which it left as they were
+- A Scenario says how far it is by a flag, its new field `progress`, a tag after its status: `@implemented`, set by the engineers as the last step of the plan of a change, then `@verified` in its place, set by quality assurance, never by the agent; one at most, and only once the Scenario is approved, Scenario-BR-7 and Scenario-BR-8. `progress` of a use case, in place of its `verification`, and of a goal follow from it, with the enum type `Progress` in place of `VerificationStatus`; both were derived, so no specification wrote them
+- `uspecs.py stale <path>` lists the flagged Scenarios that changed since they were flagged, or whose path, requirement, or use case did, by the history of git
+- Run `uspecs.py fix` on the root of the hub: it raises the version; nothing else changes. Flag the Scenarios that are built, when a change next touches them, or at once
+
 ## 0.28
 
 - A rule of a rule set says what nothing else says already, AgentRule-BR-3, checked by the agent, now against the project specification and its subsystems, where the structure lives, the items of a product, and the rule sets taken too, not only the format and the checks of a project: a rule that only says where something lives, or what a component is, goes, and the fact of the structure it carried is written into the architecture; review the rules of each rule set against it before approving them

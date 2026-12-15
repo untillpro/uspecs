@@ -18,6 +18,9 @@ from .items import Field, Item, field_value
 from .md import LABEL, LINK_LIST, Doc, Section
 from .model import CHANGELOG, DERIVED, ENUMS, FIELDS, MODEL, REQUIRED, SPECSHUB, changes_since, version_key
 
+# The status `proposed` of an item, its field, or the tag of a Scenario, after what is written before it
+STATUS_WRITTEN: re.Pattern[str] = re.compile(rf"(^\s*- {STATUS}: (?=proposed\s*$)|(?:^|(?<=\s))@(?=proposed(?:\s|$)))proposed")
+
 
 def library_upstreams(text: str) -> set[str]:
     """The upstreams of the Library, `[library/<ID>]`, that the field `- upstreams:` of a file names, on its line or in its sub-bullets; a mention
@@ -302,22 +305,15 @@ class Checker(GlossaryChecks):
 
     def approvable(self, within: Path | None = None, ids: frozenset[str] | None = None) -> tuple[list[Item], dict[str, str]]:
         """The proposed items that can be approved, those under a folder, or those of the IDs, when given, and each proposed item kept, by its ID,
-        with why: a `// TODO` of its own or of its paths, a status that is the tag of a Scenario, no VerificationCase downstream of it or of a path
-        of its use case, or a reference to an item that stays less decided, until SpecificationItem-BR-12, BR-5, and SpecificationItem-BR-13 hold."""
+        with why: a `// TODO` of its own or of its paths, or a reference to an item that stays less decided, until SpecificationItem-BR-12 and
+        SpecificationItem-BR-13 hold; a Scenario is kept with its use case, which it references."""
         kept: dict[str, str] = {}
         chosen: set[Item] = set()
-        covered: set[str] = self.covered()
         for item in self.items:
             if item.kind in UC_PARTS or self.status_of(item) != "proposed" or not in_scope(item, within, ids):
                 continue
-            if field_value(item, STATUS) is None:
-                kept[item.qid] = "its status is a tag, which uspecs.py approve leaves as it is"
-            elif item.todos or any(path.todos for path in item.paths):
+            if item.todos or any(path.todos for path in item.paths):
                 kept[item.qid] = "it has a `// TODO`"
-            elif self.verified(item) and item.qid not in covered:
-                kept[item.qid] = "it has no VerificationCase downstream, BR-5"
-            elif item.kind == "UC" and not item.journey and (bare := [path.qid for path in item.paths if path.qid not in covered]):
-                kept[item.qid] = f"{len(bare)} of its paths {'has' if len(bare) == 1 else 'have'} no VerificationCase downstream, BR-5"
             else:
                 chosen.add(item)
         references: list[tuple[Item, Item, Path, int]] = self.references()
@@ -337,19 +333,19 @@ class Checker(GlossaryChecks):
         return sorted(chosen, key=lambda item: (str(item.file), item.line)), kept
 
     def approve(self, within: Path | None = None, ids: frozenset[str] | None = None) -> tuple[int, dict[str, str]]:
-        """Set `proposed` to `approved` in the status of every item that can be approved, under a folder, or of the IDs, when given; return how many,
-        and the items kept with why."""
+        """Set `proposed` to `approved` in the status of every item that can be approved, its field or the tag of a Scenario, under a folder, or of
+        the IDs, when given; return how many, and the items kept with why."""
         chosen, kept = self.approvable(within, ids)
         lines_of: dict[Path, list[int]] = {}
         for item in chosen:
-            lines_of.setdefault(item.file, []).append(item.fields[STATUS].line)
+            lines_of.setdefault(item.file, []).append(item.tagged_line if item.tagged_status is not None else item.fields[STATUS].line)
         approved: int = 0
         for path, numbers in lines_of.items():
             lines: list[str] = path.read_text(encoding="utf-8").split("\n")
             for number in numbers:
-                if lines[number - 1].strip() == f"- {STATUS}: proposed":
-                    lines[number - 1] = lines[number - 1].replace("proposed", "approved")
-                    approved += 1
+                written: str = STATUS_WRITTEN.sub(r"\1approved", lines[number - 1], count=1)
+                approved += written != lines[number - 1]
+                lines[number - 1] = written
             path.write_text("\n".join(lines), encoding="utf-8", newline="\n")
         return approved, kept
 
@@ -494,14 +490,20 @@ class Checker(GlossaryChecks):
                 self.item_error(spec, "ExternalSpec-BR-2", f"no item names {spec.qid} as an upstream; list it under Sources of .coverage.md until an item rests on it")
 
     def check_coverage(self) -> None:
+        """What is approved and has no VerificationCase yet is still to do, no error, since an item is approved first and its Scenarios are written
+        then (BR-5), the paths of a use case in one line; a Journey has none at all (BR-6)."""
         covered: set[str] = self.covered()
         for item in self.items:
             use_case: Item | None = self.owner(item)
             in_journey: bool = use_case is not None and use_case.journey and item.kind in ("UC", "Path", "ActionStep", "ReferenceStep")
             if in_journey and item.qid in covered:
                 self.item_error(item, "BR-6", "a Journey has no VerificationCase downstream")
-            elif (self.verified(item) or (item.kind == "Path" and not in_journey)) and self.status_of(item) == "approved" and item.qid not in covered:
-                self.item_error(item, "BR-5", f"{item.qid} is approved and has no VerificationCase downstream")
+            elif self.status_of(item) != "approved" or in_journey:
+                continue
+            elif self.verified(item) and item.qid not in covered:
+                self.item_todo(item, "BR-5", f"{item.qid} is approved and has no VerificationCase downstream yet")
+            elif item.kind == "UC" and (bare := [path.qid for path in item.paths if path.qid not in covered]):
+                self.item_todo(item, "BR-5", f"{item.qid} is approved, and {len(bare)} of its {len(item.paths)} paths {'has' if len(bare) == 1 else 'have'} no VerificationCase downstream yet: {', '.join(bare)}")
 
     def verified(self, item: Item) -> bool:
         """Whether an approved item of its kind needs a VerificationCase: a requirement, an entity grant, and a channel grant with a `when` (BR-5)."""

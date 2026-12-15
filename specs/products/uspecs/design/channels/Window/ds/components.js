@@ -3,7 +3,7 @@
 // --- components/_shared.js
 // What the components of the window of uspecsui share: the icons and the helpers they draw with; each draws itself from its attributes, with
 // example content. Lists are written `a; b`, and the cells of a row `a | b`; in a cell, `[UC] UC-4` is the chip of an item, its kind tile
-// and its ID, `{UC-4}` a link, and `(approved)` a status. The frame moves what is inside it into its side
+// and its ID, with `~partly` after it the sign of how far it is implemented, `{UC-4}` a link, and `(approved)` a status. The frame moves what is inside it into its side
 // bar, its editor, and its panel, by their tags, once the page is parsed.
 var ICONS = {
   'spec-hub': '<path d="M8 2.2 14 5.2 8 8.2 2 5.2Z"/><path d="M2 8.2l6 3 6-3"/><path d="M2 11.2l6 3 6-3"/>',
@@ -53,11 +53,13 @@ function rows(text) {
   });
 }
 
-// A cell: the chip of an item, `[UC] UC-4`, its status, `(approved)`, or text with links, `{UC-4}`
+// A cell: the chip of an item, `[UC] UC-4`, with how far it is implemented, `[UC] UC-4 ~partly`, its status, `(approved)`, or text with
+// links, `{UC-4}`
 function rich(text) {
-  var chip = /^\[([A-Z]+)\]\s*(.+)$/.exec(text);
+  var chip = /^\[([A-Z]+)\]\s*(.+?)(?:\s+~(\w+))?$/.exec(text);
   if (chip) {
-    return '<span class="chip"><win-kind-tile kind="' + escape(chip[1]) + '"></win-kind-tile><span>' + escape(chip[2]) + '</span></span>';
+    return '<span class="chip"><win-kind-tile kind="' + escape(chip[1]) + '"></win-kind-tile><span>' + escape(chip[2]) + '</span></span>' +
+      (chip[3] ? '<win-progress-sign state="' + escape(chip[3]) + '"></win-progress-sign>' : '');
   }
   var status = /^\((\w+)\)$/.exec(text);
   if (status) {
@@ -664,7 +666,8 @@ customElements.define('win-item-body', component(function (element) {
 }));
 
 // --- components/ItemHeader.js
-// The head of a page: the kind line, the ID and the name, its status and its star, its description, and its fields, `label | value`
+// The head of a page: the kind line, the ID and the name, its status, how far it is implemented, `progress`, with its count,
+// `progress-count`, and its star, its description, and its fields, `label | value`
 customElements.define('win-item-header', component(function (element) {
   var place = rows(attribute(element, 'place'))[0];
   var kind = attribute(element, 'kind');
@@ -678,6 +681,8 @@ customElements.define('win-item-header', component(function (element) {
     '<span class="file">' + escape(attribute(element, 'file')) + '</span></div>' +
     '<h1><span class="id">' + escape(attribute(element, 'item')) + '</span><span class="name">' + escape(attribute(element, 'name')) + '</span>' +
     (status ? '<win-status-badge status="' + escape(status) + '"></win-status-badge>' : '') +
+    (element.hasAttribute('progress') ? '<span class="progress"><win-progress-sign state="' + escape(attribute(element, 'progress')) + '"></win-progress-sign>' +
+      escape(attribute(element, 'progress-count')) + '</span>' : '') +
     '<span class="acts">' + (element.hasAttribute('action') ? '<span class="btn">' + icon('popout') + escape(attribute(element, 'action')) + '</span>' : '') +
     (kind === 'dir' || kind === 'file' ? '' : '<span class="star' + (element.hasAttribute('starred') ? ' on' : '') + '">' + icon(element.hasAttribute('starred') ? 'star-on' : 'star') + '</span>') + '</span></h1>' +
     (attribute(element, 'description') ? '<p class="desc">' + rich(attribute(element, 'description')) + '</p>' : '') +
@@ -902,6 +907,96 @@ customElements.define('win-parts-table', component(function (element) {
   }).join('') + '</table>');
 }));
 
+// --- components/ProgressList.js
+// The goals, the use cases of a goal, or the Scenarios of a use case, each with how far it is implemented: `summary`, what the use cases come
+// to, `total | verified | not verified yet | partly | not implemented | with no Scenarios`, none for a list of Scenarios; `rows`, `depth | kind
+// | state | chip | name | note | count | parts`, the kind goal, use-case, or check, with `aside` for one that is not counted; the parts of a
+// goal the states of its use cases, a segment of its bar each, and of a check the paths and the requirements that it checks; and `open`, the
+// rows open at first, by their IDs, or their names. A click on a row with rows under it, or Enter or Space on its twisty, opens it, or folds it
+customElements.define('win-progress-list', component(function (element) {
+  var open = list(attribute(element, 'open'));
+  var lines = rows(attribute(element, 'rows')).map(function (cells) {
+    return { depth: Number(cells[0]) || 0, kind: cells[1] || '', state: cells[2] || 'none', chip: cells[3] || '', name: cells[4] || '', note: cells[5] || '', count: cells[6] || '',
+      parts: list((cells[7] || '').split(',').join(';')) };
+  });
+  function sign(state) {
+    return '<win-progress-sign state="' + escape(state) + '"></win-progress-sign>';
+  }
+  function summary(numbers) {
+    var done = Number(numbers[1]) + Number(numbers[2]);
+    return '<div class="sum"><b>' + done + ' of ' + escape(numbers[0]) + (numbers[0] === '1' ? ' use case' : ' use cases') + ' implemented</b>' +
+      [['verified', 'verified'], ['implemented', 'not verified yet'], ['partly', 'partly'], ['open', 'not implemented'], ['none', 'with no Scenarios']].map(function (key, index) {
+        return '<span class="key">' + sign(key[0]) + escape(numbers[index + 1]) + ' ' + key[1] + '</span>';
+      }).join('') + '</div>';
+  }
+  function bar(states) {
+    return '<span class="bar">' + states.map(function (state) { return '<i class="' + escape(state) + '"></i>'; }).join('') + '</span>';
+  }
+  var numbers = rows(attribute(element, 'summary'))[0];
+  element.innerHTML = (numbers ? summary(numbers) : '') + lines.map(function (line, index) {
+    var opens = index + 1 < lines.length && lines[index + 1].depth > line.depth;
+    var key = line.chip.replace(/^\[\w+\]\s*/, '') || line.name;
+    var shown = open.indexOf(key) >= 0;
+    var goal = line.kind.indexOf('goal') === 0;
+    return '<div class="row ' + escape(line.kind) + '" style="--depth: ' + line.depth + '" data-depth="' + line.depth + '"' + (opens ? ' data-open="' + shown + '"' : '') + '>' +
+      (opens ? '<span class="tw" role="button" tabindex="0" aria-expanded="' + shown + '" aria-label="Fold ' + escape(key) + '">' + icon('twisty-open') + '</span>' : '<span class="tw"></span>') +
+      '<span class="slot">' + sign(line.state) + '</span>' +
+      (goal ? '' : line.parts.map(function (part) { return '<span class="label">' + escape(part) + '</span>'; }).join('')) + (line.chip ? rich(line.chip) : '') +
+      '<span class="name" title="' + escape(line.name) + '">' + escape(line.name) + '</span>' + (line.note || !goal ? '<span class="note">' + escape(line.note) + '</span>' : '') +
+      (goal ? bar(line.parts) : '') + (line.kind.indexOf('check') === 0 ? '' : '<span class="tally' + (/^no /.test(line.count) ? ' none' : '') + '">' + escape(line.count) + '</span>') + '</div>';
+  }).join('');
+  // Each row shown unless one over it, of a lower depth, is folded
+  function show() {
+    var foldedAt = null;
+    element.querySelectorAll('.row').forEach(function (row) {
+      var depth = Number(row.getAttribute('data-depth'));
+      row.hidden = foldedAt !== null && depth > foldedAt;
+      if (!row.hidden) {
+        foldedAt = row.getAttribute('data-open') === 'false' ? depth : null;
+      }
+    });
+  }
+  element.addEventListener('click', function (event) {
+    var row = event.target.closest('.row[data-open]');
+    if (row && !event.target.closest('.chip')) {
+      var unfold = row.getAttribute('data-open') !== 'true';
+      row.setAttribute('data-open', String(unfold));
+      row.querySelector('.tw').setAttribute('aria-expanded', String(unfold));
+      show();
+    }
+  });
+  element.addEventListener('keydown', function (event) {
+    if ((event.key === 'Enter' || event.key === ' ') && event.target.closest('.tw')) {
+      event.preventDefault();
+      event.target.click();
+    }
+  });
+  show();
+}));
+
+// --- components/ProgressSign.js
+// How far a goal, a use case, a Scenario, or a path is implemented, `state`, verified, implemented, partly, or open, its word, or `tip`, its
+// tooltip; `none`, for what has no Scenarios, draws nothing
+customElements.define('win-progress-sign', component(function (element) {
+  var WORD = { verified: 'verified', implemented: 'implemented', partly: 'partly implemented', open: 'not implemented' };
+  var ring = '<circle cx="8" cy="8" r="6.4"/>';
+  var DRAW = {
+    verified: '<circle class="fill" cx="8" cy="8" r="6.4"/><path class="on" d="M5.2 8.3l2 2 3.6-4.3"/>',
+    implemented: ring + '<path d="M5.2 8.3l2 2 3.6-4.3"/>',
+    partly: ring + '<path class="fill" d="M8 1.6a6.4 6.4 0 0 0 0 12.8Z"/>',
+    open: ring
+  };
+  var state = attribute(element, 'state');
+  if (!DRAW[state]) {
+    return;
+  }
+  var tip = attribute(element, 'tip') || WORD[state];
+  element.setAttribute('role', 'img');
+  element.setAttribute('title', tip);
+  element.setAttribute('aria-label', tip);
+  element.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true">' + DRAW[state] + '</svg>';
+}));
+
 // --- components/RequirementCard.js
 // A requirement of a use case, a rule of an element, or a grant of an access rule, as a card in the section of what holds it, which
 // draws the heading: `item` and `kind`, its kind tile, `R` when none, `name`, `status`, `at`, where it applies, `text`, its statement,
@@ -940,7 +1035,15 @@ customElements.define('win-spec-search', component(function (element) {
 // --- components/SpecTree.js
 // The tree: the hub, the product shown, its line Products with Collapse all after its count, as VS Code has Collapse Folders on the line
 // of the root of its tree, and its rows, `depth | kind | id | name | end`; a group is `v` open or `>` closed, a line that a search of the
-// contents found is `line`, and the end is a count or the status of an item
+// contents found is `line`, and the end is a count, or the status of an item with how far it is implemented after it, `approved partly`
+// The end of a row: a count, or the sign of how far the item is implemented, if any, and the dot of its status
+function rowEnd(end) {
+  if (/^\d+$/.test(end)) {
+    return '<span class="count">' + end + '</span>';
+  }
+  var words = end.split(' ');
+  return (words[1] ? '<win-progress-sign state="' + escape(words[1]) + '"></win-progress-sign>' : '') + (end ? '<span class="dot ' + escape(words[0]) + '"></span>' : '');
+}
 customElements.define('win-spec-tree', component(function (element) {
   var selected = attribute(element, 'selected');
   var match = attribute(element, 'match');
@@ -956,7 +1059,7 @@ customElements.define('win-spec-tree', component(function (element) {
   rows(attribute(element, 'rows')).forEach(function (cells) {
     var depth = Number(cells[0]) || 0, kind = cells[1] || '', id = cells[2] || '', name = cells[3] || '', end = cells[4] || '';
     var pad = '<span class="indent" style="--depth: ' + depth + '"></span>';
-    var tail = /^\d+$/.test(end) ? '<span class="count">' + end + '</span>' : end ? '<span class="dot ' + escape(end) + '"></span>' : '';
+    var tail = rowEnd(end);
     if (kind === 'line') {
       html += '<div class="row line">' + pad + '<span>' + marked(id) + '</span></div>';
     } else if (kind === 'v' || kind === '>') {
@@ -1021,7 +1124,7 @@ customElements.define('win-spec-tree', component(function (element) {
         project = id;
       }
       var pad = '<span class="indent" style="--depth: ' + depth + '"></span>';
-      var tail = /^\d+$/.test(end) ? '<span class="count">' + end + '</span>' : end ? '<span class="dot ' + escape(end) + '"></span>' : '';
+      var tail = rowEnd(end);
       if (kind === 'section') {
         var shown = closed.indexOf(id) < 0;
         html += '<div class="row products section" data-depth="0" data-open="' + shown + '">' + twisty(shown) + '<span class="label">' + escape(id) +
@@ -1318,7 +1421,7 @@ customElements.define('win-uc-conditions', component(function (element) {
 
 // --- components/UseCasePath.js
 // A path of a use case, as a card: `path`, its label, `main` for the main one, `condition`, `upstreams`, `at`, the step where it starts,
-// `*` for any step, `ending`, success, fail, or back, `back-to`, `applies-in`, `applies-when`, and its `steps`, `label | text | interaction contexts |
+// `*` for any step, `progress`, how far it is implemented, and `progress-tip`, the Scenarios that check it, `ending`, success, fail, or back, `back-to`, `applies-in`, `applies-when`, and its `steps`, `label | text | interaction contexts |
 // outcomes`, in whose text `// TODO(Maxim):` marks an open question; on the main path, `branches`, its extensions, `step | label | ending |
 // back to | condition`, a chip each under the step where it starts, those of `*` in its head, coloured by how it ends. A click on a chip
 // goes to the card of its extension, unfolded, and one on the head of a path folds it, or unfolds it
@@ -1343,6 +1446,7 @@ customElements.define('win-uc-path', component(function (element) {
     (attribute(element, 'condition') ? '<span class="cond">' + prose(attribute(element, 'condition')) + '</span>' : '') +
     (attribute(element, 'upstreams') ? '<span class="ups">(' + prose(attribute(element, 'upstreams')) + ')</span>' : '') +
     (any.length ? '<span class="anystep">at any step ' + any.map(chip).join('') + '</span>' : '') +
+    (attribute(element, 'progress') ? '<win-progress-sign state="' + escape(attribute(element, 'progress')) + '" tip="' + escape(attribute(element, 'progress-tip')) + '"></win-progress-sign>' : '') +
     '<span class="at">' + (main ? counted : at === '*' ? 'at any step' : 'at step ' + escape(at)) + '</span>' +
     '<win-status-badge status="' + escape(ending) + '"' + (ending === 'back' ? ' label="back to ' + escape(attribute(element, 'back-to')) + '"' : '') + '></win-status-badge></div>' +
     (attribute(element, 'applies-in') ? '<div class="applies">applies in ' + prose(attribute(element, 'applies-in')) + '</div>' : '') +
