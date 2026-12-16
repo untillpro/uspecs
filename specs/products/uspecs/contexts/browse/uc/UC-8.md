@@ -14,7 +14,7 @@
 
 ## main
 
-1. [`Analyst`] closes a [`Tab`], by its ×, a middle click, or Close in the menu of its right click
+1. [`Analyst`] closes a [`Tab`], by its ×, a middle click, or Close in the menu of its right click; a pinned one by Close alone
 2. System closes the [`Tab`], and, when it was the active one, shows the tab used before it ([Tab-BR-2])
    - outcomes: deleted [`Tab`]
 

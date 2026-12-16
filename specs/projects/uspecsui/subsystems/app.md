@@ -44,7 +44,7 @@ flowchart TD
 
 ### Window
 
-What every other part opens a page through, and the one part that talks to the Hub and saves the window.
+What every other part opens a page through, and the one part that takes the snapshots and the matches of the Hub, and saves the window.
 
 ```mermaid
 flowchart TD

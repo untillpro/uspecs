@@ -1,6 +1,6 @@
 # panel
 
-The panel under the editor: the open questions and the problems of the items that the tree shows, and Output, the log of uspecsui.
+The panel under the editor: the open questions and the problems of the hub whole, whatever the tree shows, and Output, the log of uspecsui.
 
 - status: approved
 

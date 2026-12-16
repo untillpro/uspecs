@@ -16,7 +16,7 @@ What the products and the projects of a specifications hub share: its design sys
 
 ### Library-BR-1: Its kinds and their defaults, always
 
-The Library shows its four kinds, Design systems, Product specification rule sets, Project specification rule sets, and Code rule sets, in that order, whatever its folder holds; and under each kind of rule set its `default`, which holds for all, a placeholder while its folder does not exist, which says that its first rule makes it.
+The Library shows its four kinds, Design systems, Product specification rule sets, Project specification rule sets, and Code rule sets, in that order, whatever its folder holds; and under each kind of rule set its `default`, which holds for all, a placeholder while its folder does not exist, which says that its first rule makes it; then Origins, the origins of the Library, only when it has any.
 
 - upstreams:
   - [Maxim]

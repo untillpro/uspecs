@@ -1,6 +1,6 @@
 # Worksets: Bar of the tree
 
-The bar over the tree, what filters what the tree shows: Starred only, the worksets of the product as chips, the one shown in the accent, the menu Worksets, with their count, and a new one.
+The bar over the tree, what filters what the tree shows: Starred only, the worksets of the hub that are on the bar as chips, the one shown in the accent, the menu Worksets, with the count of those in it, and a new one.
 
 - upstreams:
   - [USPECSUI]

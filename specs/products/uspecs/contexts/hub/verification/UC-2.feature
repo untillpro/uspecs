@@ -10,4 +10,4 @@ Feature: Follow the changes of a specification
   Scenario: A product that a pull brings joins the hub
     Given the window is open on a hub with the product shop
     When a pull adds the product kiosk to the hub
-    Then the switch of the heading Products lists kiosk too
+    Then Products has a row for kiosk too

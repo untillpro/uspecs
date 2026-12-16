@@ -1,18 +1,18 @@
 # Tab
 
-A tab of the editor, which shows a page: the Product page of a product, the page of an item, or that of a group; one strip of tabs for every product of the hub.
+A tab of the editor, which shows a page: the Product page of a product, the page of an item, of a group, or of a glossary, or one of the Library, of a deliverable, or of a project; one strip of tabs for every product of the hub.
 
 - status: approved
 - type: Entity
 - identity: its page, within the specification open
 - fields:
-  - page: [`Product`] | [`Item`] | [`Group`], what it shows
+  - page: [`Product`] | [`Item`] | [`Group`] | [`Library`] | [`RuleSet`] | [`Deliverable`] | [`Project`], what it shows; the glossary of a product, a rule of a rule set, and a part or a file of a project too
   - scroll: decimal, its scroll position, in pixels of the page
   - active: bool, whether it is the tab shown; one is
   - pinned: bool, whether it is pinned, as in VS Code: a pin in place of its ×, which unpins it, and closed by Close in its menu alone, never by a middle click, Close Others, or Close to the Right
   - mode: [`TabMode`]
 - transitions of mode:
-  - Preview -> Regular: its page is picked again, or the tab is double-clicked
+  - Preview -> Regular: its page is picked again, or the tab is double-clicked or pinned
 
 A preview tab, its title in italic, is reused by the next pick; a regular tab stays.
 
@@ -47,6 +47,10 @@ The pinned tabs are together at the left, in the order they were pinned or dragg
 [`Product`]: ../../hub/model/Product.md
 [`Item`]: ../../hub/model/Item.md
 [`Group`]: ../../hub/model/Group.md
+[`Library`]: ../../hub/model/Library.md
+[`RuleSet`]: ../../hub/model/RuleSet.md
+[`Deliverable`]: ../../hub/model/Deliverable.md
+[`Project`]: ../../hub/model/Project.md
 [`TabMode`]: TabMode.md
 [USPECSUI]: ../../../origins/USPECSUI.md
 [Maxim]: ../../../origins/Maxim.md

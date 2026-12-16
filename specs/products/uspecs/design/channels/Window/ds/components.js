@@ -963,7 +963,7 @@ customElements.define('win-manage-menu', component(function (element) {
     '">Themes' + icon('twisty') + '</div><div class="sep"></div><div class="item">Check for Updates</div></div>' +
     (open ? '<div class="menu sub">' + choices('Look', ['Warm', 'Code editor'], attribute(element, 'look', 'Warm')) +
       choices('Appearance', ['System', 'Light', 'Dark'], attribute(element, 'appearance', 'System')) +
-      choices('Folder icons', ['Muted', 'Tinted'], attribute(element, 'icons', 'Muted')) + '</div>' : '');
+      choices('Folder icons', ['Muted', 'By realm'], attribute(element, 'icons', 'Muted')) + '</div>' : '');
 }));
 
 // --- components/Notification.js

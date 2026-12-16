@@ -39,7 +39,7 @@ The page of a file of a project in a tab of the editor, where the analyst reads 
 
 - [`Window/Worksets`]: the bar of the tree, over it
 - [`Window/SpecSearch`]: the search of the tree, empty
-- [`Window/SpecTree`]: the tree, open down to the file, under its component, or under the project for a file at the root of its Scope, its row selected, [UC-4-1f1]
+- [`Window/SpecTree`]: the tree, open down to the file, under its component, or under Architecture for a file at the root of its Scope, its row selected, [UC-4-1f1]
 - [`Window/EditorTabs`]: the preview tab of the file, and its breadcrumbs, by its components: the hub, the project, Architecture, each subsystem over its component, its component, the path of the component and its folders down to it, and the file, [UC-4-1f1]
 - [`Window/ItemHeader`]: the head of the file: its path, its project, its component, and its size, [UC-4-1f1]
 - [`Window/FileView`]: the text of the file, read-only, its lines numbered, or the warning that it is too large, over its first megabyte, or that it is not text, [UC-4-1f1]

@@ -15,10 +15,10 @@ Feature: Open a specification
 
   @SC-3 @approved @UC-1-2a
   Scenario: A product of a newer SpecsHub opens with a notification
-    Given a product whose README.md names SpecsHub 0.15
+    Given an uspecsui that reads SpecsHub 0.32, and a product whose _index.md names SpecsHub 0.33
     When the analyst opens it
     Then the window shows it as far as uspecsui reads it
-    And a notification says that uspecsui reads 0.14, with npm install -g uspecsui@latest to copy
+    And a notification says that uspecsui reads 0.32, with npm install -g uspecsui@latest to copy
 
   @SC-44 @approved @UC-1-2b @R-5
   Scenario: A specifications hub opens whole, its products, its Library, its deliverables, and its projects

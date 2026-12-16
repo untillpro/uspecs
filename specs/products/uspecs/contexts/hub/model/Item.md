@@ -4,7 +4,7 @@ An item of a product, of any kind of the format, such as a goal, an actor, an en
 
 - status: approved
 - type: Entity
-- identity: its product and its qualified ID, e.g. `shop:UC-3` or `shop:payment/Payment`, its key in the tabs, the stars, the worksets, and `--open`, which takes it by its hub too, e.g. `shop/shop:UC-3`, as the counters of the IDs name the product, and refuses the name of another hub
+- identity: its product and its qualified ID, e.g. `shop:UC-3` or `shop:payment/Payment`, its key in the tabs, the stars, the worksets, and `--open`, which takes it by its hub too, e.g. `shop/shop:UC-3`, as the counters of the IDs name the product, the hub by `name:` of its `hub.yml`, and refuses any other name, or one when `hub.yml` has none
 - owner: [`Product`]
 - fields:
   - status: one of `Proposed`, `Approved`, `Deferred`, `Rejected`, as its file writes it; for a path or a step, that of its use case
@@ -42,7 +42,7 @@ Of each kind:
 
 - a Scenario is `Verified` or `Implemented` by its flag, and `Open` with none
 - a use case is `Verified` when each of its paths has a Scenario and every Scenario of it is, `Implemented` when each path has one and every one is `Implemented` or `Verified`, `Partly` when one is flagged but it is not so far, and `Open` when none is
-- a Journey follows likewise from the use cases that its steps name, and a goal from the use cases directly downstream of it, the Journeys among them not counted
+- a Journey follows likewise from the use cases that its steps name, and a goal from the use cases directly downstream of it, the Journeys among them not counted; one of these that has no progress, as it has no Scenario, counts as not implemented, so that the goal is `Partly` at most
 - a Scenario or a use case that is deferred or rejected is not counted, and has no progress; a deferred or a rejected Scenario covers the path that it names all the same
 - a use case with no Scenario that counts, and a goal of such use cases alone, has no progress, as nobody has said how far it is
 

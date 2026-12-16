@@ -8,7 +8,7 @@ The design system of uspecsui, the stylesheet `src/uspecsui.css` and the line ic
 - status: approved
 - channels: [`Window`]
 
-Every item is marked by its kind tile, before its ID in mono, in every row, tab, and link; a status is always a word and a colour; the folders of a product have icons of their own. The layout of the app has no colour or face of its own.
+Every item is marked by its kind tile, before its ID in mono, in every row, tab, and link; a status is always a word and a colour, but in the tree, where it is a dot in that colour, the word its tooltip; the folders of a product have icons of their own. The layout of the app has no colour or face of its own.
 
 [USPECSUI]: ../origins/USPECSUI.md
 [`Window`]: ../channels/Window.md

@@ -1,6 +1,6 @@
 # UC-2: Follow the changes of a specification
 
-The window shows each product as its files are now, while the analyst, or an agent, writes them. // TODO([Maxim]): gap: what happens to a tab whose page is deleted or renamed while the window is open, as a switch of the branch does to many at once, and to Back when it reaches such a page ([UC-6])? Proposed: the tab closes, and comes back with the branch; Back skips the page
+The window shows the hub as its files are now, while the analyst, or an agent, writes them. // TODO([Maxim]): gap: what happens to a tab whose page is deleted or renamed while the window is open, as a switch of the branch does to many at once, and to Back when it reaches such a page ([UC-6])? Proposed: the tab closes, and comes back with the branch; Back skips the page
 
 - upstreams:
   - [G-2]
@@ -10,14 +10,14 @@ The window shows each product as its files are now, while the analyst, or an age
 - primary_actor: [`Analyst`]
 - channels: [`Window`]
 - precondition: The window is open on a [`Hub`]
-- success_guarantee: The window shows each [`Product`] as its files are now
-- minimal_guarantee: The window shows each [`Product`] as its files were last read
+- success_guarantee: The window shows the [`Hub`] as its files are now
+- minimal_guarantee: The window shows the [`Hub`] as its files were last read
 
 ## main
 
-1. [`Analyst`] changes files of a product, by hand or through a [`CodingAgent`]
-2. System reads again only the files that changed, once they have been quiet for 50 ms, but those under a name that starts with a dot, such as `.git` or `.overview.md`, and shows the [`Product`] as it is now ([R-1])
-   - outcomes: [`Product`]
+1. [`Analyst`] changes files of the [`Hub`], of a product, of the Library, of a deliverable, or of a project, or its `hub.yml`, by hand or through a [`CodingAgent`]
+2. System reads again only the files that changed, once they have been quiet for 50 ms, but those under a name that starts with a dot, such as `.git` or `.overview.md`, `.specshub/hub.yml` excepted, and shows the [`Hub`], with each [`Product`] in it, as it is now ([R-1])
+   - outcomes: [`Hub`], [`Product`]
 
 - ending: success
 
@@ -35,6 +35,6 @@ The window shows each product as its files are now, while the analyst, or an age
 [`Analyst`]: ../../../actors/Analyst.md
 [`Window`]: ../../../channels/Window.md
 [`Hub`]: ../model/Hub.md
-[`Product`]: ../model/Product.md
 [`CodingAgent`]: ../../../actors/CodingAgent.md
+[`Product`]: ../model/Product.md
 [R-1]: ../../../normative/R-1.md

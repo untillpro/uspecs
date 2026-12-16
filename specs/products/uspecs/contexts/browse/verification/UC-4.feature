@@ -23,7 +23,7 @@ Feature: Open an item
   Scenario: --open opens the page of a topic
     Given a product shop with the topic actors/guests
     When the analyst runs uspecsui --open shop:actors/guests on its folder
-    Then the active tab shows the page of actors/guests, with the text of its index, and its items with their kinds and statuses
+    Then the active tab shows the page of actors/guests, with the text of its index, and not its items, which the tree shows under it
 
   @SC-31 @approved @UC-4-main @UC-4-R6
   Scenario: The page of an interaction context draws it
