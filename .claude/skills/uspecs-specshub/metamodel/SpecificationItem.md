@@ -111,10 +111,10 @@ Every item states its status; there is no default. Only the paths and steps of a
 
 An approved item has no `// TODO` mark; an approved use case has none in its paths and steps either.
 
-This is transitional: while the [semantic problems](../glossary.md#semantic-problem) of the specifications that exist are found and answered, the checker accepts a mark in an item approved already, so that it keeps its approval, and lists it as a `todo:` that says that the item is approved, in place of an error. A new item with a mark is still `proposed`, and `uspecs.py approve` approves no item with one.
+This is transitional: while the [semantic problems](../glossary.md#semantic-problem) of the specifications that exist are found and answered, the checker accepts in an item approved already a mark that has its kind ([BR-23](../rules/BR-23.md)), so that a problem found in it takes away no approval, and lists it as a `todo:` that says that the item is approved, in place of an error; a mark with no kind is an error there, as it was. A new item with a mark is still `proposed`, and `uspecs.py approve` approves no item with one.
 
 - checked_by: tool
-- violation: `- status: approved` and `// TODO([ProductManagement]): gap: which order type?` in the same item
+- violation: `- status: approved` and `// TODO([ProductManagement]): which order type?`, a mark with no kind, in the same item
 - fix: answer the question first; a new item is `proposed`, and one approved before its mark was added keeps its approval for now
 
 ### SpecificationItem-BR-13: References by status

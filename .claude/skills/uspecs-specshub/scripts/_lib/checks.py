@@ -14,7 +14,7 @@ from .format import (
     NAME_REQUIRED, ORIGINS, PASCAL, PLAIN_WORD, PREFIXES, RENAMED_FIELDS, STATED, STATUS,
     TODO_IN_APPROVED, TRACEABLE, TRANSITION, TRANSITIONS_OF, TYPE, UC_PARTS, UPPER_KEBAB, UPSTREAMS, VERIFIED, WHO,
 )
-from .items import Field, Item, field_value, kind_fault
+from .items import Field, Item, field_value, kind_fault, mark_of
 from .md import LABEL, LINK_LIST, Doc, Section
 from .model import CHANGELOG, DERIVED, ENUMS, FIELDS, MODEL, REQUIRED, SPECSHUB, changes_since, version_key
 
@@ -241,11 +241,19 @@ class Checker(GlossaryChecks):
     def check_approved_todos(self, item: Item) -> None:
         if item.kind in UC_PARTS or self.status_of(item) != "approved":
             return
-        todos: int = len(item.todos) + sum(len(path.todos) for path in item.paths)
-        if todos and TODO_IN_APPROVED:
-            self.item_todo(item, "SpecificationItem-BR-12", f"{item.qid} is approved, and has {todos} `// TODO`; accepted for now, to be answered")
-        elif todos:
-            self.item_error(item, "SpecificationItem-BR-12", f"an approved item has no `// TODO`; {item.qid} has {todos}")
+        texts: list[str] = [*item.todos, *(text for path in item.paths for text in path.todos)]
+        plain: int = sum(1 for text in texts if mark_of(text).kind is None)
+        if texts and not TODO_IN_APPROVED:
+            self.item_error(item, "SpecificationItem-BR-12", f"an approved item has no `// TODO`; {item.qid} has {len(texts)}")
+            return
+        if plain:
+            self.item_error(
+                item, "SpecificationItem-BR-12", f"an approved item has no `// TODO` without the kind of its semantic problem; {item.qid} has {plain}"
+            )
+        if len(texts) > plain:
+            self.item_todo(
+                item, "SpecificationItem-BR-12", f"{item.qid} is approved, and has {len(texts) - plain} `// TODO`; accepted for now, to be answered"
+            )
 
     def check_todo_who(self, item: Item) -> None:
         for text in item.todos:

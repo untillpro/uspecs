@@ -14,7 +14,7 @@ from .format import (
     index_name, index_missing, CHANNELS, COMPONENTS, CONTENTS, DECIDED, DESCRIPTIONS, DESIGN, DESIGN_FOLDER, DS, FLAGS, GENERATED, GLOSSARY, GROUP_HEADING,
     GROUP_LEVELS, IC, LANGUAGE, LEGACY, LIBRARY_QUALIFIER, LOWER_KEBAB, MANY_ITEMS, PREFIXED, ENTITY_GRANTS, CHANNEL_GRANTS, OLD_GRANTS, RULES, TYPE, TYPED, UPSTREAMS,
 )
-from .items import Drawing, Field, Group, Index, Item, Term, Upstream, group_path, todo_texts
+from .items import Drawing, Field, Group, Index, Item, Term, Upstream, group_path, mark_of, todo_texts
 from .md import (
     FIELD_TEXT, INLINE_LINK, LABEL, LINK_LIST, Bullet, Doc, Section, first_paragraph, item_head, natural, parse_bullets, parse_doc, table_cells,
 )
@@ -90,14 +90,25 @@ class ItemLoader:
         self.pending.append((self.rel(item.file), item.line, rule, message))
 
     def report_todos(self) -> list[str]:
-        """The `todo:` lines: the `// TODO` marks of each item and term, then what the rules ask for and is still to do."""
+        """The `todo:` lines: the `// TODO` marks of each item and term, then what the rules ask for and is still to do, and how many marks have no
+        kind yet."""
+        texts: list[str] = [text for item in self.items for text in item.todos] + [text for term in self.terms for text in term.todos]
+        plain: int = sum(1 for text in texts if mark_of(text).kind is None)
+        no_kind: list[str] = (
+            [
+                f"todo: {index_name()}:1: uspecs-specshub/BR-23: {plain} of {len(texts)} `// TODO` have no kind yet; accepted for now, each gets the kind of "
+                "its semantic problem when its item is next read by BR-32"
+            ]
+            if plain
+            else []
+        )
         return [
             f"todo: {self.rel(item.file)}:{item.line}: {item.qid}: {len(item.todos)} // TODO"
             for item in self.items
             if item.todos
         ] + [f"todo: {GLOSSARY}:{term.line}: the term {term.name}: {len(term.todos)} // TODO" for term in self.terms if term.todos] + [
             f"todo: {file}:{line}: uspecs-specshub/{rule}: {message}" for file, line, rule, message in self.pending
-        ]
+        ] + no_kind
 
     # --- loading
 

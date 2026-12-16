@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .format import GROUP, GROUP_HEADING, KIND, PROPOSED, TODO, VARIANT, WHO
+from .format import GROUP, GROUP_HEADING, KIND, KIND_REQUIRED, PROPOSED, TODO, VARIANT, WHO
 from .md import Bullet, Doc
 from .model import MODEL
 
@@ -202,14 +202,14 @@ def mark_of(text: str) -> Mark:
 
 def kind_fault(text: str) -> str | None:
     """What is wrong with the kind of a `// TODO` mark, by the text after `// TODO`, who answers it skipped, as a link or not, or None when it has one,
-    and a question after it, before its proposed answer (BR-23)."""
+    and a question after it, before its proposed answer (BR-23); a mark with no kind has no fault while `KIND_REQUIRED` is off."""
     text = re.sub(r"^\s*(?:\([^)]*\))?:?\s*", "", text)
     kinds: str = ", ".join(f"`{kind}`" for kind in sorted(MODEL.enums["ProblemKind"]))
     found: re.Match[str] | None = KIND.match(text)
     if text.strip() in MODEL.enums["ProblemKind"]:
         return f"no question follows `{text.strip()}`"
     if found is None:
-        return f"it has none; the kinds are {kinds}"
+        return f"it has none; the kinds are {kinds}" if KIND_REQUIRED else None
     if found.group(1) not in MODEL.enums["ProblemKind"]:
         return f"`{found.group(1)}` is none; the kinds are {kinds}"
     return None if PROPOSED.split(text[found.end() :], maxsplit=1)[0].strip() else f"no question follows `{found.group(1)}`"

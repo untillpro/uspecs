@@ -14,8 +14,10 @@ PROPOSED: re.Pattern[str] = re.compile(r"\s*\bProposed:\s*")
 WHO: re.Pattern[str] = re.compile(r"\(\[([^\]\[`]+)\]\):?\s*")
 # The kind of its semantic problem, after who answers it, e.g. `gap: `; a word and a colon, a `ProblemKind` or not
 KIND: re.Pattern[str] = re.compile(r"([A-Za-z_-]+):\s*")
-# Whether the checker accepts a `// TODO` in an approved item, as a `todo:`, in place of the error of SpecificationItem-BR-12: transitional, while the
-# semantic problems of the specifications that exist are found and answered
+# Whether every `// TODO` must have its kind (BR-23): not yet, while the specifications that exist have marks of before 0.32, with none
+KIND_REQUIRED: bool = False
+# Whether the checker accepts a `// TODO` that has its kind in an approved item, as a `todo:`, in place of the error of SpecificationItem-BR-12:
+# transitional, while the semantic problems of the specifications that exist are found and answered; one with no kind is an error there
 TODO_IN_APPROVED: bool = True
 CONTENTS: str = "Contents"
 # The section of the items of a Grouped folder in no group: `## Items` while it has no group, `## Ungrouped` once it has one
