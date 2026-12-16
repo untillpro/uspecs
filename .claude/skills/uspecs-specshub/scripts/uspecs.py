@@ -36,12 +36,13 @@ from __future__ import annotations
 
 import argparse
 import io
-import posixpath
 import sys
 from pathlib import Path
 
+from _lib.check_specs import check_product, check_workspace, print_crashes
+from _lib.crash import Crashes
 from _lib.drift import drift
-from _lib.format import MODEL_MAP, OVERVIEW, index_name, set_index
+from _lib.format import MODEL_MAP, index_name, set_index
 from _lib.migrate import add_hub_name, ignored_hub_note, ignored_proposals_note, migrate, move_hub_folder, rename_viewer_folders
 from _lib.migrate_design import NOTES as MIGRATION_NOTES
 from _lib.mount import Outcome, branch_hub, branch_repositories, data_dir, mount
@@ -50,7 +51,6 @@ from _lib.prd import Prd
 from _lib.query import Query, model_text
 from _lib.reserve import BRANCH, REMOTE, ReserveError, parse_requests, reserve
 from _lib.skill import check_skill
-from _lib.deliverables import ProductFacts
 from _lib.checks import under
 from _lib.library import KINDS, RuleSet, approve_rules, check_takers, rule_set_at, fetch, overview, parse_series, read_rule_set
 from _lib.project import Reporter
@@ -139,7 +139,8 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> int:
     for stream in (sys.stdout, sys.stderr):
         if isinstance(stream, io.TextIOWrapper):
-            stream.reconfigure(encoding="utf-8")
+            # The name of a file that is no text in UTF-8 is printed escaped
+            stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     parser = build_parser()
     argv: list[str] = sys.argv[1:]
     # `check` when no command is named, so that `uspecs.py <path>` checks
@@ -163,9 +164,18 @@ def main() -> int:
         print(f"{len(rules)} rules, {len(problems)} errors")
         return 1 if problems else 0
     root: Path = Path(str(args.path)).resolve()
-    # The name of the index of every folder, from `index:` of the hub that holds the folder, before anything is read
-    set_index(index_of(root) or index_name())
-    rule_set = rule_set_at(root) if root.is_dir() else None
+    # A crash is kept by `check` and `fix` alone; any other command acts on what it reads, and ends with it
+    crashes = Crashes(keep=command in ("check", "fix"))
+    rule_set: tuple[str, str, bool] | None = None
+    with crashes.at(root):
+        # The name of the index of every folder, from `index:` of the hub that holds the folder, before anything is read
+        set_index(index_of(root) or index_name())
+    if crashes.found:
+        # With the name of the index unknown, every folder would look as if it had none
+        print(f"0 items, {print_crashes(crashes, root)} errors")
+        return 1
+    with crashes.at(root):
+        rule_set = rule_set_at(root) if root.is_dir() else None
     # The series to reserve, read before the specification is loaded, so that a wrong series or count fails at once
     requests: list[tuple[str, int]] = []
     if command == "reserve":
@@ -197,20 +207,25 @@ def main() -> int:
         if approved_in is None:
             return 2
         root, command = approved_in, "fix"
+        crashes = Crashes(keep=True)
     if command == "stale":
         return stale_flags(root)
     if command == "fix":
-        migrate_indexes(root)
+        # A migration that crashed leaves the rest as it is, to check, and nothing more is written
+        command = "check"
+        with crashes.at(root):
+            migrate_indexes(root)
+            command = "fix"
     if Workspace.holds(root):
         if command in PRODUCT_ONLY:
             parser.error(f"{command} takes the folder of one product of the hub")
-        return check_workspace(root, command == "fix")
+        return check_workspace(root, command == "fix", crashes)
     if requests and not (root / index_name()).is_file():
         print(f"error: {root} has no {index_name()}, the one that holds the ProductSpecification of a specification", file=sys.stderr)
         return 2
     tracing: Tracing = load_tracing(TRACING_RULE)
-    prd = Prd(root, tracing)
-    prd.load()
+    prd = Prd(root, tracing, crashes)
+    prd.read()
     # The items loaded give the highest number of each series that the checkout holds already; it reserves, and checks nothing
     if requests:
         try:
@@ -243,8 +258,9 @@ def main() -> int:
     prd = check_product(prd, tracing, command == "fix", "")
     for path, line_no, rule, message in sorted(prd.errors):
         print(f"error: {path}:{line_no}: uspecs-specshub/{rule}: {message}")
-    print(f"{len(prd.items)} items, {len(prd.errors)} errors")
-    return 1 if prd.errors else 0
+    failed: int = print_crashes(crashes, root) + len(prd.errors)
+    print(f"{len(prd.items)} items, {failed} errors")
+    return 1 if failed else 0
 
 
 def approve_items(folder: Path, ids: list[str]) -> Path | None:
@@ -314,28 +330,6 @@ def approve_items(folder: Path, ids: list[str]) -> Path | None:
     for qid, why in sorted(kept_all.items()):
         print(f"kept proposed: {qid}: {why}")
     return root
-
-
-def check_product(prd: Prd, tracing: Tracing, fix: bool, prefix: str) -> Prd:
-    """Fix and check a loaded product specification; print what it did, its notes, and its open questions, their paths after a prefix."""
-    root: Path = prd.root
-    if fix:
-        changed: int = prd.fix()
-        print(f"fixed: link definitions and contents in {changed} file(s)" + (f" of {prefix.rstrip('/')}" if prefix else ""))
-        prd = Prd(root, tracing)
-        prd.load()
-        if pages := prd.write_design():
-            print(f"fixed: {pages} file(s) of the design that uspecs.py writes, its tokens.css, its bundles, and its pages")
-        if prd.write_overview():
-            print(f"fixed: {prefix}{OVERVIEW}")
-        if marked := prd.mark_generated():
-            print(f"fixed: {marked} line(s) of .gitattributes, the files that uspecs.py writes marked as generated" + (f" of {prefix.rstrip('/')}" if prefix else ""))
-    prd.check()
-    for note in prd.notes:
-        print(f"note: {prefix}{note}")
-    for line in prd.report_todos():
-        print(line.replace("todo: ", f"todo: {prefix}", 1))
-    return prd
 
 
 def workspace_of(folder: Path) -> Path | None:
@@ -529,41 +523,6 @@ def list_repos(root: Path, name: str | None) -> int:
         return 1
     print(text, end="")
     return 0
-
-
-def check_workspace(root: Path, fix: bool) -> int:
-    """Check a hub and every specification it names."""
-    workspace = Workspace(root)
-    workspace.load()
-    errors: list[tuple[str, int, str, str]] = []
-    items: int = 0
-    facts: list[ProductFacts] = []
-    if workspace.supported:
-        tracing: Tracing = load_tracing(TRACING_RULE)
-        for folder in workspace.products:
-            prefix: str = workspace.rel(folder) + "/"
-            prd = Prd(folder, tracing)
-            prd.load()
-            prd = check_product(prd, tracing, fix, prefix)
-            items += len(prd.items)
-            facts.append(ProductFacts(
-                folder,
-                {item.id for item in prd.of_kind("Role", "RoleGroup")},
-                {item.id for item in prd.of_kind("ExternalSystem")},
-                [(doc.path, line, target) for doc in prd.docs for target, line in doc.links],
-                {item.id for item in prd.of_kind("Channel")},
-            ))
-            # A file of the Library is reported from the hub, `specs/library/...`, once, though each product that names it reports it
-            errors += [(posixpath.normpath(prefix + path), line_no, rule, message) for path, line_no, rule, message in prd.errors]
-    if indexes := workspace.check(facts, fix):
-        print(f"fixed: the rules of {indexes} index(es) of rule sets")
-    for note in workspace.notes:
-        print(f"note: {note}")
-    errors = sorted({*errors, *workspace.errors})
-    for path, line_no, rule, message in errors:
-        print(f"error: {path}:{line_no}: uspecs-specshub/{rule}: {message}")
-    print(f"{len(workspace.products)} products, {items} items, {len(workspace.deliverables)} deliverables, {len(workspace.projects)} projects, {len(errors)} errors")
-    return 1 if errors else 0
 
 
 if __name__ == "__main__":

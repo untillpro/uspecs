@@ -6,7 +6,8 @@
 
 ## Components
 
-- CLI, `.claude/skills/uspecs-specshub/scripts/uspecs.py`, `.claude/skills/uspecs-specshub/scripts/_lib/__init__.py`: a command each, `check` when none is named; `approve_items` approves under a path, the products and the rule sets of a hub that the path holds or is in, or one product, then the hub or the product is fixed and checked; `check_product` loads a `Prd` again after a fix, and `migrate_indexes` runs before anything is loaded
+- CLI, `.claude/skills/uspecs-specshub/scripts/uspecs.py`, `.claude/skills/uspecs-specshub/scripts/_lib/__init__.py`, `.claude/skills/uspecs-specshub/scripts/_lib/check_specs.py`: a command each, `check` when none is named; `approve_items` approves under a path, the products and the rule sets of a hub that the path holds or is in, or one product, then the hub or the product is fixed and checked; `check_product` loads a `Prd` again after a fix, and `migrate_indexes` runs before anything is loaded
+- Crashes, `.claude/skills/uspecs-specshub/scripts/_lib/crash.py`: `Crashes.at` guards each check of `check` and `fix`, so that one that crashes is kept, reported as an error, and the rest go on
 - Markdown, `.claude/skills/uspecs-specshub/scripts/_lib/md.py`: `parse_doc`, a file into its headings, bullets, links, and link definitions, for every other part
 - Model, `.claude/skills/uspecs-specshub/scripts/_lib/model.py`, `.claude/skills/uspecs-specshub/scripts/_lib/format.py`: the MetaModel read once, at import, `MODEL` and `Tracing`, and the format as constants, among them `MODEL_MAP` of `uspecs.py metamodel`
 - Loading, `.claude/skills/uspecs-specshub/scripts/_lib/items.py`, `.claude/skills/uspecs-specshub/scripts/_lib/load_items.py`, `.claude/skills/uspecs-specshub/scripts/_lib/load_design.py`, `.claude/skills/uspecs-specshub/scripts/_lib/load.py`: the files of a product into `Item`, with its fields and upstreams, and `error`, which every layer above reports through
@@ -35,6 +36,7 @@ A product is one object, `Prd`, whose class stacks Loading, Fix, Checks, Design,
 
 ```mermaid
 flowchart TD
+  crashes["Crashes"]
   metamodel["MetaModel"]
   format["Format"]
   example["Example"]
@@ -65,6 +67,9 @@ flowchart TD
   specification -->|the checks, in order| checks
   specification -->|the check of the design| design
   specification -->|the check of .overview.md and its marks| overview
+  specification -->|each check, guarded| crashes
+  workspace -->|each load and check, guarded| crashes
+  projects -->|each check, guarded| crashes
   markdown -->|reads the Markdown files| specs
   markdown -->|Doc, Section, Bullet| loading
   model -->|reads types, fields, rules| metamodel
@@ -113,6 +118,7 @@ flowchart TD
   agent(["Agent"])
   tests["Tests"]
   cli["CLI"]
+  crashes["Crashes"]
   specification["Specification"]
   workspace["Workspace"]
   library["Library"]
@@ -128,6 +134,7 @@ flowchart TD
   tests -->|uspecs.py reserve, against bare remotes| cli
   cli -->|the folder of a product, Tracing| specification
   specification -->|errors, notes, todos| cli
+  crashes -->|the crashes, by place| cli
   cli -->|ProductFacts| workspace
   cli -->|a Taker, IDs| library
   cli -->|the Workspace, the projects, --base| run

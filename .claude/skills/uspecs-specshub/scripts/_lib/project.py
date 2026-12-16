@@ -8,6 +8,7 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .crash import Crashes
 from .flows import MAX_LABEL_ITEMS, arrows, flowchart, foundations, label_items
 from .format import FOUNDATION
 from .md import Bullet, Doc, Section, first_paragraph, parse_bullets, parse_doc, prose
@@ -38,8 +39,9 @@ CHECK: re.Pattern[str] = re.compile(r"`(?P<command>[^`]+)`: (?P<what>.+?)(?:; co
 class Reporter:
     """What collects the errors of the rules of the skill, the paths of their files from a root, and the notes."""
 
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, crashes: Crashes | None = None) -> None:
         self.root: Path = root
+        self.crashes: Crashes = crashes or Crashes()
         self.errors: list[tuple[str, int, str, str]] = []
         self.notes: list[str] = []
 
@@ -183,7 +185,7 @@ def list_files(folder: Path) -> list[str]:
         result: subprocess.CompletedProcess[bytes] = subprocess.run(
             ["git", "-C", str(folder), "ls-files", "--cached", "--others", "--exclude-standard", "-z"], capture_output=True, check=True
         )
-        return sorted({name for name in result.stdout.decode("utf-8").split("\0") if name and (folder / name).is_file()})
+        return sorted({name for name in result.stdout.decode("utf-8", "surrogateescape").split("\0") if name and (folder / name).is_file()})
     except (OSError, subprocess.CalledProcessError):
         found: list[str] = []
         for current, dirs, files in os.walk(folder):
@@ -414,12 +416,11 @@ class Project:
     # --- checks
 
     def check(self, projects: dict[Path, Project]) -> None:
-        self.check_files()
-        self.check_links()
-        self.check_subsystem_files()
-        self.check_names()
-        self.check_flows()
-        self.check_uses(projects)
+        for check in (self.check_files, self.check_links, self.check_subsystem_files, self.check_names, self.check_flows):
+            with self.report.crashes.at(self.file):
+                check()
+        with self.report.crashes.at(self.file):
+            self.check_uses(projects)
 
     def check_files(self) -> None:
         """Its file is `<ID>/<ID>.md` in kebab-case, titled by its ID, and every file of its folder is linked: a subsystem by its parent, an issue by `## Issues`."""

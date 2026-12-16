@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import TypeAlias
 from pathlib import Path
 
+from .crash import Crashes
 from .format import INDEX_NAMES, index_name
 from .md import parse_doc
 from .deliverables import Deliverable, ProductFacts, check_deliverable, check_prd_links, check_product_deliverables, read_deliverable
@@ -175,8 +176,8 @@ def is_project(folder: Path) -> bool:
 class Workspace(Reporter):
     """A specifications hub, from its root: the folder with `.specshub/`, or with `.uspecs/` before 0.24."""
 
-    def __init__(self, root: Path) -> None:
-        super().__init__(root)
+    def __init__(self, root: Path, crashes: Crashes | None = None) -> None:
+        super().__init__(root, crashes)
         self.config: Path = config_of(root) or root / HUB_FOLDER / HUB_YML
         self.repos_file: Path = self.config.parent / REPOS_YML
         self.repos: str = DEFAULT_REPOS
@@ -184,6 +185,13 @@ class Workspace(Reporter):
         self.products: list[Path] = []
         self.deliverables: list[Deliverable] = []
         self.projects: list[Project] = []
+        # The projects that did not load, by a crash, whose checks would find wrong what was never read
+        self.unread: set[Path] = set()
+        # Whether every deliverable and every project was found and read, as what names one that was not is no error
+        self.deliverables_whole: bool = True
+        self.projects_listed: bool = True
+        # The same of the repositories
+        self.repositories_whole: bool = True
         self.library: Library | None = None
         self.takers: list[Taker] = []
         # The name of the hub, `name:` of `hub.yml`, which names the counters of the IDs of its products and its rule sets
@@ -228,7 +236,8 @@ class Workspace(Reporter):
                 self.error(self.config, line, "SpecificationsHub-BR-1", "`name` is the name of the hub, in kebab-case, e.g. `ordering`")
             else:
                 self.name = name
-                self.check_name(line)
+                with self.crashes.at(self.config, line):
+                    self.check_name(line)
         if "repos" in config:
             repos, line = config["repos"]
             if not isinstance(repos, str) or not repos or repos.startswith(("/", "..")):
@@ -239,15 +248,33 @@ class Workspace(Reporter):
             name, line = config["index"]
             if not isinstance(name, str) or name not in INDEX_NAMES:
                 self.error(self.config, line, "SpecificationsHub-BR-1", f"`index` names the index of every folder of the specifications: {' or '.join(f'`{n}`' for n in INDEX_NAMES)}")
-        self.load_repositories()
-        self.products = self.specifications(config, "products")
-        self.check_product_ids()
+        self.repositories_whole = False
+        with self.crashes.at(self.repos_file):
+            self.load_repositories()
+            self.repositories_whole = True
+        with self.crashes.at(self.config):
+            self.products = self.specifications(config, "products")
+        with self.crashes.at(self.config):
+            self.check_product_ids()
         kinds: frozenset[str] = ENUMS.get("DeliverableKind", frozenset())
-        self.deliverables = [read_deliverable(file, self, kinds) for file in self.specifications(config, "deliverables")]
-        for folder in self.specifications(config, "projects"):
+        known: int = len(self.crashes.found)
+        with self.crashes.at(self.config):
+            for file in self.specifications(config, "deliverables"):
+                with self.crashes.at(file):
+                    self.deliverables.append(read_deliverable(file, self, kinds))
+        self.deliverables_whole = len(self.crashes.found) == known
+        folders: list[Path] = []
+        self.projects_listed = False
+        with self.crashes.at(self.config):
+            folders = self.specifications(config, "projects")
+            self.projects_listed = True
+        for folder in folders:
             project = Project(folder, self.root, self)
-            project.load()
             self.projects.append(project)
+            self.unread.add(project.folder)
+            with self.crashes.at(project.file):
+                project.load()
+                self.unread.remove(project.folder)
         if "library" in config:
             path, line = config["library"]
             library_folder: Path = self.root / path.strip("/") if isinstance(path, str) else self.root
@@ -257,9 +284,13 @@ class Workspace(Reporter):
                 self.error(self.config, line, "SpecificationsHub-BR-2", f"`{path}` of `library` is no folder")
             else:
                 self.library = Library(library_folder, self)
-                self.library.load()
-        self.takers = [read_taker(folder.name, folder / index_name(), folder, True, self) for folder in self.products]
-        self.takers += [read_taker(project.id, project.file, project.folder, False, self) for project in self.projects]
+                with self.crashes.at(library_folder / index_name()):
+                    self.library.load()
+        taking: list[tuple[str, Path, Path, bool]] = [(folder.name, folder / index_name(), folder, True) for folder in self.products]
+        taking += [(project.id, project.file, project.folder, False) for project in self.projects]
+        for name, file, folder, of_product in taking:
+            with self.crashes.at(file):
+                self.takers.append(read_taker(name, file, folder, of_product, self))
 
     def check_name(self, line: int) -> None:
         """The name of the hub once among the hubs of its repository, which share the branch of the counters of the IDs (SpecificationsHub-BR-1)."""
@@ -362,7 +393,14 @@ class Workspace(Reporter):
         if isinstance(paths, str):
             self.error(self.config, line, "SpecificationsHub-BR-1", f"`{key}` is a list of paths, `[]` for none")
             return []
-        check = is_product if key == "products" else is_project if key == "projects" else is_deliverable
+        holds = is_product if key == "products" else is_project if key == "projects" else is_deliverable
+
+        def check(spec: Path) -> bool:
+            """Whether a path is a specification; one that could not be read is, so that it alone is not checked."""
+            with self.crashes.at(spec):
+                return holds(spec)
+            return True
+
         found: list[Path] = []
         for path in paths:
             if not isinstance(path, str) or not path:
@@ -373,7 +411,12 @@ class Workspace(Reporter):
             if not folder.is_dir() and not (key == "deliverables" and check(folder)):
                 self.error(self.config, line, "SpecificationsHub-BR-2", f"`{path}` of `{key}` is no folder" + (", and no deliverable" if key == "deliverables" else ""))
                 continue
-            named: list[Path] = [folder] if check(folder) else [sub for sub in sorted(folder.iterdir()) if check(sub)]
+            known: int = len(self.crashes.found)
+            itself: bool = check(folder)
+            named: list[Path] = [folder] if itself else []
+            if not itself or len(self.crashes.found) > known:
+                # When the folder could not be read, what it holds tells whether it is a folder of them
+                named = [sub for sub in sorted(folder.iterdir()) if check(sub)] or named
             if not named:
                 self.error(self.config, line, "SpecificationsHub-BR-2", f"`{path}` of `{key}` is no {kind} specification, and holds none")
             for spec in named:
@@ -389,45 +432,66 @@ class Workspace(Reporter):
         """The checks across the specifications; the number of indexes of rule sets that the checker wrote."""
         if not self.supported:
             return 0
-        check_takers(self.library, self.takers, self)
+        for taker in self.takers:
+            with self.crashes.at(taker.file):
+                check_takers(self.library, [taker], self)
         rule_sets: list[RuleSet] = [*(self.library.rule_sets.values() if self.library else []), *(own for taker in self.takers for own in taker.own)]
-        written: int = check_indexes(rule_sets, fix, self)
+        written: int = 0
+        for rule_set in rule_sets:
+            with self.crashes.at(rule_set.folder / index_name()):
+                written += check_indexes([rule_set], fix, self)
         by_file: dict[Path, Project] = {project.file.resolve(): project for project in self.projects}
         deliverables: dict[Path, Deliverable] = {deliverable.file.resolve(): deliverable for deliverable in self.deliverables}
-        for deliverable in self.deliverables:
-            check_deliverable(deliverable, self, set(by_file))
+        for deliverable in self.deliverables if self.projects_listed else []:
+            with self.crashes.at(deliverable.file):
+                check_deliverable(deliverable, self, set(by_file))
         levels: list[Path] = [*deliverables, *(project.folder.resolve() for project in self.projects)]
         for facts in products:
-            check_product_deliverables(facts, self, deliverables)
-            check_prd_links(facts, self, levels)
-        self.check_levels(products)
-        names: set[str] = {repository.name for repository in self.repositories}
-        for project in self.projects:
-            project.check(by_file)
-            if project.root_rel is None:
-                continue
-            parts: list[str] = project.root_rel.strip("/").split("/")
-            if "/".join(parts[: len(self.repos.split("/"))]) == self.repos:
-                rest: list[str] = parts[len(self.repos.split("/")) :]
-                if not rest or rest[0] not in names:
-                    self.error(project.file, project.root_line, "SpecificationsHub-BR-3", f"`{project.root_rel}` is under `{self.repos}/`, and names no repository of {REPOS_YML}" + (f"; its repositories: {', '.join(sorted(names))}" if names else ""))
-                    continue
-                if not (project.root or self.root).is_dir():
-                    self.notes.append(f"{self.rel(project.file)}:{project.root_line}: the code of {project.id} is not there, `{project.root_rel}`; mount {rest[0]} to check its paths and their coverage, ProjectSpecification-BR-3 and BR-6")
-                    continue
-            elif not (project.root or self.root).is_dir():
-                self.error(project.file, project.root_line, "ProjectSpecification-BR-3", f"`{project.root_rel}` is no folder of the hub")
-                continue
-            project.check_paths()
-            project.check_coverage()
-        self.check_overlaps()
+            if self.deliverables_whole:
+                with self.crashes.at(facts.folder / "deliverables.md"):
+                    check_product_deliverables(facts, self, deliverables)
+            with self.crashes.at(facts.folder / index_name()):
+                check_prd_links(facts, self, levels)
+        with self.crashes.at(self.config):
+            self.check_levels(products)
+        for project in self.read_projects():
+            with self.crashes.at(project.file):
+                self.check_project(project, by_file)
+        with self.crashes.at(self.config):
+            self.check_overlaps()
         return written
+
+    def read_projects(self) -> list[Project]:
+        """The projects that loaded, as one that did not would claim files and links that are not its own."""
+        return [project for project in self.projects if project.folder not in self.unread]
+
+    def check_project(self, project: Project, by_file: dict[Path, Project]) -> None:
+        """The checks of a project, then, with its code there, of its paths and of what its components cover."""
+        project.check(by_file)
+        if project.root_rel is None:
+            return
+        names: set[str] = {repository.name for repository in self.repositories}
+        parts: list[str] = project.root_rel.strip("/").split("/")
+        if "/".join(parts[: len(self.repos.split("/"))]) == self.repos:
+            rest: list[str] = parts[len(self.repos.split("/")) :]
+            if not rest or (rest[0] not in names and self.repositories_whole):
+                self.error(project.file, project.root_line, "SpecificationsHub-BR-3", f"`{project.root_rel}` is under `{self.repos}/`, and names no repository of {REPOS_YML}" + (f"; its repositories: {', '.join(sorted(names))}" if names else ""))
+                return
+            if not (project.root or self.root).is_dir():
+                self.notes.append(f"{self.rel(project.file)}:{project.root_line}: the code of {project.id} is not there, `{project.root_rel}`; mount {rest[0]} to check its paths and their coverage, ProjectSpecification-BR-3 and BR-6")
+                return
+        elif not (project.root or self.root).is_dir():
+            self.error(project.file, project.root_line, "ProjectSpecification-BR-3", f"`{project.root_rel}` is no folder of the hub")
+            return
+        for check in (project.check_paths, project.check_coverage):
+            with self.crashes.at(project.file):
+                check()
 
     def check_levels(self, products: list[ProductFacts]) -> None:
         """Each level links the one under it alone: a project no deliverable and no product, a deliverable no product."""
         above_project: list[Path] = [facts.folder.resolve() for facts in products] + [deliverable.file.resolve() for deliverable in self.deliverables]
         sources: list[tuple[Path, list[tuple[str, int]], list[Path], str]] = []
-        for project in self.projects:
+        for project in self.read_projects():
             for part in project.parts:
                 sources.append((part.file, part.doc.links, above_project, "a project links no deliverable and no product"))
             for issue in project.issues:
@@ -447,7 +511,7 @@ class Workspace(Reporter):
         """A file of a repository is in the scope of one project at most."""
         owner: dict[Path, Project] = {}
         reported: set[tuple[str, str]] = set()
-        for project in self.projects:
+        for project in self.read_projects():
             for file in project.scoped_files():
                 other: Project | None = owner.get(file)
                 if other is None:

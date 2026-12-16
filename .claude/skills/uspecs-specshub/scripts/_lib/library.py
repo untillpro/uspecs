@@ -275,6 +275,9 @@ class Library:
         self.folder: Path = folder
         self.report: Reporter = report
         self.rule_sets: dict[tuple[str, str], RuleSet] = {}
+        # The rule sets that did not load, by a crash; and whether one ended the load before it read them all
+        self.unread: set[tuple[str, str]] = set()
+        self.whole: bool = False
 
     def load(self) -> None:
         readme: Path = self.folder / index_name()
@@ -298,7 +301,12 @@ class Library:
                 if not inner.is_dir() or not KEBAB.fullmatch(inner.name):
                     self.report.error(inner, 1, "LibrarySpecification-BR-1", f"`{path.name}/` holds a folder per rule set, named in kebab-case")
                     continue
-                self.rule_sets[(path.name, inner.name)] = read_rule_set(inner, path.name, inner.name, False, self.report)
+                key: tuple[str, str] = (path.name, inner.name)
+                self.unread.add(key)
+                with self.report.crashes.at(inner / index_name()):
+                    self.rule_sets[key] = read_rule_set(inner, path.name, inner.name, False, self.report)
+                    self.unread.remove(key)
+        self.whole = True
 
     def resolve(self, kind: str, name: str) -> RuleSet | None:
         """The rule set of the Library of a kind, by its name."""
@@ -361,6 +369,8 @@ def check_takers(library: Library | None, takers: list[Taker], report: Reporter)
                     report.error(taker.file, line, "LibrarySpecification-BR-4", f"`{DEFAULT}` of `{kind}/` holds for every {'product' if taker.of_product else 'project'} without being named; remove it from this list")
                     continue
                 rule_set: RuleSet | None = library.resolve(kind, name) if library else None
+                if rule_set is None and library and (not library.whole or (kind, name) in library.unread):
+                    continue
                 if rule_set is None:
                     where: str = f"`{kind}/` of the Library" if library else "the Library, and the hub has none; add `library:` to hub.yml"
                     report.error(taker.file, line, "LibrarySpecification-BR-2", f"`{name}` names no rule set of {where}")

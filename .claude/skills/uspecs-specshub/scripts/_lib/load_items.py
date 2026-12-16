@@ -9,6 +9,7 @@ from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 
+from .crash import Crashes
 from .format import (
     index_name, index_missing, CHANNELS, COMPONENTS, CONTENTS, DECIDED, DESCRIPTIONS, DESIGN, DESIGN_FOLDER, DS, FLAGS, GENERATED, GLOSSARY, GROUP_HEADING,
     GROUP_LEVELS, IC, LANGUAGE, LEGACY, LIBRARY_QUALIFIER, LOWER_KEBAB, MANY_ITEMS, PREFIXED, ENTITY_GRANTS, CHANNEL_GRANTS, OLD_GRANTS, RULES, TYPE, TYPED, UPSTREAMS,
@@ -23,8 +24,9 @@ from .model import MODEL, Tracing
 class ItemLoader:
     """The reading of the files of a specification into items."""
 
-    def __init__(self, root: Path, tracing: Tracing) -> None:
+    def __init__(self, root: Path, tracing: Tracing, crashes: Crashes | None = None) -> None:
         self.root: Path = root
+        self.crashes: Crashes = crashes or Crashes()
         self.tracing: Tracing = tracing
         self.errors: list[tuple[str, int, str, str]] = []
         # What a rule asks for and is still to do, which is no error, e.g. the Scenarios of an approved use case
