@@ -1,6 +1,6 @@
 # UC-9: Star an item
 
-The analyst stars an item, or a group, to keep it at hand.
+The analyst stars an item, or a group, to keep it at hand. // TODO([Maxim]): ambiguity: with a workset shown, does Starred only show what is in both, or close the workset, as showing a workset turns Starred only off ([UC-10])? Proposed: it closes the workset, so that one of the two is on at a time // TODO([Maxim]): gap: has a part of a project, its Architecture, a component, or a subsystem, a star? Proposed: no, as its folders and files have none
 
 - upstreams:
   - [G-3]
@@ -28,6 +28,8 @@ The analyst stars an item, or a group, to keep it at hand.
 
 - ending: success
 
+[Maxim]: ../../../origins/Maxim.md
+[UC-10]: UC-10.md
 [G-3]: ../../../goals/G-3.md
 [USPECSUI]: ../../../origins/USPECSUI.md
 [`Analyst`]: ../../../actors/Analyst.md

@@ -1,6 +1,6 @@
 # UC-4: Open an item
 
-The analyst opens the page of an item, of a group, or of a product, or of the Library, a rule set, a rule, a deliverable, a project, a part of a project, a component of it, or a file of it, in a tab of the editor; a folder of a project has no page, as the tree shows it.
+The analyst opens the page of an item, of a group, or of a product, or of the Library, a rule set, a rule, a deliverable, a project, a part of a project, a component of it, or a file of it, in a tab of the editor; a folder of a project has no page, as the tree shows it. // TODO([Maxim]): contradiction: when Starred only ([UC-9]), a workset ([UC-10]), or a search ([UC-5]) hides the row of the item picked by a link, does the tree open down to it, as here, or still show only what the filter leaves? Proposed: the filter stays, and the tree opens down to the item once it is cleared // TODO([Maxim]): contradiction: may `--open` put its page over the one of a regular or a pinned tab, as the path 1b says, when a regular tab stays ([`Tab`])? Proposed: no, it takes the preview tab, or a new one // TODO([Maxim]): gap: what does `--open` do with an ID that the specification does not have? Proposed: the window opens as it was, and a notification names the ID
 
 - upstreams:
   - [G-1]
@@ -82,7 +82,7 @@ The fields of a model element are a table of Field, Type, and Note: the identity
 
 ### UC-4-R2: What it links, and what links it
 
-The page of an item lists what it and its parts link, and what links them, in two tables of context, ID, and name, sorted by context, the items of the product first, then by ID; the first marks the upstreams, and the second names the steps that link. A goal, a use case, or a Scenario among them has, after its ID, the sign of how far it is implemented, and the use cases of a goal and the Scenarios of a use case have a section of their own in place of their rows ([UC-4-R15]).
+The page of an item lists what it and its parts link, and what links them, in two tables of context, ID, and name, sorted by context, the items of the product first, then by ID; the first marks the upstreams, and the second names the steps that link. A goal, a use case, or a Scenario among them has, after its ID, the sign of how far it is implemented, and the use cases of a goal and the Scenarios of a use case have a section of their own in place of their rows ([UC-4-R15]). // TODO([Maxim]): contradiction: are the links two sections, Links and Linked by, as here, or Upstream, Downstream, Names, and Named by, as two drawings of the design and the window itself have them? Proposed: the four, as they tell what an item rests on from what it only names
 
 - upstreams:
   - [USPECSUI]
@@ -280,11 +280,15 @@ The page of an item that states a contradiction with a source, in `contradicts` 
 
 So whoever compares the product with its source sees at once that the difference is a decision, and not a fault. The sign is in the colour of a note, no warning. A contradiction that no item states is not shown, as uspecsui reads no source. The upstreams of the item, among its fields, show it too, as its file writes it.
 
+[Maxim]: ../../../origins/Maxim.md
+[UC-9]: ../../worksets/uc/UC-9.md
+[UC-10]: ../../worksets/uc/UC-10.md
+[UC-5]: UC-5.md
+[`Tab`]: ../model/Tab.md
 [G-1]: ../../../goals/G-1.md
 [USPECSUI]: ../../../origins/USPECSUI.md
 [`Analyst`]: ../../../actors/Analyst.md
 [`Window`]: ../../../channels/Window.md
-[`Tab`]: ../model/Tab.md
 [`Tree`]: ../model/Tree.md
 [`Item`]: ../../hub/model/Item.md
 [`Group`]: ../../hub/model/Group.md
@@ -318,7 +322,6 @@ So whoever compares the product with its source sees at once that the difference
 [Project-BR-1]: ../../hub/model/Project.md#project-br-1-a-link-names-the-rule-set-by-its-path
 [UC-4-R12]: #uc-4-r12-the-pages-of-a-component-and-a-file
 [Library-BR-1]: ../../hub/model/Library.md#library-br-1-its-kinds-and-their-defaults-always
-[Maxim]: ../../../origins/Maxim.md
 [R-UX-3]: ../../../normative/R-UX-3.md
 [Item-BR-2]: ../../hub/model/Item.md#item-br-2-how-far-it-is-implemented
 [R-5]: ../../../normative/R-5.md

@@ -1,6 +1,6 @@
 # UC-5: Search the hub
 
-The analyst finds what the hub holds by its names or by its text, in place in the tree: the items of every product, and the deliverables, the projects, the rule sets, the rules, and the design systems, and the folders and the files of the Scope of each project.
+The analyst finds what the hub holds by its names or by its text, in place in the tree: the items of every product, and the deliverables, the projects, the rule sets, the rules, and the design systems, and the folders and the files of the Scope of each project. // TODO([Maxim]): contradiction: does a group whose name matches show whole, as the path main says, or only what matches in it, as the Scenario SC-10 says? Proposed: only what matches, and the row of the group itself when its name does // TODO([Maxim]): contradiction: does a search by Contents find the text of the deliverables, the projects, and the design systems, as here, or only that of the items, the rules, and the files, as the path 1a says? Proposed: all of them
 
 - upstreams:
   - [G-1]
@@ -48,9 +48,9 @@ The search takes the folders and the files that the Scope of each project takes,
   - [Maxim]
 - status: approved
 
+[Maxim]: ../../../origins/Maxim.md
 [G-1]: ../../../goals/G-1.md
 [USPECSUI]: ../../../origins/USPECSUI.md
-[Maxim]: ../../../origins/Maxim.md
 [`Analyst`]: ../../../actors/Analyst.md
 [`Window`]: ../../../channels/Window.md
 [`Tree`]: ../model/Tree.md

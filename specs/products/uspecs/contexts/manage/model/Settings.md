@@ -11,7 +11,7 @@ What the analyst chooses for every window of uspecsui: its look, its appearance,
   - folder_icons: one of `Muted`, `ByRealm`; `Muted` at first
   - zoom: integer, how large the windows show everything, in percent, from 50 to 300; 100 at first
 
-Kept apart from the state, so that a setting is never lost with the state of a window, nor the state taken for a setting.
+Kept apart from the state, so that a setting is never lost with the state of a window, nor the state taken for a setting. // TODO([Maxim]): ambiguity: does a setting changed in one run of uspecsui change the windows of another run at once, as one zoom for every window says ([R-UX-3]), or only those opened after it ([UC-13])? Proposed: only those opened after it, and a save writes the setting changed alone
 
 ## Rules
 
@@ -24,4 +24,7 @@ A setting missing, or of a value that uspecsui does not know, takes its default;
     - part: src/settings.rs, Settings
 - status: approved
 
+[Maxim]: ../../../origins/Maxim.md
+[R-UX-3]: ../../../normative/R-UX-3.md
+[UC-13]: ../uc/UC-13.md
 [USPECSUI]: ../../../origins/USPECSUI.md
