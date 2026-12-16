@@ -1,13 +1,13 @@
 # Tree
 
-The tree of the side bar, where the analyst finds and picks what to read: the hub whole, its line with its name, the folder of its repository, and Collapse all; its sections, from what a product reads to what is technical, Products, Library, Deliverables, and Projects, each a head that folds; under Products a row per product, which opens to its collections, with no switch of a product shown; the Library, always shown, with its design systems, then its rule sets by kind, of products, of projects, and of code, each kind with its `default`, which holds for all, shown empty while it does not exist; a search by names or by contents, Starred only, or a workset of the hub narrows every section, in place, the search finding the folders and the files of the Scope of each project too, each once, under the part that holds it, or under its Architecture, before its parts, when no part holds it, and, by contents, their lines that match, each opening its file at the line; a pick opens the page of an item, a group, a product, a deliverable, a project, a rule, or a design system.
+The tree of the side bar, where the analyst finds and picks what to read: the hub whole, its line with its name, the folder of its repository, and Collapse all; its sections, from what a product reads to what is technical, Products, Library, Deliverables, and Projects, each a head that folds; under Products a row per product, which opens to its collections, with no switch of a product shown; in a model, what an entity owns is under it, and opens and closes with it; the Library, always shown, with its design systems, then its rule sets by kind, of products, of projects, and of code, each kind with its `default`, which holds for all, shown empty while it does not exist; a search by names or by contents, Starred only, or a workset of the hub narrows every section, in place, the search finding the folders and the files of the Scope of each project too, each once, under the part that holds it, or under its Architecture, before its parts, when no part holds it, and, by contents, their lines that match, each opening its file at the line; a pick opens the page of an item, a group, a product, a deliverable, a project, a rule, or a design system.
 
 - upstreams:
   - [USPECSUI]
     - part: src/app.rs
 - status: approved
 - supports: [UC-4-1], [UC-4-2], [UC-4-1a1], [UC-4-1d1], [UC-4-1f1], [UC-5-1], [UC-5-2], [UC-5-1a1], [UC-5-1b1], [UC-9-1], [UC-9-2], [UC-9-1a1], [UC-10-1], [UC-10-2], [UC-10-1a1], [UC-10-1b1], [UC-10-1c1], [UC-10-1d1], [UC-20-1a1]
-- leads_to: [`Window/Item`], [`Window/Collection`], [`Window/Product`], [`Window/File`]
+- leads_to: [`Window/Item`], [`Window/Collection`], [`Window/Model`], [`Window/Product`], [`Window/File`]
 
 ## Drawing
 
@@ -21,6 +21,18 @@ The tree of the side bar, where the analyst finds and picks what to read: the hu
   <win-editor-tabs tabs="folder | Library | preview" active="Library" crumbs="uspecs; Library"></win-editor-tabs>
   <win-item-header kind="folder" kind-name="Library" file="specs/library/_index.md:1" item="" name="Library" description="What the product uspecs and the projects of uspecs share, each taking what it names: the design system of the window of uspecsui, and the rules of their code." fields="Folder | specs/library, as library: of hub.yml names it"></win-item-header>
   <win-item-body blocks="table | Design system / Profiles / Named by | uspecs / Window / the design of Window of uspecs; table | Rule set / Kind / Rules / Applies to | default / Code rule set / 1 / all projects | python / Code rule set / 3 / {uspecs3}"></win-item-body>
+</win-frame>
+```
+
+### A model
+
+```html
+<win-frame product="uspecs" questions="2" problems="0" stats="1 product · 284 items · 1 deliverable · 4 projects · 4 rules · 0 problems · 2 TODO">
+  <win-worksets sets="Viewer; Checker" count="2"></win-worksets>
+  <win-spec-search></win-spec-search>
+  <win-spec-tree hub="uspecs" selected="Group" hover="Product" closed="Library; Deliverables; Projects" rows="0 | section | Products | | 1; 1 | PRD | uspecs | | 284 | v; 2 | > | Goals and non-goals | |; 2 | > | Actors | |; 2 | > | Rules and requirements | |; 2 | v | Contexts | |; 3 | > | agents | |; 3 | > | browse | |; 3 | v | hub | |; 4 | v | Model | | 16; 5 | VO | Component | | approved | -; 5 | E | Hub | | approved | v; 6 | E | Deliverable | | approved | -; 6 | E | Library | | approved | -; 6 | E | Product | | approved | v; 7 | E | Group | | approved | -; 7 | E | Item | | approved | -; 7 | VO | Problem | | approved | -; 6 | E | Project | | approved | v; 7 | VO | Subsystem | | approved | -; 5 | VO | OpenQuestion | Open question | approved | -; 5 | E | RuleSet | | approved | v; 6 | VO | Rule | | approved | -; 5 | VO | Term | Term | approved | -; 4 | > | Use cases | |; 4 | > | Verification | |; 3 | > | manage | |; 3 | > | panel | |; 3 | > | worksets | |; 2 | > | Knowledge | |; 2 | > | Verification | |; 2 | > | Design | |; 0 | section | Library | | 3; 0 | section | Deliverables | | 1; 0 | section | Projects | | 4"></win-spec-tree>
+  <win-editor-tabs tabs="PRD | uspecs; E | Group | preview" active="Group" crumbs="uspecs; Contexts; hub; Model; Group"></win-editor-tabs>
+  <win-item-header kind="E" kind-name="Entity" place="CTX | hub" product="uspecs" file="specs/products/uspecs/contexts/hub/model/Group.md:1" item="Group" status="approved" description="A group of the items of a product, as the tree shows it: a collection, such as actors/, a topic, such as actors/guests/, or a Context, with its collections."></win-item-header>
 </win-frame>
 ```
 
@@ -305,6 +317,7 @@ The tree of the side bar, where the analyst finds and picks what to read: the hu
 [UC-20-1a1]: ../../../../contexts/browse/uc/UC-20.md
 [`Window/Item`]: Item.md
 [`Window/Collection`]: Collection.md
+[`Window/Model`]: Model.md
 [`Window/Product`]: Product.md
 [`Window/File`]: File.md
 [`Workset`]: ../../../../contexts/worksets/model/Workset.md

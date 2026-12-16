@@ -8,6 +8,8 @@ A component is a reusable part of the screens of the channels, drawn by a custom
 | ---------------------------- | ------------------------------ | ---------------------- | -------- |
 | [`Window/Diagram`]           | a diagram of Mermaid, expanded | `win-diagram`          | approved |
 | [`Window/Drawing`]           | Drawing                        | `win-drawing`          | approved |
+| [`Window/ERDiagram`]         | ER diagram in its window       | `win-er-diagram`       | approved |
+| [`Window/ERPreview`]         | Preview of an ER diagram       | `win-er-preview`       | approved |
 | [`Window/EditorTabs`]        | Tabs                           | `win-editor-tabs`      | approved |
 | [`Window/FieldsTable`]       | Fields table                   | `win-fields-table`     | approved |
 | [`Window/FileView`]          | File view                      | `win-file-view`        | approved |
@@ -36,9 +38,12 @@ A component is a reusable part of the screens of the channels, drawn by a custom
 | [`Window/UseCasePath`]       | Use case path                  | `win-uc-path`          | approved |
 | [`Window/UseCaseSubhead`]    | Heading of the extensions      | `win-uc-subhead`       | approved |
 | [`Window/Worksets`]          | Bar of the tree                | `win-worksets`         | approved |
+| [`Window/ZoomBubble`]        | Zoom of the window             | `win-zoom-bubble`      | approved |
 
 [`Window/Diagram`]: Diagram.md
 [`Window/Drawing`]: Drawing.md
+[`Window/ERDiagram`]: ERDiagram.md
+[`Window/ERPreview`]: ERPreview.md
 [`Window/EditorTabs`]: EditorTabs.md
 [`Window/FieldsTable`]: FieldsTable.md
 [`Window/FileView`]: FileView.md
@@ -67,3 +72,4 @@ A component is a reusable part of the screens of the channels, drawn by a custom
 [`Window/UseCasePath`]: UseCasePath.md
 [`Window/UseCaseSubhead`]: UseCaseSubhead.md
 [`Window/Worksets`]: Worksets.md
+[`Window/ZoomBubble`]: ZoomBubble.md

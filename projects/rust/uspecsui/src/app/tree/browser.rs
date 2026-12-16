@@ -108,10 +108,7 @@ pub(in crate::app) fn Browser() -> Element {
     };
     let mut search_by = state.search_by;
     // Collapse all, on the row of the hub: every row closed but the sections and the kinds of the Library, which keep how they are
-    let collapse_all = move |_| {
-        let mut open = state.expanded;
-        open.write().retain(|key| key.starts_with(CLOSED));
-    };
+    let collapse_all = move |_| state.collapse_all();
     let mut only = state.starred_only;
     let only_class = if starred_only { "toggle level star-only on" } else { "toggle level star-only" };
     let empty = filtering && !shown;
@@ -125,7 +122,7 @@ pub(in crate::app) fn Browser() -> Element {
     );
     let products_open = (filtering || !is_shut(&expanded, &section_key("Products"))) && !models.is_empty();
     // Collapse on the head of Products: every product and every group of one closed
-    let products_fold = (products_open && !filtering).then(|| fold_button(state, &expanded, None, std::iter::once(PRODUCT_KEY.to_string()).chain(names.iter().map(|name| format!("{name}:"))).collect(), "Products")).flatten();
+    let products_fold = (products_open && !filtering).then(|| fold_button(state, &expanded, None, std::iter::once(PRODUCT_KEY.to_string()).chain(names.iter().map(|name| format!("{name}:"))).collect(), false, "Products")).flatten();
     let product_rows: Vec<Element> = if products_open { views.iter().zip(&groups).filter(|(view, group)| group_shown(view, group, Within::default())).map(|(view, group)| product_row(view, group)).collect() } else { Vec::new() };
     let hub_sections: Vec<Element> = match (&hub_view, hub.workspace.as_ref()) {
         (Some(view), Some(workspace)) => {

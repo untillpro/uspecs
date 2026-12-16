@@ -8,7 +8,7 @@ customElements.define('win-drawing', component(function (element) {
   var tools = (drawings.length > 1 ? segment(drawings, attribute(element, 'drawing', drawings[0])) : '') + '<span class="switches">' +
     (themes.length > 1 ? '<span class="switch">Theme' + segment(themes, attribute(element, 'theme', themes[0])) + '</span>' : '') +
     (layouts.length > 1 ? '<span class="switch">Layout' + segment(layouts, attribute(element, 'layout', layouts[0])) + '</span>' : '') +
-    '<span class="switch">Zoom' + segment(['Fit', '−', attribute(element, 'zoom', '100') + '%', '+'], 'Fit') + '</span>' +
+    '<span class="switch">Zoom' + '<span class="seg"><span title="Zoom out">' + icon('minus') + '</span><span title="Its real size">' + escape(attribute(element, 'zoom', '100')) + '%</span><span title="Zoom in">' + icon('plus') + '</span><span class="on" title="Fit">' + icon('fit') + '</span></span>' + '</span>' +
     '<span class="btn">' + icon('popout') + 'Anatomy</span>' + (element.hasAttribute('map') ? '<span class="btn">' + icon('popout') + 'Navigation map</span>' : '') + '</span>';
   element.innerHTML = (element.closest('win-page-section') ? '<div class="bar">' + tools + '</div>' : '<h2>Drawing' + tools + '</h2>') +
     '<div class="frame"><div class="screen"><div class="nav"></div><div class="list"><i></i><i></i><i></i><i></i></div><div class="tiles"><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div>' +

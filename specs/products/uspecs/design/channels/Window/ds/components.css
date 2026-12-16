@@ -17,6 +17,8 @@ win-glossary .i,
 win-manage-menu .i,
 win-notification .i,
 win-page-window .i,
+win-er-diagram .i,
+win-er-preview .i,
 win-page-sections .i,
 win-page-section .i,
 win-progress-list .i,
@@ -38,6 +40,111 @@ win-frame .count {
   color: var(--warning);
   font-size: var(--font-size-caps);
 }
+/* The ER diagram of a model, in its window and in the preview of it on its page: the filter, its counts, and the diagram that both draw */
+/* The filter: its box in the accent while it narrows the diagram, and its ×, which clears it */
+win-er-diagram .box,
+win-er-preview .box {
+  display: flex;
+  flex: 0 1 calc(var(--size-menu-w) * 1.4);
+  align-items: center;
+  gap: var(--space-1-5);
+  min-width: 0;
+  height: var(--size-input);
+  padding: 0 var(--space-2);
+  border: var(--size-line) solid var(--line-strong);
+  border-radius: var(--radius-md);
+  color: var(--text-faint);
+}
+win-er-diagram .box:focus-within,
+win-er-preview .box:focus-within,
+win-er-diagram .box.on,
+win-er-preview .box.on {
+  border-color: var(--accent);
+}
+win-er-diagram .box:not(.on) .clear,
+win-er-preview .box:not(.on) .clear {
+  visibility: hidden;
+}
+win-er-diagram .clear,
+win-er-preview .clear {
+  display: grid;
+  cursor: pointer;
+}
+win-er-diagram input,
+win-er-preview input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+  font: var(--font-size-body) var(--font-sans);
+}
+win-er-diagram .counts,
+win-er-preview .counts {
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+  white-space: nowrap;
+}
+win-er-diagram .none,
+win-er-preview .none {
+  padding: var(--space-8);
+  color: var(--text-muted);
+  text-align: center;
+}
+/* The diagram: the entities of the model in the accent, those of another one in grey, the matches with a thick border */
+win-er-diagram .entity,
+win-er-preview .entity {
+  cursor: pointer;
+}
+win-er-diagram .entity rect,
+win-er-preview .entity rect {
+  fill: var(--accent-weak);
+  stroke: var(--accent);
+}
+win-er-diagram .entity.other rect,
+win-er-preview .entity.other rect {
+  fill: var(--neutral-weak);
+  stroke: var(--text-faint);
+}
+win-er-diagram .entity.hit rect,
+win-er-preview .entity.hit rect {
+  stroke-width: 3;
+}
+win-er-diagram .entity:hover rect,
+win-er-preview .entity:hover rect {
+  stroke: var(--text);
+}
+win-er-diagram .entity text,
+win-er-preview .entity text {
+  fill: var(--text);
+  font: var(--font-size-small) var(--font-sans);
+  text-anchor: middle;
+}
+win-er-diagram .entity.other text,
+win-er-preview .entity.other text {
+  fill: var(--text-muted);
+}
+win-er-diagram .line,
+win-er-preview .line {
+  fill: none;
+  stroke: var(--text-faint);
+}
+win-er-diagram .end,
+win-er-preview .end {
+  fill: var(--canvas);
+  stroke: var(--text-muted);
+}
+win-er-diagram text.label,
+win-er-preview text.label {
+  fill: var(--text-muted);
+  stroke: var(--canvas);
+  stroke-width: 4;
+  paint-order: stroke;
+  font: var(--font-size-caps) var(--font-sans);
+  text-anchor: middle;
+}
 
 /* --- components/Diagram.css */
 win-diagram {
@@ -47,11 +154,16 @@ win-diagram .drawn {
   position: relative;
   margin: var(--space-3) 0 0;
 }
-win-diagram .drawn > svg {
+win-diagram .stage {
+  overflow: hidden;
+  cursor: grab;
+}
+win-diagram .stage > svg {
   display: block;
   max-width: 100%;
   height: auto;
   margin: 0 auto;
+  transform-origin: 0 0;
 }
 win-diagram .flow .node {
   fill: var(--accent-weak);
@@ -197,6 +309,8 @@ win-drawing .seg {
   font: 400 var(--font-size-small)/var(--leading-body) var(--font-sans);
 }
 win-drawing .seg span {
+  display: inline-flex;
+  align-items: center;
   padding: 0 var(--space-2);
   border-radius: var(--radius-xs);
   color: var(--text-muted);
@@ -253,6 +367,176 @@ win-drawing .from {
   margin: var(--space-1-5) 0 0;
   color: var(--text-faint);
   font-size: var(--font-size-small);
+}
+
+/* --- components/ERDiagram.css */
+win-er-diagram {
+  position: absolute;
+  top: var(--space-8);
+  right: var(--space-8);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  width: var(--size-page-window-w);
+  height: var(--size-page-window-h);
+  overflow: hidden;
+  border: var(--size-line) solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--canvas);
+  box-shadow: var(--shadow-dialog);
+}
+win-er-diagram[hidden] {
+  display: none;
+}
+win-er-diagram .title {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--titlebar-h);
+  padding: 0 var(--space-3);
+  background: var(--chrome);
+  font-size: var(--font-size-small);
+}
+win-er-diagram .title span {
+  flex: 1;
+}
+win-er-diagram .bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: var(--size-line) solid var(--line);
+}
+win-er-diagram .tools {
+  display: flex;
+  gap: var(--space-0-5);
+  margin-left: auto;
+}
+win-er-diagram .tool {
+  display: grid;
+  place-items: center;
+  width: var(--size-control);
+  height: var(--size-control);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+win-er-diagram .tool:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+win-er-diagram .view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+win-er-diagram .view > svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+/* What its colours mean */
+win-er-diagram .foot {
+  display: flex;
+  flex: none;
+  gap: var(--space-4);
+  padding: var(--space-1-5) var(--space-3);
+  border-top: var(--size-line) solid var(--line);
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+}
+win-er-diagram .foot span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+win-er-diagram .foot i {
+  width: var(--space-4);
+  height: var(--space-3);
+  border: var(--size-line) solid var(--accent);
+  border-radius: var(--radius-xs);
+  background: var(--accent-weak);
+}
+win-er-diagram .foot i.other {
+  border-color: var(--text-faint);
+  background: var(--neutral-weak);
+}
+win-er-diagram .foot i.hit {
+  border-width: var(--size-focus);
+}
+
+/* --- components/ERPreview.css */
+win-er-preview {
+  display: block;
+}
+win-er-preview .bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-2) 0;
+}
+win-er-preview .open {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  font: var(--font-size-small) var(--font-sans);
+  cursor: pointer;
+}
+win-er-preview .open:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+win-er-preview .tools {
+  display: flex;
+  gap: var(--space-0-5);
+  margin-left: auto;
+}
+win-er-preview .tool {
+  display: grid;
+  place-items: center;
+  width: var(--size-control);
+  height: var(--size-control);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+win-er-preview .tool:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+win-er-preview .view {
+  display: grid;
+  place-items: center;
+  box-sizing: content-box;
+  min-height: var(--whole);
+  overflow: hidden;
+  padding: var(--space-3);
+  border: var(--size-line) solid var(--line);
+  border-radius: var(--radius-md);
+  cursor: grab;
+}
+win-er-preview .view > svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  transform-origin: 0 0;
 }
 
 /* --- components/EditorTabs.css */
@@ -2085,6 +2369,21 @@ win-spec-tree .row.hover .fold {
 win-spec-tree .row .fold:hover {
   color: var(--text);
 }
+/* An element of a model with others under it: its arrow, or the place of one, so that the tiles of a level line up, and its Collapse before
+   the dot of its status, so that the dots line up too */
+win-spec-tree .row .no-arrow {
+  flex: none;
+  width: var(--size-icon);
+}
+win-spec-tree .row.item .end:has(> .dot) {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+win-spec-tree .row.item .end:has(> .dot) .fold {
+  order: -1;
+}
 /* The star of a section starred whole, after its count */
 win-spec-tree .row.section .star {
   display: inline-grid;
@@ -2513,4 +2812,46 @@ win-worksets .sep {
 }
 win-worksets .count {
   color: var(--text-faint);
+}
+
+/* --- components/ZoomBubble.css */
+win-zoom-bubble {
+  position: absolute;
+  top: calc(var(--titlebar-h) + var(--space-2));
+  right: var(--space-4);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border: var(--size-line) solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--raised);
+  box-shadow: var(--shadow-popover);
+}
+win-zoom-bubble .n {
+  margin-right: var(--space-3);
+  font-variant-numeric: tabular-nums;
+}
+win-zoom-bubble .btn {
+  display: inline-grid;
+  place-items: center;
+  padding: var(--space-1);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+win-zoom-bubble .btn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+win-zoom-bubble .reset {
+  margin-left: var(--space-1);
+  padding: var(--space-0-5) var(--space-2);
+  border: var(--size-line) solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+win-zoom-bubble .reset:hover {
+  background: var(--hover);
 }

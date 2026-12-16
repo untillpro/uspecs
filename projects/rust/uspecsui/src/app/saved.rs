@@ -127,7 +127,7 @@ pub(super) fn use_saver(state: State, mut scroll: Signal<f64>) {
         let _ = state.layout.read();
         saver.schedule();
     });
-    // The events of the main window, not of a window of a page; as it closes, the windows of the pages close with it
+    // The events of the main window, not of a window of a page; as it closes, the windows of the pages and of the ER diagrams close with it
     let main = dioxus::desktop::window().window.id();
     use_wry_event_handler(move |event, _| {
         if let tao::event::Event::WindowEvent { event, window_id, .. } = event
@@ -138,6 +138,7 @@ pub(super) fn use_saver(state: State, mut scroll: Signal<f64>) {
                 WindowEvent::CloseRequested => {
                     saver.save();
                     crate::anatomy::close_all();
+                    er::close_all();
                 }
                 _ => {}
             }

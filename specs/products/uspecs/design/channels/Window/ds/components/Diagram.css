@@ -5,11 +5,16 @@ win-diagram .drawn {
   position: relative;
   margin: var(--space-3) 0 0;
 }
-win-diagram .drawn > svg {
+win-diagram .stage {
+  overflow: hidden;
+  cursor: grab;
+}
+win-diagram .stage > svg {
   display: block;
   max-width: 100%;
   height: auto;
   margin: 0 auto;
+  transform-origin: 0 0;
 }
 win-diagram .flow .node {
   fill: var(--accent-weak);

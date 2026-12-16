@@ -114,6 +114,7 @@ pub fn App() -> Element {
     let problem_text = use_signal(|| saved.panel.problem_text.clone());
     let todo_focus = use_signal(|| None::<(String, usize)>);
     let glossary_at = use_signal(|| None::<String>);
+    let er_filters = use_signal(HashMap::<String, String>::new);
     let sections = use_signal(BTreeSet::<String>::new);
     // The stars of 0.3.0 stay, Starred; the worksets of the build whose worksets had stars of their own keep them as their items, and
     // the stars of its default set go back to Starred
@@ -162,6 +163,7 @@ pub fn App() -> Element {
         problem_text,
         todo_focus,
         glossary_at,
+        er_filters,
         sections,
         worksets,
         stars,
@@ -246,6 +248,11 @@ pub fn App() -> Element {
     find::use_find(state);
     // The diagrams of Mermaid in the pages, Mermaid sent to the page when one first shows
     diagrams::use_diagrams();
+    // The ER diagrams of the models, in their pages and in their windows
+    er::use_er(state);
+    // The zoom of the windows, Ctrl and +, -, or 0, or the wheel, and the bubble that shows it
+    let zoom_asked = zoom::use_window_zoom(state);
+    let zoom = use_memo(move || state.settings.read().zoom);
     use_hook(move || {
         let (sender, mut receiver) = tokio::sync::mpsc::unbounded_channel::<Arc<Hub>>();
         let (changes, mut changed) = tokio::sync::mpsc::unbounded_channel::<Vec<PathBuf>>();
@@ -445,7 +452,8 @@ pub fn App() -> Element {
             scroll_page_to(top);
         }
         let mut expanded = state.expanded;
-        // The groups down to it open, and the sections and the kinds of the Library down to it, closed by a key of their own, too
+        // The groups down to it open, and the sections and the kinds of the Library down to it, and the elements of a model over it, closed
+        // by a key of their own, too
         let mut shown = reveal(&hub, &page);
         let folder = open_folder.peek().clone();
         if let Some(folder) = folder
@@ -455,7 +463,7 @@ pub fn App() -> Element {
             open_folder.set(None);
         }
         let missing: Vec<String> = shown.iter().filter(|key| !expanded.peek().contains(*key)).cloned().collect();
-        let closed: Vec<String> = shown.iter().map(|key| format!("{CLOSED}{key}")).filter(|key| expanded.peek().contains(key)).collect();
+        let closed: Vec<String> = shown.iter().chain(&over_page(&hub, &page)).map(|key| format!("{CLOSED}{key}")).filter(|key| expanded.peek().contains(key)).collect();
         if !missing.is_empty() || !closed.is_empty() {
             let mut expanded = expanded.write();
             expanded.extend(missing);
@@ -538,6 +546,7 @@ pub fn App() -> Element {
             RemotePicker {}
             ManageMenu {}
             Notification {}
+            ZoomBubble { zoom, asked: zoom_asked, on_step: move |step| zoom_by(state, step) }
         }
     }
 }

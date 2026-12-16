@@ -9,7 +9,7 @@ The window of the app: its tree of the hub, its tabs and pages, the drawings of 
 - Window, `src/main.rs`, `src/app/mod.rs`, `src/app/window.rs`, `src/app/session.rs`, `src/app/tabs.rs`, `src/app/bars.rs`, `src/app/saved.rs`, `src/icons.rs`, `src/style/`, `src/uspecsui.css`: `State` and `Controls` of `session.rs`, the signals of the window, given every part as a context; its tabs, its history, its bars, and what it keeps between runs; `main.rs` reads the arguments, the state, and the settings before it opens, and `mod.rs` joins the styles in the order of their cascade
 - Tree, `src/app/tree.rs`, `src/app/tree/`, `src/app/hubtree.rs`, `src/app/hubtree/`: the products and their collections, then the Library, the deliverables, and the projects of a hub; a group open by its key in `State::expanded`
 - Pages, `src/app/pages.rs`, `src/app/pages/`, `src/app/hubpages.rs`, `src/app/hubpages/`, `src/app/body.rs`, `src/app/sections.rs`, `src/app/usecase.rs`, `src/app/progress.rs`, `src/app/glossary.rs`, `src/app/links.rs`, `src/app/files.rs`: the page of the active tab, a product's from its model, a hub's from its Markdown; the files of projects in `State::files`; inline links resolved as `uspecs.py` resolves them
-- Drawings, `src/app/drawing.rs`, `src/app/diagrams.rs`, `src/anatomy.rs`, `src/vendor/`: the drawings of the design in a sandboxed frame; an anatomy page in a window of its own, under the protocol `anatomy`, as `dioxus` cancels its frame; Mermaid, vendored, its version in `diagrams.rs`
+- Drawings, `src/app/drawing.rs`, `src/app/diagrams.rs`, `src/app/er.rs`, `src/app/er/`, `src/app/zoom.rs`, `src/anatomy.rs`, `src/vendor/`: the drawings of the design in a sandboxed frame; an anatomy page in a window of its own, under the protocol `anatomy`, as `dioxus` cancels its frame; Mermaid, vendored, its version in `diagrams.rs`; the ER diagram of a model, drawn by Mermaid, its preview on the page of the model, and a window of its own, with a DOM and signals of its own, which the main one tells of a change by a channel; `zoom.rs`, the one zoom of every diagram, and that of every window, by the zoom of its webview, with the bubble that shows it
 - Panel, `src/app/panel.rs`, `src/log.rs`: the open questions, the problems, and Output, the lines read back of the log that `log.rs` writes, a file a day, for every part through `tracing`
 - Menus, `src/app/menus.rs`, `src/app/menus/`, `src/remote.rs`: the menu of a right click, with Open on Remote, which asks git for the remote `origin`; the Manage menu, its settings, and the check for updates
 - Worksets, `src/app/worksets.rs`: the sets of items and groups that the tree shows, in `State::worksets`, and the stars
@@ -64,7 +64,7 @@ flowchart TD
   hub -->|snapshots, search::Batch, off the UI thread| window
   window -->|state::Window, Layout, Status| state
   window -->|ContextMenu, a right click on the page or a tab| menus
-  window -->|close the anatomy windows| drawings
+  window -->|close the windows of anatomies and of ER diagrams| drawings
   tree -->|Page, by State::open| window
   pages -->|Page, by State::open| window
   drawings -->|Page, by State::open| window

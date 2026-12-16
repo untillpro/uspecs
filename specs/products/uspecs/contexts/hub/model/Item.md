@@ -11,6 +11,7 @@ An item of a product, of any kind of the format, such as a goal, an actor, an en
   - flag?: one of `Implemented`, `Verified`, of a Scenario alone, the tag after its status, `@implemented` or `@verified`, as its file writes it
   - progress?: one of `Open`, `Partly`, `Implemented`, `Verified`, how far a Scenario, a use case, or a goal is implemented, computed by [Item-BR-2]
   - links*: [`Item`], the items that it links, each upstream marked
+  - under?: [`Item`], of an element of a model alone, the element that the tree shows it under, computed by [Item-BR-3]
   - open_questions*: [`OpenQuestion`], the questions in its text that are not answered yet
   - body?: text(65535), what its file writes after its fields, up to its next item or `##`, but its link definitions: its paragraphs, lists, tables, fenced code, and quotes; the rows of a lookup
 
@@ -40,9 +41,23 @@ Of each kind:
 - a Scenario or a use case that is deferred or rejected is not counted, and has no progress; a deferred or a rejected Scenario covers the path that it names all the same
 - a use case with no Scenario that counts, and a goal of such use cases alone, has no progress, as nobody has said how far it is
 
+### Item-BR-3: Under the element that it is a part of
+
+An element of a model is under the element of the same model that it is a part of, from what its files say already, so that no element is under two.
+
+- upstreams: [Maxim]
+- status: approved
+
+Of each type:
+
+- an entity with an `owner` in its model is under that owner, at any depth, as `OrderLine` under `Order`
+- a value object is under the one element that holds it by a field, as `OrderOption` under `OrderLine`, itself not counted; one that two elements of the product hold, or that an element of another model holds, is a part of neither, and is under none
+- an entity with no owner, and an element of any other type, such as an enum or a lookup, is under none
+
 [`Product`]: Product.md
 [Item-BR-2]: #item-br-2-how-far-it-is-implemented
 [`Item`]: Item.md
+[Item-BR-3]: #item-br-3-under-the-element-that-it-is-a-part-of
 [`OpenQuestion`]: OpenQuestion.md
 [USPECSUI]: ../../../origins/USPECSUI.md
 [Maxim]: ../../../origins/Maxim.md

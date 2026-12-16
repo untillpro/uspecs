@@ -47,7 +47,7 @@ pub(super) fn PageView() -> Element {
 /// The page of a folder, a collection or a subfolder, or of a group of the items of a folder: its title; the text of the index of the
 /// folder before its first `##`, or what the group holds, from its header, and the paragraph before its table; its groups, its
 /// subfolders, or the Contexts of `contexts`; not its items and its Features, which the tree shows. A Feature has
-/// a page of its own.
+/// a page of its own. The page of a model shows the preview of its ER diagram too, before its groups.
 pub(super) fn collection_page(model: &Model, state: State, path: &str) -> Element {
     let groups = groups(model);
     let Some(group) = find_group(&groups, path) else {
@@ -103,6 +103,16 @@ pub(super) fn collection_page(model: &Model, state: State, path: &str) -> Elemen
     // The navigation map of a channel, which the checker writes in the folder of its design, opens in a window of its own
     let map = path.strip_prefix("design/channels/").filter(|rest| !rest.contains('/')).and_then(|channel| map_of(model, channel));
     let root = model.root.to_string_lossy().into_owned();
+    // The ER diagram of a model with an entity; a preview of its own per model, as its filter keeps its text
+    let diagram = Graph::of(model, path).map(|graph| {
+        let page = graph.key.clone();
+        let preview = rsx! {
+            for graph in [graph] {
+                ErPreview { key: "{graph.key}", graph }
+            }
+        };
+        sections_view(state, &page, vec![Section::plain("sec-er", "ER diagram", 0, preview).uncounted()])
+    });
     rsx! {
         article {
             div { class: "sh-head",
@@ -137,6 +147,7 @@ pub(super) fn collection_page(model: &Model, state: State, path: &str) -> Elemen
                 Some(design) => rsx! { {design_view(model, state, design)} },
                 None => rsx! { {text_view(model, state, from, &text)} },
             }
+            if let Some(diagram) = diagram { {diagram} }
             {children_section(model, state, "Contexts", &contexts)}
             {children_section(model, state, "Groups", &grouped)}
             {children_section(model, state, "Subfolders", &subfolders)}

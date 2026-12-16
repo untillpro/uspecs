@@ -204,7 +204,8 @@ fn path_page_card(model: &Model, state: State, path: usize) -> Element {
     path_card(model, state, path, &extensions, None)
 }
 
-/// The script of the frame of a drawing, its id and its zoom put in, `'fit'` or a scale: the drawing is laid out at the size its content
+/// The script of the frame of a drawing, its id put in, its zoom told by the page, `fit` or a scale, as are the wheel with Ctrl over it and
+/// the keys of the zoom of the window, which the page does not hear, told to the page: the drawing is laid out at the size its content
 /// needs, wider while a part of it scrolls sideways, or than the frame, such as the screen of a tablet, and taller while a part scrolls
 /// down, such as a form layer over its frame, so that nothing of it scrolls; then scaled, at Fit down to the width of the frame only; and
 /// the frame tells the page the height of what it draws, and the scale. An element drawn alone takes, from where it is in its drawing, drawn
@@ -213,7 +214,7 @@ fn path_page_card(model: &Model, state: State, path: usize) -> Element {
 /// taller, and the outline is scaled whole.
 pub(in crate::app) const DRAWING_SCRIPT: &str = r#"(function () {
   var id = '__ID__';
-  var zoom = __ZOOM__;
+  var zoom = 'fit', turned = 0;
   var host = document.querySelector('[data-uspecsui-host]');
   var device = document.querySelector('[data-uspecsui-device]');
   var screen = device && device.querySelector('[data-uspecsui-screen]');
@@ -270,11 +271,34 @@ pub(in crate::app) const DRAWING_SCRIPT: &str = r#"(function () {
     var sideways = document.documentElement.scrollWidth > document.documentElement.clientWidth ? 18 : 0;
     parent.postMessage({ uspecsuiDrawing: id, height: Math.ceil(document.body.getBoundingClientRect().height) + sideways, scale: scale, fit: zoom === 'fit' }, '*');
   }
+  window.addEventListener('message', function (event) {
+    var told = event.data && event.data.uspecsuiZoom;
+    if (!told) return;
+    told = told === 'fit' ? told : Number(told);
+    if (told === zoom) return;
+    zoom = told;
+    fit();
+  });
+  // A step for each notch of the wheel, 33 at the largest zoom of the window, or for as much of a pinch
+  window.addEventListener('wheel', function (event) {
+    if (!event.ctrlKey && !event.metaKey) return;
+    event.preventDefault();
+    turned += event.deltaY;
+    if (Math.abs(turned) < 30) return;
+    parent.postMessage({ uspecsuiDrawing: id, by: turned < 0 ? 1 : -1 }, '*');
+    turned = 0;
+  }, { passive: false });
+  window.addEventListener('keydown', function (event) {
+    if ((!event.ctrlKey && !event.metaKey) || event.altKey || !/^[-+=_0]$/.test(event.key)) return;
+    event.preventDefault();
+    parent.postMessage({ uspecsuiKey: event.key }, '*');
+  });
   window.addEventListener('load', fit);
   window.addEventListener('resize', fit);
   setTimeout(fit, 250);
   setTimeout(fit, 1000);
   fit();
+  parent.postMessage({ uspecsuiDrawing: id, ready: true }, '*');
 })();"#;
 
 /// A problem, where it is, the rule it breaks, and its message; on the page of the product, with the item that holds it.

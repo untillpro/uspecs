@@ -1,0 +1,103 @@
+win-er-diagram {
+  position: absolute;
+  top: var(--space-8);
+  right: var(--space-8);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  width: var(--size-page-window-w);
+  height: var(--size-page-window-h);
+  overflow: hidden;
+  border: var(--size-line) solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--canvas);
+  box-shadow: var(--shadow-dialog);
+}
+win-er-diagram[hidden] {
+  display: none;
+}
+win-er-diagram .title {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--titlebar-h);
+  padding: 0 var(--space-3);
+  background: var(--chrome);
+  font-size: var(--font-size-small);
+}
+win-er-diagram .title span {
+  flex: 1;
+}
+win-er-diagram .bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: var(--size-line) solid var(--line);
+}
+win-er-diagram .tools {
+  display: flex;
+  gap: var(--space-0-5);
+  margin-left: auto;
+}
+win-er-diagram .tool {
+  display: grid;
+  place-items: center;
+  width: var(--size-control);
+  height: var(--size-control);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+win-er-diagram .tool:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+win-er-diagram .view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+win-er-diagram .view > svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+/* What its colours mean */
+win-er-diagram .foot {
+  display: flex;
+  flex: none;
+  gap: var(--space-4);
+  padding: var(--space-1-5) var(--space-3);
+  border-top: var(--size-line) solid var(--line);
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+}
+win-er-diagram .foot span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+win-er-diagram .foot i {
+  width: var(--space-4);
+  height: var(--space-3);
+  border: var(--size-line) solid var(--accent);
+  border-radius: var(--radius-xs);
+  background: var(--accent-weak);
+}
+win-er-diagram .foot i.other {
+  border-color: var(--text-faint);
+  background: var(--neutral-weak);
+}
+win-er-diagram .foot i.hit {
+  border-width: var(--size-focus);
+}

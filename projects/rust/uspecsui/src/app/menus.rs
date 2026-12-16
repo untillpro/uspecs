@@ -11,7 +11,9 @@ pub(super) use manage::*;
 pub(super) fn open_context(controls: Controls, x: f64, y: f64, page: Page, on: MenuOn) {
     controls.close_menus();
     let window = dioxus::desktop::window();
-    let width = window.inner_size().to_logical::<f64>(window.scale_factor()).width;
+    // In the units of the page, as the point is, of which a window zoomed holds fewer
+    let zoom = consume_context::<State>().settings.peek().zoom.scale();
+    let width = window.inner_size().to_logical::<f64>(window.scale_factor()).width / zoom;
     let mut context = controls.context;
     context.set(Some(ContextMenu { x, y, page, on, flip: x + 480.0 > width }));
 }
@@ -64,139 +66,143 @@ pub(super) fn PageMenu() -> Element {
     let (on_now, on_picked, on_editor) = (menu.page.clone(), menu.page.clone(), menu.page.clone());
     let sub_class = if menu.flip { "sh-menu sub left" } else { "sh-menu sub" };
     rsx! {
+        // At the point clicked, or as near to it as leaves the menu whole in the window
         div {
-            class: "sh-menu context",
-            role: "menu",
-            style: "left: {menu.x}px; top: {menu.y}px",
-            onclick: move |event| event.stop_propagation(),
-            if let Some(at) = tab {
-                div {
-                    class: if can_close { "mi" } else { "mi off" },
-                    role: "menuitem",
-                    onmouseenter: move |_| remote.set(false),
-                    onclick: move |_| {
-                        if can_close {
-                            controls.close_menus();
-                            state.close_tab(at);
-                        }
-                    },
-                    "Close"
-                }
-                div {
-                    class: if can_close_others { "mi" } else { "mi off" },
-                    role: "menuitem",
-                    onmouseenter: move |_| remote.set(false),
-                    onclick: move |_| {
-                        if can_close_others {
-                            controls.close_menus();
-                            state.close_around(at, Around::Others);
-                        }
-                    },
-                    "Close Others"
-                }
-                div {
-                    class: if can_close_right { "mi" } else { "mi off" },
-                    role: "menuitem",
-                    onmouseenter: move |_| remote.set(false),
-                    onclick: move |_| {
-                        if can_close_right {
-                            controls.close_menus();
-                            state.close_around(at, Around::Right);
-                        }
-                    },
-                    "Close to the Right"
-                }
-                hr {}
-                div {
-                    class: "mi",
-                    role: "menuitem",
-                    onmouseenter: move |_| remote.set(false),
-                    onclick: move |_| {
-                        controls.close_menus();
-                        state.set_pinned(at, !pinned);
-                    },
-                    if pinned { "Unpin" } else { "Pin" }
-                }
-                if known { hr {} }
-            }
-            if menu.on == MenuOn::Page {
-                div {
-                    class: if can_go_back { "mi" } else { "mi off" },
-                    role: "menuitem",
-                    onmouseenter: move |_| remote.set(false),
-                    onclick: move |_| {
-                        if can_go_back {
-                            controls.close_menus();
-                            state.go_back();
-                        }
-                    },
-                    "Back"
-                    span { class: "kbd", "{back}" }
-                }
-                div {
-                    class: if can_go_forward { "mi" } else { "mi off" },
-                    role: "menuitem",
-                    onmouseenter: move |_| remote.set(false),
-                    onclick: move |_| {
-                        if can_go_forward {
-                            controls.close_menus();
-                            state.go_forward();
-                        }
-                    },
-                    "Forward"
-                    span { class: "kbd", "{forward}" }
-                }
-                if known { hr {} }
-            }
-            if known {
-                div {
-                    class: if remote_open { "mi on" } else { "mi" },
-                    role: "menuitem",
-                    "aria-haspopup": "menu",
-                    onmouseenter: move |_| remote.set(true),
-                    onclick: move |_| remote.set(true),
-                    "Open on Remote (Web)"
-                    span { class: "chev", {icon("twisty")} }
-                    if remote_open {
-                        div { class: "{sub_class}", role: "menu",
-                            div {
-                                class: "mi",
-                                role: "menuitem",
-                                title: "On the branch that the checkout tracks",
-                                onclick: move |event| {
-                                    event.stop_propagation();
-                                    controls.close_menus();
-                                    open_on_remote(state, on_now.clone());
-                                },
-                                "Open {thing} on Remote"
+            class: "sh-menu-place",
+            style: "grid-template: minmax(0, {menu.y}px) auto 1fr / minmax(0, {menu.x}px) auto 1fr",
+            div {
+                class: "sh-menu context",
+                role: "menu",
+                onclick: move |event| event.stop_propagation(),
+                if let Some(at) = tab {
+                    div {
+                        class: if can_close { "mi" } else { "mi off" },
+                        role: "menuitem",
+                        onmouseenter: move |_| remote.set(false),
+                        onclick: move |_| {
+                            if can_close {
+                                controls.close_menus();
+                                state.close_tab(at);
                             }
-                            div {
-                                class: "mi",
-                                role: "menuitem",
-                                title: "On a branch or a tag picked",
-                                onclick: move |event| {
-                                    event.stop_propagation();
-                                    controls.close_menus();
-                                    pick_remote(state, controls, on_picked.clone());
-                                },
-                                "Open {thing} on Remote From…"
+                        },
+                        "Close"
+                    }
+                    div {
+                        class: if can_close_others { "mi" } else { "mi off" },
+                        role: "menuitem",
+                        onmouseenter: move |_| remote.set(false),
+                        onclick: move |_| {
+                            if can_close_others {
+                                controls.close_menus();
+                                state.close_around(at, Around::Others);
+                            }
+                        },
+                        "Close Others"
+                    }
+                    div {
+                        class: if can_close_right { "mi" } else { "mi off" },
+                        role: "menuitem",
+                        onmouseenter: move |_| remote.set(false),
+                        onclick: move |_| {
+                            if can_close_right {
+                                controls.close_menus();
+                                state.close_around(at, Around::Right);
+                            }
+                        },
+                        "Close to the Right"
+                    }
+                    hr {}
+                    div {
+                        class: "mi",
+                        role: "menuitem",
+                        onmouseenter: move |_| remote.set(false),
+                        onclick: move |_| {
+                            controls.close_menus();
+                            state.set_pinned(at, !pinned);
+                        },
+                        if pinned { "Unpin" } else { "Pin" }
+                    }
+                    if known { hr {} }
+                }
+                if menu.on == MenuOn::Page {
+                    div {
+                        class: if can_go_back { "mi" } else { "mi off" },
+                        role: "menuitem",
+                        onmouseenter: move |_| remote.set(false),
+                        onclick: move |_| {
+                            if can_go_back {
+                                controls.close_menus();
+                                state.go_back();
+                            }
+                        },
+                        "Back"
+                        span { class: "kbd", "{back}" }
+                    }
+                    div {
+                        class: if can_go_forward { "mi" } else { "mi off" },
+                        role: "menuitem",
+                        onmouseenter: move |_| remote.set(false),
+                        onclick: move |_| {
+                            if can_go_forward {
+                                controls.close_menus();
+                                state.go_forward();
+                            }
+                        },
+                        "Forward"
+                        span { class: "kbd", "{forward}" }
+                    }
+                    if known { hr {} }
+                }
+                if known {
+                    div {
+                        class: if remote_open { "mi on" } else { "mi" },
+                        role: "menuitem",
+                        "aria-haspopup": "menu",
+                        onmouseenter: move |_| remote.set(true),
+                        onclick: move |_| remote.set(true),
+                        "Open on Remote (Web)"
+                        span { class: "chev", {icon("twisty")} }
+                        if remote_open {
+                            div { class: "{sub_class}", role: "menu",
+                                div {
+                                    class: "mi",
+                                    role: "menuitem",
+                                    title: "On the branch that the checkout tracks",
+                                    onclick: move |event| {
+                                        event.stop_propagation();
+                                        controls.close_menus();
+                                        open_on_remote(state, on_now.clone());
+                                    },
+                                    "Open {thing} on Remote"
+                                }
+                                div {
+                                    class: "mi",
+                                    role: "menuitem",
+                                    title: "On a branch or a tag picked",
+                                    onclick: move |event| {
+                                        event.stop_propagation();
+                                        controls.close_menus();
+                                        pick_remote(state, controls, on_picked.clone());
+                                    },
+                                    "Open {thing} on Remote From…"
+                                }
                             }
                         }
                     }
                 }
-            }
-            if local {
-                if !known && menu.on != MenuOn::Row { hr {} }
-                div {
-                    class: "mi",
-                    role: "menuitem",
-                    title: "In what the system opens it with",
-                    onmouseenter: move |_| remote.set(false),
-                    onclick: move |_| {
-                        controls.close_menus();
-                        open_in_editor(state, on_editor.clone());
-                    },
-                    "Open in Editor"
+                if local {
+                    if !known && menu.on != MenuOn::Row { hr {} }
+                    div {
+                        class: "mi",
+                        role: "menuitem",
+                        title: "In what the system opens it with",
+                        onmouseenter: move |_| remote.set(false),
+                        onclick: move |_| {
+                            controls.close_menus();
+                            open_in_editor(state, on_editor.clone());
+                        },
+                        "Open in Editor"
+                    }
                 }
             }
         }

@@ -40,7 +40,8 @@ customElements.define('win-spec-tree', component(function (element) {
 // SpecTree with the hub whole: a tree with `hub`, the name of the hub, is drawn by this, not by `win-spec-tree` above: the line of the hub, its name, and
 // Collapse all, then its rows, `depth | kind | id | name | end | open`: a row `section` a head of the hub, `s` a kind of the Library, `dv` or `d>`
 // a folder of a project open or closed and `file` a file of it, each with the component it is of as its name, `· Tabs`, `hit` a line of a file that the search by contents found, its number and its text, `v` or `>`
-// a group open or closed, a section starred with `*` as its sixth cell, `fv` or `f>` the topic of a rule set, its text alone, muted, with no icon, open or closed, and an item with `v` or `>` as its sixth cell, such as a product, one that opens; `closed` names the sections drawn
+// a group open or closed, a section starred with `*` as its sixth cell, `fv` or `f>` the topic of a rule set, its text alone, muted, with no icon, open or closed, and an item with `v` or `>` as its sixth cell, such as a product, or an entity with what it owns under it, one that opens, or with `-`, one that does not
+// in a model where some do, which keeps the place of their arrow; `closed` names the sections drawn
 // closed, and `selected` the row of the page open, by its ID, or by its kind and its ID when two share it; a click on a section, a group, or a
 // product folds it, and Collapse all closes every row under the sections, the kinds of the Library aside; the kind tiles get their realm by kind
 (function () {
@@ -98,7 +99,7 @@ customElements.define('win-spec-tree', component(function (element) {
         html += '<div class="row group topic" data-depth="' + depth + '" data-open="' + (kind === 'fv') + '">' + pad + twisty(kind === 'fv') +
           '<span>' + marked(id) + '</span><span class="end">' + tail + '</span></div>';
       } else if (kind === 'v' || kind === '>' || kind === 's') {
-        html += '<div class="row group" data-depth="' + depth + '" data-open="' + (kind !== '>') + '"' + (kind === 's' ? ' data-kind-of-library' : '') + '>' + pad + twisty(kind !== '>') + icon('folder') +
+        html += '<div class="row group' + (kind !== 's' && id === selected ? ' selected' : '') + '" data-depth="' + depth + '" data-open="' + (kind !== '>') + '"' + (kind === 's' ? ' data-kind-of-library' : '') + '>' + pad + twisty(kind !== '>') + icon('folder') +
           '<span>' + marked(id) + '</span><span class="end">' + tail + '</span></div>';
       } else if (kind === 'pv' || kind === 'p>') {
         html += '<div class="row group part' + ('part ' + project + ' ' + id === selected ? ' selected' : '') + '" data-depth="' + depth + '" data-open="' + (kind === 'pv') + '">' + pad + twisty(kind === 'pv') +
@@ -125,7 +126,7 @@ customElements.define('win-spec-tree', component(function (element) {
         }
         tail = marks + tail;
         html += '<div class="row item' + (id === selected || kind + ' ' + id === selected ? ' selected' : '') + '" data-depth="' + depth + '" data-key="' + escape(kind + ' ' + id) + '"' + (opens ? ' data-open="' + (open === 'v') + '"' : '') + '>' + pad +
-          (opens ? twisty(open === 'v') : '') + '<win-kind-tile kind="' + escape(kind) + '"></win-kind-tile><span class="id">' + marked(id) + '</span><span class="name">' + marked(name) +
+          (opens ? twisty(open === 'v') : open === '-' ? '<span class="no-arrow"></span>' : '') + '<win-kind-tile kind="' + escape(kind) + '"></win-kind-tile><span class="id">' + marked(id) + '</span><span class="name">' + marked(name) +
           '</span><span class="end">' + tail + '</span></div>';
       }
     });

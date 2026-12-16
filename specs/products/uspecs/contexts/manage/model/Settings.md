@@ -1,6 +1,6 @@
 # Settings
 
-What the analyst chooses for every window of uspecsui: its look, its appearance, and the colours of the icons of the folders.
+What the analyst chooses for every window of uspecsui: its look, its appearance, the colours of the icons of the folders, and its zoom.
 
 - status: approved
 - type: Entity
@@ -9,6 +9,7 @@ What the analyst chooses for every window of uspecsui: its look, its appearance,
   - look: one of `Warm`, `CodeEditor`; `Warm` at first
   - appearance: one of `System`, `Light`, `Dark`; `System` at first, which is dark when the system says nothing
   - folder_icons: one of `Muted`, `ByRealm`; `Muted` at first
+  - zoom: integer, how large the windows show everything, in percent, from 50 to 300; 100 at first
 
 Kept apart from the state, so that a setting is never lost with the state of a window, nor the state taken for a setting.
 

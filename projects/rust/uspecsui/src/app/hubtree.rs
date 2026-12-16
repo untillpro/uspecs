@@ -272,7 +272,7 @@ impl HubView<'_> {
         if !open || self.searching() || self.listing() {
             return None;
         }
-        fold_button(self.state, self.expanded, own.map(str::to_string), under, name)
+        fold_button(self.state, self.expanded, own.map(str::to_string), under, false, name)
     }
 
     /// The rows that match, of the sections of the specifications hub.

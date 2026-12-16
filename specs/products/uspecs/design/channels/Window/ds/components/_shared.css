@@ -14,6 +14,8 @@ win-glossary .i,
 win-manage-menu .i,
 win-notification .i,
 win-page-window .i,
+win-er-diagram .i,
+win-er-preview .i,
 win-page-sections .i,
 win-page-section .i,
 win-progress-list .i,
@@ -34,4 +36,109 @@ win-frame .count {
   background: var(--warning-weak);
   color: var(--warning);
   font-size: var(--font-size-caps);
+}
+/* The ER diagram of a model, in its window and in the preview of it on its page: the filter, its counts, and the diagram that both draw */
+/* The filter: its box in the accent while it narrows the diagram, and its ×, which clears it */
+win-er-diagram .box,
+win-er-preview .box {
+  display: flex;
+  flex: 0 1 calc(var(--size-menu-w) * 1.4);
+  align-items: center;
+  gap: var(--space-1-5);
+  min-width: 0;
+  height: var(--size-input);
+  padding: 0 var(--space-2);
+  border: var(--size-line) solid var(--line-strong);
+  border-radius: var(--radius-md);
+  color: var(--text-faint);
+}
+win-er-diagram .box:focus-within,
+win-er-preview .box:focus-within,
+win-er-diagram .box.on,
+win-er-preview .box.on {
+  border-color: var(--accent);
+}
+win-er-diagram .box:not(.on) .clear,
+win-er-preview .box:not(.on) .clear {
+  visibility: hidden;
+}
+win-er-diagram .clear,
+win-er-preview .clear {
+  display: grid;
+  cursor: pointer;
+}
+win-er-diagram input,
+win-er-preview input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+  font: var(--font-size-body) var(--font-sans);
+}
+win-er-diagram .counts,
+win-er-preview .counts {
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+  white-space: nowrap;
+}
+win-er-diagram .none,
+win-er-preview .none {
+  padding: var(--space-8);
+  color: var(--text-muted);
+  text-align: center;
+}
+/* The diagram: the entities of the model in the accent, those of another one in grey, the matches with a thick border */
+win-er-diagram .entity,
+win-er-preview .entity {
+  cursor: pointer;
+}
+win-er-diagram .entity rect,
+win-er-preview .entity rect {
+  fill: var(--accent-weak);
+  stroke: var(--accent);
+}
+win-er-diagram .entity.other rect,
+win-er-preview .entity.other rect {
+  fill: var(--neutral-weak);
+  stroke: var(--text-faint);
+}
+win-er-diagram .entity.hit rect,
+win-er-preview .entity.hit rect {
+  stroke-width: 3;
+}
+win-er-diagram .entity:hover rect,
+win-er-preview .entity:hover rect {
+  stroke: var(--text);
+}
+win-er-diagram .entity text,
+win-er-preview .entity text {
+  fill: var(--text);
+  font: var(--font-size-small) var(--font-sans);
+  text-anchor: middle;
+}
+win-er-diagram .entity.other text,
+win-er-preview .entity.other text {
+  fill: var(--text-muted);
+}
+win-er-diagram .line,
+win-er-preview .line {
+  fill: none;
+  stroke: var(--text-faint);
+}
+win-er-diagram .end,
+win-er-preview .end {
+  fill: var(--canvas);
+  stroke: var(--text-muted);
+}
+win-er-diagram text.label,
+win-er-preview text.label {
+  fill: var(--text-muted);
+  stroke: var(--canvas);
+  stroke-width: 4;
+  paint-order: stroke;
+  font: var(--font-size-caps) var(--font-sans);
+  text-anchor: middle;
 }

@@ -10,7 +10,7 @@
 //! window stayed white.
 
 use std::borrow::Cow;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::path::{Component, Path, PathBuf};
 use std::rc::{Rc, Weak};
@@ -23,6 +23,10 @@ use dioxus::prelude::*;
 thread_local! {
     /// The windows open, by the page they show, so that a page opens in one window at most.
     static WINDOWS: RefCell<HashMap<PathBuf, Weak<DesktopService>>> = RefCell::new(HashMap::new());
+    /// How large they show the page, 1 as it is.
+    static ZOOM: Cell<f64> = const { Cell::new(1.0) };
+    /// Whether the main window is closed.
+    static CLOSED: Cell<bool> = const { Cell::new(false) };
 }
 
 /// Opens a page of the folder of a product, by its path in it, and what follows `#`, such as the named drawing that an anatomy opens at,
@@ -37,7 +41,7 @@ pub fn open(root: &Path, page: &str, title: &str) {
     }
     let served = workspace_of(root);
     let page = served_page(root, &served, page);
-    let props = PageWindowProps { root: root.to_path_buf(), page, fragment };
+    let props = PageWindowProps { opened: key, root: root.to_path_buf(), page, fragment };
     let dom = VirtualDom::new_with_props(PageWindow, props);
     let window = WindowBuilder::new().with_title(format!("{title} · uspecsui")).with_inner_size(LogicalSize::new(1200.0, 860.0));
     let config = Config::new()
@@ -45,15 +49,36 @@ pub fn open(root: &Path, page: &str, title: &str) {
         .with_data_directory(crate::data_dir())
         .with_menu(None)
         .with_custom_protocol("anatomy", move |_webview, request| respond(&served, request.uri().path()));
-    let pending = dioxus::desktop::window().new_window(dom, config);
-    spawn(async move {
-        let window = pending.resolve().await;
-        WINDOWS.with(|windows| windows.borrow_mut().insert(key, Rc::downgrade(&window)));
-    });
+    // It tells its own window as it starts
+    drop(dioxus::desktop::window().new_window(dom, config));
+}
+
+/// Takes the window that a page starts in, zoomed as the main one; the main window closed meanwhile, it closes too.
+fn started(key: PathBuf) {
+    let window = dioxus::desktop::window();
+    if CLOSED.get() {
+        window.close();
+        return;
+    }
+    zoom(&window);
+    WINDOWS.with(|windows| windows.borrow_mut().insert(key, Rc::downgrade(&window)));
+}
+
+/// Zooms every window of a page, and those opened later, as the main window is.
+pub fn zoom_all(scale: f64) {
+    ZOOM.set(scale);
+    WINDOWS.with(|windows| windows.borrow().values().filter_map(Weak::upgrade).for_each(|window| zoom(&window)));
+}
+
+fn zoom(window: &DesktopService) {
+    if let Err(error) = window.webview.zoom(ZOOM.get()) {
+        tracing::error!("the window of a page was not zoomed: {error}");
+    }
 }
 
 /// Closes every window of a page, as the main window closes, so that none keeps the app running alone.
 pub fn close_all() {
+    CLOSED.set(true);
     let open: Vec<Rc<DesktopService>> = WINDOWS.with(|windows| windows.borrow_mut().drain().filter_map(|(_, window)| window.upgrade()).collect());
     for window in open {
         window.close();
@@ -71,7 +96,8 @@ const SERVED: &str = "anatomy://localhost";
 /// that the paths in it, such as `../../../ds/tokens.css` or `../../../../../../library/design-systems/<name>/tokens.css`, find their
 /// files; drawn again as a file of the design of the product, `root`, changes.
 #[component]
-fn PageWindow(root: PathBuf, page: String, fragment: String) -> Element {
+fn PageWindow(opened: PathBuf, root: PathBuf, page: String, fragment: String) -> Element {
+    use_hook(move || started(opened));
     let mut version = use_signal(|| 0u64);
     use_future(move || {
         let design = root.join("design");

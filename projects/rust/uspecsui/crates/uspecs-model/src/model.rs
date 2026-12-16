@@ -6,6 +6,7 @@ use std::path::PathBuf;
 use crate::design::Design;
 use crate::md::{folder_of, joined, Block, Bullet};
 use crate::progress::{GoalProgress, UseCaseProgress};
+use crate::relations::Reference;
 
 /// The kinds of item, as `uspecs.py` names them; a use case is `UseCase` here, `UC` there.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -462,6 +463,9 @@ pub struct Model {
     pub links_in: Vec<Vec<usize>>,
     /// Per Entity, its states.
     pub states: HashMap<usize, Vec<StateRow>>,
+    /// Per element of a model that is a part of another one, that one (Item-BR-3); and per Entity, the entities that its fields link.
+    pub under: HashMap<usize, usize>,
+    pub references: HashMap<usize, Vec<Reference>>,
     /// Per use case, and per goal, how far it is, worked out from the flags of its Scenarios.
     pub use_cases: HashMap<usize, UseCaseProgress>,
     pub goals: HashMap<usize, GoalProgress>,

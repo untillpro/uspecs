@@ -27,7 +27,7 @@ pub(in crate::app) fn product_row(view: &View, group: &Group) -> Element {
     let pointed = target.clone();
     let (todos, problems) = (model.todo_count(), model.problems.len());
     let (todo_product, problem_product) = (view.product.to_string(), view.product.to_string());
-    let fold = (!filtering && open).then(|| fold_button(state, view.expanded, Some(key.clone()), vec![format!("{}:", view.product)], &title)).flatten();
+    let fold = (!filtering && open).then(|| fold_button(state, view.expanded, Some(key.clone()), vec![format!("{}:", view.product)], false, &title)).flatten();
     rsx! {
         div { key: "{key}", class: "group",
             div {
@@ -147,7 +147,6 @@ pub(in crate::app) fn group_view(view: &View, group: &Group, depth: usize, withi
     let open = if !view.filter.text.is_empty() || listing { true } else { view.expanded.contains(&group.key) };
     let inner = view.filter.inner(group, within);
     let starred = view.star_groups.contains(&group.key);
-    let fold = (!filtering && open).then(|| fold_button(state, view.expanded, Some(group.key.clone()), vec![format!("{}/", group.key)], &group.title)).flatten();
     let key = group.key.clone();
     let toggle = group.key.clone();
     let title = group.title.clone();
@@ -161,7 +160,14 @@ pub(in crate::app) fn group_view(view: &View, group: &Group, depth: usize, withi
     let tone = tone(&status);
     let twisty = if open { "twisty-open" } else { "twisty" };
     let indent = 4 + depth * 12;
-    let rows: Vec<usize> = group.rows.iter().copied().filter(|&index| view.filter.matches(model, view.product, index, inner)).collect();
+    // The rows of its items, and the Collapse of an element of a model with an element open under it, as a group has one
+    let shut = |index: usize| is_shut(view.expanded, &key_of(model, index));
+    let whole = !filtering || view.filter.whole(inner);
+    let rows = shown_rows(model, &group.rows, whole, |index| view.filter.matches(model, view.product, index, inner), shut);
+    let open_under = |index: usize| rows.iter().any(|&(other, under)| under == Under::Open && model.over(other).contains(&index));
+    let folds: Vec<Option<Element>> = rows.iter().map(|&(index, under)| (under == Under::Open && open_under(index)).then(|| parts_fold(view, &group.rows, index))).collect();
+    let parts_open = rows.iter().any(|&(_, under)| under == Under::Open);
+    let fold = (!filtering && open).then(|| fold_button(state, view.expanded, Some(group.key.clone()), vec![format!("{}/", group.key)], parts_open, &group.title)).flatten();
     // A Context is marked by its kind tile, a Feature by its own, and a folder or a group by the icon of a folder
     let mark = match (group.head, group.feature) {
         (Some(head), _) => kind_tile(model, head, false),
@@ -201,8 +207,8 @@ pub(in crate::app) fn group_view(view: &View, group: &Group, depth: usize, withi
                 }
                 if !rows.is_empty() {
                     ul { class: "rows",
-                        for index in rows {
-                            {row(view, index, depth + 1)}
+                        for ((index, under), fold) in rows.into_iter().zip(folds) {
+                            {row(view, index, depth + 1 + model.over(index).len(), under, fold)}
                         }
                     }
                 }
@@ -211,7 +217,9 @@ pub(in crate::app) fn group_view(view: &View, group: &Group, depth: usize, withi
     }
 }
 
-pub(in crate::app) fn row(view: &View, index: usize, depth: usize) -> Element {
+/// The row of an item, an element of a model with its parts under it having an arrow before its tile, which opens and closes them, and
+/// the Collapse of these, if one of them is open.
+pub(in crate::app) fn row(view: &View, index: usize, depth: usize, under: Under, collapse: Option<Element>) -> Element {
     let state = view.state;
     let item = &view.model.items[index];
     // The row shows the qualified ID, but an item of the design its own, as its folder names its channel; its page, its star, and its
@@ -236,7 +244,14 @@ pub(in crate::app) fn row(view: &View, index: usize, depth: usize) -> Element {
     let matches = found.as_ref().map_or(0, |found| found.matches(&text));
     let lines = found.map(|found| found.lines).unwrap_or_default();
     let folded = view.folded.contains(&key);
-    let twisty = if folded { "twisty" } else { "twisty-open" };
+    // The arrow folds the lines found, if any, else the parts under it, which the filter keeps open
+    let has_lines = !lines.is_empty();
+    let twisty = match under {
+        _ if has_lines => Some(if folded { "twisty" } else { "twisty-open" }),
+        Under::Nothing => None,
+        Under::Closed => Some("twisty"),
+        Under::Open | Under::Filtered => Some("twisty-open"),
+    };
     let fold = key.clone();
     let mut folds = state.folded;
     let in_row = view.filter.found_in(view.product, index).map_or(0, |found| found.in_row);
@@ -268,17 +283,22 @@ pub(in crate::app) fn row(view: &View, index: usize, depth: usize) -> Element {
                 class: "tw",
                 onclick: move |event| {
                     event.stop_propagation();
-                    let mut folds = folds.write();
-                    if !folds.remove(&fold) {
-                        folds.insert(fold.clone());
+                    if has_lines {
+                        let mut folds = folds.write();
+                        if !folds.remove(&fold) {
+                            folds.insert(fold.clone());
+                        }
+                    } else if matches!(under, Under::Open | Under::Closed) {
+                        state.toggle(&format!("{CLOSED}{fold}"));
                     }
                 },
-                if !lines.is_empty() { {icon(twisty)} }
+                if let Some(twisty) = twisty { {icon(twisty)} }
             }
             {kind_tile(view.model, index, false)}
             span { class: "id", {highlighted(&qid, &text)} }
             span { class: "nm", {highlighted(&name, &text)} }
             span { class: "end",
+                if let Some(collapse) = collapse { {collapse} }
                 if matches > 0 { span { class: "sh-count", title: "matches", "{matches}" } }
                 if problems > 0 { span { class: "sh-count danger", title: "problems", "{problems}" } }
                 if todos > 0 { span { class: "sh-count warning", title: "open questions, the // TODO marks", "{todos}" } }
@@ -314,26 +334,40 @@ pub(in crate::app) fn hit_row(state: State, key: &str, line: &str, text: &str, n
     }
 }
 
+/// The Collapse of an element of a model: it and every element under it closed, of the rows of its group.
+fn parts_fold(view: &View, rows: &[usize], index: usize) -> Element {
+    let (state, model) = (view.state, view.model);
+    let wholes: HashSet<usize> = rows.iter().flat_map(|&row| model.over(row)).filter(|&over| over == index || model.over(over).contains(&index)).collect();
+    let keys: Vec<String> = wholes.into_iter().map(|whole| key_of(model, whole)).collect();
+    collapse_button(&model.items[index].qid, move || state.shut(keys.clone()))
+}
+
 /// Collapse on a row, shown while the mouse is over it: closes the row, `own`, and every row under it, those whose keys begin with
-/// one of `under`; none when no row under it is open, as its twisty then does the same.
-pub(in crate::app) fn fold_button(state: State, expanded: &HashSet<String>, own: Option<String>, under: Vec<String>, name: &str) -> Option<Element> {
-    let open_under = expanded.iter().any(|key| !key.starts_with(CLOSED) && Some(key) != own.as_ref() && under.iter().any(|start| key.starts_with(start.as_str())));
+/// one of `under`; none when no row under it is open, nor, as `parts_open` says, an element of a model with its parts, as its twisty then
+/// does the same.
+pub(in crate::app) fn fold_button(state: State, expanded: &HashSet<String>, own: Option<String>, under: Vec<String>, parts_open: bool, name: &str) -> Option<Element> {
+    let open_under = parts_open
+        || expanded.iter().any(|key| !key.starts_with(CLOSED) && Some(key) != own.as_ref() && under.iter().any(|start| key.starts_with(start.as_str())));
     if !open_under {
         return None;
     }
+    Some(collapse_button(name, move || state.collapse(own.as_deref(), &under)))
+}
+
+fn collapse_button(name: &str, mut collapse: impl FnMut() + 'static) -> Element {
     let label = format!("Collapse {name}: it and every row under it closed");
-    Some(rsx! {
+    rsx! {
         button {
             class: "sh-iconbtn sh-fold",
             title: "{label}",
             aria_label: "{label}",
             onclick: move |event| {
                 event.stop_propagation();
-                state.collapse(own.as_deref(), &under);
+                collapse();
             },
             {icon("collapse-all")}
         }
-    })
+    }
 }
 
 /// The star of an item or of a group, named in its label: filled in `star` when it is starred, and an outline, shown to star it while

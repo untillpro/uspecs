@@ -15,8 +15,8 @@ The analyst opens the page of an item, of a group, or of a product, or of the Li
 
 ## main
 
-1. [`Analyst`] picks an [`Item`], a [`Group`], or a [`Product`], or the [`Library`], a [`RuleSet`], a rule of it, a [`Deliverable`], a [`Project`], or its Architecture, its Scope, or its Rules, a [`Component`] of it, or a file of it: a row of the tree, a link of a page, a crumb of the breadcrumbs, a line that the search found, or an [`OpenQuestion`] or a [`Problem`] in the panel
-2. System shows its page in the [`Tab`] that has it, or in the preview tab, which the next pick reuses, at its top, or at the mark or the match picked, makes a preview tab whose page is picked again a regular tab, and opens the [`Tree`] down to it ([Tab-BR-1], [UC-4-R1], [UC-4-R2], [UC-4-R3], [UC-4-R4], [UC-4-R7], [UC-4-R8], [UC-4-R9], [UC-4-R10], [UC-4-R13], [UC-4-R11], [UC-4-R14], [UC-4-R15])
+1. [`Analyst`] picks an [`Item`], a [`Group`], or a [`Product`], or the [`Library`], a [`RuleSet`], a rule of it, a [`Deliverable`], a [`Project`], or its Architecture, its Scope, or its Rules, a [`Component`] of it, or a file of it: a row of the tree, a link of a page, a box of an ER diagram, a crumb of the breadcrumbs, a line that the search found, or an [`OpenQuestion`] or a [`Problem`] in the panel
+2. System shows its page in the [`Tab`] that has it, or in the preview tab, which the next pick reuses, at its top, or at the mark or the match picked, makes a preview tab whose page is picked again a regular tab, and opens the [`Tree`] down to it ([Tab-BR-1], [UC-4-R1], [UC-4-R2], [UC-4-R3], [UC-4-R4], [UC-4-R7], [UC-4-R8], [UC-4-R9], [UC-4-R10], [UC-4-R13], [UC-4-R11], [UC-4-R14], [UC-4-R15], [UC-4-R16], [UC-4-R17])
    - outcomes: [`Tab`], [`Tree`].open
 
 - ending: success
@@ -100,7 +100,7 @@ The Product page shows the fields of the product, the rule sets of the Library i
 
 ### UC-4-R4: The page of a group
 
-The page of a collection, a topic, or a Context shows its title, the text of its index before its first `##`, and its topics, each with the first sentence of what it holds and its number of items; not its items, which the tree shows under it, as no page lists the items that the tree shows.
+The page of a collection, a topic, or a Context shows its title, the text of its index before its first `##`, and its topics, each with the first sentence of what it holds and its number of items; not its items, which the tree shows under it, as no page lists the items that the tree shows. The page of a model shows what links its entities too, its ER diagram ([UC-4-R16]).
 
 - upstreams:
   - [USPECSUI]
@@ -119,7 +119,7 @@ Each crumb opens its page now, as a link does; the menus come later.
 
 ### UC-4-R6: The design of a product
 
-The page of an interaction context of the design shows its drawing, or each of its named drawings, drawn in a frame of its own by the design system that its channel names, then the extension of it of the channel, with the profile of the channel, in each theme and layout that the design system names, opening in the layout that its channel design names, or else in the first, in a layout that gives the size of its screen laid out at that size inside the plain outline of a device, a rounded dark bezel, one look for any layout, and otherwise at the size its content needs, and fitted to the width of the page, the outline whole, or zoomed from 25% to 200%, and drawn again as their files change; then its parts, each component with what it does there, the steps it serves, and the fields it shows. The page of a component draws it alone, with no outline, as each drawing that places it writes it, a place each in a switch, or, when no drawing places it, inside the components that use it, in their places; the frame of a channel, which each drawing of the channel is whole, is drawn once, empty, with the attributes that the first drawing that places it gives it, and, in a layout that gives the size of its screen, at that size inside the outline of a device, as the drawings of the interaction contexts are. A step of a use case names the interaction contexts that support it, a component its tag, and a channel with a design the folder of its design; a channel names the deliverables that provide it, Delivered by, each linked.
+The page of an interaction context of the design shows its drawing, or each of its named drawings, drawn in a frame of its own by the design system that its channel names, then the extension of it of the channel, with the profile of the channel, in each theme and layout that the design system names, opening in the layout that its channel design names, or else in the first, in a layout that gives the size of its screen laid out at that size inside the plain outline of a device, a rounded dark bezel, one look for any layout, and otherwise at the size its content needs, and fitted to the width of the page, the outline whole, or zoomed ([R-UX-3]), and drawn again as their files change; then its parts, each component with what it does there, the steps it serves, and the fields it shows. The page of a component draws it alone, with no outline, as each drawing that places it writes it, a place each in a switch, or, when no drawing places it, inside the components that use it, in their places; the frame of a channel, which each drawing of the channel is whole, is drawn once, empty, with the attributes that the first drawing that places it gives it, and, in a layout that gives the size of its screen, at that size inside the outline of a device, as the drawings of the interaction contexts are. A step of a use case names the interaction contexts that support it, a component its tag, and a channel with a design the folder of its design; a channel names the deliverables that provide it, Delivered by, each linked.
 
 - upstreams:
   - [Maxim]
@@ -194,7 +194,7 @@ The page of a deliverable shows its kind, how it is delivered, the projects it i
 
 ### UC-4-R14: A diagram of Mermaid
 
-A fenced block of Mermaid, ```` ```mermaid ````, on any page, in the body of an item or in the text of a page of the specifications hub, such as the `## Flows` of a project or a subsystem, or the flows of a deliverable, is drawn as its diagram, as GitHub draws it, in the theme of Mermaid of the appearance, `default` when it is light and `dark` when it is dark, its edges curved, in the face of the page, and drawn again when its text or the appearance changes; no wider than the page, scaled down to it, and centred; with its `classDef` styles. A block that Mermaid cannot read shows its text as code, as written, and under it, muted, `The diagram could not be drawn:` and why. A diagram drawn has its tools at its top right on a hover, as GitHub has them, [`Window/Diagram`]: Expand opens it over the window, fit to it, where the wheel zooms it at the pointer, a drag moves it, Zoom out, Zoom in, and Fit, or `-`, `+`, and `0`, zoom it and fit it again, and Escape, its close, or a click outside closes it; Copy copies its text.
+A fenced block of Mermaid, ```` ```mermaid ````, on any page, in the body of an item or in the text of a page of the specifications hub, such as the `## Flows` of a project or a subsystem, or the flows of a deliverable, is drawn as its diagram, as GitHub draws it, in the theme of Mermaid of the appearance, `default` when it is light and `dark` when it is dark, its edges curved, in the face of the page, and drawn again when its text or the appearance changes; no wider than the page, scaled down to it, and centred; with its `classDef` styles. A block that Mermaid cannot read shows its text as code, as written, and under it, muted, `The diagram could not be drawn:` and why. A diagram drawn is zoomed and moved in its place ([R-UX-3]), and has its tools at its top right on a hover, [`Window/Diagram`]: Zoom out, Zoom in, and Fit; Expand opens it over the window, fit to it, where it is zoomed too, and Escape, its close, or a click outside closes it; Copy copies its text.
 
 - upstreams:
   - [Maxim]
@@ -217,6 +217,39 @@ Three sections list it, a row each, which a click opens to the rows under it, or
 - Scenarios, on the page of a use case: each Scenario, by the order of the page, with the paths and the requirements that it checks, e.g. `2a` or `R1`, its name, and its word; and each path with none, its condition, and `no Scenario`, or `no Scenario of the whole path` when only its steps have one
 
 A row of a use case shows its count, e.g. `2 of 3 Scenarios`, and, before it, what the count leaves out: its status when it is not approved, how many of its Scenarios are verified, and how many of its paths have no Scenario, for which it is not implemented though every Scenario of it is. Find in the page finds the text of a folded row, and unfolds the rows over it. The window flags no Scenario, as its file does: the engineers set `@implemented`, as the last step of the plan of a change, and quality assurance `@verified`.
+
+### UC-4-R16: The page of a model
+
+The page of a model that has an entity, that of a Context or of the product, shows a preview of its ER diagram ([UC-4-R17]), in a section of its own, ER diagram, after its text and before its topics: the diagram whole, fit to the width of the page and at most 420 pixels high, and over it its filter, how many entities and links it shows, its zoom ([R-UX-3]), and the button Open in a window. A click on a box opens the page of its entity, and one beside the boxes nothing; the button alone opens the diagram in its window, with the filter of the preview.
+
+- upstreams: [Maxim]
+- status: approved
+
+The preview keeps its height while its filter narrows it, so that the page stays still as one types, and its filter while uspecsui is open, so that Back from the page of an entity shows it as it was left. The tree shows which entities form one whole ([R-5]), so the page has no list of them.
+
+### UC-4-R17: The ER diagram of a model
+
+The ER diagram of a model shows how its entities link each other, and those of other models: a box per entity, its name its ID, one of another model in grey, with its Context before it, `menu/Article`; and a line per two entities that a field links, from the one that has the field, named by the field, with how many it links at its end. A field links an entity when its type names it. A filter narrows the diagram, and it opens in a window of its own, one per model, where a click on a box opens the page of its entity in the main window, while the diagram stays as it is.
+
+- upstreams: [Maxim]
+- status: approved
+
+What the diagram shows:
+
+- The fields that link the same two entities share one line, named by all of them, `created_by, closed_by`
+- No line between an owner and what it owns, in either direction, as the tree shows those ([R-5]); one between two parts of the same whole stays, as neither owns the other
+- The links that its own entities make, and none that the entities of another model make to them
+- A value object has no box: what it links is linked by the entity that holds it, its line named by the path of the field, `lines.article`, and many when the value object is held many times
+- An enum, a lookup, and any other element have no box
+
+Its filter, the same in the preview and in the window:
+
+- Shows the entities whose name, with the Context of one of another model, holds the text, case aside, each with a thick border, and those that they link or that link them, with the lines between a match and these alone; the text in quotes, `"Order"`, matches the entity of that name alone, where `Order` matches `OrderLine` too
+- Says how many it shows of how many, `3 of 9 entities · 2 of 7 links`, or that no entity matches; Escape or its × clears it
+
+Its window stands beside the main one, as the window of an anatomy does ([UC-4-R6]), named by its model, `sales · ER diagram · uspecsui`; opened again, it comes to the front, with the filter of the preview, and from then on each has its own. The diagram is zoomed and moved there ([R-UX-3]), and Fit shows it whole, as it is when it opens, when its filter changes, and as the window is sized, until one zooms or moves it. It is drawn again when the specification or the appearance changes, and closes with the main window.
+
+Both draw it with the Mermaid that ships inside the app ([UC-4-R14]), in the colours of the look, the boxes of the model in the accent; a click on a box with Ctrl opens its page in a new regular [`Tab`].
 
 [G-1]: ../../../goals/G-1.md
 [USPECSUI]: ../../../origins/USPECSUI.md
@@ -247,9 +280,14 @@ A row of a use case shows its count, e.g. `2 of 3 Scenarios`, and, before it, wh
 [UC-4-R11]: #uc-4-r11-the-page-of-the-architecture-of-a-project
 [UC-4-R14]: #uc-4-r14-a-diagram-of-mermaid
 [UC-4-R15]: #uc-4-r15-how-far-it-is-implemented
+[UC-4-R16]: #uc-4-r16-the-page-of-a-model
+[UC-4-R17]: #uc-4-r17-the-er-diagram-of-a-model
 [Library-BR-2]: ../../hub/model/Library.md#library-br-2-what-is-taken-from-the-library-is-a-link-of-the-page-that-takes-it
 [Project-BR-1]: ../../hub/model/Project.md#project-br-1-a-link-names-the-rule-set-by-its-path
 [UC-4-R12]: #uc-4-r12-the-pages-of-a-component-and-a-file
 [Library-BR-1]: ../../hub/model/Library.md#library-br-1-its-kinds-and-their-defaults-always
 [Maxim]: ../../../origins/Maxim.md
+[R-UX-3]: ../../../normative/R-UX-3.md
 [Item-BR-2]: ../../hub/model/Item.md#item-br-2-how-far-it-is-implemented
+[R-5]: ../../../normative/R-5.md
+[UC-4-R6]: #uc-4-r6-the-design-of-a-product

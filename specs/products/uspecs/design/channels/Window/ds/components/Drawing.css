@@ -47,6 +47,8 @@ win-drawing .seg {
   font: 400 var(--font-size-small)/var(--leading-body) var(--font-sans);
 }
 win-drawing .seg span {
+  display: inline-flex;
+  align-items: center;
   padding: 0 var(--space-2);
   border-radius: var(--radius-xs);
   color: var(--text-muted);

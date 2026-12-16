@@ -1,4 +1,4 @@
-//! What a person chooses: the look, the appearance, and the colours of the folder icons. They are kept in
+//! What a person chooses: the look, the appearance, the colours of the folder icons, and the zoom of the windows. They are kept in
 //! `~/.config/uspecsui/settings.json`, the place that the XDG Base Directory Specification gives to the configuration of an app, which a
 //! person may edit by hand, or in `$XDG_CONFIG_HOME/uspecsui` when it is set; apart from the state, so that a setting is never lost with
 //! the state of a window.
@@ -37,6 +37,44 @@ pub struct Settings {
     pub look: Look,
     pub appearance: Appearance,
     pub folder_icons: FolderIcons,
+    pub zoom: Zoom,
+}
+
+/// How large the windows show everything, in percent, 100 at first, as a browser zooms a page.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Zoom(u16);
+
+impl Default for Zoom {
+    fn default() -> Self {
+        Zoom(100)
+    }
+}
+
+impl Zoom {
+    const STEPS: [u16; 13] = [50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300];
+
+    /// The zoom of a percentage, within the least and the most of the steps.
+    fn of(percent: u64) -> Zoom {
+        Zoom(percent.clamp(50, 300) as u16)
+    }
+
+    pub fn percent(self) -> u16 {
+        self.0
+    }
+
+    pub fn scale(self) -> f64 {
+        f64::from(self.0) / 100.0
+    }
+
+    /// The next step up, for 1, or down, for -1, the same at the end; 100% for 0.
+    pub fn stepped(self, step: i8) -> Zoom {
+        let next = match step {
+            0 => return Zoom::default(),
+            1.. => Self::STEPS.into_iter().find(|&step| step > self.0),
+            _ => Self::STEPS.into_iter().rev().find(|&step| step < self.0),
+        };
+        next.map_or(self, Zoom)
+    }
 }
 
 impl Look {
@@ -135,7 +173,8 @@ pub fn load() -> Settings {
     let look = Look::ALL.into_iter().find(|look| look.key() == pick("look")).unwrap_or_default();
     let appearance = Appearance::ALL.into_iter().find(|appearance| appearance.key() == pick("appearance")).unwrap_or_default();
     let folder_icons = FolderIcons::ALL.into_iter().find(|icons| icons.key() == pick("folder_icons")).unwrap_or_default();
-    Settings { look, appearance, folder_icons }
+    let zoom = map.get("zoom").and_then(Value::as_u64).map(Zoom::of).unwrap_or_default();
+    Settings { look, appearance, folder_icons, zoom }
 }
 
 /// The keys of the file; none when it is missing, and none, logged, when it is there and cannot be read.
@@ -163,10 +202,31 @@ pub fn save(settings: Settings) {
     map.insert("look".into(), settings.look.key().into());
     map.insert("appearance".into(), settings.appearance.key().into());
     map.insert("folder_icons".into(), settings.folder_icons.key().into());
+    map.insert("zoom".into(), settings.zoom.percent().into());
     let Ok(text) = serde_json::to_string_pretty(&Value::Object(map)) else { return };
     let temp = dir.join(format!("settings.{}.tmp", std::process::id()));
     if let Err(error) = std::fs::create_dir_all(dir).and_then(|()| std::fs::write(&temp, text)).and_then(|()| std::fs::rename(&temp, &path)) {
         tracing::error!("{} not saved: {error}", path.display());
         let _ = std::fs::remove_file(&temp);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn zoom_steps() {
+        let zoom = Zoom::default();
+        assert_eq!(zoom.stepped(1), Zoom(110));
+        assert_eq!(zoom.stepped(-1), Zoom(90));
+        assert_eq!(Zoom(300).stepped(1), Zoom(300));
+        assert_eq!(Zoom(50).stepped(-1), Zoom(50));
+        assert_eq!(Zoom(175).stepped(0), zoom);
+        // One written by hand, between two steps, or out of them
+        assert_eq!(Zoom::of(120).stepped(1), Zoom(125));
+        assert_eq!(Zoom::of(120).stepped(-1), Zoom(110));
+        assert_eq!(Zoom::of(5), Zoom(50));
+        assert_eq!(Zoom::of(9000), Zoom(300));
     }
 }

@@ -152,11 +152,37 @@ Feature: Open an item
     And a switch of the appearance draws the diagram again in its theme
     And the page of the item shows the text of the block as code, and under it, muted, The diagram could not be drawn, and why
 
-  @SC-65 @approved @UC-4-main @UC-4-R14
+  @SC-65 @approved @implemented @UC-4-main @UC-4-R14
   Scenario: A diagram expands over the window
-    Given the Architecture of uspecsui open, its Flows drawn, and Expand and Copy shown at the top right of the diagram while the pointer is over it
+    Given the Architecture of uspecsui open, its Flows drawn, and Zoom out, Zoom in, Fit, Expand, and Copy shown at the top right of the diagram while the pointer is over it
     When the analyst clicks Expand
     Then the diagram shows over the window, fit to it, with Zoom out, Zoom in, Fit, Copy, and its close
     And the wheel zooms it at the pointer, a drag moves it, and Fit fits it again
     And Escape closes it, as its close and a click outside it do
     And Copy puts the text of the block on the clipboard, and shows a check for a moment
+
+  @SC-71 @approved @implemented @UC-4-main @R-5
+  Scenario: An element of a model is under what it is a part of
+    Given the model of sales in shop: the entity Order owns OrderLine, which alone holds the value object OrderOption, Order and Cart both hold the value object Money, and OrderStatus is an enum
+    When the analyst opens Model of sales in the tree, and picks OrderOption
+    Then the preview tab shows the page of OrderOption
+    And the tree shows OrderLine under Order, and OrderOption under OrderLine, both open at first, and Money and OrderStatus among the elements under none, each once
+    And the arrow of Order closes it with all under it, and a link of a page to OrderLine opens it again
+    And the search for orderoption, by Names, shows OrderOption under OrderLine and Order, and counts 1
+
+  @SC-72 @approved @implemented @UC-4-main @UC-4-R16
+  Scenario: The page of a model shows its ER diagram, and a filter narrows it
+    Given the model of sales in shop, with 5 entities, which link 4 of other Contexts by 7 lines, OrderLine linking menu/Article and menu/Choice
+    When the analyst opens the page of the model, types orderline in the filter of its diagram, and clicks the box menu/Article
+    Then the preview tab shows the page of Article, of menu
+    And the filter had left 3 boxes, OrderLine with a thick border, menu/Article, and menu/Choice, and said 3 of 9 entities and 2 of 7 links
+    And Back shows the page of the model with orderline still in its filter
+
+  @SC-73 @approved @implemented @UC-4-main @UC-4-R17
+  Scenario: A box in the window of an ER diagram opens its entity in the main window
+    Given the page of the model of sales in shop, with "Order" in quotes in the filter of its ER diagram
+    When the analyst clicks Open in a window, then the box payment/Bill in the window that it opens
+    Then the main window shows the page of Bill, of payment
+    And the window, sales · ER diagram · uspecsui, stays as it was, its filter "Order", with Order and the entities that it links, and no line to OrderLine, which Order owns
+    And a filter cleared in the window leaves that of the page as it is
+    And a field added to Order that links guests/Guest draws the diagram in the window again, with a line to guests/Guest

@@ -27,7 +27,9 @@ var ICONS = {
   info: '<circle cx="8" cy="8" r="6"/><path d="M8 7.3v4M8 4.8v.1"/>',
   check: '<path d="M3 8.5l3 3 7-7"/>',
   minimize: '<path d="M3.5 8h9"/>',
-  maximize: '<rect x="3.5" y="3.5" width="9" height="9" rx=".5"/>'
+  maximize: '<rect x="3.5" y="3.5" width="9" height="9" rx=".5"/>',
+  minus: '<path d="M3 8h10"/>',
+  fit: '<path d="M2.5 6V3.5a1 1 0 0 1 1-1H6M10 2.5h2.5a1 1 0 0 1 1 1V6M13.5 10v2.5a1 1 0 0 1-1 1H10M6 13.5H3.5a1 1 0 0 1-1-1V10"/>'
 };
 
 function icon(name) {
@@ -124,6 +126,54 @@ function scroller(element) {
   return element.closest('.page') || document.scrollingElement;
 }
 
+// Zooms and moves the `svg` in a view, the same for every diagram: `home` gives where it is when it is fit; on a page, `page`, the wheel
+// zooms it with Ctrl alone, as without it the page scrolls; a drag moves it. Gives its `fit`, and its `zoom`, by a factor
+function zoomable(view, home, page) {
+  var at = { scale: 1, x: 0, y: 0 }, from = null;
+  function place() {
+    var svg = view.querySelector('svg');
+    if (svg) {
+      svg.style.transform = 'translate(' + at.x + 'px, ' + at.y + 'px) scale(' + at.scale + ')';
+    }
+  }
+  function fit() {
+    at = home() || at;
+    place();
+  }
+  function zoom(by, x, y) {
+    var svg = view.querySelector('svg');
+    if (!svg) {
+      return;
+    }
+    var room = view.getBoundingClientRect(), box = svg.getBoundingClientRect();
+    if (x === undefined) {
+      x = room.left + room.width / 2;
+      y = room.top + room.height / 2;
+    }
+    var scale = Math.min(10, Math.max(0.1, at.scale * by)), ratio = 1 - scale / at.scale;
+    at = { scale: scale, x: at.x + (x - box.left) * ratio, y: at.y + (y - box.top) * ratio };
+    place();
+  }
+  view.addEventListener('wheel', function (event) {
+    if (!page || event.ctrlKey || event.metaKey) {
+      event.preventDefault();
+      zoom(Math.exp(-event.deltaY * 0.0015), event.clientX, event.clientY);
+    }
+  }, { passive: false });
+  view.addEventListener('pointerdown', function (event) {
+    from = { px: event.clientX, py: event.clientY, x: at.x, y: at.y };
+    view.setPointerCapture(event.pointerId);
+  });
+  view.addEventListener('pointermove', function (event) {
+    if (from) {
+      at = { scale: at.scale, x: from.x + event.clientX - from.px, y: from.y + event.clientY - from.py };
+      place();
+    }
+  });
+  view.addEventListener('pointerup', function () { from = null; });
+  return { fit: fit, zoom: zoom };
+}
+
 // Where an element is in the page that scrolls, from its top, in the pixels of the page: the viewer of the anatomy may zoom the drawing out
 // to fit, which the box of an element on the screen has, and the scroll of the page has not
 function within(page, target) {
@@ -156,4 +206,140 @@ function fold(element, folded) {
   if (twisty) {
     twisty.setAttribute('aria-expanded', String(!folded));
   }
+}
+
+// The ER diagram of a model, which its window, `win-er-diagram`, and its preview on the page, `win-er-preview`, share: `entities`,
+// `Order; menu/Article`, one of another model with its Context before it, and `links`, `from | to | fields | one`, with how many a link has
+// at its end, `one`, `opt`, `many`, or `some`; `filter`, the text that its filter starts with. Mermaid draws it in the app; here it is laid
+// out in columns, an entity after those that link it
+var ER = { height: 34, gap: 18, column: 190, pad: 8 };
+
+function erGraph(element) {
+  return {
+    boxes: list(attribute(element, 'entities')),
+    links: rows(attribute(element, 'links')).map(function (cells) {
+      return { from: cells[0], to: cells[1], label: cells[2] || '', many: cells[3] || 'one' };
+    })
+  };
+}
+
+// What a filter keeps: the entities whose name holds the text, case aside, or is the text in quotes, and those that they link or that
+// link them, with the lines between a match and these
+function erNarrowed(graph, typed) {
+  var text = typed.trim().toLowerCase();
+  if (!text) {
+    return { hits: [], boxes: graph.boxes, links: graph.links };
+  }
+  var quoted = /^"([^"]*)"?$/.exec(text);
+  if (quoted && !quoted[1]) {
+    return { hits: [], boxes: graph.boxes, links: graph.links };
+  }
+  var hits = graph.boxes.filter(function (name) {
+    var lower = name.toLowerCase();
+    return quoted ? lower === quoted[1] || lower.split('/').pop() === quoted[1] : lower.indexOf(text) >= 0;
+  });
+  var links = graph.links.filter(function (link) { return hits.indexOf(link.from) >= 0 || hits.indexOf(link.to) >= 0; });
+  return {
+    hits: hits,
+    links: links,
+    boxes: graph.boxes.filter(function (name) {
+      return hits.indexOf(name) >= 0 || links.some(function (link) { return link.from === name || link.to === name; });
+    })
+  };
+}
+
+// The end of a line, how many it links, drawn to the left of the box that it reaches
+var ER_ENDS = {
+  one: '<path d="M-6-5V5M-10-5V5"/>',
+  opt: '<path d="M-6-5V5"/><circle cx="-13" cy="0" r="3.5"/>',
+  many: '<path d="M-9 0 0-5M-9 0 0 5"/><circle cx="-13" cy="0" r="3.5"/>',
+  some: '<path d="M-9 0 0-5M-9 0 0 5M-12-5V5"/>'
+};
+
+// The place of a label on its line, its middle, or the nearest place to it that no label before it takes
+function erLabel(x1, y1, x2, y2, width, taken) {
+  var spots = [0.5, 0.4, 0.6, 0.3, 0.7, 0.22, 0.78].map(function (t) {
+    return { x: x1 + (x2 - x1) * (1.5 * t * (1 - t) + t * t * t), y: y1 + (y2 - y1) * t * t * (3 - 2 * t), width: width };
+  });
+  var free = spots.find(function (spot) {
+    return !taken.some(function (other) { return Math.abs(other.y - spot.y) < 12 && Math.abs(other.x - spot.x) < (other.width + width) / 2 + 4; });
+  }) || spots[0];
+  taken.push(free);
+  return free;
+}
+
+// The boxes in columns, each after every box that links it, and the lines between them
+function erSvg(kept) {
+  var column = {};
+  kept.boxes.forEach(function (name) { column[name] = 0; });
+  kept.boxes.forEach(function () {
+    kept.links.forEach(function (link) {
+      if (link.from !== link.to) {
+        column[link.to] = Math.min(Math.max(column[link.to], column[link.from] + 1), kept.boxes.length);
+      }
+    });
+  });
+  var columns = [];
+  kept.boxes.forEach(function (name) { (columns[column[name]] = columns[column[name]] || []).push(name); });
+  var place = {}, x = ER.pad, height = 0;
+  var most = Math.max.apply(null, columns.map(function (names) { return (names || []).length; }));
+  columns.forEach(function (names) {
+    var width = Math.max.apply(null, (names || ['']).map(function (name) { return name.length * 7 + 28; }));
+    (names || []).forEach(function (name, at) {
+      var y = ER.pad + (at + (most - names.length) / 2) * (ER.height + ER.gap);
+      place[name] = { x: x, y: y, width: width };
+      height = Math.max(height, y + ER.height + ER.pad);
+    });
+    x += width + ER.column;
+  });
+  var width = x - ER.column + ER.pad;
+  var taken = [];
+  var lines = kept.links.map(function (link) {
+    var from = place[link.from], to = place[link.to];
+    var x1 = from.x + from.width, y1 = from.y + ER.height / 2, x2 = to.x, y2 = to.y + ER.height / 2, bend = (x2 - x1) / 2;
+    var label = erLabel(x1, y1, x2, y2, link.label.length * 6, taken);
+    return '<path class="line" d="M' + x1 + ' ' + y1 + 'C' + (x1 + bend) + ' ' + y1 + ' ' + (x2 - bend) + ' ' + y2 + ' ' + x2 + ' ' + y2 + '"/>' +
+      '<g class="end" transform="translate(' + x1 + ' ' + y1 + ') scale(-1 1)">' + ER_ENDS.many + '</g>' +
+      '<g class="end" transform="translate(' + x2 + ' ' + y2 + ')">' + (ER_ENDS[link.many] || ER_ENDS.one) + '</g>' +
+      '<text class="label" x="' + label.x + '" y="' + (label.y + 3) + '">' + escape(link.label) + '</text>';
+  }).join('');
+  var boxes = kept.boxes.map(function (name) {
+    var at = place[name];
+    return '<g class="entity' + (name.indexOf('/') >= 0 ? ' other' : '') + (kept.hits.indexOf(name) >= 0 ? ' hit' : '') + '"><rect x="' + at.x + '" y="' + at.y + '" width="' + at.width + '" height="' + ER.height +
+      '" rx="3"/><text x="' + (at.x + at.width / 2) + '" y="' + (at.y + ER.height / 2 + 4) + '">' + escape(name) + '</text></g>';
+  }).join('');
+  return '<svg class="er" viewBox="0 0 ' + width + ' ' + height + '" width="' + width + '" height="' + height + '" role="img" aria-label="ER diagram">' + lines + boxes + '</svg>';
+}
+
+// The filter, the same in the preview and in the window, and its counts
+function erFilter(element) {
+  var typed = attribute(element, 'filter');
+  return '<label class="box">' + icon('filter') + '<input type="text" spellcheck="false" value="' + escape(typed) + '" placeholder="Filter entities, &quot;Name&quot; for one alone" aria-label="Filter entities">' +
+    '<span class="clear" role="button" title="Clear">' + icon('close') + '</span></label><span class="counts"></span>';
+}
+
+// Draws what the filter keeps into the view, now and as one types; `after` is told once it is drawn
+function erShow(element, after) {
+  var graph = erGraph(element), input = element.querySelector('input'), view = element.querySelector('.view');
+  function show() {
+    var kept = erNarrowed(graph, input.value), on = input.value.trim() !== '';
+    element.querySelector('.box').classList.toggle('on', on);
+    element.querySelector('.counts').textContent = (on ? kept.boxes.length + ' of ' : '') + graph.boxes.length + ' entities · ' + (on ? kept.links.length + ' of ' : '') + graph.links.length + ' links';
+    view.innerHTML = kept.boxes.length ? erSvg(kept) : '<p class="none">No entity matches ' + escape(input.value.trim()) + '</p>';
+    if (after) {
+      after();
+    }
+  }
+  function clear() {
+    input.value = '';
+    show();
+  }
+  input.addEventListener('input', show);
+  input.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') {
+      clear();
+    }
+  });
+  element.querySelector('.clear').addEventListener('click', clear);
+  show();
 }

@@ -146,16 +146,10 @@ fn main() -> ExitCode {
     // another look while it loads
     let settings = settings::load();
     SETTINGS.set(settings).expect("SETTINGS is set once");
-    let index = format!(
-        "<!DOCTYPE html>\n<html{}>\n<head>\n<title>uspecsui</title>\n<meta charset=\"utf-8\">\n<style>{}</style>\n<style>{}</style>\n</head>\n<body>\n<div id=\"main\"></div>\n</body>\n</html>\n",
-        settings.html_attributes(),
-        app::TOKENS,
-        app::CSS
-    );
     let config = Config::new()
         .with_window(window)
         .with_data_directory(data_dir())
-        .with_custom_index(index)
+        .with_custom_index(index(settings))
         .with_menu(None);
     // A debug build, which no `dx` bundles, has no icon of its own embedded, and Dioxus would draw its own; the release takes the .ico
     // that `dx build` embeds. The tile, as Windows draws the window icon in the task bar, where an icon fills its place; macOS draws no
@@ -170,6 +164,16 @@ fn main() -> ExitCode {
     };
     dioxus::LaunchBuilder::desktop().with_cfg(config).launch(app::App);
     ExitCode::SUCCESS
+}
+
+/// The page of a window of the app before anything is drawn in it: the look and the appearance on its <html>, and the stylesheets in its head.
+pub fn index(settings: settings::Settings) -> String {
+    format!(
+        "<!DOCTYPE html>\n<html{}>\n<head>\n<title>uspecsui</title>\n<meta charset=\"utf-8\">\n<style>{}</style>\n<style>{}</style>\n</head>\n<body>\n<div id=\"main\"></div>\n</body>\n</html>\n",
+        settings.html_attributes(),
+        app::TOKENS,
+        app::CSS
+    )
 }
 
 /// Attaches the app to the terminal it was started from, so that what it prints shows there: the release build is a Windows GUI

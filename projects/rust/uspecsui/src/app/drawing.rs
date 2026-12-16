@@ -373,12 +373,33 @@ pub(super) fn open_page_button(root: &str, page: &str, title: &str, label: &str)
 /// the screen, each element on a line of its own across its width, as in the flow of a page, and the lines down to its foot.
 pub(super) const DEVICE_STYLE: &str = "\n[data-uspecsui-device]{width:fit-content;margin:0 auto;padding:12px;border-radius:36px;background:#1b1b1d;box-shadow:inset 0 0 0 1px #3c3c40,0 8px 24px rgba(0,0,0,.25)}\n[data-uspecsui-screen]{display:flex;flex-wrap:wrap;align-content:stretch;overflow:auto;border-radius:24px;background:#fff}\n[data-uspecsui-screen]>*{flex:1 1 100%}\n";
 
-/// The page listens once for the heights that the frames of the drawings tell it.
-pub(super) const DRAWING_HEIGHTS: &str = "if (!window.uspecsuiDrawings) { window.uspecsuiDrawings = true; window.addEventListener('message', (event) => { const data = event.data; if (data && data.uspecsuiDrawing) { const frame = document.getElementById(data.uspecsuiDrawing); if (frame) frame.style.height = data.height + 'px'; } }); }";
+/// The page listens once for the heights that the frames of the drawings tell it, and tells a frame its zoom once it is ready.
+pub(super) const DRAWING_HEIGHTS: &str = r#"if (!window.uspecsuiDrawings) {
+  window.uspecsuiDrawings = true;
+  window.addEventListener('message', (event) => {
+    const data = event.data;
+    const frame = data && data.uspecsuiDrawing && document.getElementById(data.uspecsuiDrawing);
+    if (!frame) return;
+    if (data.height) frame.style.height = data.height + 'px';
+    if (data.ready) frame.contentWindow.postMessage({ uspecsuiZoom: frame.dataset.zoom }, '*');
+  });
+}"#;
+
+/// Tells the frame of each drawing its zoom, as it changed.
+const DRAWING_ZOOM: &str = "document.querySelectorAll('.sh-drawing iframe').forEach((frame) => frame.contentWindow.postMessage({ uspecsuiZoom: frame.dataset.zoom }, '*'));";
+
+/// The next step of 25% of the zoom of a drawing, up or down from a scale, from 25% to 200%; one that Fit has under 25% goes no further
+/// down.
+fn stepped(scale: f64, up: bool) -> f64 {
+    let step = if up { ((scale * 4.0) + 0.001).floor() + 1.0 } else { ((scale * 4.0) - 0.001).ceil() - 1.0 };
+    let next = step.clamp(1.0, 8.0) / 4.0;
+    if up { next } else { next.min(scale) }
+}
 
 /// What the section Drawing holds: a sandboxed frame of its own, which nothing of uspecsui reaches, under a bar of a switch of its drawings when it has several,
 /// the named drawings of an interaction context or the places of a component, and of the theme and of the layout when the design system names
-/// several, the first on, and its zoom, Fit first, a choice drawing it again, none kept; the button that opens the anatomy of the drawing
+/// several, the first on, a choice drawing it again, and its zoom, with the buttons and the wheel of every other one, and its real size,
+/// none kept; the button that opens the anatomy of the drawing
 /// shown, at its named drawing, where its parts are named under the mouse; and that of the navigation map of its channel, `map`, if any.
 #[component]
 pub(super) fn DrawingView(id: String, drawings: Vec<Drawn>, root: String, map: Option<(String, String)>) -> Element {
@@ -392,19 +413,31 @@ pub(super) fn DrawingView(id: String, drawings: Vec<Drawn>, root: String, map: O
         let _ = document::eval(DRAWING_HEIGHTS);
         spawn(async move {
             let mut scales = document::eval(
-                "window.addEventListener('message', (event) => { const data = event.data; if (data && data.uspecsuiDrawing && data.fit) dioxus.send(data.scale); }); await new Promise(() => {});",
+                "window.addEventListener('message', (event) => { const data = event.data; if (!data || !data.uspecsuiDrawing || !(data.fit || data.by)) return; if (data.by && !window.shWheelOn(document.getElementById(data.uspecsuiDrawing))) return; dioxus.send([data.by || 0, data.scale || 0]); }); await new Promise(() => {});",
             );
-            while let Ok(scale) = scales.recv::<f64>().await {
-                fitted.set(scale);
+            // The scale of Fit, or a step of the wheel, up or down
+            while let Ok((by, scale)) = scales.recv::<(i8, f64)>().await {
+                if by == 0 {
+                    fitted.set(scale);
+                } else {
+                    let scale = zoom.peek().unwrap_or(*fitted.peek());
+                    let next = stepped(scale, by > 0);
+                    // At its end it stays as it is, at Fit too
+                    if next != scale {
+                        zoom.set(Some(next));
+                    }
+                }
             }
         });
     });
+    use_effect(move || {
+        zoom.read();
+        let _ = document::eval(DRAWING_ZOOM);
+    });
     let scale = zoom().unwrap_or(fitted());
     let percent = (scale * 100.0).round() as i64;
-    // The steps of 25%, down and up from the scale, from 25% to 200%
-    let smaller = (((scale * 4.0) - 0.001).ceil() - 1.0).max(1.0) / 4.0;
-    let larger = (((scale * 4.0) + 0.001).floor() + 1.0).min(8.0) / 4.0;
     let fit = zoom().is_none();
+    let zoom_told = zoom().map_or_else(|| "fit".to_string(), |zoom| zoom.to_string());
     let chosen = |choice: Option<String>, names: &[String]| choice.filter(|name| names.contains(name)).or_else(|| names.first().cloned());
     let names: Vec<String> = drawings.iter().map(|drawn| drawn.name.clone()).filter(|name| !name.is_empty()).collect();
     let drawing_on = chosen(drawing(), &names);
@@ -421,7 +454,7 @@ pub(super) fn DrawingView(id: String, drawings: Vec<Drawn>, root: String, map: O
     if let Some(layout) = &layout_on {
         root_attributes.push_str(&format!(r#" data-layout="{layout}""#));
     }
-    let script = DRAWING_SCRIPT.replace("__ID__", &id).replace("__ZOOM__", &zoom().map_or_else(|| "'fit'".to_string(), |zoom| zoom.to_string()));
+    let script = DRAWING_SCRIPT.replace("__ID__", &id);
     // A drawing of an interaction context, or the frame of a channel alone, in a layout that gives the size of its screen: inside the
     // outline of a device of that size
     let (html, device_style) = match size {
@@ -487,10 +520,10 @@ pub(super) fn DrawingView(id: String, drawings: Vec<Drawn>, root: String, map: O
                 span { class: "switch",
                     "Zoom"
                     span { class: "sh-seg", role: "group", "aria-label": "Zoom",
-                        button { class: if fit { "on" } else { "" }, title: "Scale the drawing to the width of the page", onclick: move |_| zoom.set(None), "Fit" }
-                        button { title: "Smaller", disabled: scale <= 0.25, onclick: move |_| zoom.set(Some(smaller)), "−" }
+                        button { title: "Zoom out", aria_label: "Zoom out", disabled: scale <= 0.25, onclick: move |_| zoom.set(Some(stepped(scale, false))), {icon("minus")} }
                         button { class: if fit { "" } else { "on" }, title: "Its real size", onclick: move |_| zoom.set(Some(1.0)), "{percent}%" }
-                        button { title: "Larger", disabled: scale >= 2.0, onclick: move |_| zoom.set(Some(larger)), "+" }
+                        button { title: "Zoom in", aria_label: "Zoom in", disabled: scale >= 2.0, onclick: move |_| zoom.set(Some(stepped(scale, true))), {icon("plus")} }
+                        button { class: if fit { "on" } else { "" }, title: "Fit", aria_label: "Fit", onclick: move |_| zoom.set(None), {icon("fit")} }
                     }
                 }
                 if let Some(page) = &anatomy {
@@ -502,7 +535,7 @@ pub(super) fn DrawingView(id: String, drawings: Vec<Drawn>, root: String, map: O
             }
         }
         div { class: "sh-drawing",
-            iframe { id: "{id}", title: "The drawing of {channel}", "sandbox": "allow-scripts", srcdoc: "{srcdoc}" }
+            iframe { id: "{id}", "data-zoom": "{zoom_told}", title: "The drawing of {channel}", "sandbox": "allow-scripts", srcdoc: "{srcdoc}" }
         }
         if !from.is_empty() { p { class: "sh-drawing-from", "{from}" } }
     }
@@ -544,6 +577,13 @@ pub(super) fn parts_view(model: &Model, state: State, index: usize) -> Option<(u
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn zoom_steps() {
+        assert_eq!((stepped(1.0, true), stepped(1.0, false)), (1.25, 0.75));
+        assert_eq!((stepped(0.64, true), stepped(0.64, false)), (0.75, 0.5));
+        assert_eq!((stepped(2.0, true), stepped(0.2, false)), (2.0, 0.2));
+    }
 
     #[test]
     fn elements() {

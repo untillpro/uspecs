@@ -58,6 +58,11 @@ fn draw(name: &str, class: &str) -> Element {
         "progress-partly" => r#"<circle cx="8" cy="8" r="6.4"/><path d="M8 1.6a6.4 6.4 0 0 0 0 12.8Z" fill="currentColor"/>"#,
         "progress-open" => r#"<circle cx="8" cy="8" r="6.4"/>"#,
         "plus" => r#"<path d="M8 3v10M3 8h10"/>"#,
+        "minus" => r#"<path d="M3 8h10"/>"#,
+        // Fit a diagram to its window, as the overlay of a diagram has it
+        "fit" => {
+            r#"<path d="M2.5 6V3.5a1 1 0 0 1 1-1H6M10 2.5h2.5a1 1 0 0 1 1 1V6M13.5 10v2.5a1 1 0 0 1-1 1H10M6 13.5H3.5a1 1 0 0 1-1-1V10"/>"#
+        }
         // Collapse all and Expand all, as VS Code has them in the title of a view: two boxes stacked, a minus on the front one, or a plus
         "collapse-all" => {
             r#"<path d="M4.5 4.5V3a1 1 0 0 1 1-1H13a1 1 0 0 1 1 1v7.5a1 1 0 0 1-1 1h-1.5"/><rect x="2" y="4.5" width="9.5" height="9.5" rx="1"/><path d="M4.5 9.25h4.5"/>"#

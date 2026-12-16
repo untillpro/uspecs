@@ -171,6 +171,21 @@ win-spec-tree .row.hover .fold {
 win-spec-tree .row .fold:hover {
   color: var(--text);
 }
+/* An element of a model with others under it: its arrow, or the place of one, so that the tiles of a level line up, and its Collapse before
+   the dot of its status, so that the dots line up too */
+win-spec-tree .row .no-arrow {
+  flex: none;
+  width: var(--size-icon);
+}
+win-spec-tree .row.item .end:has(> .dot) {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+win-spec-tree .row.item .end:has(> .dot) .fold {
+  order: -1;
+}
 /* The star of a section starred whole, after its count */
 win-spec-tree .row.section .star {
   display: inline-grid;

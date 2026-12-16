@@ -181,14 +181,25 @@ li.focus {
   position: relative;
 }
 
-.sh-diagram > svg {
+.sh-diagram-stage {
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+}
+
+.sh-diagram-stage.moving {
+  cursor: grabbing;
+}
+
+.sh-diagram-stage > svg {
   display: block;
   max-width: 100%;
   height: auto;
   margin: 0 auto;
+  transform-origin: 0 0;
 }
 
-/* The tools of a diagram, at its top right, shown on a hover, as GitHub has them; its overlay over the window, its panel nearly the
+/* The tools of a diagram, at its top right, shown on a hover; its overlay over the window, its panel nearly the
    window, its bar at its top right, the diagram moved by a drag */
 .sh-diagram-tools {
   position: absolute;

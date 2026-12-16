@@ -23,7 +23,7 @@ use uspecs_model::{natural, version_key, Bullet, Container, Design, DesignOf, Dr
 
 use crate::hub::{self, key_of, name_of, Hub};
 use crate::icons::{folder_icon, icon, large_icon};
-use crate::settings::{self, Appearance, FolderIcons, Look, Settings};
+use crate::settings::{self, Appearance, FolderIcons, Look, Settings, Zoom};
 use crate::state::{self, Place};
 use crate::search;
 use crate::workspace::{self as ws, Workspace};
@@ -32,6 +32,7 @@ mod bars;
 mod body;
 mod diagrams;
 mod drawing;
+mod er;
 mod glossary;
 mod hubpages;
 mod hubtree;
@@ -50,11 +51,13 @@ mod tree;
 mod usecase;
 mod window;
 mod worksets;
+mod zoom;
 
 use bars::*;
 use body::*;
 use diagrams::*;
 use drawing::*;
+use er::*;
 use files::*;
 use glossary::*;
 use hubpages::*;
@@ -71,6 +74,7 @@ use tabs::*;
 use tree::*;
 use usecase::*;
 use worksets::*;
+use zoom::*;
 
 pub use window::App;
 
@@ -86,6 +90,7 @@ pub const CSS: &str = concat!(
     include_str!("../style/panel.css"),
     include_str!("../style/glossary.css"),
     include_str!("../style/workspace.css"),
+    include_str!("../style/er.css"),
 );
 
 /// What the right side shows: the Product page of a product, by its name, the first for an empty name; an item by its key, `shop:UC-3`;
@@ -145,11 +150,12 @@ fn collection_page_of(model: &Model, path: &str) -> Page {
 }
 
 /// The key of the group of the tree that holds an item, its product left out: its Feature, for a Scenario, e.g.
-/// `contexts/payment/verification/UC-TAB-2.feature`; else the group of the items of its folder, e.g. `normative/pos`, or its folder.
+/// `contexts/payment/verification/UC-TAB-2.feature`; else the group of the items of its folder, e.g. `normative/pos`, or its folder; an
+/// element of a model that is a part of another one is where the whole is, under it.
 fn tree_place(model: &Model, index: usize) -> String {
     match model.feature_of(index) {
         Some(feature) => feature_key(model, feature),
-        None => model.place_of(index).to_string(),
+        None => model.place_of(model.whole(index)).to_string(),
     }
 }
 
@@ -214,6 +220,13 @@ fn reveal(hub: &Hub, page: &Page) -> Vec<String> {
         keys.push(format!("{name}:{prefix}"));
     }
     keys
+}
+
+/// The elements of a model that the item of a page is under in the tree, by their keys, which open when it opens.
+fn over_page(hub: &Hub, page: &Page) -> Vec<String> {
+    let Page::Item(key) = page else { return Vec::new() };
+    let Some((model, index)) = hub.item(key) else { return Vec::new() };
+    model.over(model.top(index)).into_iter().map(|over| key_of(model, over)).collect()
 }
 
 /// The product shown, in the tree, the panel, and the header: the product of the page open, or the first, while the page names none

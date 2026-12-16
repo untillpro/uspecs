@@ -19,6 +19,7 @@ pub(super) struct Group {
     pub(super) head: Option<usize>,
     /// The Feature, in `Model::features`, whose Scenarios are its rows.
     pub(super) feature: Option<usize>,
+    /// Its items, an element of a model that is a part of another one right after it, at any depth, see `Model::over`.
     pub(super) rows: Vec<usize>,
     pub(super) children: Vec<Group>,
 }
@@ -287,12 +288,63 @@ pub(super) fn badges(model: &Model) -> Badges {
 /// of an element, are on its page, and the Scenarios are the rows of their Features.
 pub(super) fn groups(model: &Model) -> Vec<Group> {
     let mut rows: HashMap<&str, Vec<usize>> = HashMap::new();
+    let parts = parts_under(model);
     for (index, item) in model.items.iter().enumerate() {
-        if !item.kind.is_part() && !item.is_element_rule() && !matches!(item.kind, Kind::Context | Kind::Scenario) {
-            rows.entry(model.place_of(index)).or_default().push(index);
+        if !item.kind.is_part() && !item.is_element_rule() && !matches!(item.kind, Kind::Context | Kind::Scenario) && !model.under.contains_key(&index) {
+            with_parts(index, &parts, rows.entry(model.place_of(index)).or_default());
         }
     }
     COLLECTIONS.iter().filter_map(|name| collection_group(model, name, &rows)).collect()
+}
+
+/// Per element of a model, those right under it, in the order of the items.
+fn parts_under(model: &Model) -> HashMap<usize, Vec<usize>> {
+    let mut parts: HashMap<usize, Vec<usize>> = HashMap::new();
+    for (&part, &over) in &model.under {
+        parts.entry(over).or_default().push(part);
+    }
+    for under in parts.values_mut() {
+        under.sort_unstable();
+    }
+    parts
+}
+
+/// Adds an item, then what is under it, at any depth.
+fn with_parts(index: usize, parts: &HashMap<usize, Vec<usize>>, rows: &mut Vec<usize>) {
+    rows.push(index);
+    for &part in parts.get(&index).into_iter().flatten() {
+        with_parts(part, parts, rows);
+    }
+}
+
+/// What is under the row of an item: nothing; the parts of an element of a model, shown, or not, as its arrow says; or those of them that the
+/// filter shows, which it keeps open.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) enum Under {
+    Nothing,
+    Open,
+    Closed,
+    Filtered,
+}
+
+/// The rows of a group that the tree shows, each with what is under it. A group that shows whole, as any does with no filter, shows
+/// every one but those under an element that is `shut`; any other those that match, and the elements over them.
+pub(super) fn shown_rows(model: &Model, rows: &[usize], whole: bool, matches: impl Fn(usize) -> bool, shut: impl Fn(usize) -> bool) -> Vec<(usize, Under)> {
+    let wholes = |rows: &[usize]| -> HashSet<usize> { rows.iter().filter_map(|index| model.under.get(index).copied()).collect() };
+    if whole {
+        let wholes = wholes(rows);
+        let under = |index: usize| match (wholes.contains(&index), shut(index)) {
+            (false, _) => Under::Nothing,
+            (true, false) => Under::Open,
+            (true, true) => Under::Closed,
+        };
+        return rows.iter().copied().filter(|&index| !model.over(index).into_iter().any(&shut)).map(|index| (index, under(index))).collect();
+    }
+    let matched: HashSet<usize> = rows.iter().copied().filter(|&index| matches(index)).collect();
+    let over: HashSet<usize> = matched.iter().flat_map(|&index| model.over(index)).collect();
+    let shown: Vec<usize> = rows.iter().copied().filter(|index| matched.contains(index) || over.contains(index)).collect();
+    let wholes = wholes(&shown);
+    shown.into_iter().map(|index| (index, if wholes.contains(&index) { Under::Filtered } else { Under::Nothing })).collect()
 }
 
 /// A product in the tree, which has no row of its own: its groups, under the heading Products, each by its key, its product before
@@ -424,4 +476,47 @@ pub(super) fn visible(view: &View, group: &Group, within: Within) -> (usize, boo
         shown |= child_shown;
     }
     (count, shown)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Order, 1, owns OrderLine, 3, which owns OrderOption, 4; Cart, 2, owns CartLine, 5; Table, 0, is a part of none
+    fn sales() -> (Model, Vec<usize>) {
+        let model = Model { under: HashMap::from([(3, 1), (4, 3), (5, 2)]), ..Model::default() };
+        let parts = parts_under(&model);
+        let mut rows = Vec::new();
+        for whole in [0, 1, 2] {
+            with_parts(whole, &parts, &mut rows);
+        }
+        (model, rows)
+    }
+
+    #[test]
+    fn parts_after_their_whole() {
+        assert_eq!(sales().1, [0, 1, 3, 4, 2, 5]);
+    }
+
+    #[test]
+    fn rows_under_a_closed_one_are_not_shown() {
+        let (model, rows) = sales();
+        let shown = |shut: &[usize]| shown_rows(&model, &rows, true, |_| true, |index| shut.contains(&index));
+        use Under::{Closed, Nothing, Open};
+        assert_eq!(shown(&[]), [(0, Nothing), (1, Open), (3, Open), (4, Nothing), (2, Open), (5, Nothing)]);
+        assert_eq!(shown(&[3]), [(0, Nothing), (1, Open), (3, Closed), (2, Open), (5, Nothing)]);
+        // What is closed under a closed one keeps that, for when the one over it opens
+        assert_eq!(shown(&[1, 3]), [(0, Nothing), (1, Closed), (2, Open), (5, Nothing)]);
+    }
+
+    #[test]
+    fn a_match_shows_what_is_over_it() {
+        let (model, rows) = sales();
+        let shown = |matched: &[usize]| shown_rows(&model, &rows, false, |index| matched.contains(&index), |_| true);
+        use Under::{Filtered, Nothing};
+        // Open, though each was closed, and the other parts of the whole not shown
+        assert_eq!(shown(&[4]), [(1, Filtered), (3, Filtered), (4, Nothing)]);
+        assert_eq!(shown(&[1, 5]), [(1, Nothing), (2, Filtered), (5, Nothing)]);
+        assert_eq!(shown(&[]), []);
+    }
 }

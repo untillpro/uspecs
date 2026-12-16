@@ -74,6 +74,7 @@ pub(crate) fn build(root: &Path, files: &[(String, Arc<Parsed>)], walk_problems:
     groups(&mut model, files);
     link(&mut model, files, &offsets);
     states(&mut model);
+    model.relate();
     model.measure();
     glossary(&mut model, files);
     model.problems.sort_by(|a, b| (&a.file, a.line).cmp(&(&b.file, b.line)));

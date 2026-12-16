@@ -30,7 +30,9 @@ var ICONS = {
   info: '<circle cx="8" cy="8" r="6"/><path d="M8 7.3v4M8 4.8v.1"/>',
   check: '<path d="M3 8.5l3 3 7-7"/>',
   minimize: '<path d="M3.5 8h9"/>',
-  maximize: '<rect x="3.5" y="3.5" width="9" height="9" rx=".5"/>'
+  maximize: '<rect x="3.5" y="3.5" width="9" height="9" rx=".5"/>',
+  minus: '<path d="M3 8h10"/>',
+  fit: '<path d="M2.5 6V3.5a1 1 0 0 1 1-1H6M10 2.5h2.5a1 1 0 0 1 1 1V6M13.5 10v2.5a1 1 0 0 1-1 1H10M6 13.5H3.5a1 1 0 0 1-1-1V10"/>'
 };
 
 function icon(name) {
@@ -127,6 +129,54 @@ function scroller(element) {
   return element.closest('.page') || document.scrollingElement;
 }
 
+// Zooms and moves the `svg` in a view, the same for every diagram: `home` gives where it is when it is fit; on a page, `page`, the wheel
+// zooms it with Ctrl alone, as without it the page scrolls; a drag moves it. Gives its `fit`, and its `zoom`, by a factor
+function zoomable(view, home, page) {
+  var at = { scale: 1, x: 0, y: 0 }, from = null;
+  function place() {
+    var svg = view.querySelector('svg');
+    if (svg) {
+      svg.style.transform = 'translate(' + at.x + 'px, ' + at.y + 'px) scale(' + at.scale + ')';
+    }
+  }
+  function fit() {
+    at = home() || at;
+    place();
+  }
+  function zoom(by, x, y) {
+    var svg = view.querySelector('svg');
+    if (!svg) {
+      return;
+    }
+    var room = view.getBoundingClientRect(), box = svg.getBoundingClientRect();
+    if (x === undefined) {
+      x = room.left + room.width / 2;
+      y = room.top + room.height / 2;
+    }
+    var scale = Math.min(10, Math.max(0.1, at.scale * by)), ratio = 1 - scale / at.scale;
+    at = { scale: scale, x: at.x + (x - box.left) * ratio, y: at.y + (y - box.top) * ratio };
+    place();
+  }
+  view.addEventListener('wheel', function (event) {
+    if (!page || event.ctrlKey || event.metaKey) {
+      event.preventDefault();
+      zoom(Math.exp(-event.deltaY * 0.0015), event.clientX, event.clientY);
+    }
+  }, { passive: false });
+  view.addEventListener('pointerdown', function (event) {
+    from = { px: event.clientX, py: event.clientY, x: at.x, y: at.y };
+    view.setPointerCapture(event.pointerId);
+  });
+  view.addEventListener('pointermove', function (event) {
+    if (from) {
+      at = { scale: at.scale, x: from.x + event.clientX - from.px, y: from.y + event.clientY - from.py };
+      place();
+    }
+  });
+  view.addEventListener('pointerup', function () { from = null; });
+  return { fit: fit, zoom: zoom };
+}
+
 // Where an element is in the page that scrolls, from its top, in the pixels of the page: the viewer of the anatomy may zoom the drawing out
 // to fit, which the box of an element on the screen has, and the scroll of the page has not
 function within(page, target) {
@@ -161,15 +211,149 @@ function fold(element, folded) {
   }
 }
 
+// The ER diagram of a model, which its window, `win-er-diagram`, and its preview on the page, `win-er-preview`, share: `entities`,
+// `Order; menu/Article`, one of another model with its Context before it, and `links`, `from | to | fields | one`, with how many a link has
+// at its end, `one`, `opt`, `many`, or `some`; `filter`, the text that its filter starts with. Mermaid draws it in the app; here it is laid
+// out in columns, an entity after those that link it
+var ER = { height: 34, gap: 18, column: 190, pad: 8 };
+
+function erGraph(element) {
+  return {
+    boxes: list(attribute(element, 'entities')),
+    links: rows(attribute(element, 'links')).map(function (cells) {
+      return { from: cells[0], to: cells[1], label: cells[2] || '', many: cells[3] || 'one' };
+    })
+  };
+}
+
+// What a filter keeps: the entities whose name holds the text, case aside, or is the text in quotes, and those that they link or that
+// link them, with the lines between a match and these
+function erNarrowed(graph, typed) {
+  var text = typed.trim().toLowerCase();
+  if (!text) {
+    return { hits: [], boxes: graph.boxes, links: graph.links };
+  }
+  var quoted = /^"([^"]*)"?$/.exec(text);
+  if (quoted && !quoted[1]) {
+    return { hits: [], boxes: graph.boxes, links: graph.links };
+  }
+  var hits = graph.boxes.filter(function (name) {
+    var lower = name.toLowerCase();
+    return quoted ? lower === quoted[1] || lower.split('/').pop() === quoted[1] : lower.indexOf(text) >= 0;
+  });
+  var links = graph.links.filter(function (link) { return hits.indexOf(link.from) >= 0 || hits.indexOf(link.to) >= 0; });
+  return {
+    hits: hits,
+    links: links,
+    boxes: graph.boxes.filter(function (name) {
+      return hits.indexOf(name) >= 0 || links.some(function (link) { return link.from === name || link.to === name; });
+    })
+  };
+}
+
+// The end of a line, how many it links, drawn to the left of the box that it reaches
+var ER_ENDS = {
+  one: '<path d="M-6-5V5M-10-5V5"/>',
+  opt: '<path d="M-6-5V5"/><circle cx="-13" cy="0" r="3.5"/>',
+  many: '<path d="M-9 0 0-5M-9 0 0 5"/><circle cx="-13" cy="0" r="3.5"/>',
+  some: '<path d="M-9 0 0-5M-9 0 0 5M-12-5V5"/>'
+};
+
+// The place of a label on its line, its middle, or the nearest place to it that no label before it takes
+function erLabel(x1, y1, x2, y2, width, taken) {
+  var spots = [0.5, 0.4, 0.6, 0.3, 0.7, 0.22, 0.78].map(function (t) {
+    return { x: x1 + (x2 - x1) * (1.5 * t * (1 - t) + t * t * t), y: y1 + (y2 - y1) * t * t * (3 - 2 * t), width: width };
+  });
+  var free = spots.find(function (spot) {
+    return !taken.some(function (other) { return Math.abs(other.y - spot.y) < 12 && Math.abs(other.x - spot.x) < (other.width + width) / 2 + 4; });
+  }) || spots[0];
+  taken.push(free);
+  return free;
+}
+
+// The boxes in columns, each after every box that links it, and the lines between them
+function erSvg(kept) {
+  var column = {};
+  kept.boxes.forEach(function (name) { column[name] = 0; });
+  kept.boxes.forEach(function () {
+    kept.links.forEach(function (link) {
+      if (link.from !== link.to) {
+        column[link.to] = Math.min(Math.max(column[link.to], column[link.from] + 1), kept.boxes.length);
+      }
+    });
+  });
+  var columns = [];
+  kept.boxes.forEach(function (name) { (columns[column[name]] = columns[column[name]] || []).push(name); });
+  var place = {}, x = ER.pad, height = 0;
+  var most = Math.max.apply(null, columns.map(function (names) { return (names || []).length; }));
+  columns.forEach(function (names) {
+    var width = Math.max.apply(null, (names || ['']).map(function (name) { return name.length * 7 + 28; }));
+    (names || []).forEach(function (name, at) {
+      var y = ER.pad + (at + (most - names.length) / 2) * (ER.height + ER.gap);
+      place[name] = { x: x, y: y, width: width };
+      height = Math.max(height, y + ER.height + ER.pad);
+    });
+    x += width + ER.column;
+  });
+  var width = x - ER.column + ER.pad;
+  var taken = [];
+  var lines = kept.links.map(function (link) {
+    var from = place[link.from], to = place[link.to];
+    var x1 = from.x + from.width, y1 = from.y + ER.height / 2, x2 = to.x, y2 = to.y + ER.height / 2, bend = (x2 - x1) / 2;
+    var label = erLabel(x1, y1, x2, y2, link.label.length * 6, taken);
+    return '<path class="line" d="M' + x1 + ' ' + y1 + 'C' + (x1 + bend) + ' ' + y1 + ' ' + (x2 - bend) + ' ' + y2 + ' ' + x2 + ' ' + y2 + '"/>' +
+      '<g class="end" transform="translate(' + x1 + ' ' + y1 + ') scale(-1 1)">' + ER_ENDS.many + '</g>' +
+      '<g class="end" transform="translate(' + x2 + ' ' + y2 + ')">' + (ER_ENDS[link.many] || ER_ENDS.one) + '</g>' +
+      '<text class="label" x="' + label.x + '" y="' + (label.y + 3) + '">' + escape(link.label) + '</text>';
+  }).join('');
+  var boxes = kept.boxes.map(function (name) {
+    var at = place[name];
+    return '<g class="entity' + (name.indexOf('/') >= 0 ? ' other' : '') + (kept.hits.indexOf(name) >= 0 ? ' hit' : '') + '"><rect x="' + at.x + '" y="' + at.y + '" width="' + at.width + '" height="' + ER.height +
+      '" rx="3"/><text x="' + (at.x + at.width / 2) + '" y="' + (at.y + ER.height / 2 + 4) + '">' + escape(name) + '</text></g>';
+  }).join('');
+  return '<svg class="er" viewBox="0 0 ' + width + ' ' + height + '" width="' + width + '" height="' + height + '" role="img" aria-label="ER diagram">' + lines + boxes + '</svg>';
+}
+
+// The filter, the same in the preview and in the window, and its counts
+function erFilter(element) {
+  var typed = attribute(element, 'filter');
+  return '<label class="box">' + icon('filter') + '<input type="text" spellcheck="false" value="' + escape(typed) + '" placeholder="Filter entities, &quot;Name&quot; for one alone" aria-label="Filter entities">' +
+    '<span class="clear" role="button" title="Clear">' + icon('close') + '</span></label><span class="counts"></span>';
+}
+
+// Draws what the filter keeps into the view, now and as one types; `after` is told once it is drawn
+function erShow(element, after) {
+  var graph = erGraph(element), input = element.querySelector('input'), view = element.querySelector('.view');
+  function show() {
+    var kept = erNarrowed(graph, input.value), on = input.value.trim() !== '';
+    element.querySelector('.box').classList.toggle('on', on);
+    element.querySelector('.counts').textContent = (on ? kept.boxes.length + ' of ' : '') + graph.boxes.length + ' entities · ' + (on ? kept.links.length + ' of ' : '') + graph.links.length + ' links';
+    view.innerHTML = kept.boxes.length ? erSvg(kept) : '<p class="none">No entity matches ' + escape(input.value.trim()) + '</p>';
+    if (after) {
+      after();
+    }
+  }
+  function clear() {
+    input.value = '';
+    show();
+  }
+  input.addEventListener('input', show);
+  input.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') {
+      clear();
+    }
+  });
+  element.querySelector('.clear').addEventListener('click', clear);
+  show();
+}
+
 // --- components/Diagram.js
-// A diagram of Mermaid, an example flow of three parts drawn as Mermaid draws it, with its tools on a hover, Expand and Copy; with
+// A diagram of Mermaid, an example flow of three parts drawn as Mermaid draws it, with its tools on a hover, Zoom out, Zoom in, Fit, Expand, and Copy; with
 // `expanded`, open over the frame, fit to it, its bar of Zoom out, Zoom in, Fit, Copy, and its close. Expand opens it, and its close,
-// Escape, or a click outside closes it; the wheel zooms it at the pointer, and a drag moves it
+// Escape, or a click outside closes it; it is zoomed and moved, in its place and expanded, as every diagram is
 var diagrams = 0;
 ICONS.expand = '<path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/>';
 ICONS.copy = '<rect x="5.5" y="5.5" width="8" height="8" rx="1"/><path d="M10.5 5.5V3.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/>';
-ICONS.minus = '<path d="M3 8h10"/>';
-ICONS.fit = '<path d="M2.5 6V3.5a1 1 0 0 1 1-1H6M10 2.5h2.5a1 1 0 0 1 1 1V6M13.5 10v2.5a1 1 0 0 1-1 1H10M6 13.5H3.5a1 1 0 0 1-1-1V10"/>';
 
 customElements.define('win-diagram', component(function (element) {
   var arrow = 'win-diagram-arrow-' + (++diagrams);
@@ -187,31 +371,19 @@ customElements.define('win-diagram', component(function (element) {
   function tool(name, title) {
     return '<button type="button" class="tool" data-act="' + name + '" title="' + title + '" aria-label="' + title + '">' + icon(name) + '</button>';
   }
-  element.innerHTML = '<div class="drawn">' + flow + '<div class="tools">' + tool('expand', 'Expand') + tool('copy', 'Copy the source') + '</div></div>' +
+  element.innerHTML = '<div class="drawn"><div class="stage">' + flow + '</div><div class="tools">' + tool('minus', 'Zoom out') + tool('plus', 'Zoom in') + tool('fit', 'Fit') + tool('expand', 'Expand') + tool('copy', 'Copy the source') + '</div></div>' +
     '<div class="overlay" hidden><div class="panel" role="dialog" aria-label="Diagram"><div class="bar">' +
     tool('minus', 'Zoom out (-)') + tool('plus', 'Zoom in (+)') + tool('fit', 'Fit (0)') + tool('copy', 'Copy the source') + tool('close', 'Close (Escape)') +
     '</div><div class="view">' + flow + '</div></div></div>';
   var overlay = element.querySelector('.overlay');
   var view = element.querySelector('.view');
-  var svg = view.querySelector('svg');
-  var scale = 1, x = 0, y = 0, from = null;
-  function place() { svg.style.transform = 'translate(' + x + 'px, ' + y + 'px) scale(' + scale + ')'; }
-  function fit() {
-    var room = view.getBoundingClientRect();
-    scale = Math.min((room.width - 48) / 320, (room.height - 48) / 220, 4);
-    x = (room.width - 320 * scale) / 2;
-    y = (room.height - 220 * scale) / 2;
-    place();
-  }
-  function zoom(by, cx, cy) {
-    var room = view.getBoundingClientRect();
-    if (cx === undefined) { cx = room.width / 2; cy = room.height / 2; }
-    var next = Math.min(Math.max(scale * by, 0.1), 10);
-    x = cx - (cx - x) * next / scale;
-    y = cy - (cy - y) * next / scale;
-    scale = next;
-    place();
-  }
+  var expanded = zoomable(view, function () {
+    var scale = Math.min((view.clientWidth - 48) / 320, (view.clientHeight - 48) / 220, 4);
+    return { scale: scale, x: (view.clientWidth - 320 * scale) / 2, y: (view.clientHeight - 220 * scale) / 2 };
+  });
+  // In its place, fit is where the style puts it
+  var placed = zoomable(element.querySelector('.stage'), function () { return { scale: 1, x: 0, y: 0 }; }, true);
+  var fit = expanded.fit, zoom = expanded.zoom;
   // Over the frame that it is in, its box, as the app covers its own window; over the page with none
   function open() {
     var frame = element.closest('win-frame');
@@ -239,33 +411,18 @@ customElements.define('win-diagram', component(function (element) {
     var act = it.getAttribute('data-act');
     if (act === 'expand') open();
     if (act === 'close') close();
-    if (act === 'fit') fit();
-    if (act === 'plus') zoom(1.25);
-    if (act === 'minus') zoom(1 / 1.25);
+    var zoomed = it.closest('.drawn') ? placed : expanded;
+    if (act === 'fit') zoomed.fit();
+    if (act === 'plus') zoomed.zoom(1.25);
+    if (act === 'minus') zoomed.zoom(1 / 1.25);
     if (act === 'copy') {
       it.innerHTML = icon('check');
       setTimeout(function () { it.innerHTML = icon('copy'); }, 1500);
     }
   }
   element.addEventListener('click', act);
-  view.addEventListener('wheel', function (event) {
-    event.preventDefault();
-    var room = view.getBoundingClientRect();
-    zoom(Math.exp(-event.deltaY * 0.0015), event.clientX - room.left, event.clientY - room.top);
-  }, { passive: false });
-  view.addEventListener('pointerdown', function (event) {
-    from = { px: event.clientX, py: event.clientY, x: x, y: y };
-    view.setPointerCapture(event.pointerId);
-  });
-  view.addEventListener('pointermove', function (event) {
-    if (!from) return;
-    x = from.x + event.clientX - from.px;
-    y = from.y + event.clientY - from.py;
-    place();
-  });
-  view.addEventListener('pointerup', function () { from = null; });
   document.addEventListener('keydown', function (event) {
-    if (overlay.hidden) return;
+    if (overlay.hidden || event.ctrlKey || event.metaKey) return;
     if (event.key === 'Escape') close();
     if (event.key === '+' || event.key === '=') zoom(1.25);
     if (event.key === '-') zoom(1 / 1.25);
@@ -285,11 +442,87 @@ customElements.define('win-drawing', component(function (element) {
   var tools = (drawings.length > 1 ? segment(drawings, attribute(element, 'drawing', drawings[0])) : '') + '<span class="switches">' +
     (themes.length > 1 ? '<span class="switch">Theme' + segment(themes, attribute(element, 'theme', themes[0])) + '</span>' : '') +
     (layouts.length > 1 ? '<span class="switch">Layout' + segment(layouts, attribute(element, 'layout', layouts[0])) + '</span>' : '') +
-    '<span class="switch">Zoom' + segment(['Fit', '−', attribute(element, 'zoom', '100') + '%', '+'], 'Fit') + '</span>' +
+    '<span class="switch">Zoom' + '<span class="seg"><span title="Zoom out">' + icon('minus') + '</span><span title="Its real size">' + escape(attribute(element, 'zoom', '100')) + '%</span><span title="Zoom in">' + icon('plus') + '</span><span class="on" title="Fit">' + icon('fit') + '</span></span>' + '</span>' +
     '<span class="btn">' + icon('popout') + 'Anatomy</span>' + (element.hasAttribute('map') ? '<span class="btn">' + icon('popout') + 'Navigation map</span>' : '') + '</span>';
   element.innerHTML = (element.closest('win-page-section') ? '<div class="bar">' + tools + '</div>' : '<h2>Drawing' + tools + '</h2>') +
     '<div class="frame"><div class="screen"><div class="nav"></div><div class="list"><i></i><i></i><i></i><i></i></div><div class="tiles"><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div>' +
     '<p class="from">Drawn from ' + escape(attribute(element, 'from')) + '</p>';
+}));
+
+// --- components/ERDiagram.js
+// The ER diagram of a model in a window of its own, over the frame: its title, named by `context`, its bar, the filter, its counts, Zoom
+// out, Zoom in, and Fit, the diagram, and what its colours mean; `entities`, `links`, and `filter` as the shared helpers of the ER diagram
+// read them; zoomed and moved as every diagram is
+customElements.define('win-er-diagram', component(function (element) {
+  var context = attribute(element, 'context');
+  function tool(name, title) {
+    return '<button type="button" class="tool" data-act="' + name + '" title="' + title + '" aria-label="' + title + '">' + icon(name) + '</button>';
+  }
+  element.innerHTML = '<div class="title"><span>' + escape(context) + ' · ER diagram · uspecsui</span>' + icon('minimize') + icon('maximize') + icon('close') + '</div>' +
+    '<div class="bar">' + erFilter(element) + '<span class="tools">' + tool('minus', 'Zoom out (-)') + tool('plus', 'Zoom in (+)') + tool('fit', 'Fit (0)') + '</span></div>' +
+    '<div class="view"></div>' +
+    '<div class="foot"><span><i></i>' + escape(context) + '</span><span><i class="other"></i>another Context</span><span><i class="hit"></i>matches the filter</span></div>';
+  var view = element.querySelector('.view');
+  var zoomed = zoomable(view, function () {
+    var svg = view.querySelector('svg');
+    if (!svg || !view.clientWidth) {
+      return null;
+    }
+    var width = Number(svg.getAttribute('width')), height = Number(svg.getAttribute('height'));
+    var scale = Math.min(1.1, (view.clientWidth - 24) / width, (view.clientHeight - 24) / height);
+    return { scale: scale, x: (view.clientWidth - width * scale) / 2, y: (view.clientHeight - height * scale) / 2 };
+  });
+  var fit = zoomed.fit;
+  element.querySelector('.tools').addEventListener('click', function (event) {
+    var pressed = event.target.closest('.tool');
+    var act = pressed && pressed.getAttribute('data-act');
+    if (act === 'fit') {
+      fit();
+    } else if (act) {
+      zoomed.zoom(act === 'plus' ? 1.25 : 0.8);
+    }
+  });
+  erShow(element, fit);
+  // The frame that the window is over may be drawn after it, and the stage may show it later: fit once it has a size
+  new ResizeObserver(fit).observe(view);
+}));
+
+// --- components/ERPreview.js
+// The preview of the ER diagram of a model on its page: the filter, its counts, its zoom, and the button Open in a window, over the diagram,
+// whole, or what the filter keeps. Its attributes are those of `win-er-diagram`, which draws it, its filter, and its counts. The button
+// shows the window of the diagram in the frame, if it has one, with the filter of the preview
+customElements.define('win-er-preview', component(function (element) {
+  function tool(name, title) {
+    return '<button type="button" class="tool" data-act="' + name + '" title="' + title + '" aria-label="' + title + '">' + icon(name) + '</button>';
+  }
+  element.innerHTML = '<div class="bar">' + erFilter(element) + '<span class="tools">' + tool('minus', 'Zoom out') + tool('plus', 'Zoom in') + tool('fit', 'Fit') + '</span><button type="button" class="open" title="Open the diagram in its window, with the same filter">' + icon('popout') + 'Open in a window</button></div>' +
+    '<div class="view"></div>';
+  // As high as the whole diagram, so that the page stays still while the filter narrows it
+  var whole = /height="([\d.]+)"/.exec(erSvg(erNarrowed(erGraph(element), '')));
+  element.querySelector('.view').style.setProperty('--whole', Math.min(420, whole ? Number(whole[1]) : 0) + 'px');
+  // Fit is where the style puts the diagram
+  var zoomed = zoomable(element.querySelector('.view'), function () { return { scale: 1, x: 0, y: 0 }; }, true);
+  erShow(element, zoomed.fit);
+  element.addEventListener('click', function (event) {
+    var pressed = event.target.closest('.tool');
+    var act = pressed && pressed.getAttribute('data-act');
+    if (act === 'fit') {
+      zoomed.fit();
+    } else if (act) {
+      zoomed.zoom(act === 'plus' ? 1.25 : 0.8);
+    }
+    if (!event.target.closest('.open')) {
+      return;
+    }
+    var frame = element.closest('win-frame');
+    var floating = frame && frame.querySelector('win-er-diagram');
+    if (floating) {
+      floating.hidden = false;
+      var input = floating.querySelector('input');
+      input.value = element.querySelector('input').value;
+      input.dispatchEvent(new Event('input'));
+    }
+  });
 }));
 
 // --- components/EditorTabs.js
@@ -413,7 +646,7 @@ customElements.define('win-find-bar', component(function (element) {
 
 // --- components/Frame.js
 var SIDE = ['win-worksets', 'win-spec-search', 'win-spec-tree'];
-var OVER = ['win-manage-menu', 'win-notification', 'win-page-window'];
+var OVER = ['win-manage-menu', 'win-notification', 'win-page-window', 'win-er-diagram', 'win-zoom-bubble'];
 
 // The window: its header, the activity bar, the side bar, the editor, and the panel; what is inside it goes where its tag belongs
 customElements.define('win-frame', component(function (element) {
@@ -1075,7 +1308,8 @@ customElements.define('win-spec-tree', component(function (element) {
 // SpecTree with the hub whole: a tree with `hub`, the name of the hub, is drawn by this, not by `win-spec-tree` above: the line of the hub, its name, and
 // Collapse all, then its rows, `depth | kind | id | name | end | open`: a row `section` a head of the hub, `s` a kind of the Library, `dv` or `d>`
 // a folder of a project open or closed and `file` a file of it, each with the component it is of as its name, `· Tabs`, `hit` a line of a file that the search by contents found, its number and its text, `v` or `>`
-// a group open or closed, a section starred with `*` as its sixth cell, `fv` or `f>` the topic of a rule set, its text alone, muted, with no icon, open or closed, and an item with `v` or `>` as its sixth cell, such as a product, one that opens; `closed` names the sections drawn
+// a group open or closed, a section starred with `*` as its sixth cell, `fv` or `f>` the topic of a rule set, its text alone, muted, with no icon, open or closed, and an item with `v` or `>` as its sixth cell, such as a product, or an entity with what it owns under it, one that opens, or with `-`, one that does not
+// in a model where some do, which keeps the place of their arrow; `closed` names the sections drawn
 // closed, and `selected` the row of the page open, by its ID, or by its kind and its ID when two share it; a click on a section, a group, or a
 // product folds it, and Collapse all closes every row under the sections, the kinds of the Library aside; the kind tiles get their realm by kind
 (function () {
@@ -1133,7 +1367,7 @@ customElements.define('win-spec-tree', component(function (element) {
         html += '<div class="row group topic" data-depth="' + depth + '" data-open="' + (kind === 'fv') + '">' + pad + twisty(kind === 'fv') +
           '<span>' + marked(id) + '</span><span class="end">' + tail + '</span></div>';
       } else if (kind === 'v' || kind === '>' || kind === 's') {
-        html += '<div class="row group" data-depth="' + depth + '" data-open="' + (kind !== '>') + '"' + (kind === 's' ? ' data-kind-of-library' : '') + '>' + pad + twisty(kind !== '>') + icon('folder') +
+        html += '<div class="row group' + (kind !== 's' && id === selected ? ' selected' : '') + '" data-depth="' + depth + '" data-open="' + (kind !== '>') + '"' + (kind === 's' ? ' data-kind-of-library' : '') + '>' + pad + twisty(kind !== '>') + icon('folder') +
           '<span>' + marked(id) + '</span><span class="end">' + tail + '</span></div>';
       } else if (kind === 'pv' || kind === 'p>') {
         html += '<div class="row group part' + ('part ' + project + ' ' + id === selected ? ' selected' : '') + '" data-depth="' + depth + '" data-open="' + (kind === 'pv') + '">' + pad + twisty(kind === 'pv') +
@@ -1160,7 +1394,7 @@ customElements.define('win-spec-tree', component(function (element) {
         }
         tail = marks + tail;
         html += '<div class="row item' + (id === selected || kind + ' ' + id === selected ? ' selected' : '') + '" data-depth="' + depth + '" data-key="' + escape(kind + ' ' + id) + '"' + (opens ? ' data-open="' + (open === 'v') + '"' : '') + '>' + pad +
-          (opens ? twisty(open === 'v') : '') + '<win-kind-tile kind="' + escape(kind) + '"></win-kind-tile><span class="id">' + marked(id) + '</span><span class="name">' + marked(name) +
+          (opens ? twisty(open === 'v') : open === '-' ? '<span class="no-arrow"></span>' : '') + '<win-kind-tile kind="' + escape(kind) + '"></win-kind-tile><span class="id">' + marked(id) + '</span><span class="name">' + marked(name) +
           '</span><span class="end">' + tail + '</span></div>';
       }
     });
@@ -1503,5 +1737,47 @@ customElements.define('win-worksets', component(function (element) {
       return '<span class="set' + (name === active ? ' on' : '') + '">' + escape(name) + '</span>';
     }).join('') +
     '<span class="btn menu">Worksets <span class="count">' + escape(attribute(element, 'count', '0')) + '</span>' + icon('twisty-open') + '</span><span class="btn">' + icon('plus') + '</span>';
+}));
+
+// --- components/ZoomBubble.js
+// The zoom of the window at its top right, `zoom` in percent: its value, Zoom out, Zoom in, by the steps of a browser, and Reset. In a frame
+// it zooms what the frame shows, and the wheel with Ctrl over the frame does too, but over a diagram. Drawn, it stays, not for a moment
+customElements.define('win-zoom-bubble', component(function (element) {
+  var STEPS = [50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300];
+  var zoom = Number(attribute(element, 'zoom', '100'));
+  element.innerHTML = '<span class="n"></span>' +
+    '<span class="btn minus" role="button" title="Zoom out (Ctrl+-)">' + icon('minus') + '</span>' +
+    '<span class="btn plus" role="button" title="Zoom in (Ctrl++)">' + icon('plus') + '</span>' +
+    '<span class="reset" role="button" title="Back to 100% (Ctrl+0)">Reset</span>';
+  function show() {
+    element.querySelector('.n').textContent = zoom + '%';
+    var frame = element.closest('win-frame');
+    if (!frame) return;
+    frame.style.gridTemplateRows = 'calc(var(--titlebar-h) * ' + zoom / 100 + ') minmax(0, 1fr)';
+    frame.querySelectorAll(':scope > .header, :scope > .body').forEach(function (part) { part.style.zoom = zoom / 100; });
+    element.style.zoom = zoom / 100;
+  }
+  function step(by) {
+    var next = by > 0 ? STEPS.filter(function (one) { return one > zoom; })[0] : STEPS.filter(function (one) { return one < zoom; }).pop();
+    zoom = by ? next || zoom : 100;
+    show();
+  }
+  element.querySelector('.minus').addEventListener('click', function () { step(-1); });
+  element.querySelector('.plus').addEventListener('click', function () { step(1); });
+  element.querySelector('.reset').addEventListener('click', function () { step(0); });
+  // Once the frame is drawn
+  whenParsed(function () {
+    setTimeout(function () {
+      show();
+      var frame = element.closest('win-frame');
+      if (frame) {
+        frame.addEventListener('wheel', function (event) {
+          if ((!event.ctrlKey && !event.metaKey) || event.target.closest('win-diagram, win-er-preview > .view, win-er-diagram, win-drawing')) return;
+          event.preventDefault();
+          step(event.deltaY < 0 ? 1 : -1);
+        }, { passive: false });
+      }
+    }, 50);
+  });
 }));
 })();

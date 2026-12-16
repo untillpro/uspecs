@@ -4,16 +4,17 @@ A business rule is a rule of the business that the product enforces, and a requi
 
 ## Ungrouped
 
-| ID     | Type        | Name                                     | Status   |
-| ------ | ----------- | ---------------------------------------- | -------- |
-| [BR-1] | Rule        | The state of a specification by its repo | approved |
-| [R-1]  | Requirement | Read as the checker reads                | approved |
-| [R-2]  | Requirement | The window as it was closed              | approved |
-| [R-3]  | Requirement | A log of the last 7 days                 | approved |
-| [R-4]  | Requirement | The terminal free once the window opens  | approved |
-| [R-5]  | Requirement | The tree of the hub                      | approved |
-| [R-6]  | Requirement | Voice input                              | proposed |
-| [R-7]  | Requirement | Terminals and agents end with the app    | proposed |
+| ID       | Type        | Name                                     | Status   |
+| -------- | ----------- | ---------------------------------------- | -------- |
+| [BR-1]   | Rule        | The state of a specification by its repo | approved |
+| [R-1]    | Requirement | Read as the checker reads                | approved |
+| [R-2]    | Requirement | The window as it was closed              | approved |
+| [R-3]    | Requirement | A log of the last 7 days                 | approved |
+| [R-4]    | Requirement | The terminal free once the window opens  | approved |
+| [R-5]    | Requirement | The tree of the hub                      | approved |
+| [R-6]    | Requirement | Voice input                              | proposed |
+| [R-7]    | Requirement | Terminals and agents end with the app    | proposed |
+| [R-UX-3] | Requirement | One zoom everywhere                      | approved |
 
 ## Architecture: what the product is built on, and what it holds to as a whole
 
@@ -38,6 +39,7 @@ A business rule is a rule of the business that the product enforces, and a requi
 [R-5]: R-5.md
 [R-6]: R-6.md
 [R-7]: R-7.md
+[R-UX-3]: R-UX-3.md
 [R-ARCH-1]: R-ARCH-1.md
 [R-ARCH-2]: R-ARCH-2.md
 [R-ARCH-3]: R-ARCH-3.md

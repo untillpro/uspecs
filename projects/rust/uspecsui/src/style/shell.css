@@ -187,6 +187,31 @@ header .summary {
   border-radius: 0 0 var(--radius-lg) var(--radius-lg);
 }
 
+/* The zoom of the window, for a moment after it changes, over everything, at the top right under the header */
+.sh-zoom {
+  position: fixed;
+  top: 44px;
+  right: var(--space-4);
+  z-index: 110;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--raised);
+  box-shadow: var(--shadow-popover);
+}
+
+.sh-zoom .n {
+  min-width: 56px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sh-zoom .sh-btn {
+  margin-left: var(--space-1);
+}
+
 /* while a sash drags, over the whole window */
 .sash-cover {
   position: fixed;

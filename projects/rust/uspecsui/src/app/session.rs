@@ -85,6 +85,8 @@ pub(super) struct State {
     /// The sections folded on the pages of items, and the paths on the pages of use cases, each by the key of its page and its id on the
     /// page, e.g. `shop:Order#sec-fields` or `shop:UC-3#path-2a`, kept while the window is open, so that a page shows again as it was left.
     pub(super) sections: Signal<BTreeSet<String>>,
+    /// The text of the filter of the ER diagram on the page of each model, by the key of the page, kept while the window is open.
+    pub(super) er_filters: Signal<HashMap<String, String>>,
     /// The worksets, on the bar of the tree and in its menu, with the one shown, whose items and groups the tree shows.
     pub(super) worksets: Signal<state::Worksets>,
     /// Starred, the one set of stars: the items, by their qualified IDs, and the groups, by their paths, which show whole; and
@@ -435,11 +437,37 @@ impl State {
         });
     }
 
-    /// Closes a row, `own`, and every row under it, those whose keys begin with one of `under`; a section and a kind of the Library,
-    /// open until closed, stay as they are, as Collapse all leaves them.
+    /// Closes a row, `own`, and every row under it, those whose keys begin with one of `under`, and the elements of the models there that
+    /// have parts; a section and a kind of the Library, open until closed, stay as they are, as Collapse all leaves them.
     pub(super) fn collapse(self, own: Option<&str>, under: &[String]) {
+        self.shut(self.wholes(|place| Some(place) == own || under.iter().any(|start| place.starts_with(start.as_str()))));
         let mut expanded = self.expanded;
         expanded.write().retain(|key| key.starts_with(CLOSED) || (Some(key.as_str()) != own && !under.iter().any(|start| key.starts_with(start.as_str()))));
+    }
+
+    /// Closes every row of the tree, but the sections and the kinds of the Library, which keep how they are.
+    pub(super) fn collapse_all(self) {
+        self.shut(self.wholes(|_| true));
+        let mut expanded = self.expanded;
+        expanded.write().retain(|key| key.starts_with(CLOSED));
+    }
+
+    /// Closes elements of a model that have parts under them, by their keys, which are open until closed.
+    pub(super) fn shut(self, elements: Vec<String>) {
+        let mut expanded = self.expanded;
+        expanded.write().extend(elements.into_iter().map(|key| format!("{CLOSED}{key}")));
+    }
+
+    /// The elements of the models that have parts under them, by their keys, in the groups that a check of their keys picks.
+    fn wholes(self, picked: impl Fn(&str) -> bool) -> Vec<String> {
+        let hub = self.hub.peek();
+        let Some(hub) = hub.as_ref() else { return Vec::new() };
+        let mut found = Vec::new();
+        for model in &hub.products {
+            let wholes: HashSet<usize> = model.under.values().copied().collect();
+            found.extend(wholes.into_iter().filter(|&whole| picked(&format!("{}:{}", name_of(model), tree_place(model, whole)))).map(|whole| key_of(model, whole)));
+        }
+        found
     }
 
     pub(super) fn toggle(mut self, key: &str) {

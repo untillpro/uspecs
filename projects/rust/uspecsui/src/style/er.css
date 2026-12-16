@@ -1,0 +1,166 @@
+/* The ER diagram of a model, its preview on the page of the model and its window: the bar, with the filter and its counts, over the view that
+   the script of the diagrams draws into */
+.sh-er-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-2) 0;
+}
+
+.sh-er-bar .sh-find {
+  flex: 0 1 340px;
+}
+
+.sh-er-bar .counts {
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+  white-space: nowrap;
+}
+
+.sh-er-bar .open {
+  flex: none;
+}
+
+.sh-er-bar .tools {
+  display: flex;
+  flex: none;
+  gap: var(--space-0-5);
+  margin-left: auto;
+}
+
+.sh-er-view {
+  position: relative;
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+}
+
+.sh-er-view.moving {
+  cursor: grabbing;
+}
+
+.sh-er-view.preview {
+  height: 120px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.sh-er-view > svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none !important;
+  transform-origin: 0 0;
+}
+
+.sh-er-view .none {
+  margin: 0;
+  padding: var(--space-8);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* The window, whole: its bar, the diagram, which a drag moves, and what its colours mean */
+.sh-er.window {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--canvas);
+}
+
+.sh-er.window .sh-er-bar {
+  flex: none;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.sh-er.window .sh-er-view {
+  flex: 1;
+  min-height: 0;
+  touch-action: none;
+}
+
+.sh-er-foot {
+  display: flex;
+  flex: none;
+  gap: var(--space-4);
+  padding: var(--space-1-5) var(--space-3);
+  border-top: 1px solid var(--line);
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+}
+
+.sh-er-foot span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+
+.sh-er-foot i {
+  width: 14px;
+  height: 10px;
+  border: 1px solid var(--accent);
+  border-radius: 2px;
+  background: var(--accent-weak);
+}
+
+.sh-er-foot i.other {
+  border-color: var(--text-faint);
+  background: var(--neutral-weak);
+}
+
+.sh-er-foot i.hit {
+  border-width: 2.5px;
+}
+
+/* What Mermaid draws, in the colours of the look: the entities of the model in the accent, those of another one in grey, the matches with a
+   thick border; `!important` over the styles that Mermaid writes in each diagram */
+.sh-er-view .node {
+  cursor: pointer;
+}
+
+.sh-er-view .node :is(path, rect, polygon) {
+  fill: var(--accent-weak) !important;
+  stroke: var(--accent) !important;
+}
+
+.sh-er-view .node.other :is(path, rect, polygon) {
+  fill: var(--neutral-weak) !important;
+  stroke: var(--text-faint) !important;
+}
+
+.sh-er-view .node.hit :is(path, rect, polygon) {
+  stroke-width: 3px !important;
+}
+
+.sh-er-view .node:hover :is(path, rect, polygon) {
+  stroke: var(--text) !important;
+}
+
+.sh-er-view .node :is(.label, span, text) {
+  color: var(--text) !important;
+  fill: var(--text) !important;
+}
+
+.sh-er-view .node.other span {
+  color: var(--text-muted) !important;
+}
+
+.sh-er-view .relationshipLine {
+  stroke: var(--text-faint) !important;
+}
+
+.sh-er-view :is(.marker, marker path, marker circle) {
+  stroke: var(--text-muted) !important;
+}
+
+.sh-er-view marker circle {
+  fill: var(--canvas) !important;
+}
+
+.sh-er-view :is(.edgeLabel, .edgeLabel p, .edgeLabel span, .labelBkg) {
+  background: var(--canvas) !important;
+  color: var(--text-muted) !important;
+}

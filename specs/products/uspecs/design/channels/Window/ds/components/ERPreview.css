@@ -1,0 +1,63 @@
+win-er-preview {
+  display: block;
+}
+win-er-preview .bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-2) 0;
+}
+win-er-preview .open {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  font: var(--font-size-small) var(--font-sans);
+  cursor: pointer;
+}
+win-er-preview .open:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+win-er-preview .tools {
+  display: flex;
+  gap: var(--space-0-5);
+  margin-left: auto;
+}
+win-er-preview .tool {
+  display: grid;
+  place-items: center;
+  width: var(--size-control);
+  height: var(--size-control);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+win-er-preview .tool:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+win-er-preview .view {
+  display: grid;
+  place-items: center;
+  box-sizing: content-box;
+  min-height: var(--whole);
+  overflow: hidden;
+  padding: var(--space-3);
+  border: var(--size-line) solid var(--line);
+  border-radius: var(--radius-md);
+  cursor: grab;
+}
+win-er-preview .view > svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  transform-origin: 0 0;
+}

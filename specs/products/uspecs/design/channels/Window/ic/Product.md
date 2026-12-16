@@ -68,6 +68,19 @@ The Product page, where the analyst starts on a product: its name, the version o
 </win-frame>
 ```
 
+### Zoomed
+
+```html
+<win-frame product="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
+  <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
+  <win-spec-search></win-spec-search>
+  <win-spec-tree product="shop" count="42" rows="0 | > | Origins | | 2; 0 | > | Goals and non-goals | | 2; 0 | > | Actors | | 3; 0 | > | Channels | | 1; 0 | > | Contexts | | 24; 0 | > | Design | | 6; 0 | GL | Glossary | | 8"></win-spec-tree>
+  <win-editor-tabs tabs="PRD | shop" active="shop" crumbs="shop"></win-editor-tabs>
+  <win-item-header kind="PRD" large kind-name="Product" version="0.14" file="C:\work\shop\products\shop" name="shop" description="An online shop of a restaurant: guests order from the menu of a location, and pay by card."></win-item-header>
+  <win-zoom-bubble zoom="125"></win-zoom-bubble>
+</win-frame>
+```
+
 ## Parts
 
 - [`Window/Worksets`]: the bar of the tree, over it
@@ -80,6 +93,7 @@ The Product page, where the analyst starts on a product: its name, the version o
 - [`Window/ProgressList`]: how far the product is implemented: what its use cases come to, then its goals, each with its sign, its bar, and its count, a click opening it to its use cases, and a use case to its Scenarios, and last the use cases of no goal, [UC-4-2]; shows [`Item`].progress
 - [`Window/ItemTable`]: its problems, and its open questions: of its items, each by the chip of its item, then of the terms of its glossary, each by the tile of the glossary and the name of its term, which opens the glossary at it, [UC-1-4]; shows [`Product`].problems
 - [`Window/Notification`]: says that uspecsui reads an older SpecsHub, with the command that updates it to copy, [UC-1-2a1]
+- [`Window/ZoomBubble`]: the zoom of the window as it changes, over any page, with Reset, [R-UX-3]
 
 [USPECSUI]: ../../../../origins/USPECSUI.md
 [UC-1-4]: ../../../../contexts/hub/uc/UC-1.md
@@ -91,3 +105,4 @@ The Product page, where the analyst starts on a product: its name, the version o
 [`Window/Glossary`]: Glossary.md
 [`Product`]: ../../../../contexts/hub/model/Product.md
 [`Item`]: ../../../../contexts/hub/model/Item.md
+[R-UX-3]: ../../../../normative/R-UX-3.md
