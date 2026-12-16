@@ -417,6 +417,7 @@ class Project:
         self.check_files()
         self.check_links()
         self.check_subsystem_files()
+        self.check_names()
         self.check_flows()
         self.check_uses(projects)
 
@@ -455,6 +456,31 @@ class Project:
             if count < 2:
                 title: Section | None = part.doc.sections[0] if part.doc.sections else None
                 self.error(part.file, title.line if title else 1, "Subsystem-BR-9", f"a subsystem has two parts at least, in `## Components` and `## Subsystems`, and it has {count}; with one part or none it is a component of its parent")
+
+    def check_names(self) -> None:
+        """The name of a component or a subsystem is unique in the project, case aside, in whatever files they are, and that of a subsystem is the title of its file."""
+        files: dict[Path, Part] = {part.file.resolve(): part for part in self.parts[1:]}
+        seen: dict[str, tuple[Part, Entry]] = {}
+        for part in self.parts:
+            for entry in sorted(part.components + part.subsystems, key=lambda entry: entry.line):
+                file: Path | None = self.file_of(part, entry)
+                own: Part | None = files.get(file) if file else None
+                if own is not None and own.title and own.title != entry.name:
+                    self.error(own.file, own.doc.sections[0].line, "Subsystem-BR-10", f"its title is its name on the line of its parent, {entry.name}: {own.title}")
+                first: tuple[Part, Entry] | None = seen.get(entry.name.casefold())
+                if first is None:
+                    seen[entry.name.casefold()] = (part, entry)
+                    continue
+                where: str = f"{self.report.rel(first[0].file)}:{first[1].line}"
+                if file is not None and file == self.file_of(*first):
+                    self.error(part.file, entry.line, "Subsystem-BR-10", f"the subsystem {entry.name} is listed twice, first in {where}: remove one of the lines")
+                else:
+                    self.error(part.file, entry.line, "Subsystem-BR-10", f"{entry.name} names another part of the project too, {where}: name each by what it does; their folders stay as they are")
+
+    @staticmethod
+    def file_of(part: Part, entry: Entry) -> Path | None:
+        """The file that the line of a part links, a subsystem."""
+        return (part.file.parent / entry.link.split("#")[0]).resolve() if entry.link else None
 
     def check_links(self) -> None:
         docs: list[Doc] = [part.doc for part in self.parts] + [issue.doc for issue in self.issues]

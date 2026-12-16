@@ -2,6 +2,11 @@
 
 The versions of the specification format, `specshub`, that the skill writes, the newest first, each with what a specification has to do. The minor is raised for a new form that no specification breaks, the major for a change that makes specifications fail, once the format is at 1.0; before it, `0.x` raises the minor for both, and makes no promise.
 
+## 0.30
+
+- The name of a component or a subsystem is unique in its project, case aside, in whatever subsystems they are, Subsystem-BR-10, checked by the tool, as a diagram, a link, and a page name a part by its name alone; two folders of the code may still have one name; and the title of the file of a subsystem is its name on the line of its parent
+- Run `uspecs.py fix` on the root of the hub: it raises the version; then rename one of the two parts that `check` reports, by what it does, in its line, in the nodes of the diagrams, those of the files under it too, in the heading `### <name>` of a foundation part, and in the title of the file of a subsystem; its path stays
+
 ## 0.29
 
 - A use case, or any other item, is approved before its Scenarios and Reviews are written, BR-5: what is approved and has no VerificationCase yet is a `todo:` of the checker, a line per requirement or grant, and a line per use case with its paths that have none, no longer an error; `uspecs.py approve` no longer keeps it proposed

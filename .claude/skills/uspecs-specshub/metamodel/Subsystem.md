@@ -107,3 +107,11 @@ Every subsystem is a file, `subsystems/<ID>.md` of the folder of the project, wi
 - checked_by: tool
 - violation: ``- Fiscal, `fiscal/`: the receipts of each country`` in `## Subsystems`, linked to no file
 - fix: `subsystems/fiscal.md` with its components and its flows, and the name Fiscal of the line linked to it; or the line moved to `## Components` when it has no parts of its own
+
+### Subsystem-BR-10: The name of a part is unique in its project
+
+No two components or subsystems of a project have the same name, case aside, in whatever subsystems they are, as a diagram, a link, and a page name a part by its name alone. The name says what the part does, and its path where its code is, so two folders of the code may have one name, and their parts do not. The name of a subsystem is the title of its file, the same on the line of its parent.
+
+- checked_by: tool
+- violation: ``- Retry, `orders/retry/`: sends an order again`` in the subsystem Orders, and ``- Retry, `payments/retry/`: charges again`` in the subsystem Payments
+- fix: ``- Charge retry, `payments/retry/`: charges again``, its folder as it is, and its name in the diagrams changed too, its nodes, those of the files under it too, and the heading `### <name>` of a foundation part; for a subsystem, the title of its file as well

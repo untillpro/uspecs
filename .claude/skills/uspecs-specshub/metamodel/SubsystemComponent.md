@@ -6,7 +6,7 @@ A component of the code of a [Subsystem](Subsystem.md), as in C4: one unit of co
 
 | Field         | Written | Meaning                                                                                                             |
 | ------------- | ------- | ------------------------------------------------------------------------------------------------------------------- |
-| `name`        | step    | Its name, first on its line, e.g. `Orders`; a node of the flows of its subsystem by that name                       |
+| `name`        | step    | Its name, first on its line, e.g. `Orders`; a node of the flows of its subsystem by that name; unique in its project ([Subsystem-BR-10](Subsystem.md#subsystem-br-10-the-name-of-a-part-is-unique-in-its-project))                       |
 | `paths`       | step    | Its paths, after its name and a comma, each in backticks, from the root of the project, separated by commas, e.g. `` `orders/` `` |
 | `description` | step    | What it does, after a colon, in about fifteen words, e.g. `takes an order and keeps its lines`                      |
 
