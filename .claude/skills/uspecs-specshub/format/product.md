@@ -104,7 +104,7 @@ It holds the sections below. Each item is linked, the heading of each section li
 - The use cases of each context, as a table of their context, primary actors, channels, goals, and status
 - The business rules at product level, as a table of their sources, the items they apply at, and their status, without the rules of the elements; and the Knowledge, each fact assumed, confirmed, or refuted
 - The domain model, as a table of the ModelElements, those of the product first, by subfolder and group, then those of each context, then by ID, with their type and definition
-- The open questions: a table of every `// TODO` mark, sorted by where its item lives, the Product, the model of the product, the Journeys, then each context, then in the order of the items; with the item, the Stakeholder who answers, the question, and its proposed answer, if any
+- The open questions: a table of every `// TODO` mark, sorted by where its item lives, the Product, the model of the product, the Journeys, then each context, then in the order of the items; with the item, the kind of its semantic problem, the Stakeholder who answers, the question, and its proposed answer, if any
 - The approved items that rely on proposed Knowledge, as risks; then the deferred items, and the rejected items, without the rules of the elements
 
 ## Coverage
@@ -245,7 +245,7 @@ Ordering before the guest is at the venue, to pick the order up when it is ready
 
 ### Tap to Pay
 
-// TODO([ProductManagement]): what does the guest tap, and on which device?
+// TODO([ProductManagement]): gap: what does the guest tap, and on which device?
 ```
 
 - An entry is the definition of the term, in a sentence or two, with where it comes from; the link of the item that the term names otherwise, alone; or a `// TODO` while the sources do not say

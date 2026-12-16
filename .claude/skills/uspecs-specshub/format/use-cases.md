@@ -72,7 +72,7 @@ The bill shows each line with its tip.
   - `## main` for the main success scenario
   - `## <label>. <condition>` for an extension, with Cockburn's label: the step it is anchored at, then a letter, e.g. `## 3a. Payment is declined`
   - `## *a. <condition>` for an extension that can happen at any step, e.g. `## *a. Guest is inactive`; its steps are `*a1`, `*a2`, and its ID is `UC-12-*a`
-  - // TODO: the labels of an extension anchored at a range of steps
+  - The label of an extension anchored at a range of steps is not decided yet
 - The upstreams of a path follow its heading, in parentheses
 - The steps are a numbered list, from 1 in every path ([Path-BR-3](../metamodel/Path.md#path-br-3-its-steps)). The label of a step is its number in the main success scenario, e.g. `3`, and the label of its extension then its number in an extension, e.g. `3a1`
 - An ActionStep is one sentence: its actor, a linked Actor or `System`, then what it does ([ActionStep-BR-1](../metamodel/ActionStep.md#actionstep-br-1-one-actor-doing-one-thing), [ActionStep-BR-2](../metamodel/ActionStep.md#actionstep-br-2-it-starts-with-its-actor)). Its upstreams follow at the end, in parentheses: Normative items at product level, or UCRequirements of this use case
@@ -91,7 +91,7 @@ The bill shows each line with its tip.
 - A [Feature](../metamodel/Feature.md) is a Gherkin `.feature` file, in `verification/` of the product for the Scenarios of ProductRequirements, or of the context of the use cases it verifies, a row of the index of its folder. Each Scenario is tagged with its ID, its status, and its upstreams, e.g. `@SC-7 @approved @UC-12-3a @R-PAY-4`, and an NFR Scenario also with `@nfr` ([Scenario-BR-1](../metamodel/Scenario.md#scenario-br-1-its-tags))
 - A Scenario is flagged once it is built, by a tag after its status, and approved with it when it is still proposed: `@implemented`, set by whoever implements it, then `@verified` in its place, set by quality assurance, e.g. `@SC-7 @approved @implemented @UC-12-3a @R-PAY-4` ([Scenario-BR-7](../metamodel/Scenario.md#scenario-br-7-one-flag-once-it-is-approved), [Scenario-BR-8](../metamodel/Scenario.md#scenario-br-8-who-flags-it)). A use case and a goal are never flagged: their `progress` follows from their Scenarios ([UseCase](../metamodel/UseCase.md), [ProductGoal](../metamodel/ProductGoal.md))
 - A path that is not built for now, while the rest of its use case is, has a Scenario tagged `@deferred`, so that the use case can be implemented without it
-- // TODO: how the file of a Feature is named; the example names it after the use case its Scenarios verify, e.g. `UC-12.feature`
+- How the file of a Feature is named is not decided yet; the example names it after the use case its Scenarios verify, e.g. `UC-12.feature`
 
 ```gherkin
 @SC-7 @approved @UC-12-3a @R-PAY-4
@@ -107,7 +107,7 @@ Scenario: A declined payment can be retried
 
 ## Open questions
 
-- A question that is not answered yet is a `// TODO` mark in the text of the item it concerns, e.g. `// TODO([ProductManagement]): which order type does a pickup order get for VAT?` ([BR-1](../rules/BR-1.md))
-- The mark names the Stakeholder who answers it, in parentheses after `TODO`, linked as any Stakeholder is; a question for someone outside, such as a vendor, is asked through a Stakeholder, e.g. `// TODO([ProductManagement]): ask the payment provider: can a payment be retried after a timeout?` ([BR-23](../rules/BR-23.md))
-- A proposed answer follows the question in the same mark, after `Proposed:`, e.g. `// TODO([ProductManagement]): does kitchen close also stop ordering in pickup mode? Proposed: yes, it stops pickup ordering too` ([BR-2](../rules/BR-2.md))
+- A question that is not answered yet is a `// TODO` mark in the text of the item it concerns, e.g. `// TODO([ProductManagement]): gap: which order type does a pickup order get for VAT?` ([BR-1](../rules/BR-1.md))
+- The mark names the Stakeholder who answers it, in parentheses after `TODO`, linked as any Stakeholder is, then the kind of the [semantic problem](../glossary.md#semantic-problem) it asks about, `contradiction`, `ambiguity`, `vagueness`, or `gap`; a question for someone outside, such as a vendor, is asked through a Stakeholder, e.g. `// TODO([ProductManagement]): gap: ask the payment provider: can a payment be retried after a timeout?` ([BR-23](../rules/BR-23.md))
+- A proposed answer follows the question in the same mark, after `Proposed:`, e.g. `// TODO([ProductManagement]): gap: does kitchen close also stop ordering in pickup mode? Proposed: yes, it stops pickup ordering too` ([BR-2](../rules/BR-2.md))
 - Once the question is decided, the answer is written into the specification, see [BR-3](../rules/BR-3.md) and [the skill](../guides/open-questions.md)

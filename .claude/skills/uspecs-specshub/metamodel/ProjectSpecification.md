@@ -115,8 +115,8 @@ An owner of `part_owners` is a Stakeholder of the Library, each once, and not th
 
 ### ProjectSpecification-BR-11: A `// TODO` names an owner of it
 
-Each `// TODO` in the file of a project or of one of its subsystems, an open question of the specification, names an owner of the project by their link: the owner of the part it is about, else the owner of the project. The `// TODO(<who>):` of an issue says who would fix the code, not who answers a question ([Issue-BR-1](Issue.md#issue-br-1-an-issue-carries-one-todo)).
+Each `// TODO` in the file of a project or of one of its subsystems, an open question of the specification, names an owner of the project by their link: the owner of the part it is about, else the owner of the project; then its kind, as in a product ([BR-23](../rules/BR-23.md)). The `// TODO(<who>):` of an issue says who would fix the code, not who answers a question ([Issue-BR-1](Issue.md#issue-br-1-an-issue-carries-one-todo)).
 
 - checked_by: tool, partly
-- violation: `// TODO(Ordering team): does a tip go to the POS?`; `// TODO([library/JohnRoe]):` on the Kitchen, which JaneDoe owns
-- fix: `// TODO([library/JaneDoe]): does a tip go to the POS?`
+- violation: `// TODO(Ordering team): gap: does a tip go to the POS?`; `// TODO([library/JohnRoe]):` on the Kitchen, which JaneDoe owns
+- fix: `// TODO([library/JaneDoe]): gap: does a tip go to the POS?`

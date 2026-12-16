@@ -16,6 +16,7 @@ Change, build, run, test, debug, or review the code of a project that has a spec
 - Deliver a use case in slices: one or more of its paths, never spanning another use case
 - A change that touches several repositories starts with `uspecs.py branch <hub> <branch>`, then `uspecs.py branch <hub> <branch> <repo>...` in the worktree it makes, the name of the branch given by the person
 - The plan of a change that implements Scenarios names them, and its last step is "Flag as implemented: SC-7, SC-8": as soon as the code is written, in every repository that they touch, and its checks pass, with no wait for a commit, a push, or a merge, each gets the tag `@implemented` after its status ([Scenario-BR-8](../metamodel/Scenario.md#scenario-br-8-who-flags-it)); a Scenario still proposed is approved by the same step, without asking, while a use case still proposed is approved first, by whoever decides it. No plan has a step for `@verified`, which quality assurance sets, never the agent
+- Before a Scenario is flagged, compare each requirement, path, or grant that it verifies with the code, and with all the Scenarios of it: a behaviour that it states and that no Scenario checks gets one, not flagged until it is built; what the code does otherwise is put right, or the Scenario stays with no flag
 
 ## Before it is done
 

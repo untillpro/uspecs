@@ -17,7 +17,7 @@ A term has an entry, and is once in its section; the same word may be a term in 
 
 - checked_by: tool
 - violation: `### Tap to Pay` with nothing under it; `### Open bill` twice under `## payment`
-- fix: its definition, the link of its item, or `// TODO([ProductManagement]): what does the guest tap, and on which device?`; one `### Open bill`
+- fix: its definition, the link of its item, or `// TODO([ProductManagement]): gap: what does the guest tap, and on which device?`; one `### Open bill`
 
 ### Term-BR-2: Not defined by the model
 

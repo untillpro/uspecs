@@ -3,6 +3,7 @@
 //! The reading mirrors the loader of `uspecs.py` of the uspecs-specshub skill, line by line, so that both find the same items.
 
 mod build;
+mod contradictions;
 mod design;
 mod load;
 mod md;
@@ -12,6 +13,7 @@ mod progress;
 mod relations;
 pub mod text;
 
+pub use contradictions::Contradiction;
 pub use design::{Design, DesignOf, Layout};
 pub use load::{hub_config, Loader, HUB_CONFIG};
 pub use md::{blocks, natural, slug, Block, Bullet, ListItem};

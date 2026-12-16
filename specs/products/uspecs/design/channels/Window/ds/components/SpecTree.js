@@ -1,13 +1,14 @@
 // The tree: the hub, the product shown, its line Products with Collapse all after its count, as VS Code has Collapse Folders on the line
 // of the root of its tree, and its rows, `depth | kind | id | name | end`; a group is `v` open or `>` closed, a line that a search of the
-// contents found is `line`, and the end is a count, or the status of an item with how far it is implemented after it, `approved partly`
-// The end of a row: a count, or the sign of how far the item is implemented, if any, and the dot of its status
+// contents found is `line`, and the end is a count, or the status of an item with how far it is implemented after it, `approved partly`,
+// and `contradicts` when it states a contradiction with a source
+// The end of a row: a count, or the sign of a contradiction, if any, the sign of how far the item is implemented, if any, and the dot of its status
 function rowEnd(end) {
   if (/^\d+$/.test(end)) {
     return '<span class="count">' + end + '</span>';
   }
-  var words = end.split(' ');
-  return (words[1] ? '<win-progress-sign state="' + escape(words[1]) + '"></win-progress-sign>' : '') + (end ? '<span class="dot ' + escape(words[0]) + '"></span>' : '');
+  var words = end.split(' ').filter(function (word) { return word !== 'contradicts'; });
+  return (/ contradicts$/.test(end) ? '<win-contradicts-sign></win-contradicts-sign>' : '') + (words[1] ? '<win-progress-sign state="' + escape(words[1]) + '"></win-progress-sign>' : '') + (end ? '<span class="dot ' + escape(words[0]) + '"></span>' : '');
 }
 customElements.define('win-spec-tree', component(function (element) {
   var selected = attribute(element, 'selected');

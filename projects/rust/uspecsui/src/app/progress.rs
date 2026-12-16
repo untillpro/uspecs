@@ -259,7 +259,7 @@ fn goal_rows(model: &Model, state: State, page: &str, goal: Option<usize>, held:
     node(state, page, &id, "goal", 0, cells, under)
 }
 
-/// A use case: its sign, its chip and its name, what is of note, its status when it is not approved, that it is a Journey, how many of its
+/// A use case: its sign, its chip, the sign of what it contradicts in its sources, and its name, what is of note, its status when it is not approved, that it is a Journey, how many of its
 /// Scenarios are verified, and how many of its paths have none, and its count; under it, its Scenarios. `within` is the goal it is under,
 /// as one of two goals is a row under each.
 fn use_case_rows(model: &Model, state: State, page: &str, within: &str, depth: usize, use_case: usize) -> Element {
@@ -288,6 +288,7 @@ fn use_case_rows(model: &Model, state: State, page: &str, within: &str, depth: u
     let cells = rsx! {
         {slot(model, Some(use_case))}
         {row_chip(model, state, use_case)}
+        {contradicts_sign(model, use_case)}
         span { class: "name", title: "{name}", "{name}" }
         span { class: "note", "{note}" }
         span { class: if counts { "tally" } else { "tally none" }, "{count}" }

@@ -106,6 +106,8 @@ fn draw(name: &str, class: &str) -> Element {
         "interactions" => r#"<rect x="4.5" y="2" width="9.5" height="8" rx="1"/><path d="M2 5v7.5a1 1 0 0 0 1 1h8.5"/>"#,
         // A page that opens in a window of its own: a window, and an arrow out of it
         "popout" => r#"<path d="M7 3.5H3.5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V9"/><path d="M9.5 2.5h4v4M13.5 2.5 8 8"/>"#,
+        // An item that departs from a source, as it states: not equal
+        "contradicts" => r#"<path d="M3 6h10M3 10h10M11 2.8 5 13.2"/>"#,
         _ => "",
     };
     rsx! {

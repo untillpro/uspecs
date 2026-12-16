@@ -1,4 +1,4 @@
-// The panel under the editor: its tabs, the bar of the one open, and its lines; the open questions, `item | who | question`, the problems,
+// The panel under the editor: its tabs, the bar of the one open, and its lines; the open questions, `item | kind | who | question`, the problems,
 // `place | rule | message`, or the log, `time | level | message`
 customElements.define('win-panel', component(function (element) {
   var tab = attribute(element, 'tab', 'Open questions');

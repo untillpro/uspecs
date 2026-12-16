@@ -18,6 +18,11 @@
   color: var(--text-faint);
 }
 
+/* an item that departs from a source, as it states: a decision, no fault */
+.sh-sign.contradicts {
+  color: var(--info);
+}
+
 /* on the head of a page, after the status, with its count */
 .sh-head h1 .progress {
   display: inline-flex;

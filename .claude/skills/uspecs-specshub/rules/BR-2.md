@@ -5,4 +5,4 @@ A proposed answer follows the question in the same mark, after `Proposed:`, sinc
 - checked_by: agent
 - when: proposing answers to open questions
 - violation: the proposal in a second mark, or in the body under the mark
-- fix: `// TODO([ProductManagement]): does kitchen close also stop ordering in pickup mode? Proposed: yes, it stops pickup ordering too`
+- fix: `// TODO([ProductManagement]): gap: does kitchen close also stop ordering in pickup mode? Proposed: yes, it stops pickup ordering too`

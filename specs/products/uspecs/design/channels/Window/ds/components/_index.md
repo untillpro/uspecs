@@ -6,6 +6,7 @@ A component is a reusable part of the screens of the channels, drawn by a custom
 
 | ID                           | Name                           | Tag                     | Status   |
 | ---------------------------- | ------------------------------ | ----------------------- | -------- |
+| [`Window/ContradictsSign`]   | Sign of a contradiction        | `win-contradicts-sign`  | approved |
 | [`Window/Diagram`]           | a diagram of Mermaid, expanded | `win-diagram`           | approved |
 | [`Window/Drawing`]           | Drawing                        | `win-drawing`           | approved |
 | [`Window/ERDiagram`]         | ER diagram in its window       | `win-er-diagram`        | approved |
@@ -44,6 +45,7 @@ A component is a reusable part of the screens of the channels, drawn by a custom
 | [`Window/Worksets`]          | Bar of the tree                | `win-worksets`          | approved |
 | [`Window/ZoomBubble`]        | Zoom of the window             | `win-zoom-bubble`       | approved |
 
+[`Window/ContradictsSign`]: ContradictsSign.md
 [`Window/Diagram`]: Diagram.md
 [`Window/Drawing`]: Drawing.md
 [`Window/ERDiagram`]: ERDiagram.md

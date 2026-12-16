@@ -27,7 +27,9 @@ Go through it in this order, and run the [checker](../SKILL.md#verify) after eac
 
 A project links no deliverable and no product: the deliverable it builds names it in `built_from` or `built_by` ([SpecificationsHub-BR-4](../metamodel/SpecificationsHub.md#specificationshub-br-4-each-level-links-the-one-under-it-alone)).
 
-A question that stays open is a `// TODO` that names the owner of the part it is about, else of the project ([ProjectSpecification-BR-11](../metamodel/ProjectSpecification.md#projectspecification-br-11-a--todo-names-an-owner-of-it)).
+A question that stays open, e.g. a contradiction between `## Flows` and `## Components`, is a `// TODO` where it is, with its kind ([BR-23](../rules/BR-23.md)), that names the owner of the part it is about, else of the project ([ProjectSpecification-BR-11](../metamodel/ProjectSpecification.md#projectspecification-br-11-a--todo-names-an-owner-of-it)). A problem of the code is an issue, not a question.
+
+A project written anew ends with the [review](check.md#review-what-was-written) of its files, and its report.
 
 ## Keep it current
 

@@ -347,6 +347,16 @@ function erShow(element, after) {
   show();
 }
 
+// --- components/ContradictsSign.js
+// An item that states a contradiction with a source: not equal, its tooltip the sources, `of`, e.g. `PRD R-QR-9`
+customElements.define('win-contradicts-sign', component(function (element) {
+  var tip = 'contradicts ' + (attribute(element, 'of') || 'a source');
+  element.setAttribute('role', 'img');
+  element.setAttribute('title', tip);
+  element.setAttribute('aria-label', tip);
+  element.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6h10M3 10h10M11 2.8 5 13.2"/></svg>';
+}));
+
 // --- components/Diagram.js
 // A diagram of Mermaid, an example flow of three parts drawn as Mermaid draws it, with its tools on a hover, Zoom out, Zoom in, Fit, Expand, and Copy; with
 // `expanded`, open over the frame, fit to it, its bar of Zoom out, Zoom in, Fit, Copy, and its close. Expand opens it, and its close,
@@ -900,7 +910,7 @@ customElements.define('win-item-body', component(function (element) {
 
 // --- components/ItemHeader.js
 // The head of a page: the kind line, the ID and the name, its status, how far it is implemented, `progress`, with its count,
-// `progress-count`, and its star, its description, and its fields, `label | value`
+// `progress-count`, the sources that it contradicts, `contradicts`, and its star, its description, and its fields, `label | value`
 customElements.define('win-item-header', component(function (element) {
   var place = rows(attribute(element, 'place'))[0];
   var kind = attribute(element, 'kind');
@@ -916,6 +926,7 @@ customElements.define('win-item-header', component(function (element) {
     (status ? '<win-status-badge status="' + escape(status) + '"></win-status-badge>' : '') +
     (element.hasAttribute('progress') ? '<span class="progress"><win-progress-sign state="' + escape(attribute(element, 'progress')) + '"></win-progress-sign>' +
       escape(attribute(element, 'progress-count')) + '</span>' : '') +
+    (element.hasAttribute('contradicts') ? '<win-contradicts-sign of="' + escape(attribute(element, 'contradicts')) + '"></win-contradicts-sign>' : '') +
     '<span class="acts">' + (element.hasAttribute('action') ? '<span class="btn">' + icon('popout') + escape(attribute(element, 'action')) + '</span>' : '') +
     (kind === 'dir' || kind === 'file' ? '' : '<span class="star' + (element.hasAttribute('starred') ? ' on' : '') + '">' + icon(element.hasAttribute('starred') ? 'star-on' : 'star') + '</span>') + '</span></h1>' +
     (attribute(element, 'description') ? '<p class="desc">' + rich(attribute(element, 'description')) + '</p>' : '') +
@@ -1111,7 +1122,7 @@ customElements.define('win-page-window', component(function (element) {
 }));
 
 // --- components/PanelTabs.js
-// The panel under the editor: its tabs, the bar of the one open, and its lines; the open questions, `item | who | question`, the problems,
+// The panel under the editor: its tabs, the bar of the one open, and its lines; the open questions, `item | kind | who | question`, the problems,
 // `place | rule | message`, or the log, `time | level | message`
 customElements.define('win-panel', component(function (element) {
   var tab = attribute(element, 'tab', 'Open questions');
@@ -1143,14 +1154,14 @@ customElements.define('win-parts-table', component(function (element) {
 // --- components/ProgressList.js
 // The goals, the use cases of a goal, or the Scenarios of a use case, each with how far it is implemented: `summary`, what the use cases come
 // to, `total | verified | not verified yet | partly | not implemented | with no Scenarios`, none for a list of Scenarios; `rows`, `depth | kind
-// | state | chip | name | note | count | parts`, the kind goal, use-case, or check, with `aside` for one that is not counted; the parts of a
+// | state | chip | name | note | count | parts | contradicts`, the kind goal, use-case, or check, with `aside` for one that is not counted; the parts of a
 // goal the states of its use cases, a segment of its bar each, and of a check the paths and the requirements that it checks; and `open`, the
-// rows open at first, by their IDs, or their names. A click on a row with rows under it, or Enter or Space on its twisty, opens it, or folds it
+// rows open at first, by their IDs, or their names; `contradicts` the sources that a use case states it departs from, if any. A click on a row with rows under it, or Enter or Space on its twisty, opens it, or folds it
 customElements.define('win-progress-list', component(function (element) {
   var open = list(attribute(element, 'open'));
   var lines = rows(attribute(element, 'rows')).map(function (cells) {
     return { depth: Number(cells[0]) || 0, kind: cells[1] || '', state: cells[2] || 'none', chip: cells[3] || '', name: cells[4] || '', note: cells[5] || '', count: cells[6] || '',
-      parts: list((cells[7] || '').split(',').join(';')) };
+      parts: list((cells[7] || '').split(',').join(';')), contradicts: cells[8] || '' };
   });
   function sign(state) {
     return '<win-progress-sign state="' + escape(state) + '"></win-progress-sign>';
@@ -1175,6 +1186,7 @@ customElements.define('win-progress-list', component(function (element) {
       (opens ? '<span class="tw" role="button" tabindex="0" aria-expanded="' + shown + '" aria-label="Fold ' + escape(key) + '">' + icon('twisty-open') + '</span>' : '<span class="tw"></span>') +
       '<span class="slot">' + sign(line.state) + '</span>' +
       (goal ? '' : line.parts.map(function (part) { return '<span class="label">' + escape(part) + '</span>'; }).join('')) + (line.chip ? rich(line.chip) : '') +
+      (line.contradicts ? '<win-contradicts-sign of="' + escape(line.contradicts) + '"></win-contradicts-sign>' : '') +
       '<span class="name" title="' + escape(line.name) + '">' + escape(line.name) + '</span>' + (line.note || !goal ? '<span class="note">' + escape(line.note) + '</span>' : '') +
       (goal ? bar(line.parts) : '') + (line.kind.indexOf('check') === 0 ? '' : '<span class="tally' + (/^no /.test(line.count) ? ' none' : '') + '">' + escape(line.count) + '</span>') + '</div>';
   }).join('');
@@ -1303,14 +1315,15 @@ customElements.define('win-spec-search', component(function (element) {
 // --- components/SpecTree.js
 // The tree: the hub, the product shown, its line Products with Collapse all after its count, as VS Code has Collapse Folders on the line
 // of the root of its tree, and its rows, `depth | kind | id | name | end`; a group is `v` open or `>` closed, a line that a search of the
-// contents found is `line`, and the end is a count, or the status of an item with how far it is implemented after it, `approved partly`
-// The end of a row: a count, or the sign of how far the item is implemented, if any, and the dot of its status
+// contents found is `line`, and the end is a count, or the status of an item with how far it is implemented after it, `approved partly`,
+// and `contradicts` when it states a contradiction with a source
+// The end of a row: a count, or the sign of a contradiction, if any, the sign of how far the item is implemented, if any, and the dot of its status
 function rowEnd(end) {
   if (/^\d+$/.test(end)) {
     return '<span class="count">' + end + '</span>';
   }
-  var words = end.split(' ');
-  return (words[1] ? '<win-progress-sign state="' + escape(words[1]) + '"></win-progress-sign>' : '') + (end ? '<span class="dot ' + escape(words[0]) + '"></span>' : '');
+  var words = end.split(' ').filter(function (word) { return word !== 'contradicts'; });
+  return (/ contradicts$/.test(end) ? '<win-contradicts-sign></win-contradicts-sign>' : '') + (words[1] ? '<win-progress-sign state="' + escape(words[1]) + '"></win-progress-sign>' : '') + (end ? '<span class="dot ' + escape(words[0]) + '"></span>' : '');
 }
 customElements.define('win-spec-tree', component(function (element) {
   var selected = attribute(element, 'selected');

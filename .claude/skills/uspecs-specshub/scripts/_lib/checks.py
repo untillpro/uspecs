@@ -12,9 +12,9 @@ from .format import (
     ACTORS, ATTRIBUTE, CHANNEL_ACTORS, CHANNEL_GRANTS, WHEN, CONTENTS, DECIDED, DESIGN, ELEMENT_TYPES,
     EXPOSES, GENERATED, ITEMS, LANGUAGE, LEGACY, LIBRARY_LABEL, LIBRARY_SYSTEMS, LIFECYCLE, LOWER_KEBAB,
     NAME_REQUIRED, ORIGINS, PASCAL, PLAIN_WORD, PREFIXES, RENAMED_FIELDS, STATED, STATUS,
-    TRACEABLE, TRANSITION, TRANSITIONS_OF, TYPE, UC_PARTS, UPPER_KEBAB, UPSTREAMS, VERIFIED, WHO,
+    TODO_IN_APPROVED, TRACEABLE, TRANSITION, TRANSITIONS_OF, TYPE, UC_PARTS, UPPER_KEBAB, UPSTREAMS, VERIFIED, WHO,
 )
-from .items import Field, Item, field_value
+from .items import Field, Item, field_value, kind_fault
 from .md import LABEL, LINK_LIST, Doc, Section
 from .model import CHANGELOG, DERIVED, ENUMS, FIELDS, MODEL, REQUIRED, SPECSHUB, changes_since, version_key
 
@@ -242,7 +242,9 @@ class Checker(GlossaryChecks):
         if item.kind in UC_PARTS or self.status_of(item) != "approved":
             return
         todos: int = len(item.todos) + sum(len(path.todos) for path in item.paths)
-        if todos:
+        if todos and TODO_IN_APPROVED:
+            self.item_todo(item, "SpecificationItem-BR-12", f"{item.qid} is approved, and has {todos} `// TODO`; accepted for now, to be answered")
+        elif todos:
             self.item_error(item, "SpecificationItem-BR-12", f"an approved item has no `// TODO`; {item.qid} has {todos}")
 
     def check_todo_who(self, item: Item) -> None:
@@ -250,7 +252,9 @@ class Checker(GlossaryChecks):
             who: re.Match[str] | None = WHO.match(text)
             answers: Item | None = self.resolve(who.group(1)) if who is not None else None
             if answers is None or answers.kind != "Stakeholder":
-                self.item_error(item, "BR-23", f"a `// TODO` names the Stakeholder who answers it, as `// TODO([Stakeholder]): question?`; {item.qid} has `// TODO: {text[:50]}`")
+                self.item_error(item, "BR-23", f"a `// TODO` names the Stakeholder who answers it, as `// TODO([Stakeholder]): <kind>: question?`; {item.qid} has `// TODO: {text[:50]}`")
+            if (fault := kind_fault(text)) is not None:
+                self.item_error(item, "BR-23", f"a `// TODO` has the kind of its semantic problem, `// TODO([Stakeholder]): <kind>: question?`, and {fault}; {item.qid} has `// TODO: {text[:50]}`")
 
     def check_deferred(self, item: Item) -> None:
         """Knowledge is never deferred; a UCRequirement of a deferred use case is deferred too."""
@@ -361,6 +365,10 @@ class Checker(GlossaryChecks):
                 self.error(item.file, upstream.line, "TraceableItem-BR-2", f"no arrow in Tracing joins a {source.kind} upstream to a {item.kind}")
             if upstream.part is not None and source.kind != "ExternalSpec":
                 self.error(item.file, upstream.line, "Upstream-BR-1", "an upstream has a `part` only when it names an ExternalSpec")
+            if upstream.contradicts_line and source.kind != "ExternalSpec":
+                self.error(item.file, upstream.contradicts_line, "Upstream-BR-4", f"`contradicts` is of an ExternalSpec, and {source.qid} is of the type {source.kind}")
+            if upstream.contradicts_line and not self.tracing.is_a(item.kind, "Normative"):
+                self.error(item.file, upstream.contradicts_line, "Upstream-BR-4", f"`contradicts` is of a Normative item, and {item.qid} is of the type {item.kind}")
             if source.kind == "ProductNonGoal":
                 self.error(item.file, upstream.line, "ProductNonGoal-BR-1", "nothing is downstream of a ProductNonGoal")
             if source.kind == "UCRequirement" and item.kind in ("UC", "Path", "ActionStep") and self.owner(item) is not source.uc:

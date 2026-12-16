@@ -1,0 +1,16 @@
+/* A decision, no fault: in the colour of a note, the size of the sign of the progress */
+win-contradicts-sign {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  color: var(--info);
+}
+win-contradicts-sign svg {
+  width: calc(var(--size-icon) - var(--space-0-5));
+  height: calc(var(--size-icon) - var(--space-0-5));
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

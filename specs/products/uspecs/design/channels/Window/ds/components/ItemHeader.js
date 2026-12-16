@@ -1,5 +1,5 @@
 // The head of a page: the kind line, the ID and the name, its status, how far it is implemented, `progress`, with its count,
-// `progress-count`, and its star, its description, and its fields, `label | value`
+// `progress-count`, the sources that it contradicts, `contradicts`, and its star, its description, and its fields, `label | value`
 customElements.define('win-item-header', component(function (element) {
   var place = rows(attribute(element, 'place'))[0];
   var kind = attribute(element, 'kind');
@@ -15,6 +15,7 @@ customElements.define('win-item-header', component(function (element) {
     (status ? '<win-status-badge status="' + escape(status) + '"></win-status-badge>' : '') +
     (element.hasAttribute('progress') ? '<span class="progress"><win-progress-sign state="' + escape(attribute(element, 'progress')) + '"></win-progress-sign>' +
       escape(attribute(element, 'progress-count')) + '</span>' : '') +
+    (element.hasAttribute('contradicts') ? '<win-contradicts-sign of="' + escape(attribute(element, 'contradicts')) + '"></win-contradicts-sign>' : '') +
     '<span class="acts">' + (element.hasAttribute('action') ? '<span class="btn">' + icon('popout') + escape(attribute(element, 'action')) + '</span>' : '') +
     (kind === 'dir' || kind === 'file' ? '' : '<span class="star' + (element.hasAttribute('starred') ? ' on' : '') + '">' + icon(element.hasAttribute('starred') ? 'star-on' : 'star') + '</span>') + '</span></h1>' +
     (attribute(element, 'description') ? '<p class="desc">' + rich(attribute(element, 'description')) + '</p>' : '') +

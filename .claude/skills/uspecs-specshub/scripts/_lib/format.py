@@ -12,6 +12,11 @@ TODO: str = "// TODO"
 PROPOSED: re.Pattern[str] = re.compile(r"\s*\bProposed:\s*")
 # Who answers a `// TODO` mark, at the start of its text, e.g. `([Maxim]): `
 WHO: re.Pattern[str] = re.compile(r"\(\[([^\]\[`]+)\]\):?\s*")
+# The kind of its semantic problem, after who answers it, e.g. `gap: `; a word and a colon, a `ProblemKind` or not
+KIND: re.Pattern[str] = re.compile(r"([A-Za-z_-]+):\s*")
+# Whether the checker accepts a `// TODO` in an approved item, as a `todo:`, in place of the error of SpecificationItem-BR-12: transitional, while the
+# semantic problems of the specifications that exist are found and answered
+TODO_IN_APPROVED: bool = True
 CONTENTS: str = "Contents"
 # The section of the items of a Grouped folder in no group: `## Items` while it has no group, `## Ungrouped` once it has one
 ITEMS: str = "Items"

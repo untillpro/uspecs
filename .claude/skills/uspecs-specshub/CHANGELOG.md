@@ -2,6 +2,15 @@
 
 The versions of the specification format, `specshub`, that the skill writes, the newest first, each with what a specification has to do. The minor is raised for a new form that no specification breaks, the major for a change that makes specifications fail, once the format is at 1.0; before it, `0.x` raises the minor for both, and makes no promise.
 
+## 0.32
+
+- A specification has no semantic problem, BR-32, checked by the agent: no contradiction, no ambiguity, no vagueness, and no gap, each defined with its evidence in the new section Semantic problems of the glossary; what the sources do not settle is an open question. An uncertainty, and a contradiction with a source that the item does not state, are defined as semantic problems that SpecsHub does not handle
+- Every `// TODO` of a product, of its glossary, and of a project has its kind after who answers it, `// TODO([JaneDoe]): gap: …`, one of the enum type `ProblemKind`, BR-23, checked by the tool; the `// TODO(<who>):` of an issue stays as it was. The overview shows the kind
+- An item approved already may have a `// TODO` for now, a `todo:` of the checker in place of the error of SpecificationItem-BR-12, so that a problem found in it takes away no approval; a later version makes it an error again. `uspecs.py approve` still approves no item with one
+- A Normative item that departs from a source says so in the new field `contradicts` of its upstream, an ExternalSpec, with what the source says and why the item departs from it, Upstream-BR-4
+- Work that writes many items ends with a review of them all by BR-32, and a report of what it found, see the guide Check; and what a Scenario verifies is compared with the code, and with its other Scenarios, before it is flagged `@implemented`, see the guide Project
+- Run `uspecs.py fix` on the root of the hub: it raises the version; then give each `// TODO` that it reports its kind, and drop the question when it is of none, and run `fix` again, which writes the overview
+
 ## 0.31
 
 - The `owner` of a project is one link to a Stakeholder of the Library, `- owner: [library/JaneDoe]`, in place of plain text, ProjectSpecification-BR-8, so that each project has one person or group who answers for it, and for every question about it

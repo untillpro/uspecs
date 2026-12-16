@@ -165,13 +165,20 @@ class ItemLoader:
         for child in bullet.children:
             match = re.fullmatch(r"\[([^\]]+)\]", child.text)
             if match is None:
-                self.error(doc.path, child.line, "Upstream-BR-2", "an upstream with a part or a description is a link, with its fields below it")
+                self.error(doc.path, child.line, "Upstream-BR-2", "an upstream with a `part`, a `description`, or a `contradicts` is a link, with its fields below it")
                 continue
             upstream: Upstream = self.upstream(doc, match.group(1), child.line)
+            seen: set[str] = set()
             for detail in child.children:
+                name: str = detail.text.partition(":")[0]
+                if name in seen:
+                    self.error(doc.path, detail.line, "Upstream-BR-2", f"an upstream has `{name}` once")
+                seen.add(name)
                 detail_match = re.fullmatch(r"(part|description): (.+)", detail.text)
-                if detail_match is None:
-                    self.error(doc.path, detail.line, "Upstream-BR-2", "an upstream has only a `part` and a `description`")
+                if re.match(r"contradicts\b", detail.text):
+                    self.read_contradicts(doc, upstream, detail)
+                elif detail_match is None:
+                    self.error(doc.path, detail.line, "Upstream-BR-2", "an upstream has only a `part`, a `description`, and a `contradicts`")
                 elif detail_match.group(1) == "part":
                     upstream.part = detail_match.group(2)
                 else:
@@ -180,6 +187,18 @@ class ItemLoader:
         if not value and not bullet.children:
             self.error(doc.path, bullet.line, "SpecificationItem-BR-7", "`upstreams` has no value")
         return result
+
+    def read_contradicts(self, doc: Doc, upstream: Upstream, bullet: Bullet) -> None:
+        """The contradictions of an item with a source, `- contradicts:` of its upstream, a sub-bullet each: what the source says, then, after `; `,
+        why the item departs from it."""
+        upstream.contradicts_line = bullet.line
+        if bullet.text != "contradicts:" or not bullet.children:
+            self.error(doc.path, bullet.line, "Upstream-BR-4", "`- contradicts:` has nothing after it, and a sub-bullet per contradiction: `- <what the source says>; <why the item departs from it>`")
+        for child in bullet.children:
+            says, _, why = child.text.partition("; ")
+            if not says.strip() or not why.strip() or child.children:
+                self.error(doc.path, child.line, "Upstream-BR-4", "a contradiction is one line: what the source says, then, after `; `, why the item departs from it")
+            upstream.contradicts.append(child.text)
 
     def upstream(self, doc: Doc, label: str, line: int) -> Upstream:
         if label.startswith("`"):

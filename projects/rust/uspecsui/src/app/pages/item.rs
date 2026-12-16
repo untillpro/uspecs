@@ -155,6 +155,7 @@ pub(in crate::app) fn item_page(model: &Model, state: State, index: usize) -> El
                     if !status.is_empty() { span { class: "sh-badge {tone}", "{status}" } }
                     if item.nfr { span { class: "sh-badge", title: "a Scenario of a non-functional requirement", "nfr" } }
                     {head_progress(model, index)}
+                    {contradicts_sign(model, index)}
                     if starrable {
                         span { class: "acts",
                             {star_button(state, star, &qid, starred)}

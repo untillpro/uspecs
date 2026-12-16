@@ -383,10 +383,12 @@ fn entry_line(model: &Model, state: State, position: usize, line: &str, text: &s
     if let Some(rest) = line.strip_prefix("// TODO") {
         let todo = parse_todo(rest);
         let who = todo.who.map(|who| format!("({who})")).unwrap_or_default();
+        let kind = todo.kind.unwrap_or_default();
         let proposed = todo.proposed.unwrap_or_default();
         return rsx! {
             p { key: "{position}", class: if picked { "gl-entry focus" } else { "gl-entry" }, id: if picked { "todo-focus" } else { "" },
                 span { class: "todo", "// TODO{who}:" }
+                if !kind.is_empty() { span { class: "todo", " {kind}:" } }
                 " "
                 {marked(model, state, &todo.question, text)}
                 if !proposed.is_empty() {

@@ -233,6 +233,8 @@ pub(super) fn item_sections(model: &Model, state: State, index: usize) -> Elemen
     };
     let listed = measured.as_ref().map(|(kind, _)| *kind);
     sections.extend(measured.map(|(_, section)| section));
+    // What it departs from in its sources, which it states
+    sections.extend(contradictions_section(model, state, index));
     // What it traces to and what traces to it, then what it names and what names it, with no link of Tracing
     let (upstream, names) = link_targets(model, &own);
     let (mut downstream, named_by) = link_sources(model, index, &own);

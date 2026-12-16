@@ -18,3 +18,10 @@ Feature: Go through the open questions and the problems
     When the analyst clicks !1 on the row ordering in the tree
     Then the panel opens on Problems, its filter ordering › , and lists the problem of ordering alone, not that of ordering-backend
     And typing BR-11 after it narrows the list further, and an emptied filter lists the 2 problems of the hub
+
+  @SC-86 @approved @implemented @UC-11-main
+  Scenario: An open question with the kind of its semantic problem
+    Given UC-2 of shop with the mark "// TODO([JaneDoe]): gap: which cards does the shop take?", and BR-4 with a mark of the kind contradiction
+    When the analyst opens Open questions, and types contradiction in its filter
+    Then the panel lists the question of BR-4 alone, its Kind contradiction
+    And an emptied filter lists the question of UC-2 too, its Kind gap, and its question "which cards does the shop take?", with no kind in it

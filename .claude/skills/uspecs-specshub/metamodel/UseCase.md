@@ -38,7 +38,7 @@ Its name is required: the goal of the primary actor, verb + object, e.g. "Proces
 
 ### UseCase-BR-2: Its home context
 
-It is listed under the context of the data it works on: what it creates or changes, or, if it changes nothing, what it shows. That is its home context, and its ActionSteps act in it. // TODO: where a parameterized use case that covers entities of several contexts belongs, such as `Manage the records of an <Entity>`
+It is listed under the context of the data it works on: what it creates or changes, or, if it changes nothing, what it shows. That is its home context, and its ActionSteps act in it. Where a parameterized use case that covers entities of several contexts belongs, such as `Manage the records of an <Entity>`, is not decided yet.
 
 - checked_by: agent
 - violation: "Pay the bill", which closes the Bill of `payments`, listed under `ordering`

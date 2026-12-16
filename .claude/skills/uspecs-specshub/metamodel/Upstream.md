@@ -9,6 +9,7 @@ A link from an item to a TraceableItem upstream of it, written in the `upstreams
 | `id`                     | link       | The qualified ID of a TraceableItem upstream                                                                       |
 | `part` (optional)        | sub-bullet | The part of an ExternalSpec, in the numbering of that document, e.g. `Art. 9(1)(c)`, `SC 1.4.3`, `§6.3`, `R-POS-4` |
 | `description` (optional) | sub-bullet | Why the link holds                                                                                                 |
+| `contradicts` (optional) | sub-bullet | The contradictions of a Normative item with an ExternalSpec, a sub-bullet each: what the source says, then, after `; `, why the item departs from it |
 
 ## Rules
 
@@ -22,7 +23,7 @@ An upstream has a `part` only when it names an ExternalSpec.
 
 ### Upstream-BR-2: How upstreams are written
 
-Upstreams are links separated by commas; an upstream with a `part` or a `description` is a sub-bullet of the link, with only these two below it.
+Upstreams are links separated by commas; an upstream with a `part`, a `description`, or a `contradicts` is a sub-bullet, its link, with only these three below it, each once.
 
 - checked_by: tool
 - violation: `- upstreams: G-1 and BR-3`; `- [PRD] part: R-POS-4` on one line
@@ -30,8 +31,16 @@ Upstreams are links separated by commas; an upstream with a `part` or a `descrip
 
 ### Upstream-BR-3: What it rests on
 
-An item names as upstreams the sources it rests on: the first, in the order that the _index.md of `origins/` gives, that states it, and a later one only where that corrects or makes precise what the first says; never a source it was only checked against, see [Sources](../guides/sources.md).
+An item names as upstreams the sources it rests on: the first, in the order that the _index.md of `origins/` gives, that states it, and another one only where that corrects or makes precise what the first says, or where the item departs from it and says so in `contradicts` ([Upstream-BR-4](#upstream-br-4-a-contradiction-with-a-source-is-stated)); never a source it was only checked against, see [Sources](../guides/sources.md).
 
 - checked_by: agent
 - violation: a rule taken from the help, with the help, the design, and the codebase as its upstreams, the codebase since the rule was checked against it
 - fix: the help alone; and the codebase too, only if it gives what the help does not, such as the limit of 50 lines per bill
+
+### Upstream-BR-4: A contradiction with a source is stated
+
+A [Normative](Normative.md) item that departs from an ExternalSpec it names says so in `contradicts` of that upstream, a sub-bullet per [contradiction](../glossary.md#contradiction-with-a-source): what the source says, then, after `; `, why the item departs from it. It is a decision, approved with the item, and no open question. No other item has it, and no other upstream. The tool checks its form alone; whoever writes the item, with the source at hand, sees to the rest, and a check, which reads no source, does not look for a contradiction left out.
+
+- checked_by: tool, partly
+- violation: "A QR code expires after 12 hours", with the upstream PRD, which says 24, and no word of it; `- contradicts: 24 hours` on one line; `contradicts` under `[JaneDoe]`, or in a use case
+- fix: `- [PRD]` with `- contradicts:` below it, and `- R-QR-9 says 24 hours; no table is served for longer than 12` below that

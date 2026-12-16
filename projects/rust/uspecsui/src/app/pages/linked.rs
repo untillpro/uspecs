@@ -26,6 +26,7 @@ pub(in crate::app) fn statement(model: &Model, state: State, part: usize, page: 
                 {chip(model, state, part)}
                 if !name.is_empty() { span { class: "title", "{name}" } }
                 if !status.is_empty() { span { class: "sh-badge {tone}", "{status}" } }
+                {contradicts_sign(model, part)}
                 if !steps.is_empty() || !paths.is_empty() {
                     span { class: "at", title: "Where it applies: the steps and the paths of {at_title} that cite it",
                         "at"
@@ -166,7 +167,7 @@ pub(in crate::app) fn link_row(model: &Model, state: State, index: usize, steps:
     rsx! {
         tr { key: "{key}",
             td { if let Some(context) = context { {chip(model, state, context)} } }
-            td { {chip(model, state, index)} {item_sign(model, index)} }
+            td { {chip(model, state, index)} {item_sign(model, index)} {contradicts_sign(model, index)} }
             td { class: "nm", "{name}" }
             if let Some(steps) = steps {
                 td {

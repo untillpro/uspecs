@@ -264,10 +264,10 @@ pub(super) fn todo_rows(model: &Model) -> Vec<TodoRow> {
     rows
 }
 
-/// What the text filter of the open questions looks in: the question, the proposed answer, and the IDs and names of the items, or the
+/// What the text filter of the open questions looks in: the kind of the problem, the question, the proposed answer, and the IDs and names of the items, or the
 /// name of the term and the word Glossary.
 pub(super) fn todo_haystack(model: &Model, row: &TodoRow) -> String {
-    let mut text = format!("{} {}", row.todo.question, row.todo.proposed.as_deref().unwrap_or_default());
+    let mut text = format!("{} {} {}", row.todo.kind.as_deref().unwrap_or_default(), row.todo.question, row.todo.proposed.as_deref().unwrap_or_default());
     match row.holder {
         Holder::Item { item, top } => {
             for index in [item, top] {
@@ -343,6 +343,7 @@ pub(super) fn todo_panel(products: &[(Arc<Model>, Option<HashSet<usize>>)], stat
                 tr {
                     th { "Where" }
                     th { "Item" }
+                    th { "Kind" }
                     th { "Who" }
                     th { "Question" }
                     th { "Proposed" }
@@ -395,6 +396,7 @@ pub(super) fn todo_row(model: &Model, state: State, row: &TodoRow) -> Element {
     let key = format!("{holder}#{n}");
     let place = format!("{} › {}", name_of(model), row.place.1);
     let who = row.todo.who.clone().unwrap_or_default();
+    let kind = row.todo.kind.clone().unwrap_or_default();
     let question = plain(model, &row.todo.question);
     let proposed = row.todo.proposed.as_deref().map(|text| plain(model, text)).unwrap_or_default();
     let focused = state.todo_focus.read().as_ref().is_some_and(|(focus, m)| *focus == holder && *m == n);
@@ -412,6 +414,7 @@ pub(super) fn todo_row(model: &Model, state: State, row: &TodoRow) -> Element {
             },
             td { "{place}" }
             td { class: "{item_class}", "{item}" }
+            td { "{kind}" }
             td { "{who}" }
             td { "{question}" }
             td { "{proposed}" }

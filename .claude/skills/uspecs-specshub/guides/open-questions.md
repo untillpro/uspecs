@@ -2,7 +2,7 @@
 
 Help the person close the open questions of a specification. The [overview](../format/product.md#overview) lists them under "Open questions", by the Product, the Journeys, and each context, with who answers each.
 
-- Mark a question with `// TODO([Stakeholder])` in the item it concerns, naming who answers it ([BR-1](../rules/BR-1.md), [BR-23](../rules/BR-23.md))
+- Mark a question with `// TODO([Stakeholder]): <kind>: question?` in the item it concerns, naming who answers it and its kind, `contradiction`, `ambiguity`, `vagueness`, or `gap` ([BR-1](../rules/BR-1.md), [BR-23](../rules/BR-23.md)); give its evidence in the question, as [the glossary](../glossary.md#semantic-problem) says for each kind, e.g. the two readings of an ambiguity; what has none is no question
 - Propose answers one group at a time, after `Proposed:` in the same mark ([BR-2](../rules/BR-2.md)); tell the person which come from the specification or its source, which are your judgment, and which need someone outside, such as a vendor
 - The person answers by ID. Write each answer into the specification and delete the mark ([BR-3](../rules/BR-3.md)), run the checker, and name the questions in the commit. The answer may belong in another item than the one with the mark
 - Turn the answer into whatever fits it, e.g.:
@@ -12,6 +12,6 @@ Help the person close the open questions of a specification. The [overview](../f
   - "BR-15 not now": defer the item, or split off the part that waits as a deferred item; then defer what comes only from it, as the checker reports
   - "BR-7 never": reject the item
   - "no delivery at all": a ProductNonGoal, and reject the items it rules out
-  - "R-PAY-6 ask the payment provider": the mark stays, and asks the payment provider through the Stakeholder who gets the answer, e.g. `// TODO([ProductManagement]): ask the payment provider: …`
+  - "R-PAY-6 ask the payment provider": the mark stays, and asks the payment provider through the Stakeholder who gets the answer, e.g. `// TODO([ProductManagement]): gap: ask the payment provider: …`
   - "R-ARCH-1 no longer applies": delete the mark
 - Deciding a question does not approve its item; "approve BR-3" does ([BR-4](../rules/BR-4.md))

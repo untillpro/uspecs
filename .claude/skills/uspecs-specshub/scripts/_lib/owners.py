@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .format import FIX_COMMAND, LIBRARY_ORIGINS, LIBRARY_QUALIFIER, index_name
+from .items import kind_fault
 from .library import CODE_SPAN
 from .md import LABEL, Bullet, Doc, item_head, parse_doc, prose
 from .project import FIELD, Project
@@ -174,11 +175,15 @@ class Owners:
             for index, line in prose(part.doc.lines):
                 if part is self.project.main and written is not None and index + 1 == written.line:
                     continue
-                for name in MARK.findall(CODE_SPAN.sub("", line)):
-                    link = OWNER_LINK.fullmatch(str(name))
+                written_text: str = CODE_SPAN.sub("…", line)
+                for mark in MARK.finditer(written_text):
+                    name: str = mark.group(1) or ""
+                    link = OWNER_LINK.fullmatch(name)
                     if link is None or link.group(1) not in owners:
                         whom: str = ", ".join(f"[{LIBRARY_QUALIFIER}/{owner}]" for owner in sorted(owners)) or "none yet"
-                        self.error(part.file, index + 1, "ProjectSpecification-BR-11", f"a `// TODO` of a project names an owner of it, `// TODO([{LIBRARY_QUALIFIER}/<ID>]): <question>`, and this one {name or 'nobody'}; its owners: {whom}")
+                        self.error(part.file, index + 1, "ProjectSpecification-BR-11", f"a `// TODO` of a project names an owner of it, `// TODO([{LIBRARY_QUALIFIER}/<ID>]): <kind>: <question>`, and this one {name or 'nobody'}; its owners: {whom}")
+                    if (fault := kind_fault(written_text[mark.end() :])) is not None:
+                        self.error(part.file, index + 1, "BR-23", f"a `// TODO` has the kind of its semantic problem, `// TODO([{LIBRARY_QUALIFIER}/<ID>]): <kind>: <question>`, and {fault}")
 
     # --- the link definitions
 

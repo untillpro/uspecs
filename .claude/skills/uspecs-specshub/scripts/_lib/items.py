@@ -6,8 +6,9 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .format import GROUP, GROUP_HEADING, TODO, VARIANT
+from .format import GROUP, GROUP_HEADING, KIND, PROPOSED, TODO, VARIANT, WHO
 from .md import Bullet, Doc
+from .model import MODEL
 
 
 @dataclass
@@ -23,6 +24,9 @@ class Upstream:
     line: int
     part: str | None = None
     description: str | None = None
+    # The line of its `contradicts`, 0 when it has none, and what it says, a text per contradiction with the source
+    contradicts_line: int = 0
+    contradicts: list[str] = field(default_factory=lambda: [])
 
 
 @dataclass
@@ -172,6 +176,43 @@ def group_path(heading: str) -> str:
     title: str = heading.lstrip("#").strip()
     match: re.Match[str] | None = GROUP_HEADING.fullmatch(title)
     return re.sub(r"[^a-z0-9]+", "-", (match.group(1) if match is not None else title).lower()).strip("-")
+
+
+@dataclass
+class Mark:
+    """The parts of the text of a `// TODO` mark: who answers it, the kind of its semantic problem, its question, and its proposed answer."""
+
+    who: str | None
+    kind: str | None
+    question: str
+    proposed: str | None
+
+
+def mark_of(text: str) -> Mark:
+    """The parts of the text after `// TODO`, e.g. `([Maxim]): gap: which order type? Proposed: EatIn`; a word that is no `ProblemKind` stays in the
+    question."""
+    who: re.Match[str] | None = WHO.match(text)
+    rest: str = text[who.end() :] if who is not None else text
+    kind: re.Match[str] | None = KIND.match(rest)
+    if kind is not None and kind.group(1) not in MODEL.enums["ProblemKind"]:
+        kind = None
+    question, *proposal = PROPOSED.split(rest[kind.end() :] if kind is not None else rest, maxsplit=1)
+    return Mark(who.group(1) if who is not None else None, kind.group(1) if kind is not None else None, question, proposal[0] if proposal else None)
+
+
+def kind_fault(text: str) -> str | None:
+    """What is wrong with the kind of a `// TODO` mark, by the text after `// TODO`, who answers it skipped, as a link or not, or None when it has one,
+    and a question after it, before its proposed answer (BR-23)."""
+    text = re.sub(r"^\s*(?:\([^)]*\))?:?\s*", "", text)
+    kinds: str = ", ".join(f"`{kind}`" for kind in sorted(MODEL.enums["ProblemKind"]))
+    found: re.Match[str] | None = KIND.match(text)
+    if text.strip() in MODEL.enums["ProblemKind"]:
+        return f"no question follows `{text.strip()}`"
+    if found is None:
+        return f"it has none; the kinds are {kinds}"
+    if found.group(1) not in MODEL.enums["ProblemKind"]:
+        return f"`{found.group(1)}` is none; the kinds are {kinds}"
+    return None if PROPOSED.split(text[found.end() :], maxsplit=1)[0].strip() else f"no question follows `{found.group(1)}`"
 
 
 def todo_texts(lines: list[str]) -> list[str]:

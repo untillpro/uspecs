@@ -5,9 +5,9 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from .format import FIX_COMMAND, ACTORS, GLOSSARY, GLOSSARY_TITLE, GROUP_HEADING, index_name, KNOWLEDGE_WORDS, ORIGINS, OVERVIEW, PROPOSED, STATUS, SYSTEM, TYPE, UC_PARTS, WHEN, WHO
+from .format import FIX_COMMAND, ACTORS, GLOSSARY, GLOSSARY_TITLE, GROUP_HEADING, index_name, KNOWLEDGE_WORDS, ORIGINS, OVERVIEW, STATUS, SYSTEM, TYPE, UC_PARTS, WHEN
 from .generated import ATTRIBUTE, mark, unmarked
-from .items import Group, Index, Item, field_value
+from .items import Group, Index, Item, Mark, field_value, mark_of
 from .md import LABEL, Doc, natural, prose, readme_title, table
 from .overview_sections import Sections
 
@@ -305,7 +305,7 @@ class Overview(Sections):
 
     def open_questions(self) -> list[str]:
         """The `// TODO` marks in a table, sorted by where their items live: the Product, the glossary, the model of the product, the Journeys, then each
-        context; with who answers each (BR-23)."""
+        context; with the kind of each, and who answers it (BR-23)."""
         groups: dict[str, list[list[str]]] = {}
         for item in self.items:
             if not item.todos:
@@ -320,14 +320,12 @@ class Overview(Sections):
             else:
                 group = "Product"
             for text in item.todos:
-                who: re.Match[str] | None = WHO.match(text)
-                question, *proposal = PROPOSED.split(text[who.end() :] if who is not None else text, maxsplit=1)
-                groups.setdefault(group, []).append([self.link(item), f"[{who.group(1)}]" if who is not None else "", question, proposal[0] if proposal else ""])
+                mark: Mark = mark_of(text)
+                groups.setdefault(group, []).append([self.link(item), mark.kind or "", f"[{mark.who}]" if mark.who else "", mark.question, mark.proposed or ""])
         for term in self.terms:
             for text in term.todos:
-                who = WHO.match(text)
-                question, *proposal = PROPOSED.split(text[who.end() :] if who is not None else text, maxsplit=1)
-                groups.setdefault(GLOSSARY_TITLE, []).append([f"[{term.name}]({GLOSSARY}#{term.anchor})", f"[{who.group(1)}]" if who is not None else "", question, proposal[0] if proposal else ""])
+                mark = mark_of(text)
+                groups.setdefault(GLOSSARY_TITLE, []).append([f"[{term.name}]({GLOSSARY}#{term.anchor})", mark.kind or "", f"[{mark.who}]" if mark.who else "", mark.question, mark.proposed or ""])
         places: list[tuple[str, str]] = [
             ("Product", self.file_link("Product", index_name())),
             (GLOSSARY_TITLE, self.file_link(GLOSSARY_TITLE, GLOSSARY)),
@@ -336,7 +334,7 @@ class Overview(Sections):
         ]
         places += [(context.id, self.link(context)) for context in sorted(self.of_kind("Context"), key=lambda context: context.id)]
         rows: list[list[str]] = [[where, *row] for group, where in places for row in groups.get(group, [])]
-        return table(["Where", "Item", "Who", "Question", "Proposed"], rows) if rows else []
+        return table(["Where", "Item", "Kind", "Who", "Question", "Proposed"], rows) if rows else []
 
     def risks(self) -> list[str]:
         """The approved items that rely on Knowledge not confirmed yet."""

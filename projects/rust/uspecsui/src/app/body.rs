@@ -114,15 +114,17 @@ pub(super) fn inline(model: &Model, state: State, from: usize, text: &str) -> El
     }
 }
 
-/// A `// TODO` mark: who answers it, its question, and its proposed answer, if any.
+/// A `// TODO` mark: who answers it, the kind of its semantic problem, its question, and its proposed answer, if any.
 fn mark_view(model: &Model, state: State, from: usize, at: usize, todo: Todo, spaced: bool) -> Element {
     let who = todo.who.map(|who| format!("({who})")).unwrap_or_default();
+    let kind = todo.kind.unwrap_or_default();
     let question = todo.question;
     let proposed = todo.proposed.unwrap_or_default();
     rsx! {
         span { key: "todo-{at}", class: "sh-mark",
             if spaced || at > 0 { " " }
             span { class: "todo", "{TODO}{who}:" }
+            if !kind.is_empty() { span { class: "todo", " {kind}:" } }
             if !question.is_empty() {
                 " "
                 {rich(model, state, from, &question)}

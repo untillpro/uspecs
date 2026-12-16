@@ -75,3 +75,65 @@ A [Scenario](metamodel/Scenario.md) is implemented when the code it needs is wri
 ### Verified
 
 An item is verified when every [VerificationCase](metamodel/VerificationCase.md) directly downstream of it passes: a Scenario flagged `@verified`, by quality assurance, who saw it hold on the real product, or a Review whose verdict is `pass`. The link "verified by" says which VerificationCases are to verify an item, not that they passed. Which items need one: [BR-5](rules/BR-5.md), [BR-6](rules/BR-6.md).
+
+## Semantic problems
+
+### Semantic problem
+
+A fault in what a specification means, not in its form: whoever builds from it would have to choose a meaning on their own, or would build what nobody decided.
+
+SpecsHub handles four kinds, told apart by the statements at fault: two, a [contradiction](#contradiction); one, an [ambiguity](#ambiguity) or a [vagueness](#vagueness); none, a [gap](#gap). Each has its evidence, and what has no evidence is none of them. One that the sources do not settle is an open question that starts with its kind, `// TODO([JaneDoe]): gap: …` ([BR-32](rules/BR-32.md)).
+
+SpecsHub does not handle two more, which take checking of facts, outside the specification: an [uncertainty](#uncertainty), and a [contradiction with a source](#contradiction-with-a-source) that the item does not state. They are semantic problems all the same: no check and no review looks for them, as neither reads the sources, no `// TODO` has them as its kind, and a specification that passes its check may hold them. Whoever writes a Normative item from a source states what it departs from ([Upstream-BR-4](metamodel/Upstream.md#upstream-br-4-a-contradiction-with-a-source-is-stated)), which is what keeps the second one out.
+
+Not a semantic problem: a behaviour stated twice in the same sense, which is removed ([BR-7](rules/BR-7.md)); a clear statement that the code does not do, which is not [implemented](#implemented); and what the MetaModel cannot express, a [gap of the model](#gap-of-the-model).
+
+### Contradiction
+
+Two statements of the specification that hold in the same situation, and that the product cannot both satisfy: two items, or two parts of one item.
+
+- Evidence: both statements, and the situation in which both hold
+- Example: "A closed bill never changes", and "The manager corrects the tip of a closed bill"
+- Not one: a general statement and an exception that it names; a statement and its source, a [contradiction with a source](#contradiction-with-a-source); two sources that disagree, or one that contradicts itself, where nothing settles which counts, a [gap](#gap), as no statement says yet what the product does
+
+### Ambiguity
+
+A statement with two readings or more that lead to different products.
+
+- Evidence: two readings, and what the product does differently by each
+- Example: "The guest sees the last order": the latest one, or the final one of the bill
+- Not one: two readings that lead to the same product
+
+### Vagueness
+
+A statement with one reading that does not say where the line is between a product that satisfies it and one that does not.
+
+- Evidence: a result that one reader would pass and another would fail
+- Example: "The menu opens fast": 2 seconds may pass or fail
+- Not one: a choice left open on purpose, which the item says
+
+### Gap
+
+A situation that will occur, and for which no statement says what the product does, or a value that the product needs and that no statement gives.
+
+- Evidence: the situation, or the value
+- Example: a guest pays while the waiter adds a dish to the same bill, and no item says which of the two wins
+- Not one: a detail left to the design or to the code, as nearly every requirement leaves some; or a situation that the specification rules out
+
+### Uncertainty
+
+Not handled by SpecsHub. A clear statement that nothing supports, neither a source nor a Stakeholder: a guess written as a fact. Whoever proposes and approves the item answers for it.
+
+- Example: "A QR code expires after 24 hours", where the PRD says only that it expires, and nobody decided the 24 hours
+
+### Contradiction with a source
+
+A statement of the specification and the source it names, which cannot both hold. The specification itself has one meaning, and can be built from; only the source, once read, shows it.
+
+- Stated, in `contradicts` of the upstream of a [Normative](metamodel/Normative.md) item, it is a decision, approved with its item, and no semantic problem
+- Not stated, it is a semantic problem, not handled by SpecsHub
+- Example: "A QR code expires after 12 hours", where the PRD it names says 24
+
+### Gap of the model
+
+What the [MetaModel](#metamodel) cannot express, though the source says it: a fault of SpecsHub, not of the specification, noted in `.coverage.md`, see [Gaps of the model](guides/gaps.md). Always called by its full name.

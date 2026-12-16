@@ -8,5 +8,5 @@ What a product does is decided by the product management of the shop, so an open
 
 - status: approved
 - when: writing an open question in a product specification
-- violation: `// TODO(Ordering team): may a guest tip after paying?`
-- fix: `// TODO(ProductManagement): may a guest tip after paying?`
+- violation: `// TODO([OrderingTeam]): gap: may a guest tip after paying?`
+- fix: `// TODO([ProductManagement]): gap: may a guest tip after paying?`

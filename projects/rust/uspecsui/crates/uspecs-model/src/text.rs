@@ -10,6 +10,8 @@ use crate::model::Model;
 
 // Who answers a `// TODO` mark, at the start of its text, e.g. `([Maxim]): `, and where its proposed answer starts, as uspecs.py has them
 static WHO: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\(\[([^\]\[`]+)\]\):?\s*").expect("a valid pattern"));
+// The kind of the semantic problem that a mark asks about, after who answers it, one of `ProblemKind` of the format, e.g. `gap: `
+static KIND: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(contradiction|ambiguity|vagueness|gap):\s*").expect("a valid pattern"));
 static PROPOSED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s*\bProposed:\s*").expect("a valid pattern"));
 
 // An attribute, `name: type`, its mark after its name, as uspecs.py has it; what its type starts with: links joined by `|`, a built-in
@@ -58,23 +60,28 @@ fn type_end(text: &str) -> usize {
     if text.starts_with("one of ") { "one of".len() } else { 0 }
 }
 
-/// A `// TODO` mark: the Stakeholder who answers it, the question, and its proposed answer, if any.
+/// A `// TODO` mark: the Stakeholder who answers it, the kind of its semantic problem, none in a mark of before 0.32, the question, and its proposed answer, if any.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Todo {
     pub who: Option<String>,
+    pub kind: Option<String>,
     pub question: String,
     pub proposed: Option<String>,
 }
 
-/// The parts of the text of a `// TODO` mark, as an item keeps it, e.g. `([Maxim]): which order type? Proposed: EatIn`.
+/// The parts of the text of a `// TODO` mark, as an item keeps it, e.g. `([Maxim]): gap: which order type? Proposed: EatIn`.
 pub fn todo(text: &str) -> Todo {
     let (who, rest) = match WHO.captures(text) {
         Some(caps) => (Some(caps[1].to_string()), &text[caps.get(0).expect("group 0").end()..]),
         None => (None, text),
     };
+    let (kind, rest) = match KIND.captures(rest) {
+        Some(caps) => (Some(caps[1].to_string()), &rest[caps.get(0).expect("group 0").end()..]),
+        None => (None, rest),
+    };
     match PROPOSED.find(rest) {
-        Some(found) => Todo { who, question: rest[..found.start()].trim().to_string(), proposed: Some(rest[found.end()..].trim().to_string()) },
-        None => Todo { who, question: rest.trim().to_string(), proposed: None },
+        Some(found) => Todo { who, kind, question: rest[..found.start()].trim().to_string(), proposed: Some(rest[found.end()..].trim().to_string()) },
+        None => Todo { who, kind, question: rest.trim().to_string(), proposed: None },
     }
 }
 
@@ -85,7 +92,7 @@ mod tests {
     #[test]
     fn todo_parts() {
         let parsed = todo("([Maxim]): which order type for VAT? Proposed: EatIn");
-        assert_eq!(parsed, Todo { who: Some("Maxim".into()), question: "which order type for VAT?".into(), proposed: Some("EatIn".into()) });
+        assert_eq!(parsed, Todo { who: Some("Maxim".into()), kind: None, question: "which order type for VAT?".into(), proposed: Some("EatIn".into()) });
         assert_eq!(todo("open").who, None);
     }
 

@@ -108,7 +108,7 @@ The form of the `upstreams` field ([Upstream-BR-2](../metamodel/Upstream.md#upst
 
 - `- upstreams:` lists the items upstream as links, e.g. `- upstreams: [G-1], [BR-3]`
 - A `part` names one part of the document, or several, separated by commas, e.g. `part: R-QR-9, R-QR-10, R-QR-11` for the requirements that the steps of one use case state
-- An upstream with a `part` or a `description` is a sub-bullet, with its fields below it:
+- An upstream with a `part`, a `description`, or a `contradicts` is a sub-bullet, with its fields below it:
 
 ```markdown
 # R-38: Allergens of every article
@@ -121,6 +121,23 @@ Allergen information is shown for every article.
     - description: Allergens of prepared food must be shown
   - [PRD]
     - part: R-POS-4
+- status: approved
+```
+
+- A Normative item that departs from a source says so in `contradicts` of the upstream it departs from, an ExternalSpec, a sub-bullet per contradiction: what the source says, then, after `; `, why the item departs from it ([Upstream-BR-4](../metamodel/Upstream.md#upstream-br-4-a-contradiction-with-a-source-is-stated)):
+
+```markdown
+# R-12: A QR code expires
+
+A QR code expires after 12 hours, and the guest can have it renewed once.
+
+- upstreams:
+  - [PRD]
+    - part: R-QR-9, R-QR-10
+    - contradicts:
+      - R-QR-9 says 24 hours; no table is served for longer than 12
+      - R-QR-10 says that a code is never renewed; a long dinner would lose its tab
+  - [JaneDoe]
 - status: approved
 ```
 

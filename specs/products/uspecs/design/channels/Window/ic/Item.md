@@ -1,6 +1,6 @@
 # Item
 
-The page of an item in a tab of the editor, where the analyst reads it: its kind, its context, and its product, its ID and its name, its status, and its star; its description and its fields, and its body, the text, the lists, the tables, and the code after them, under no heading of its own; then its sections, each under a rule, its heading in capitals and its count, folded by a click on its head: what its kind holds, the fields and the rules of an element, the rows of a lookup, the drawing and the parts of an interaction context, or the drawing of a component, alone, in each place that a drawing gives it, or the grants of an access rule, each rule or grant a card with its status, its fields, and its body; the use cases of a goal, the section that its page is about, or the Scenarios of a use case, each with how far it is implemented, as its head says after its status; the steps of a Scenario, with what it verifies under its head; then its links, what links it, its open questions, and its problems; and over them, on a page of two sections or more, a bar of them, each with its count, which stays over the page as it scrolls, the section in view marked, and a click going to it, and the icon Collapse all at its end, which folds every section. The page of a use case has its conditions and its paths first among its sections: Conditions, its precondition and its guarantees; Paths, the section it is about, under a thick rule, its main path, a card, the extensions that start at a step as chips under it, a click going to one, then the extensions, a card each, its rail by how it ends, folded by a click on its head, and the icon Collapse extensions, at the right end of the head of Paths, folding them all; then its requirements, a card each, with where it applies. A tab is closed by its ×, and Back and Forward go through the pages seen.
+The page of an item in a tab of the editor, where the analyst reads it: its kind, its context, and its product, its ID and its name, its status, and its star; its description and its fields, and its body, the text, the lists, the tables, and the code after them, under no heading of its own; then its sections, each under a rule, its heading in capitals and its count, folded by a click on its head: what its kind holds, the fields and the rules of an element, the rows of a lookup, the drawing and the parts of an interaction context, or the drawing of a component, alone, in each place that a drawing gives it, or the grants of an access rule, each rule or grant a card with its status, its fields, and its body; the use cases of a goal, the section that its page is about, or the Scenarios of a use case, each with how far it is implemented, as its head says after its status; what it contradicts in its sources, as it states, and as a sign after its status says; the steps of a Scenario, with what it verifies under its head; then its links, what links it, its open questions, and its problems; and over them, on a page of two sections or more, a bar of them, each with its count, which stays over the page as it scrolls, the section in view marked, and a click going to it, and the icon Collapse all at its end, which folds every section. The page of a use case has its conditions and its paths first among its sections: Conditions, its precondition and its guarantees; Paths, the section it is about, under a thick rule, its main path, a card, the extensions that start at a step as chips under it, a click going to one, then the extensions, a card each, its rail by how it ends, folded by a click on its head, and the icon Collapse extensions, at the right end of the head of Paths, folding them all; then its requirements, a card each, with where it applies. A tab is closed by its ×, and Back and Forward go through the pages seen.
 
 - upstreams:
   - [USPECSUI]
@@ -130,6 +130,25 @@ The page of an item in a tab of the editor, where the analyst reads it: its kind
   </win-page-section>
   <win-page-section heading="Links" count="4">
     <win-trace-links links="| G | G-1 | Sell online | yes; | RL | Manager | Manager | ; | RL | Waiter | Waiter | ; sales | E | Order | Order | "></win-trace-links>
+  </win-page-section>
+</win-frame>
+```
+
+### A requirement that contradicts its source
+
+```html
+<win-frame product="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
+  <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
+  <win-spec-search></win-spec-search>
+  <win-spec-tree product="shop" count="42" selected="R-2" rows="0 | > | Goals and non-goals | | 2; 0 | v | Rules and requirements | | 5; 1 | BR | BR-1 | An order goes to one kitchen | approved; 1 | R | R-1 | Pay by card | proposed; 1 | R | R-2 | A QR code expires | approved contradicts; 0 | > | Contexts | | 24; 0 | GL | Glossary | | 8"></win-spec-tree>
+  <win-editor-tabs tabs="PRD | shop; R | R-2" active="R-2" crumbs="shop; Rules and requirements; R-2"></win-editor-tabs>
+  <win-item-header kind="R" kind-name="Requirement" product="shop" file="normative/R-2.md:1" item="R-2" name="A QR code expires" status="approved" contradicts="PRD R-QR-9" description="The QR code of a table expires after 12 hours."></win-item-header>
+  <win-page-sections sections="Contradictions | 1; Upstream | 1"></win-page-sections>
+  <win-page-section heading="Contradictions" count="1">
+    <win-item-table heading="Contradictions" head="Source | Part | The source says | Why the item departs from it" rows="[ES] PRD | R-QR-9 | R-QR-9 says 24 hours | no table is served for longer than 12"></win-item-table>
+  </win-page-section>
+  <win-page-section heading="Upstream" count="1">
+    <win-trace-links links="| ES | PRD | The PRD of the shop | yes"></win-trace-links>
   </win-page-section>
 </win-frame>
 ```
@@ -268,7 +287,7 @@ The page of an item in a tab of the editor, where the analyst reads it: its kind
 - [`Window/SpecTree`]: the tree, open down to the item, its row selected
 - [`Window/EditorTabs`]: the tabs of the pages open, the active one with its ×, the preview one in italics, and the breadcrumbs of the item, [UC-4-2], [UC-8-1], [UC-8-2]
 - [`Window/FindBar`]: Find in the page, Ctrl+F: its box at the top right of the editor, what it found, `2 of 13`, every match on the page marked and the current one stronger, the one before and the next, by Enter and Shift+Enter or F3 and Shift+F3, unfolding a folded section or path to its match, and Escape closing it, [UC-20-2], [UC-20-4], [UC-20-6], [UC-20-4a1], [UC-20-4b1], [UC-20-4c1]
-- [`Window/ItemHeader`]: names the item, its kind, its context, and its status, how far a goal, a use case, or a Scenario is implemented, with its count, its description, and its fields, and stars it, [UC-4-2], [UC-9-1], [UC-9-2]; shows [`Item`].(status, progress)
+- [`Window/ItemHeader`]: names the item, its kind, its context, and its status, how far a goal, a use case, or a Scenario is implemented, its description, and its fields, and stars it: its progress with its count, and the sign of a contradiction with a source, when it states one, [UC-4-2], [UC-9-1], [UC-9-2]; shows [`Item`].(status, progress, contradictions)
 - [`Window/ItemBody`]: the body of the item: right after its fields, under no heading of its own, its links opening their items, its inline links what they name, a term or a section the glossary at it, a Feature or a folder its page, and a page outside the browser, and its open questions marked, [UC-4-2]; shows [`Item`].(body, open_questions)
 - [`Window/Diagram`]: a block of Mermaid of a body drawn as its diagram, its tools on a hover, Zoom out, Zoom in, Fit, Expand, and Copy, zoomed and moved in its place, and expanded over the window, fit to it, [UC-4-2]
 - [`Window/PageSections`]: the sections of the page of an item of two sections or more: each with its count, over the page as it scrolls, the one in view marked, a click going to it, unfolded, and the icon Collapse all sections, which folds every section to its head, or Expand all sections, which unfolds them, [UC-4-2]
@@ -279,7 +298,7 @@ The page of an item in a tab of the editor, where the analyst reads it: its kind
 - [`Window/UseCaseSubhead`]: the heading of the extensions of the use case, with their count, [UC-4-2]
 - [`Window/ScenarioVerifies`]: what a Scenario verifies, under its head, a chip per path and requirement that its tags name, a click opening its page, [UC-4-2]; shows [`Item`].links
 - [`Window/ScenarioSteps`]: the steps of a Scenario, the section Steps of its page, [UC-4-2]
-- [`Window/ItemTable`]: what links the item, with the steps that link it, and its open questions, each with its step on the page of a use case, [UC-4-2]; shows [`Item`].(links, open_questions)
+- [`Window/ItemTable`]: what the item contradicts in its sources, what links the item, with the steps that link it, and its open questions, each with its step on the page of a use case, [UC-4-2]; shows [`Item`].(links, contradictions, open_questions)
 - [`Window/FieldsTable`]: the fields of an entity, its identity first, [UC-4-2]
 - [`Window/RequirementCard`]: a requirement, a rule, or a grant, a card in its section: a requirement of a use case, a rule of an element, an entity grant of an access rule, or a channel grant of a channel, with its status, the steps that cite a requirement, its fields, its upstreams with their parts and where it holds, and its body, [UC-4-2]; shows [`Item`].(status, links, body)
 - [`Window/TraceLinks`]: what the item links, [UC-4-2]; shows [`Item`].links

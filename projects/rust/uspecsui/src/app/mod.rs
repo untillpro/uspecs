@@ -30,6 +30,7 @@ use crate::workspace::{self as ws, Workspace};
 
 mod bars;
 mod body;
+mod contradictions;
 mod diagrams;
 mod drawing;
 mod er;
@@ -55,6 +56,7 @@ mod zoom;
 
 use bars::*;
 use body::*;
+use contradictions::*;
 use diagrams::*;
 use drawing::*;
 use er::*;

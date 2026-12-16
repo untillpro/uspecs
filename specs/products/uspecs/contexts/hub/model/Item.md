@@ -13,6 +13,11 @@ An item of a product, of any kind of the format, such as a goal, an actor, an en
   - links*: [`Item`], the items that it links, each upstream marked
   - under?: [`Item`], of an element of a model alone, the element that the tree shows it under, computed by [Item-BR-3]
   - open_questions*: [`OpenQuestion`], the questions in its text that are not answered yet
+  - contradictions*: what it states that it departs from in its sources
+    - source: [`Item`], the ExternalSpec that a Normative item departs from, as a line of `contradicts` of its upstream says
+    - part?: string(255), the part of the source that the upstream names, e.g. `R-QR-9`
+    - says: text(2000), what the source says
+    - why: text(2000), why the item departs from it, after `; `
   - body?: text(65535), what its file writes after its fields, up to its next item or `##`, but its link definitions: its paragraphs, lists, tables, fenced code, and quotes; the rows of a lookup
 
 ## Rules

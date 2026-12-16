@@ -230,3 +230,13 @@ Feature: Open an item
     And under the name of SC-4, UC-1-3a is a link, and UC-1-R9 is as written, dotted under it, and opens nothing
     And a click on UC-1-R1 shows its page
     And the page of SC-1 shows the same line under its head, over its sections
+
+  @SC-85 @approved @implemented @UC-4-main @UC-4-R20
+  Scenario: The page of a requirement shows what it contradicts in its source
+    Given the requirement R-2 of shop, with the upstream PRD, its part R-QR-9, and under it contradicts, "R-QR-9 says 24 hours; no table is served for longer than 12"
+    And the use case UC-1, whose requirement UC-1-R1 states a contradiction with the PRD too
+    When the analyst picks R-2 in the tree
+    Then its page shows the section Contradictions, 1, with PRD, a link, R-QR-9, "R-QR-9 says 24 hours", and "no table is served for longer than 12"
+    And R-2 has the sign not equal on its row in the tree and after its status, its tooltip contradicts PRD R-QR-9, and an item with no contradiction has none
+    And a click on PRD shows the page of the PRD, whose table of what comes from it shows the sign at R-2
+    And the page of UC-1 shows Contradictions, 1, with a link to UC-1-R1, the sign on the card of UC-1-R1, and UC-1 has the sign on its row in the tree
