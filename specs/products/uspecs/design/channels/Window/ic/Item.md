@@ -1,13 +1,13 @@
 # Item
 
-The page of an item in a tab of the editor, where the analyst reads it: its kind, its context, and its product, its ID and its name, its status, and its star; its description and its fields, and its body, the text, the lists, the tables, and the code after them, under no heading of its own; then its sections, each under a rule, its heading in capitals and its count, folded by a click on its head: what its kind holds, the fields and the rules of an element, the rows of a lookup, the drawing and the parts of an interaction context, or the drawing of a component, alone, in each place that a drawing gives it, or the grants of an access rule, each rule or grant a card with its status, its fields, and its body; the use cases of a goal, the section that its page is about, or the Scenarios of a use case, each with how far it is implemented, as its head says after its status; then its links, what links it, its open questions, and its problems; and over them, on a page of two sections or more, a bar of them, each with its count, which stays over the page as it scrolls, the section in view marked, and a click going to it, and the icon Collapse all at its end, which folds every section. The page of a use case has its conditions and its paths first among its sections: Conditions, its precondition and its guarantees; Paths, the section it is about, under a thick rule, its main path, a card, the extensions that start at a step as chips under it, a click going to one, then the extensions, a card each, its rail by how it ends, folded by a click on its head, and the icon Collapse extensions, at the right end of the head of Paths, folding them all; then its requirements, a card each, with where it applies. A tab is closed by its ×, and Back and Forward go through the pages seen.
+The page of an item in a tab of the editor, where the analyst reads it: its kind, its context, and its product, its ID and its name, its status, and its star; its description and its fields, and its body, the text, the lists, the tables, and the code after them, under no heading of its own; then its sections, each under a rule, its heading in capitals and its count, folded by a click on its head: what its kind holds, the fields and the rules of an element, the rows of a lookup, the drawing and the parts of an interaction context, or the drawing of a component, alone, in each place that a drawing gives it, or the grants of an access rule, each rule or grant a card with its status, its fields, and its body; the use cases of a goal, the section that its page is about, or the Scenarios of a use case, each with how far it is implemented, as its head says after its status; the steps of a Scenario, with what it verifies under its head; then its links, what links it, its open questions, and its problems; and over them, on a page of two sections or more, a bar of them, each with its count, which stays over the page as it scrolls, the section in view marked, and a click going to it, and the icon Collapse all at its end, which folds every section. The page of a use case has its conditions and its paths first among its sections: Conditions, its precondition and its guarantees; Paths, the section it is about, under a thick rule, its main path, a card, the extensions that start at a step as chips under it, a click going to one, then the extensions, a card each, its rail by how it ends, folded by a click on its head, and the icon Collapse extensions, at the right end of the head of Paths, folding them all; then its requirements, a card each, with where it applies. A tab is closed by its ×, and Back and Forward go through the pages seen.
 
 - upstreams:
   - [USPECSUI]
     - part: src/app.rs
 - status: approved
 - supports: [UC-4-2], [UC-6-1], [UC-6-2], [UC-8-1], [UC-8-2], [UC-9-1], [UC-9-2], [UC-20-2], [UC-20-4], [UC-20-6], [UC-20-4a1], [UC-20-4b1], [UC-20-4c1]
-- leads_to: [`Window/Collection`], [`Window/Product`], [`Window/Anatomy`], [`Window/Glossary`]
+- leads_to: [`Window/Collection`], [`Window/Feature`], [`Window/Product`], [`Window/Anatomy`], [`Window/Glossary`]
 
 ## Drawing
 
@@ -65,6 +65,26 @@ The page of an item in a tab of the editor, where the analyst reads it: its kind
   </win-page-section>
   <win-page-section heading="Linked by" count="2">
     <win-item-table heading="Linked by" head="Context | ID | Name | Steps" rows="| [AR] AR-1 | Staff and orders | ; | [R] R-1 | Pay by card | "></win-item-table>
+  </win-page-section>
+</win-frame>
+```
+
+### A Scenario
+
+```html
+<win-frame product="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
+  <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
+  <win-spec-search></win-spec-search>
+  <win-spec-tree hub="shop" selected="SC-1" closed="Library; Deliverables; Projects" rows="0 | section | Products | | 1; 1 | PRD | shop | | 42 | v | 1/0; 2 | > | Goals and non-goals | | 2; 2 | v | Contexts | | 24; 3 | CTX | sales | | 14 | v; 4 | > | Model | | 6; 4 | > | Use cases | | 2; 4 | v | Verification | | 6; 5 | FT | Place an order | | 4 | v; 6 | SC | SC-1 | A guest places an order | approved implemented; 6 | SC | SC-2 | An article sells out while the guest orders | approved verified; 6 | SC | SC-3 | The guest changes the order | approved implemented; 6 | SC | SC-4 | The kitchen does not take the order | approved open; 5 | FT | Pay the order | | 2 | >; 3 | CTX | payment | | 10 | >; 2 | > | Design | | 6; 0 | section | Library | | 0; 0 | section | Deliverables | | 1; 0 | section | Projects | | 1"></win-spec-tree>
+  <win-editor-tabs tabs="PRD | shop; FT | Place an order; SC | SC-1" active="SC-1" crumbs="shop; Contexts; sales; Verification; Place an order; SC-1"></win-editor-tabs>
+  <win-item-header kind="SC" kind-name="Scenario" place="FT | UC-1.feature" product="shop" file="contexts/sales/verification/UC-1.feature:4" item="SC-1" name="A guest places an order" status="approved" progress="implemented" progress-count="implemented"></win-item-header>
+  <win-scenario-verifies verifies="PTH | UC-1-main | The main path of UC-1 Place an order; R | UC-1-R1 | One kitchen per order"></win-scenario-verifies>
+  <win-page-sections sections="Steps | 4; Upstream | 2"></win-page-sections>
+  <win-page-section heading="Steps" count="4">
+    <win-scenario-steps steps="Given the guest has the menu of Harbour Bistro open; When the guest adds 1 Tomato Soup and confirms the order; Then the kitchen of Harbour Bistro has the order; And no other kitchen has it"></win-scenario-steps>
+  </win-page-section>
+  <win-page-section heading="Upstream" count="2">
+    <win-item-table heading="Upstream" head="Context | ID | Name" rows="sales | [R] UC-1-R1 | One kitchen per order; sales | [PTH] UC-1-main | "></win-item-table>
   </win-page-section>
 </win-frame>
 ```
@@ -257,6 +277,8 @@ The page of an item in a tab of the editor, where the analyst reads it: its kind
 - [`Window/UseCaseConditions`]: the precondition and the guarantees of the use case, [UC-4-2]
 - [`Window/UseCasePath`]: a path of the use case: the main one, with the chips of the extensions under the steps where they start, a click going to one, or an extension, folded by a click on its head, each with its steps, the interaction contexts that support them, and their outcomes, [UC-4-2]
 - [`Window/UseCaseSubhead`]: the heading of the extensions of the use case, with their count, [UC-4-2]
+- [`Window/ScenarioVerifies`]: what a Scenario verifies, under its head, a chip per path and requirement that its tags name, a click opening its page, [UC-4-2]; shows [`Item`].links
+- [`Window/ScenarioSteps`]: the steps of a Scenario, the section Steps of its page, [UC-4-2]
 - [`Window/ItemTable`]: what links the item, with the steps that link it, and its open questions, each with its step on the page of a use case, [UC-4-2]; shows [`Item`].(links, open_questions)
 - [`Window/FieldsTable`]: the fields of an entity, its identity first, [UC-4-2]
 - [`Window/RequirementCard`]: a requirement, a rule, or a grant, a card in its section: a requirement of a use case, a rule of an element, an entity grant of an access rule, or a channel grant of a channel, with its status, the steps that cite a requirement, its fields, its upstreams with their parts and where it holds, and its body, [UC-4-2]; shows [`Item`].(status, links, body)
@@ -279,6 +301,7 @@ The page of an item in a tab of the editor, where the analyst reads it: its kind
 [UC-20-4b1]: ../../../../contexts/browse/uc/UC-20.md
 [UC-20-4c1]: ../../../../contexts/browse/uc/UC-20.md
 [`Window/Collection`]: Collection.md
+[`Window/Feature`]: Feature.md
 [`Window/Product`]: Product.md
 [`Window/Anatomy`]: Anatomy.md
 [`Window/Glossary`]: Glossary.md

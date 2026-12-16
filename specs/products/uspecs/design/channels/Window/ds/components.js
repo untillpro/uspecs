@@ -1248,6 +1248,41 @@ customElements.define('win-requirement-card', component(function (element) {
     (blocks ? '<win-item-body blocks="' + escape(blocks) + '"></win-item-body>' : '') + '</div>';
 }));
 
+// --- components/Scenario.js
+// A Scenario on the page of its Feature: `item`, its ID, its `name`, its `status`, how far it is implemented, `progress`, what it
+// `verifies`, and its `steps`, as the components of these two take them
+customElements.define('win-scenario', component(function (element) {
+  element.innerHTML = '<h3 class="title">' + rich('[SC] ' + attribute(element, 'item')) + '<span>' + escape(attribute(element, 'name')) + '</span>' +
+    '<win-status-badge status="' + escape(attribute(element, 'status')) + '"></win-status-badge>' +
+    (element.hasAttribute('progress') ? '<win-progress-sign state="' + escape(attribute(element, 'progress')) + '"></win-progress-sign>' : '') + '</h3>' +
+    (element.hasAttribute('verifies') ? '<win-scenario-verifies verifies="' + escape(attribute(element, 'verifies')) + '"></win-scenario-verifies>' : '') +
+    '<win-scenario-steps steps="' + escape(attribute(element, 'steps')) + '"></win-scenario-steps>';
+}));
+
+// --- components/ScenarioSteps.js
+// The steps of a Scenario, `steps`, as its file writes them, the keyword in bold
+customElements.define('win-scenario-steps', component(function (element) {
+  element.innerHTML = '<ol>' + list(attribute(element, 'steps')).map(function (step) {
+    return '<li>' + escape(step).replace(/^(Given|When|Then|And|But) /, '<b>$1</b> ') + '</li>';
+  }).join('') + '</ol>';
+}));
+
+// --- components/ScenarioVerifies.js
+// What a Scenario verifies, `verifies`, its tags but its ID, its status, and its flag: `kind | ID | name`, a chip each, its name its
+// tooltip; with no kind, a tag that names no item
+customElements.define('win-scenario-verifies', component(function (element) {
+  element.innerHTML = '<div class="tags"><span>Verifies</span>' + rows(attribute(element, 'verifies')).map(function (cells) {
+    return cells[0] ? '<span title="' + escape(cells[2]) + '">' + rich('[' + cells[0] + '] ' + cells[1]) + '</span>' :
+      '<span class="unlinked" title="names no item of the product">' + escape(cells[1]) + '</span>';
+  }).join('') + '</div>';
+}));
+
+// --- components/ScenariosHeading.js
+// The heading of the Scenarios on the page of a Feature, with their `count`
+customElements.define('win-scenarios-heading', component(function (element) {
+  element.innerHTML = section('Scenarios', attribute(element, 'count'), '');
+}));
+
 // --- components/SpecSearch.js
 // The search of the tree: by Names or by Contents, and its box, with the `count` of what it found at its end
 customElements.define('win-spec-search', component(function (element) {

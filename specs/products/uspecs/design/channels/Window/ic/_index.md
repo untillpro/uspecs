@@ -8,6 +8,7 @@ An interaction context is a place where a person does a set of related tasks, dr
 | --------------------- | ---- | -------- | ---------------------------------- |
 | [`Window/Anatomy`]    |      | approved | [Anatomy.html](Anatomy.html)       |
 | [`Window/Collection`] |      | approved | [Collection.html](Collection.html) |
+| [`Window/Feature`]    |      | approved | [Feature.html](Feature.html)       |
 | [`Window/File`]       |      | approved | [File.html](File.html)             |
 | [`Window/Glossary`]   |      | approved | [Glossary.html](Glossary.html)     |
 | [`Window/Item`]       |      | approved | [Item.html](Item.html)             |
@@ -19,6 +20,7 @@ An interaction context is a place where a person does a set of related tasks, dr
 
 [`Window/Anatomy`]: Anatomy.md
 [`Window/Collection`]: Collection.md
+[`Window/Feature`]: Feature.md
 [`Window/File`]: File.md
 [`Window/Glossary`]: Glossary.md
 [`Window/Item`]: Item.md

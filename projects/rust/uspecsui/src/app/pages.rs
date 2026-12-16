@@ -314,7 +314,7 @@ pub(super) fn feature_page(model: &Model, state: State, group: &Group, feature: 
 }
 
 /// A Scenario on the page of its Feature: its ID, its name, its status, whether it is of a non-functional requirement, how far it
-/// is implemented, and its steps.
+/// is implemented, what it verifies, and its steps.
 pub(super) fn scenario_view(model: &Model, state: State, scenario: usize) -> Element {
     let item = &model.items[scenario];
     let key = item.qid.clone();
@@ -330,8 +330,44 @@ pub(super) fn scenario_view(model: &Model, state: State, scenario: usize) -> Ele
                 if item.nfr { span { class: "sh-badge", title: "a Scenario of a non-functional requirement", "nfr" } }
                 {item_sign(model, scenario)}
             }
+            {verifies_line(model, state, scenario)}
             {gherkin_steps(&item.steps)}
         }
+    }
+}
+
+/// What a Scenario verifies, the items that its tags name, in the order of its file, a chip each; a tag that names no item as written, which
+/// opens nothing. None for a Scenario with no such tag.
+pub(super) fn verifies_line(model: &Model, state: State, scenario: usize) -> Element {
+    let tags = &model.items[scenario].upstreams;
+    if tags.is_empty() {
+        return rsx! {};
+    }
+    rsx! {
+        div { class: "sh-verifies",
+            span { "Verifies" }
+            for (at, (tag, _)) in tags.iter().enumerate() {
+                Fragment { key: "{at}",
+                    match model.resolve(tag) {
+                        Some(item) => chip_titled(model, state, item, verified_name(model, item)),
+                        None => rsx! { span { class: "unlinked", title: "names no item of the product", "{tag}" } },
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The name of an item that a Scenario verifies; of a main path, which has none, that of its use case, which it is the main path of.
+fn verified_name(model: &Model, index: usize) -> String {
+    let item = &model.items[index];
+    match (&item.name, item.parent) {
+        (Some(name), _) => name.clone(),
+        (None, Some(parent)) if item.kind == Kind::Path && item.label == "main" => {
+            let use_case = &model.items[parent];
+            format!("The main path of {} {}", use_case.qid, use_case.name.as_deref().unwrap_or_default()).trim_end().to_string()
+        }
+        _ => String::new(),
     }
 }
 

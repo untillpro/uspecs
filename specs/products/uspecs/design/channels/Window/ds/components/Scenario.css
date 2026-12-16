@@ -1,0 +1,27 @@
+/* A Scenario on the page of its Feature: its head, what it verifies, and its steps */
+win-scenario {
+  display: block;
+  margin-bottom: var(--space-5);
+}
+win-scenario .title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-1);
+  font: 400 var(--font-size-body)/var(--leading-body) var(--font-sans);
+}
+win-scenario .title .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-small);
+  white-space: nowrap;
+  cursor: pointer;
+}
+win-scenario .title .chip:hover {
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}

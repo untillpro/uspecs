@@ -2127,6 +2127,112 @@ win-requirement-card .ref {
   font-size: var(--font-size-small);
 }
 
+/* --- components/Scenario.css */
+/* A Scenario on the page of its Feature: its head, what it verifies, and its steps */
+win-scenario {
+  display: block;
+  margin-bottom: var(--space-5);
+}
+win-scenario .title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-1);
+  font: 400 var(--font-size-body)/var(--leading-body) var(--font-sans);
+}
+win-scenario .title .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-small);
+  white-space: nowrap;
+  cursor: pointer;
+}
+win-scenario .title .chip:hover {
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}
+
+/* --- components/ScenarioSteps.css */
+/* The steps of a Scenario, a line at their left */
+win-scenario-steps {
+  display: block;
+}
+win-scenario-steps ol {
+  margin: 0 0 0 var(--space-2);
+  padding: 0;
+  border-left: var(--size-line) solid var(--line);
+  list-style: none;
+}
+win-scenario-steps li {
+  padding: var(--space-0-5) 0 var(--space-0-5) var(--space-3);
+  font-size: var(--font-size-prose);
+  line-height: var(--leading-prose);
+}
+[data-theme="warm-light"] win-scenario-steps li,
+[data-theme="warm-dark"] win-scenario-steps li {
+  font-family: var(--font-serif);
+}
+
+/* --- components/ScenarioVerifies.css */
+/* What a Scenario verifies, under its name: the word, muted, then its chips, wrapped */
+win-scenario-verifies {
+  display: block;
+  margin: 0 0 var(--space-2);
+  color: var(--text-muted);
+  font: 400 var(--font-size-small)/var(--leading-body) var(--font-sans);
+}
+win-scenario-verifies .tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+win-scenario-verifies .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-small);
+  white-space: nowrap;
+  cursor: pointer;
+}
+win-scenario-verifies .chip:hover {
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}
+/* A tag that names no item: as written, dotted under it, and it opens nothing */
+win-scenario-verifies .unlinked {
+  font-family: var(--font-mono);
+  text-decoration: underline dotted var(--text-faint);
+  text-underline-offset: var(--space-1);
+}
+
+/* --- components/ScenariosHeading.css */
+/* The heading of the Scenarios of a Feature */
+win-scenarios-heading {
+  display: block;
+}
+win-scenarios-heading h2 {
+  margin: var(--space-4) 0 var(--space-3);
+  font: 600 var(--font-size-prose)/var(--leading-prose) var(--font-sans);
+}
+[data-theme="warm-light"] win-scenarios-heading h2,
+[data-theme="warm-dark"] win-scenarios-heading h2 {
+  font-family: var(--font-serif);
+}
+win-scenarios-heading .count {
+  padding: 0 var(--space-1-5);
+  border-radius: var(--radius-pill);
+  background: var(--neutral-weak);
+  color: var(--text-muted);
+  font: 400 var(--font-size-small)/var(--leading-small) var(--font-sans);
+}
+
 /* --- components/SpecSearch.css */
 win-spec-search {
   display: flex;
@@ -2237,6 +2343,10 @@ win-spec-tree .group .i + .i {
 win-spec-tree .id {
   font-family: var(--font-mono);
   font-size: var(--font-size-small);
+}
+/* A Feature has no ID: its name, as a name is */
+win-spec-tree .row[data-key^="FT "] .id {
+  font-family: var(--font-sans);
 }
 win-spec-tree .name {
   overflow: hidden;

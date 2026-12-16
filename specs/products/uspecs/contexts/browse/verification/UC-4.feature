@@ -196,3 +196,13 @@ Feature: Open an item
     And the window, sales · ER diagram · uspecsui, stays as it was, its filter "Order", with Order and the entities that it links, and no line to OrderLine, which Order owns
     And a filter cleared in the window leaves that of the page as it is
     And a field added to Order that links guests/Guest draws the diagram in the window again, with a line to guests/Guest
+
+  @SC-79 @approved @implemented @UC-4-main @UC-4-R18
+  Scenario: The page of a Feature shows what each Scenario verifies
+    Given the Feature UC-1.feature of sales in shop, its SC-1 tagged @UC-1-main and @UC-1-R1, and its SC-4 tagged @UC-1-3a and @UC-1-R9, a requirement that UC-1 does not have
+    When the analyst picks the Feature in the tree
+    Then the preview tab shows its Scenarios, and under the name of SC-1 Verifies, then UC-1-main and UC-1-R1, each a link
+    And the tooltip of UC-1-R1 is its name, and that of UC-1-main The main path of UC-1 Place an order
+    And under the name of SC-4, UC-1-3a is a link, and UC-1-R9 is as written, dotted under it, and opens nothing
+    And a click on UC-1-R1 shows its page
+    And the page of SC-1 shows the same line under its head, over its sections

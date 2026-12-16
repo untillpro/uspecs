@@ -187,12 +187,15 @@ pub(in crate::app) fn labels_text(labels: &[(String, usize)]) -> String {
 
 /// A link to an item: its kind tile and its qualified ID, and its name as a tooltip.
 pub(in crate::app) fn chip(model: &Model, state: State, index: usize) -> Element {
-    let item = &model.items[index];
-    let qid = item.qid.clone();
+    chip_titled(model, state, index, model.items[index].name.clone().unwrap_or_default())
+}
+
+/// A link to an item, as [`chip`] draws it, with a tooltip of its own.
+pub(in crate::app) fn chip_titled(model: &Model, state: State, index: usize, title: String) -> Element {
+    let qid = model.items[index].qid.clone();
     let open = key_of(model, index);
-    let name = item.name.clone().unwrap_or_default();
     rsx! {
-        a { class: "chip", title: "{name}", onclick: move |event| state.click(&event, Page::Item(open.clone())),
+        a { class: "chip", title: "{title}", onclick: move |event| state.click(&event, Page::Item(open.clone())),
             {kind_tile(model, index, false)}
             span { class: "sh-ref", "{qid}" }
         }

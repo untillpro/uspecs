@@ -1,0 +1,33 @@
+/* What a Scenario verifies, under its name: the word, muted, then its chips, wrapped */
+win-scenario-verifies {
+  display: block;
+  margin: 0 0 var(--space-2);
+  color: var(--text-muted);
+  font: 400 var(--font-size-small)/var(--leading-body) var(--font-sans);
+}
+win-scenario-verifies .tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+win-scenario-verifies .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-small);
+  white-space: nowrap;
+  cursor: pointer;
+}
+win-scenario-verifies .chip:hover {
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}
+/* A tag that names no item: as written, dotted under it, and it opens nothing */
+win-scenario-verifies .unlinked {
+  font-family: var(--font-mono);
+  text-decoration: underline dotted var(--text-faint);
+  text-underline-offset: var(--space-1);
+}

@@ -127,6 +127,21 @@ li.focus {
   color: var(--text-muted);
 }
 
+/* What a Scenario verifies, the chips of its tags on a line under its name, on the page of its Feature and on its own */
+.sh-verifies {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin: 0 0 var(--space-2);
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.sh-verifies .unlinked {
+  font-family: var(--font-mono);
+}
+
 /* A requirement of a use case, a rule of an element, or a grant of an access rule, as a card under its owner: its head, the chip of its
    ID, its name, its status, and where it applies; its statement, in the face of a description; its fields, small; and its body */
 .statement {

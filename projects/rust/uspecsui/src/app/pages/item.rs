@@ -160,6 +160,7 @@ pub(in crate::app) fn item_page(model: &Model, state: State, index: usize) -> El
                     }
                 }
             }
+            if item.kind == Kind::Scenario { {verifies_line(model, state, index)} }
             if !description.is_empty() { p { class: "sh-desc", {rich(model, state, item.file, &description)} } }
             {fields_with(model, state, item.file, &fields, channel_rows(model, state, index))}
             if !lookup { {body_view(model, state, item.file, &item.body)} }

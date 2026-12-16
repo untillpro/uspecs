@@ -40,6 +40,10 @@ win-spec-tree .id {
   font-family: var(--font-mono);
   font-size: var(--font-size-small);
 }
+/* A Feature has no ID: its name, as a name is */
+win-spec-tree .row[data-key^="FT "] .id {
+  font-family: var(--font-sans);
+}
 win-spec-tree .name {
   overflow: hidden;
   color: var(--text-muted);

@@ -7,7 +7,7 @@ The page of a collection, a topic, or a Context, where the analyst reads what it
     - part: src/app.rs
 - status: approved
 - supports: [UC-4-2]
-- leads_to: [`Window/Item`]
+- leads_to: [`Window/Item`], [`Window/Feature`]
 
 ## Drawing
 
@@ -34,3 +34,4 @@ The page of a collection, a topic, or a Context, where the analyst reads what it
 [USPECSUI]: ../../../../origins/USPECSUI.md
 [UC-4-2]: ../../../../contexts/browse/uc/UC-4.md
 [`Window/Item`]: Item.md
+[`Window/Feature`]: Feature.md

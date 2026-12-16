@@ -1,0 +1,19 @@
+/* The heading of the Scenarios of a Feature */
+win-scenarios-heading {
+  display: block;
+}
+win-scenarios-heading h2 {
+  margin: var(--space-4) 0 var(--space-3);
+  font: 600 var(--font-size-prose)/var(--leading-prose) var(--font-sans);
+}
+[data-theme="warm-light"] win-scenarios-heading h2,
+[data-theme="warm-dark"] win-scenarios-heading h2 {
+  font-family: var(--font-serif);
+}
+win-scenarios-heading .count {
+  padding: 0 var(--space-1-5);
+  border-radius: var(--radius-pill);
+  background: var(--neutral-weak);
+  color: var(--text-muted);
+  font: 400 var(--font-size-small)/var(--leading-small) var(--font-sans);
+}

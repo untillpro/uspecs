@@ -16,7 +16,7 @@ The analyst opens the page of an item, of a group, or of a product, or of the Li
 ## main
 
 1. [`Analyst`] picks an [`Item`], a [`Group`], or a [`Product`], or the [`Library`], a [`RuleSet`], a rule of it, a [`Deliverable`], a [`Project`], or its Architecture, its Scope, or its Rules, a [`Component`] of it, or a file of it: a row of the tree, a link of a page, a box of an ER diagram, a crumb of the breadcrumbs, a line that the search found, or an [`OpenQuestion`] or a [`Problem`] in the panel
-2. System shows its page in the [`Tab`] that has it, or in the preview tab, which the next pick reuses, at its top, or at the mark or the match picked, makes a preview tab whose page is picked again a regular tab, and opens the [`Tree`] down to it ([Tab-BR-1], [UC-4-R1], [UC-4-R2], [UC-4-R3], [UC-4-R4], [UC-4-R7], [UC-4-R8], [UC-4-R9], [UC-4-R10], [UC-4-R13], [UC-4-R11], [UC-4-R14], [UC-4-R15], [UC-4-R16], [UC-4-R17])
+2. System shows its page in the [`Tab`] that has it, or in the preview tab, which the next pick reuses, at its top, or at the mark or the match picked, makes a preview tab whose page is picked again a regular tab, and opens the [`Tree`] down to it ([Tab-BR-1], [UC-4-R1], [UC-4-R2], [UC-4-R3], [UC-4-R4], [UC-4-R7], [UC-4-R8], [UC-4-R9], [UC-4-R10], [UC-4-R13], [UC-4-R11], [UC-4-R14], [UC-4-R15], [UC-4-R16], [UC-4-R17], [UC-4-R18])
    - outcomes: [`Tab`], [`Tree`].open
 
 - ending: success
@@ -251,6 +251,15 @@ Its window stands beside the main one, as the window of an anatomy does ([UC-4-R
 
 Both draw it with the Mermaid that ships inside the app ([UC-4-R14]), in the colours of the look, the boxes of the model in the accent; a click on a box with Ctrl opens its page in a new regular [`Tab`].
 
+### UC-4-R18: What a Scenario verifies
+
+The page of a Feature, under the name of each of its Scenarios, and the page of a Scenario, under its head, show what the Scenario verifies, in one line, Verifies: each path, requirement, and other item that its tags name, a link to its page, in the order of the file.
+
+- upstreams: [Maxim]
+- status: approved
+
+Each is shown by its kind and its whole ID, e.g. `UC-1-main`, with its name as its tooltip, or, for a main path, which has no name, `The main path of UC-1 Place an order`. The ID of the Scenario, its status, its flag, and `@nfr` are not in the line, as the head shows them. A tag that names no item, such as a mistyped one, is shown as written, dotted under it, and opens nothing, as an inline link that names nothing does ([UC-4-R7]). A Scenario with no such tag has no line. The page of a Scenario keeps its table of what it links too, as every page of an item has it ([UC-4-R2]).
+
 [G-1]: ../../../goals/G-1.md
 [USPECSUI]: ../../../origins/USPECSUI.md
 [`Analyst`]: ../../../actors/Analyst.md
@@ -282,6 +291,7 @@ Both draw it with the Mermaid that ships inside the app ([UC-4-R14]), in the col
 [UC-4-R15]: #uc-4-r15-how-far-it-is-implemented
 [UC-4-R16]: #uc-4-r16-the-page-of-a-model
 [UC-4-R17]: #uc-4-r17-the-er-diagram-of-a-model
+[UC-4-R18]: #uc-4-r18-what-a-scenario-verifies
 [Library-BR-2]: ../../hub/model/Library.md#library-br-2-what-is-taken-from-the-library-is-a-link-of-the-page-that-takes-it
 [Project-BR-1]: ../../hub/model/Project.md#project-br-1-a-link-names-the-rule-set-by-its-path
 [UC-4-R12]: #uc-4-r12-the-pages-of-a-component-and-a-file
