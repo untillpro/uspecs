@@ -1,12 +1,12 @@
 # Tab
 
-A tab of the editor, which shows a page: the Product page of a product, the page of an item, of a group, or of a glossary, or one of the Library, of a deliverable, or of a project; one strip of tabs for every product of the hub.
+A tab of the editor, which shows a page: the Product page of a product, the page of an item, of a group, of a Feature, or of a glossary, or one of the Library, of a deliverable, or of a project; one strip of tabs for every product of the hub.
 
 - status: approved
 - type: Entity
 - identity: its page, within the specification open
 - fields:
-  - page: [`Product`] | [`Item`] | [`Group`] | [`Library`] | [`RuleSet`] | [`Deliverable`] | [`Project`], what it shows; the glossary of a product, a rule of a rule set, and a part or a file of a project too
+  - page: [`Product`] | [`Item`] | [`Group`] | [`Library`] | [`RuleSet`] | [`Deliverable`] | [`Project`], what it shows; the glossary and a Feature of a product, a kind and a design system of the Library, a rule of a rule set, and the Architecture, the Scope, a component, a subsystem, or a file of a project too
   - scroll: decimal, its scroll position, in pixels of the page
   - active: bool, whether it is the tab shown; one is
   - pinned: bool, whether it is pinned, as in VS Code: a pin in place of its ×, which unpins it, and closed by Close in its menu alone, never by a middle click, Close Others, or Close to the Right

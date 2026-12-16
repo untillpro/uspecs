@@ -4,7 +4,7 @@ Feature: Follow the changes of a specification
   Scenario: A file changed by an agent shows at once
     Given the window shows shop:UC-3
     When an agent renames UC-3 in its file
-    Then the page of UC-3 shows its new name, and only that file is read again
+    Then the page of UC-3 shows its new name, and, of the product, only that file is read again
 
   @SC-5 @approved @UC-2-1a
   Scenario: A product that a pull brings joins the hub

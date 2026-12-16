@@ -4,7 +4,7 @@ An item of a product, of any kind of the format, such as a goal, an actor, an en
 
 - status: approved
 - type: Entity
-- identity: its product and its qualified ID, e.g. `shop:UC-3` or `shop:payment/Payment`, its key in the tabs, the stars, the worksets, and `--open`, which takes it by its hub too, e.g. `shop/shop:UC-3`, as the counters of the IDs name the product, the hub by `name:` of its `hub.yml`, and refuses any other name, or one when `hub.yml` has none
+- identity: its product and its qualified ID, e.g. `shop:UC-3` or `shop:payment/Payment`, its key in the tabs, the stars, the worksets, and `--open`, which takes it by its hub too, e.g. `shop/shop:UC-3`, the hub named by `name:` of its `hub.yml`, as the counters of the IDs name the product, and refuses the name of another hub, and any name when the folder opened is in no specifications hub, or its `hub.yml` has no `name:`
 - owner: [`Product`]
 - fields:
   - status: one of `Proposed`, `Approved`, `Deferred`, `Rejected`, as its file writes it; for a path or a step, that of its use case

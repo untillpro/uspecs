@@ -22,7 +22,7 @@ The viewer of the specifications, a desktop app in Rust with Dioxus, and its npm
 ## Checks
 
 - `cargo clippy --all-targets -- -D warnings`: the lints of Rust, a warning failing it
-- `cargo test --workspace`: its tests, and the parity of `uspecs-model` with `uspecs.py`, which compares only with `USPECS_SPECSHUB_CHECK` and `USPECS_SPECSHUB_SPECS` set, as Check of uspecs3-devops sets them, and otherwise says `parity skipped`, and has checked nothing
+- `cargo test --workspace`: its tests, and the parity of `uspecs-model` with `uspecs.py`, which compares only with `USPECS_SPECSHUB_CHECK` and `USPECS_SPECSHUB_SPECS` set, as Check of uspecs3-devops sets them; without them it passes, and has compared nothing
 
 ## Components
 
