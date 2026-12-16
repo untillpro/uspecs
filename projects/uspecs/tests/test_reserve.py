@@ -27,8 +27,10 @@ ROOT: Path = Path(__file__).resolve().parents[3]
 SKILL: Path = ROOT / ".claude" / "skills" / "uspecs-specshub"
 CHECK: Path = SKILL / "scripts" / "uspecs.py"
 EXAMPLE: Path = SKILL / "examples" / "shop" / "specs" / "products" / "ordering"
-BRANCH: str = "_uspecs-ids"
-# The path of the specification in the repository, which names its counters on the branch
+COUNTERS: str = "refs/uspecs/ids"
+# The branch that held the counters before
+OLD: str = "refs/heads/_uspecs-ids"
+# The path of the specification in the repository, which names its counters
 SPEC: str = "products/ordering"
 
 
@@ -78,7 +80,7 @@ class Reserve(unittest.TestCase):
         return self.temp / name
 
     def counter(self, series: str) -> str:
-        return git("show", f"{BRANCH}:{SPEC}/{series}", cwd=self.remote)
+        return git("show", f"{COUNTERS}:{SPEC}/{series}", cwd=self.remote)
 
     def test_the_first_reservation_follows_the_ids_of_the_checkout(self) -> None:
         g: int = highest(self.clone / SPEC, "G")
@@ -115,18 +117,70 @@ class Reserve(unittest.TestCase):
         self.assertEqual(sorted(ids, key=lambda id: int(id.rpartition("-")[2])), [f"UC-TAB-{n}" for n in range(uc + 1, uc + 13)])
         self.assertEqual(self.counter("UC-TAB"), str(uc + 12))
 
+    def old_branch(self, **counters: int) -> str:
+        """The branch of the counters as an older copy of the skill left it, with no ref yet; its tip."""
+        work: Path = self.clone_of("old")
+        git("checkout", "--quiet", "--orphan", "counters", cwd=work)
+        git("rm", "-r", "--quiet", "--force", ".", cwd=work)
+        for series, number in counters.items():
+            (work / SPEC).mkdir(parents=True, exist_ok=True)
+            (work / SPEC / series).write_text(f"{number}\n", encoding="utf-8", newline="\n")
+        git("add", "--all", cwd=work)
+        git("-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "--quiet", "-m", "Reserve", cwd=work)
+        git("push", "--quiet", "origin", f"HEAD:{OLD}", cwd=work)
+        return git("rev-parse", "HEAD", cwd=work)
+
+    def test_the_counters_of_the_old_branch_are_taken_over(self) -> None:
+        old: str = self.old_branch(G=70, UC=80)
+        self.assertEqual(reserve(self.clone, "G").stdout.split(), ["G-71"])
+        self.assertEqual(reserve(self.clone, "UC").stdout.split(), ["UC-81"])
+        self.assertEqual((self.counter("G"), self.counter("UC")), ("71", "81"))
+        # With the history of the branch
+        git("merge-base", "--is-ancestor", old, COUNTERS, cwd=self.remote)
+
+    def test_the_old_branch_is_closed(self) -> None:
+        # An older copy stops at a counter that is no number, so each of them holds a text
+        self.old_branch(G=70, UC=80)
+        self.assertEqual(reserve(self.clone, "G").returncode, 0)
+        for series in ("G", "UC"):
+            self.assertTrue(git("show", f"{OLD}:{SPEC}/{series}", cwd=self.remote).startswith(f"moved to {COUNTERS}"))
+        closed: str = git("rev-parse", OLD, cwd=self.remote)
+        self.assertEqual(reserve(self.clone, "G").stdout.split(), ["G-72"])
+        self.assertEqual(git("rev-parse", OLD, cwd=self.remote), closed)
+
+    def test_a_fork_with_the_closed_branch_alone_starts_from_what_it_held(self) -> None:
+        self.old_branch(G=70, UC=80)
+        self.assertEqual(reserve(self.clone, "G").returncode, 0)
+        git("update-ref", "-d", COUNTERS, cwd=self.remote)
+        self.assertEqual(reserve(self.clone, "R").returncode, 0)
+        self.assertEqual(reserve(self.clone, "UC").stdout.split(), ["UC-81"])
+
+    def test_a_remote_with_no_atomic_push_is_taken_over_too(self) -> None:
+        self.old_branch(G=70)
+        git("config", "receive.advertiseAtomic", "false", cwd=self.remote)
+        self.assertEqual(reserve(self.clone, "G").stdout.split(), ["G-71"])
+        self.assertTrue(git("show", f"{OLD}:{SPEC}/G", cwd=self.remote).startswith("moved"))
+
+    def test_reservations_at_once_take_over_the_old_branch_once(self) -> None:
+        self.old_branch(G=70)
+        runs: list[subprocess.Popen[str]] = [
+            subprocess.Popen(command(self.clone, "G"), stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8") for _ in range(4)
+        ]
+        outputs: list[tuple[str, str]] = [run.communicate() for run in runs]
+        self.assertEqual(sorted(out.strip() for out, _ in outputs), [f"G-{n}" for n in range(71, 75)], outputs)
+
     def test_a_remote_that_cannot_be_reached_reserves_nothing(self) -> None:
         git("remote", "set-url", "origin", str(self.temp / "missing.git"), cwd=self.clone)
         done = reserve(self.clone, "G")
         self.assertEqual(done.returncode, 1)
         self.assertEqual(done.stdout, "")
-        self.assertTrue(done.stderr.startswith(f"error: no ID reserved: cannot fetch {BRANCH} from origin"), done.stderr)
+        self.assertTrue(done.stderr.startswith(f"error: no ID reserved: cannot fetch {COUNTERS} from origin"), done.stderr)
 
     def test_a_wrong_series_reserves_nothing(self) -> None:
         done = reserve(self.clone, "X")
         self.assertEqual(done.returncode, 2)
         self.assertIn("X: expected a series of numbered items", done.stderr)
-        self.assertEqual(git("ls-remote", "--heads", str(self.remote), BRANCH, cwd=self.temp), "")
+        self.assertEqual(git("ls-remote", str(self.remote), COUNTERS, cwd=self.temp), "")
 
 
 def main() -> int:

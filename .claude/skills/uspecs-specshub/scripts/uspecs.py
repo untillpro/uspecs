@@ -16,8 +16,8 @@ fix it, query it, and run the checks of its projects; a command each, `check` by
 - metamodel <kind>...: print what the MetaModel and the format say of kinds of item, compact
 - index <path> [folder]: the folders of items of a specification and their groups, or the rows of one, a page at a time
 - find <path> <words>, show <path> <id>...: the items that a search matches, or items with what they link and what links them
-- reserve <path> <series>...: reserve the next numbers of series of numbered items, unique across every branch and every person, on the branch
-  _uspecs-ids of the remote, and print the IDs
+- reserve <path> <series>...: reserve the next numbers of series of numbered items, unique across every branch and every person, in the ref
+  refs/uspecs/ids of the remote, and print the IDs
 - rules <path> [id...]: the rules that hold for a product or a project of a hub, or those named in full
 - repos <hub> [name]: the repositories of a hub, or the folders of one that no project covers
 - run <hub> [project...]: the `## Checks` of the projects that the files changed since the default branch touch, or of those named
@@ -49,7 +49,7 @@ from _lib.mount import Outcome, branch_hub, branch_repositories, data_dir, mount
 from _lib.model import SKILL_DIR, SPECSHUB, TRACING_RULE, Tracing, load_tracing
 from _lib.prd import Prd
 from _lib.query import Query, model_text
-from _lib.reserve import BRANCH, REMOTE, ReserveError, parse_requests, reserve
+from _lib.reserve import COUNTERS, REMOTE, ReserveError, parse_requests, reserve
 from _lib.skill import check_skill
 from _lib.checks import under
 from _lib.library import KINDS, RuleSet, approve_rules, check_takers, rule_set_at, fetch, overview, parse_series, read_rule_set
@@ -70,7 +70,7 @@ COMMANDS: dict[str, str] = {
     "index": "print every folder of items with its groups and counts; with a folder, e.g. normative/pos, the rows of that folder or group, one line per item",
     "find": "print the items of the specification whose text has the words, case aside, one line each",
     "show": "print the items of the specification, each with what it links and what links it",
-    "reserve": f"reserve the next numbers of the series of numbered items, each followed by a count, 1 when omitted, e.g. G UC 4, on the branch {BRANCH} of the remote, and print the IDs",
+    "reserve": f"reserve the next numbers of the series of numbered items, each followed by a count, 1 when omitted, e.g. G UC 4, in the ref {COUNTERS} of the remote, and print the IDs",
     "rules": "the overview of the approved rules that hold for a product or a project of a hub, a line each; with IDs, e.g. security/CR-1, those rules in full",
     "repos": "list the repositories of a hub, its own first, `.`; with a name, or `.`, the folders of that repository that no project covers",
     "run": "run the checks of the projects that the files changed since the default branch touch, in order, stopping at the first that fails; with projects, all their checks",
@@ -110,7 +110,7 @@ def build_parser() -> argparse.ArgumentParser:
     reserve_command = command("reserve")
     reserve_command.add_argument("path", help=f"{PATH_HELP}; or the folder of a rule set")
     reserve_command.add_argument("series", nargs="+", metavar="SERIES", help="a series, e.g. UC, then a count, 1 when omitted")
-    reserve_command.add_argument("--remote", default=REMOTE, help=f"the remote whose branch {BRANCH} holds the counters, {REMOTE} by default")
+    reserve_command.add_argument("--remote", default=REMOTE, help=f"the remote whose ref {COUNTERS} holds the counters, {REMOTE} by default")
     rules = command("rules")
     rules.add_argument("path", help="the folder of a product or a project of a hub")
     rules.add_argument("ids", nargs="*", metavar="ID", help="a rule, e.g. security/CR-1")

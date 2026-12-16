@@ -26,7 +26,7 @@
 - Stale, `.claude/skills/uspecs-specshub/scripts/_lib/stale.py`: `uspecs.py stale`, the flagged Scenarios of a product that changed since they were flagged, or whose path, requirement, or use case did, each version of a file read from git, by the commits of the branch, a merge as one
 - Mount, `.claude/skills/uspecs-specshub/scripts/_lib/mount.py`: `uspecs.py mount` and `uspecs.py branch`, a bare clone per URL in the profile, worktrees, and the links of `.repos/`
 - Migrate, `.claude/skills/uspecs-specshub/scripts/_lib/migrate.py`, `.claude/skills/uspecs-specshub/scripts/_lib/migrate_design.py`: the files of an older version of the format rewritten, before `fix` and `approve` load them: the folder of the viewer of each design system renamed to `.anatomy/`, then `.uspecs/` of a hub moved to `.specshub/`, by `git mv` where git tracks them
-- Reserve, `.claude/skills/uspecs-specshub/scripts/_lib/reserve.py`: the next numbers of a series, on the branch `_uspecs-ids` of the remote, pushed with a lease, retried on a race
+- Reserve, `.claude/skills/uspecs-specshub/scripts/_lib/reserve.py`: the next numbers of a series, in the ref `refs/uspecs/ids` of the remote, no branch, pushed with a lease, retried on a race; the counters of the branch `_uspecs-ids`, where they were before, taken over, and that branch closed
 - Query, `.claude/skills/uspecs-specshub/scripts/_lib/query.py`: `uspecs.py metamodel`, `index`, `find`, and `show`, which change nothing
 - Skill, `.claude/skills/uspecs-specshub/scripts/_lib/skill.py`, `.claude/skills/uspecs-specshub/scripts/pyrightconfig.json`: `uspecs.py skill`, the rules of the skill against the rule IDs that the checks report, read from the code by `ast`, its links, and Pyright
 
@@ -99,7 +99,7 @@ flowchart TD
   stale -->|log --first-parent --follow, show| git
   mount -->|clone --bare, worktree add| git
   migrate -->|indexes renamed, links, versions, ...| specs
-  reserve -->|_uspecs-ids, by fetch and push| git
+  reserve -->|refs/uspecs/ids, by fetch and push| git
   query -->|reads, for uspecs.py metamodel| format
   query -->|reads the elements| metamodel
   skill -->|reads the rule IDs of the checks, by ast| checks

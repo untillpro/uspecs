@@ -1,18 +1,23 @@
 """The reservation of the next numbers of series of numbered items in a product specification, unique across every branch and every person.
 
 A numbered item is one whose ID is the prefix of its type, any segments, and a number, e.g. `UC-12` or `R-POS-1`; a series is the numbered items
-whose IDs differ only in their number, named by the rest of the ID, e.g. `UC` or `R-POS`, see the glossary of the skill. The counters are files on
-the branch `_uspecs-ids` of the remote, one per product specification or rule set and series, named by its key and the series, e.g.
-`shop/ordering/UC`, the name of its hub and the ID of the product, so that a folder moved keeps its counters; a specification in no hub is keyed
+whose IDs differ only in their number, named by the rest of the ID, e.g. `UC` or `R-POS`, see the glossary of the skill. The counters are files in
+the commits of the ref `refs/uspecs/ids` of the remote, no branch, so that GitHub neither lists it nor offers a pull request for it, one per
+product specification or rule set and series, named by its key and the series, e.g. `shop/ordering/UC`, the name of its hub and the ID of the product, so that a folder moved keeps its counters; a specification in no hub is keyed
 by its path in the repository, e.g. `products/ordering/UC`, as every specification was before. Each file holds the last number reserved; a
 missing file counts as 0. The first number is the highest of the counter, of the counter under the path of the specification, which a keyed
-counter takes over, and of the numbers of the series in the checkout, plus one. A reservation is a commit on that branch, pushed only while the branch is where it was
+counter takes over, and of the numbers of the series in the checkout, plus one. A reservation is a commit on that ref, pushed only while the ref is where it was
 fetched; a push that another reservation beat is retried. It touches neither the working tree, nor the index, nor the current branch.
 
-It is optimistic locking, with no lock: read the tip of the branch, build on it a commit with the new numbers, push it with a lease, the
-compare-and-swap of git, which succeeds only while the branch is still at that tip, and on a lost race read again and repeat. The read cannot be
+It is optimistic locking, with no lock: read the tip of the ref, build on it a commit with the new numbers, push it with a lease, the
+compare-and-swap of git, which succeeds only while the ref is still at that tip, and on a lost race read again and repeat. The read cannot be
 skipped: git builds a commit only on a parent it has, the commit keeps the other counters of the tree of the tip, and the new numbers follow those
 in it.
+
+The counters were on the branch `_uspecs-ids` before. The first reservation on a remote with no such ref takes over the tip of that branch, with its
+history, and closes the branch in the same push: each of its counters then holds a text in place of its number, at which an older copy of the skill
+stops, rather than give a number twice. A series with no counter there has no such text, and an older copy would still start it on the branch.
+A remote that has the closed branch and not the ref, e.g. a fork, which gets the branches alone, starts from the branch as it was before it closed.
 """
 
 from __future__ import annotations
@@ -24,14 +29,19 @@ import subprocess
 import tempfile
 import time
 import uuid
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Protocol
 
 from .format import PREFIXES
 
-# The branch of the counters on the remote; `_` puts it before the branches people work on, as `_` marks the service files of a folder
-BRANCH: str = "_uspecs-ids"
+# The ref of the counters on the remote
+COUNTERS: str = "refs/uspecs/ids"
+# The branch that held them before, and what each of its counters holds once they moved
+OLD_COUNTERS: str = "refs/heads/_uspecs-ids"
+MOVED: str = f"moved to {COUNTERS}, update the skill uspecs-specshub"
+# The message of the commit that closes the branch, by which it is known as closed
+CLOSED: str = f"The counters moved to {COUNTERS}"
 REMOTE: str = "origin"
 # The lost races a reservation retries before it gives up; each costs a fetch and a push
 ATTEMPTS: int = 20
@@ -74,7 +84,8 @@ class Git:
 
     def __init__(self, folder: Path) -> None:
         self.folder: Path = folder
-        self.env: dict[str, str] = dict(os.environ)
+        # What git says in English, as `push` reads one message of it
+        self.env: dict[str, str] = {**os.environ, "LC_ALL": "C", "LANGUAGE": ""}
         # `git var` fails where `commit-tree` would, for want of a name or an email; the person's identity is kept wherever git has one
         if self.run("var", "GIT_COMMITTER_IDENT").returncode != 0:
             self.env.update(IDENTITY)
@@ -130,45 +141,46 @@ def highest(items: Sequence[Identified], series: list[str]) -> dict[str, int]:
     return numbers
 
 
-def fetch(git: Git, remote: str) -> str | None:
-    """The tip of the branch on the remote, or None when it has no such branch yet. It is fetched into a ref of its own, deleted at once, with no
+def fetch(git: Git, remote: str, source: str = COUNTERS) -> str | None:
+    """The tip of a ref of the remote, or None when it has no such ref yet. It is fetched into a ref of its own, deleted at once, with no
     FETCH_HEAD and no remote-tracking branch, so that reservations side by side in one repository, or in its worktrees, lock no ref of another."""
-    # Every process writes a ref of its own name, so that no two update one ref: a shared one, e.g. `refs/_uspecs-ids/origin`, failed under
-    # reservations at once with "cannot lock ref"; `--refmap=` keeps git from updating `refs/remotes/<remote>/_uspecs-ids` on its own, and
+    # Every process writes a ref of its own name, so that no two update one ref: a shared one failed under
+    # reservations at once with "cannot lock ref"; `--refmap=` keeps git from updating a
+    # remote-tracking branch on its own, `refs/remotes/<remote>/_uspecs-ids` for the old branch, and
     # `--no-write-fetch-head` from writing FETCH_HEAD, which the processes of a worktree share
-    ref: str = f"refs/{BRANCH}/{uuid.uuid4().hex}"
-    done: subprocess.CompletedProcess[str] = git.run("fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "--refmap=", remote, f"+refs/heads/{BRANCH}:{ref}")
+    ref: str = f"{COUNTERS}-{uuid.uuid4().hex}"
+    done: subprocess.CompletedProcess[str] = git.run("fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "--refmap=", remote, f"+{source}:{ref}")
     if done.returncode == 0:
         try:
             return git.out("rev-parse", "--verify", f"{ref}^{{commit}}")
         finally:
             # The objects of the tip stay in the repository, which is all the commit needs; only the name goes
             git.run("update-ref", "-d", ref)
-    # A fetch fails alike when the remote has no such branch, when it cannot be reached, and when the repository cannot write what it got;
-    # `ls-remote --exit-code` tells them apart: 2, a remote that answered with no such ref, the first reservation, which creates the branch; 0, a
+    # A fetch fails alike when the remote has no such ref, when it cannot be reached, and when the repository cannot write what it got;
+    # `ls-remote --exit-code` tells them apart: 2, a remote that answered with no such ref, the first reservation, which creates it; 0, a
     # remote that has it, so the fetch failed in the repository
-    listed: int = git.run("ls-remote", "--exit-code", "--heads", remote, f"refs/heads/{BRANCH}").returncode
+    listed: int = git.run("ls-remote", "--exit-code", remote, source).returncode
     if listed == 2:
         return None
     if listed == 0:
-        raise LocalRace(f"cannot fetch {BRANCH} from {remote}: {said(done)}")
-    raise ReserveError(f"cannot fetch {BRANCH} from {remote}: {said(done)}")
+        raise LocalRace(f"cannot fetch {source} from {remote}: {said(done)}")
+    raise ReserveError(f"cannot fetch {source} from {remote}: {said(done)}")
 
 
 def counter(git: Git, tip: str | None, path: str) -> int:
-    """The last number reserved in a file of the branch, 0 when it has no such file."""
+    """The last number reserved in a file of the counters, 0 when it has no such file."""
     # `--full-tree`: git runs in the specification, and `ls-tree` would read the path relative to it otherwise
     if tip is None or not (entry := git.out("ls-tree", "--full-tree", tip, "--", path)):
         return 0
     # An entry is `<mode> <type> <object>\t<path>`
     text: str = git.out("cat-file", "blob", entry.split()[2])
     if not NUMBER.fullmatch(text):
-        raise ReserveError(f"{path} on {BRANCH} holds {text!r}, not a number")
+        raise ReserveError(f"{path} of the counters at {tip} holds {text!r}, not a number")
     return int(text)
 
 
-def commit(git: Git, tip: str | None, files: dict[str, int], message: str) -> str:
-    """A commit on the tip that writes the files, each holding its number, built in an index of its own; a random ID in its message makes it
+def commit(git: Git, tip: str | None, files: Mapping[str, int | str], message: str) -> str:
+    """A commit on the tip that writes the files, each holding its number, or a text, built in an index of its own; a random ID in its message makes it
     unlike the commit of any other reservation, even one of the same numbers in the same second, so that only its own push can put it there."""
     try:
         # A temporary index, so that the index and the working tree of the checkout stay as they are
@@ -177,25 +189,48 @@ def commit(git: Git, tip: str | None, files: dict[str, int], message: str) -> st
             # The tree of the tip first, so that the commit keeps the counters it does not change
             if tip is not None:
                 git.out("read-tree", tip, index=index)
-            for path, number in files.items():
-                blob: str = git.out("hash-object", "-w", "--stdin", stdin=f"{number}\n")
+            for path, content in files.items():
+                blob: str = git.out("hash-object", "-w", "--stdin", stdin=f"{content}\n")
                 # A path with folders, e.g. `products/ordering/UC`, gets its trees from `write-tree`
                 git.out("update-index", "--add", "--cacheinfo", f"100644,{blob},{path}", index=index)
             tree: str = git.out("write-tree", index=index)
         # Two reservations of the same numbers, by one person, in the same second, would build the same commit, and the push of the second would
-        # find the branch at its commit already, as if it were its own: the random ID makes every commit one reservation's alone
+        # find the ref at its commit already, as if it were its own: the random ID makes every commit one reservation's alone
         return git.out("commit-tree", tree, *(["-p", tip] if tip is not None else []), "-m", message, "-m", f"Reservation: {uuid.uuid4().hex}")
     except ReserveError as error:
         # It only reads and writes the repository: two reservations on one tip write the same blobs and trees at once
         raise LocalRace(str(error)) from error
 
 
-def push(git: Git, remote: str, tip: str | None, new: str) -> bool:
-    """Push the commit only while the branch is at the tip, or missing when there is none; False when another push moved it first. A failed push
-    is judged by where the branch is after it, not by what git says, which differs between a lease that fails, a race on the server, and versions."""
-    # The lease is the compare-and-swap: the remote takes the commit only while the branch is at the tip; an empty value, only while it is missing
-    lease: str = f"--force-with-lease=refs/heads/{BRANCH}:{tip or ''}"
-    done: subprocess.CompletedProcess[str] = git.run("push", remote, lease, f"{new}:refs/heads/{BRANCH}")
+def close(git: Git, old: str) -> str:
+    """A commit on the tip of the old branch that writes in each counter where they moved, at which an older copy of the skill stops."""
+    paths: list[str] = [path for path in git.out("ls-tree", "-r", "-z", "--name-only", "--full-tree", old).split("\0") if path]
+    return commit(git, old, dict.fromkeys(paths, MOVED), CLOSED)
+
+
+def is_closed(git: Git, old: str) -> bool:
+    """Whether the tip of the old branch is the commit that closed it."""
+    return git.out("log", "-1", "--format=%s", old) == CLOSED
+
+
+def push(git: Git, remote: str, tip: str | None, new: str, old: str | None = None) -> bool:
+    """Push the commit only while the ref is at the tip, or missing when there is none, and, with the tip of the old branch, close that branch in
+    the same push, both or neither; False when another push moved one of them first. A failed push is judged by where the ref is after it, not by what git says, which differs between a lease that fails, a race on the server, and versions."""
+    # The lease is the compare-and-swap: the remote takes the commit only while the ref is at the tip; an empty value, only while it is missing
+    lease: str = f"--force-with-lease={COUNTERS}:{tip or ''}"
+    update: str = f"{new}:{COUNTERS}"
+    done: subprocess.CompletedProcess[str]
+    if old is None:
+        done = git.run("push", lease, remote, update)
+    else:
+        closing: tuple[str, str] = (f"--force-with-lease={OLD_COUNTERS}:{old}", f"{close(git, old)}:{OLD_COUNTERS}")
+        done = git.run("push", "--atomic", lease, closing[0], remote, update, closing[1])
+        if "not support --atomic" in done.stderr:
+            # One after the other then, the branch closed first, so that no older copy reserves in between; were the second push to fail, the next
+            # reservation finds the branch closed, and starts from what it held
+            done = git.run("push", closing[0], remote, closing[1])
+            if done.returncode == 0:
+                done = git.run("push", lease, remote, update)
     if done.returncode == 0:
         return True
     now: str | None = fetch(git, remote)
@@ -205,8 +240,11 @@ def push(git: Git, remote: str, tip: str | None, new: str) -> bool:
     # Elsewhere: another reservation came first, and this one is built on an old tip
     if now != tip:
         return False
+    # An older copy of the skill reserved on the old branch meanwhile, or another reservation closed it
+    if old is not None and fetch(git, remote, OLD_COUNTERS) not in (old, None):
+        return False
     # Still at the tip: no one moved it, and the remote refused the push itself, e.g. for want of rights
-    raise ReserveError(f"cannot push {BRANCH} to {remote}: {said(done)}")
+    raise ReserveError(f"cannot push {COUNTERS} to {remote}: {said(done)}")
 
 
 def span(series: str, first: int, count: int) -> str:
@@ -226,21 +264,27 @@ def reserve(root: Path, items: Sequence[Identified], remote: str, requests: list
     local_failures: int = 0
     for attempt in range(ATTEMPTS):
         try:
-            # Read: the tip of the branch, as it is now
+            # Read: the tip of the ref, as it is now, or of the branch that held the counters before, which it takes over
             tip: str | None = fetch(git, remote)
+            old: str | None = fetch(git, remote, OLD_COUNTERS) if tip is None else None
+            parent: str | None = tip or old
+            if old is not None and is_closed(git, old):
+                # Closed, and no ref: another reservation pushed both between the two fetches, and the push of this one then fails and is
+                # repeated; or the remote never had the ref, and what the branch held before it closed is the last that is known
+                parent, old = git.out("rev-parse", "--verify", f"{old}^"), None
             # Update: after the higher of the counter and the numbers of the checkout, the numbers of each series, its counter set to the last
             files: dict[str, int] = {}
             firsts: list[int] = []
             for series, count in requests:
                 path: str = f"{base}/{series}" if base else series
                 # A keyed counter not written yet takes over the one under the path, so that no number reserved before is given again
-                old: int = counter(git, tip, f"{path_base}/{series}" if path_base else series) if key and path != f"{path_base}/{series}" else 0
-                first: int = max(counter(git, tip, path) or old, numbers[series]) + 1
+                by_path: int = counter(git, parent, f"{path_base}/{series}" if path_base else series) if key and path != f"{path_base}/{series}" else 0
+                first: int = max(counter(git, parent, path) or by_path, numbers[series]) + 1
                 files[path] = first + count - 1
                 firsts.append(first)
             spans: str = ", ".join(span(series, first, count) for (series, count), first in zip(requests, firsts))
             # Push: all the counters in one commit, so that the numbers are reserved all, or none
-            if push(git, remote, tip, commit(git, tip, files, f"Reserve {base or '.'} {spans}")):
+            if push(git, remote, tip, commit(git, parent, files, f"Reserve {base or '.'} {spans}"), old):
                 return [f"{series}-{first + n}" for (series, count), first in zip(requests, firsts) for n in range(count)]
         except LocalRace:
             # A failure in the repository is retried too, but fewer times: one that persists, e.g. a full disk, is no race
@@ -249,4 +293,4 @@ def reserve(root: Path, items: Sequence[Identified], remote: str, requests: list
                 raise
         # Repeat: after a pause that grows, and is random, so that the reservations that lost do not race again in step
         time.sleep(random.uniform(0.1, 0.3) * (attempt + 1))
-    raise ReserveError(f"another reservation moved {BRANCH} first, {ATTEMPTS} times")
+    raise ReserveError(f"another reservation moved {COUNTERS} first, {ATTEMPTS} times")
