@@ -102,9 +102,9 @@ Deliver a use case in slices: one or more of its paths, never spanning another u
 
 ## Flags
 
-A Scenario says how far it is by a flag, the tag `@implemented` or `@verified` after its status, and how far a use case and a goal are follows from their Scenarios, so that a reader sees what is built with no scan of the code ([Scenario-BR-7](metamodel/Scenario.md#scenario-br-7-one-flag-once-it-is-approved)). The order is: the use case approved, its Scenarios written and approved, then the code, then `@implemented`, and `@verified` later.
+A Scenario says how far it is by a flag, the tag `@implemented` or `@verified` after its status, and how far a use case and a goal are follows from their Scenarios, so that a reader sees what is built with no scan of the code ([Scenario-BR-7](metamodel/Scenario.md#scenario-br-7-one-flag-once-it-is-approved)). The order is: the use case approved, its Scenarios written, and approved, or left proposed until they are implemented, then the code, then `@implemented`, and `@verified` later.
 
-- A change that implements Scenarios ends with the step that flags them `@implemented`, once its code is merged and its checks pass, see [Project](guides/project.md#while-coding-in-it); `@verified` is set by quality assurance, never by the agent ([Scenario-BR-8](metamodel/Scenario.md#scenario-br-8-who-flags-it))
+- A change that implements Scenarios ends with the step that flags them `@implemented`, as soon as its code is written and its checks pass, with no wait for a commit, a push, or a merge; one still proposed is approved by the same step, without asking, see [Project](guides/project.md#while-coding-in-it); `@verified` is set by quality assurance, never by the agent ([Scenario-BR-8](metamodel/Scenario.md#scenario-br-8-who-flags-it))
 - `uspecs.py stale <path>`, of a product or a hub, lists the flagged Scenarios that changed since the commit that flagged them, or whose path, requirement, or use case did, with what changed: check each against the code, and take the flag off when the code does not do it; one that holds leaves the list once its flag is taken off and set again, in two commits. It reads the history of git, and changes nothing
 
 ## Writing

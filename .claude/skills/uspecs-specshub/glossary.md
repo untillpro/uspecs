@@ -70,7 +70,7 @@ Evaluating the product to determine whether it satisfies the specification on wh
 
 ### Implemented
 
-A [Scenario](metamodel/Scenario.md) is implemented when its engineers think that it is ready, and flag it `@implemented` ([Scenario-BR-8](metamodel/Scenario.md#scenario-br-8-who-flags-it)). A use case is when each of its paths has a Scenario and all of its Scenarios are, and a goal when its use cases are, see `progress` of [UseCase](metamodel/UseCase.md) and [ProductGoal](metamodel/ProductGoal.md).
+A [Scenario](metamodel/Scenario.md) is implemented when the code it needs is written and its checks pass, and whoever wrote it flags it `@implemented` ([Scenario-BR-8](metamodel/Scenario.md#scenario-br-8-who-flags-it)). A use case is when each of its paths has a Scenario and all of its Scenarios are, and a goal when its use cases are, see `progress` of [UseCase](metamodel/UseCase.md) and [ProductGoal](metamodel/ProductGoal.md).
 
 ### Verified
 

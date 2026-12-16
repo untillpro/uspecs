@@ -11,7 +11,7 @@ A Gherkin scenario in a [Feature](Feature.md), a `.feature` file, that tests beh
 | `id`                            | tags    | Its tag `@SC-`, e.g. `@SC-7`                                                                                                           |
 | `upstreams`                     | tags    | The items it verifies, as tags                                                                                                         |
 | `status`                        | tags    | Its tag `@proposed`, `@approved`, `@deferred`, or `@rejected`                                                                          |
-| `progress: Progress` (optional) | tags    | Its flag, after its status: `@implemented`, as its engineers think that it is ready, then `@verified`, as quality assurance found it so; none before |
+| `progress: Progress` (optional) | tags    | Its flag, after its status: `@implemented`, once the code it needs is written and its checks pass, then `@verified`, as quality assurance saw it hold on the real product; none before |
 
 ## Rules
 
@@ -73,8 +73,8 @@ A Scenario has one flag at most, `@implemented` or `@verified`, the second in pl
 
 ### Scenario-BR-8: Who flags it
 
-`@implemented` is set by the engineers, when they think that the Scenario is ready: the code it needs is merged, in every repository that it touches, and its checks pass, though each side may be tested with a fake of the other. It is the last step of the plan of the change that implements it, see [Project](../guides/project.md#while-coding-in-it). `@verified` takes its place, set by quality assurance, who saw the Scenario hold on the real product; it is in no plan of a change, and the agent never sets it.
+`@implemented` is set by whoever implements the Scenario, an engineer or the agent, as soon as the code it needs is written, in every repository that it touches, and its checks pass, though each side may be tested with a fake of the other; it waits for no commit, push, or merge. One still `@proposed` is approved by the same step, without asking, `@proposed` to `@approved @implemented`, as whoever asked to implement it agreed to it, provided that what it verifies is approved ([SpecificationItem-BR-13](SpecificationItem.md#specificationitem-br-13-references-by-status)); a `@deferred` or `@rejected` one is not. It is the last step of the plan of the change that implements it, see [Project](../guides/project.md#while-coding-in-it). `@verified` takes its place, set by quality assurance, who saw the Scenario hold on the real product; it is in no plan of a change, and the agent never sets it.
 
 - checked_by: agent
-- violation: `@implemented` while the pull request of one of two repositories is open; `@verified` set by the agent that wrote the code, as its tests pass
-- fix: no flag until both are merged, then `@implemented`; `@implemented`, and `@verified` by whoever checks it on the product
+- violation: `@implemented` while the code of one of two repositories is not written; `@SC-8 @proposed` left as it is once its code is written and its checks pass; `@verified` set by the agent that wrote the code, as its tests pass
+- fix: no flag until both are written, then `@implemented`; `@SC-8 @approved @implemented`; `@implemented`, and `@verified` by whoever checks it on the product
