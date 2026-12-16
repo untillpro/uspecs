@@ -19,6 +19,14 @@ Feature: The zoom
     And its Reset shows the window at 100%
     And the wheel with Ctrl over the ER diagram, after a pause, zooms the diagram alone, with no bubble
 
+  @SC-78 @approved @implemented @R-UX-3
+  Scenario: A right-click menu stays whole in a window zoomed
+    Given the page of the model of sales in shop, the window at 200%
+    When the analyst right-clicks the page near its bottom right corner, and points at Open on Remote
+    Then the menu and its submenu are whole in the window
+    And so they are for a right click on a row of the tree, at the left of the window, and at 300%
+    And at 100%, with room around the point clicked, the top left corner of the menu is at it
+
   @SC-75 @approved @implemented @R-UX-3
   Scenario: A diagram on a page is zoomed in its place
     Given the page of the model of sales in shop, its ER diagram fit to the width of the page

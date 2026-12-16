@@ -283,7 +283,7 @@ fn branch_chip(model: &Model, state: State, extension: usize, page: Option<&str>
             onclick: move |event| {
                 event.stop_propagation();
                 match &fold {
-                    Some(fold) if !event.modifiers().ctrl() => {
+                    Some(fold) if !with_ctrl(&event) => {
                         state.set_folded(fold, false);
                         go_to(&id, PATHS, true);
                     }
@@ -314,7 +314,7 @@ pub(super) fn cited_chip(model: &Model, state: State, part: usize, page: &str) -
             class: "part",
             title: "{name}",
             onclick: move |event| {
-                if event.modifiers().ctrl() {
+                if with_ctrl(&event) {
                     state.click(&event, open.clone());
                     return;
                 }

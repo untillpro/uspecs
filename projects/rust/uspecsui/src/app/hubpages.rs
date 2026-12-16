@@ -157,10 +157,13 @@ fn topic_title(set: &RuleSet, rule: &Rule) -> String {
 }
 
 /// What draws a page of the specifications hub: the hub, for the links to its products, the specifications hub, and the state.
+#[derive(Clone, Copy)]
 struct Draw<'a> {
     hub: &'a Hub,
     workspace: &'a Workspace,
     state: State,
+    /// The pages that the nodes of the diagrams open, by their names; none but in the flows of a project or of a subsystem.
+    nodes: Option<&'a NodePages>,
 }
 
 /// The page of the specifications hub that a key names.
@@ -168,7 +171,7 @@ pub(super) fn hub_page(hub: &Hub, state: State, key: &str) -> Element {
     let Some(workspace) = hub.workspace.as_ref() else {
         return rsx! { p { class: "status", "This folder is in no specifications hub." } };
     };
-    let draw = Draw { hub, workspace, state };
+    let draw = Draw { hub, workspace, state, nodes: None };
     match workspace.place(key) {
         Some(ws::Place::Library(library)) => library_page(&draw, key, library),
         Some(ws::Place::Kind(kind)) => kind_page(&draw, kind),

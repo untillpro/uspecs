@@ -231,6 +231,11 @@ pub(super) enum Star {
     Hub(String),
 }
 
+/// Whether a click asks for a regular tab: with Ctrl, or Cmd on macOS, where Ctrl makes it a right click.
+pub(super) fn with_ctrl(event: &MouseEvent) -> bool {
+    event.modifiers().ctrl() || event.modifiers().meta()
+}
+
 impl State {
     /// Opens a page as a click on a row or a link does: in the preview tab, or in the tab that has it.
     pub(super) fn open(self, page: Page) {
@@ -239,7 +244,7 @@ impl State {
 
     /// Opens a page as a click asks: Ctrl+click in a new regular tab, a click in the preview tab; either goes to the tab that has it.
     pub(super) fn click(self, event: &MouseEvent, page: Page) {
-        let opening = if event.modifiers().ctrl() { Opening::Regular } else { Opening::Preview };
+        let opening = if with_ctrl(event) { Opening::Regular } else { Opening::Preview };
         self.open_as(page, 0.0, opening);
     }
 

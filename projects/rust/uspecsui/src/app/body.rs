@@ -71,7 +71,7 @@ fn block_view(model: &Model, state: State, from: usize, position: usize, block: 
                 }
             }
         },
-        Block::Code { info, lines } if is_diagram(info) => diagram_view(position, &lines.join("\n")),
+        Block::Code { info, lines } if is_diagram(info) => diagram_view(position, &lines.join("\n"), None),
         Block::Code { info, lines } => {
             let text = lines.join("\n");
             rsx! {

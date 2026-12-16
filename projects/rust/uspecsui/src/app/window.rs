@@ -247,7 +247,7 @@ pub fn App() -> Element {
     // Find in the page, Ctrl+F, and the search of the tree by contents, Ctrl+Shift+F
     find::use_find(state);
     // The diagrams of Mermaid in the pages, Mermaid sent to the page when one first shows
-    diagrams::use_diagrams();
+    diagrams::use_diagrams(state);
     // The ER diagrams of the models, in their pages and in their windows
     er::use_er(state);
     // The zoom of the windows, Ctrl and +, -, or 0, or the wheel, and the bubble that shows it

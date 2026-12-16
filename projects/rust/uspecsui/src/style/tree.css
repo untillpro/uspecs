@@ -209,7 +209,7 @@ ul.rows {
 
 /* The menu of a right click, on the page or on a row of the tree, at the point clicked, or further up or left when the window has no
    room for it there: its submenu Open on Remote (Web) to its right,
-   or to its left when the window has no room; an item that does nothing now dimmed */
+   or to its left when only there it has room, hidden until it is placed; an item that does nothing now dimmed */
 
 .sh-menu-place {
   position: fixed;
@@ -235,6 +235,11 @@ ul.rows {
   left: 100%;
   margin-left: var(--space-1);
   color: var(--text);
+  visibility: hidden;
+}
+
+.sh-menu.context .sub.placed {
+  visibility: visible;
 }
 
 .sh-menu.context .sub.left {

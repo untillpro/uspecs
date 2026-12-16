@@ -9,14 +9,6 @@ pub(super) enum Asked {
     Zoom(i8),
 }
 
-impl Asked {
-    /// A message of the script, a click on a box, `page:0:shop:Order`, or `page:1:shop:Order` with Ctrl; none for any other.
-    fn read(message: &str) -> Option<Asked> {
-        let (ctrl, key) = message.strip_prefix("page:")?.split_once(':')?;
-        Some(Asked::Page { key: key.to_string(), regular: ctrl == "1" })
-    }
-}
-
 /// Installs the script once, in the page of a window that `serve_mermaid` serves Mermaid to.
 pub(super) fn use_er_script(mut asked: impl FnMut(Asked) + 'static) {
     use_hook(move || {
@@ -32,8 +24,8 @@ pub(super) fn use_er_script(mut asked: impl FnMut(Asked) + 'static) {
                 "#
             ));
             while let Ok(message) = messages.recv::<String>().await {
-                match Asked::read(&message) {
-                    Some(what) => asked(what),
+                match page_asked(&message) {
+                    Some((key, regular)) => asked(Asked::Page { key, regular }),
                     None => log_mermaid(&message),
                 }
             }
@@ -121,12 +113,9 @@ const ER_SCRIPT: &str = r#"(function () {
       view.querySelectorAll('.node').forEach(function (node) {
         var one = boxes[node.textContent.trim()];
         if (!one) return;
-        node.dataset.key = one.key;
         node.classList.toggle('other', one.other);
         node.classList.toggle('hit', one.hit);
-        var tip = document.createElementNS('http://www.w3.org/2000/svg', 'title');
-        tip.textContent = 'Open ' + one.name;
-        node.prepend(tip);
+        window.shMermaid.opens(node, one.name, one.key);
       });
       view.shDrawn = data;
       if (drawn.whole && isPreview(view)) wholes[view.dataset.key] = view.shSize;
@@ -154,8 +143,8 @@ const ER_SCRIPT: &str = r#"(function () {
   }
 
   function ask(target, event) {
-    var node = target.closest('.node[data-key]');
-    if (node) window.shErSend('page:' + (event.ctrlKey ? 1 : 0) + ':' + node.dataset.key);
+    var message = window.shMermaid.asked(target, event);
+    if (message) window.shErSend(message);
   }
 
   function zoom(by) { views().forEach(function (view) { view.shZoom.zoom(by); }); }
@@ -176,15 +165,3 @@ const ER_SCRIPT: &str = r#"(function () {
   look();
 })();
 "#;
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn messages_of_the_script() {
-        assert_eq!(Asked::read("page:0:shop:menu/Article"), Some(Asked::Page { key: "shop:menu/Article".to_string(), regular: false }));
-        assert_eq!(Asked::read("page:1:shop:Order"), Some(Asked::Page { key: "shop:Order".to_string(), regular: true }));
-        assert_eq!(Asked::read("loaded:120"), None);
-    }
-}

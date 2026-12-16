@@ -15,6 +15,8 @@ On macOS, Cmd is as Ctrl here.
 - A diagram over the window, or in a window of its own: the same, and the wheel alone zooms it too, as nothing scrolls there, and so do `+`, `-`, and `0` alone, but while one types in its filter
 - A drawing of the design: by steps of 25%, from 25% to 200%, and to its real size by a click on its percentage
 
+A right-click menu, and its submenu, stay whole in the window at any zoom: at the point clicked, or as near to it as they fit.
+
 No click on a diagram zooms it, and none but a click on a button that says so opens a window, so that the pointer over a diagram is a hand, as a drag moves it, and never a lens.
 
 [Maxim]: ../origins/Maxim.md

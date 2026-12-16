@@ -288,6 +288,18 @@ li.focus {
   transform-origin: 0 0;
 }
 
+/* A node that opens a page, whose outline Mermaid sets by the ID of each diagram, so `!important` */
+.sh-diagram-stage .node[data-key],
+.sh-diagram-view .node[data-key] {
+  cursor: pointer;
+}
+:is(.sh-diagram-stage, .sh-diagram-view) .node[data-key]:hover :is(rect, path, polygon) {
+  stroke: var(--accent) !important;
+  stroke-width: 2px !important;
+}
+.moving .node[data-key] {
+  cursor: inherit;
+}
 .sh-diagram .sh-diagram-note {
   margin: var(--space-1) 0 0;
   color: var(--text-faint);

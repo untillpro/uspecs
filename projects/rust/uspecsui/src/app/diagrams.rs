@@ -20,12 +20,29 @@ pub(super) fn is_diagram(info: &str) -> bool {
     info.split_whitespace().next() == Some("mermaid")
 }
 
-/// The container of a diagram, its source in an attribute, which the script draws into; the nodes it draws are the script's alone, as
-/// nothing of it is drawn here.
-pub(super) fn diagram_view(position: usize, source: &str) -> Element {
+/// The keys of the pages of the specifications hub that the nodes of a diagram open, by the names of the nodes.
+pub(super) type NodePages = std::collections::BTreeMap<String, String>;
+
+/// The container of a diagram, its source in an attribute, which the script draws into, and the pages that its nodes open in another; the
+/// nodes it draws are the script's alone, as nothing of it is drawn here.
+pub(super) fn diagram_view(position: usize, source: &str, nodes: Option<&NodePages>) -> Element {
+    let opens = nodes.map(|nodes| opened_by(source, nodes)).filter(|opens| !opens.is_empty()).map(|opens| serde_json::to_string(&opens).unwrap_or_default());
     rsx! {
-        div { key: "{position}", class: "sh-diagram", "data-source": "{source}" }
+        div { key: "{position}", class: "sh-diagram", "data-source": "{source}", "data-opens": opens }
     }
+}
+
+/// The pages that the nodes of a source may open, those whose names it has; the script leaves out the actors and the technology nodes,
+/// which may have the name of a part and are none.
+fn opened_by(source: &str, nodes: &NodePages) -> NodePages {
+    nodes.iter().filter(|(name, _)| source.contains(name.as_str())).map(|(name, key)| (name.clone(), key.clone())).collect()
+}
+
+/// A message of a script of the diagrams, a click on a node that opens a page, `page:0:<key>`, or `page:1:<key>` with Ctrl, as its key and
+/// whether it opens in a regular tab; none for any other.
+pub(super) fn page_asked(message: &str) -> Option<(String, bool)> {
+    let (ctrl, key) = message.strip_prefix("page:")?.split_once(':')?;
+    Some((key.to_string(), ctrl == "1"))
 }
 
 /// The path that the page loads Mermaid from, which the app serves from its binary, as the script of it names it.
@@ -51,14 +68,15 @@ pub(super) fn log_mermaid(message: &str) {
     }
 }
 
-/// Installs the script of the diagrams once, and serves Mermaid to the page.
-pub(super) fn use_diagrams() {
+/// Installs the script of the diagrams once, serves Mermaid to the page, and opens the pages of the nodes clicked.
+pub(super) fn use_diagrams(state: State) {
     serve_mermaid();
-    use_hook(|| {
+    use_hook(move || {
         spawn(async move {
             let mut messages = document::eval(&format!(
                 r#"
                 window.shMermaidSend = (message) => dioxus.send(message);
+                window.shDiagramSend = window.shMermaidSend;
                 {ZOOM_SCRIPT}
                 {MERMAID_SCRIPT}
                 {DIAGRAMS_SCRIPT}
@@ -66,7 +84,10 @@ pub(super) fn use_diagrams() {
                 "#
             ));
             while let Ok(message) = messages.recv::<String>().await {
-                log_mermaid(&message);
+                match page_asked(&message) {
+                    Some((key, regular)) => state.open_as(Page::Hub(key), 0.0, if regular { Opening::Regular } else { Opening::Preview }),
+                    None => log_mermaid(&message),
+                }
             }
         });
     });
@@ -131,7 +152,21 @@ pub(super) const MERMAID_SCRIPT: &str = r#"window.shMermaid = window.shMermaid |
     return lines[0] + ' ' + lines[lines.length - 1];
   }
 
-  return { look: look, render: render, reason: reason };
+  // Makes a node drawn one that opens the page of a key, with its tooltip
+  function opens(node, name, key) {
+    node.dataset.key = key;
+    var tip = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+    tip.textContent = 'Open ' + name;
+    node.prepend(tip);
+  }
+
+  // What a click asks for, the page of the node under it, in a new regular tab with Ctrl, Cmd on macOS; or null beside the nodes that open one
+  function asked(target, event) {
+    var node = target.closest('.node[data-key]');
+    return node && 'page:' + (event.ctrlKey || event.metaKey ? 1 : 0) + ':' + node.dataset.key;
+  }
+
+  return { look: look, render: render, reason: reason, opens: opens, asked: asked };
 })();
 "#;
 
@@ -142,6 +177,23 @@ const DIAGRAMS_SCRIPT: &str = r#"(function () {
   var running = false, again = false, timer = null;
 
   function sourceOf(element) { return element.getAttribute('data-source') || ''; }
+  function opensOf(element) { return element.getAttribute('data-opens') || ''; }
+  // What a diagram is drawn of
+  function contentOf(element) { return opensOf(element) + '\n' + sourceOf(element); }
+
+  // The IDs of the actors of a source, drawn `id(["Name"])`
+  function actorsOf(source) {
+ 
+     return Array.from(source.matchAll(/([\w-]+)\s*\(\[/g), function (found) { return found[1]; });
+  }
+
+  // A click on a node that opens a page opens it, and closes the diagram expanded, which is over it
+  function pressed(target, event) {
+    var message = window.shMermaid.asked(target, event);
+    if (!message) return;
+    close();
+    window.shDiagramSend(message);
+  }
 
   function failed(element, source, error) {
     var code = document.createElement('pre');
@@ -163,28 +215,34 @@ const DIAGRAMS_SCRIPT: &str = r#"(function () {
         var look = window.shMermaid.look();
         var signature = JSON.stringify(look);
         var stale = Array.prototype.filter.call(document.querySelectorAll('.sh-diagram'), function (element) {
-          return element.shDrawn !== signature + '\n' + sourceOf(element);
+          return element.shDrawn !== signature + '\n' + contentOf(element);
         });
         if (!stale.length) break;
         for (var at = 0; at < stale.length; at++) {
           var element = stale[at];
           if (!element.isConnected) continue;
-          var source = sourceOf(element);
+          var source = sourceOf(element), content = contentOf(element);
           try {
             var svg = await window.shMermaid.render(source, look, { flowchart: { curve: 'basis', htmlLabels: true } });
-            if (sourceOf(element) !== source) { again = true; continue; }
+            if (contentOf(element) !== content) { again = true; continue; }
             var stage = document.createElement('div');
             stage.className = 'sh-diagram-stage';
             stage.innerHTML = svg;
+            var pages = JSON.parse(opensOf(element) || '{}'), actors = actorsOf(source);
+            stage.querySelectorAll('.node').forEach(function (node) {
+              var name = node.textContent.trim(), id = (node.id.match(/flowchart-(.+)-\d+$/) || [])[1];
+              if (node.classList.contains('technology') || actors.indexOf(id) >= 0) return;
+              if (Object.hasOwn(pages, name)) window.shMermaid.opens(node, name, pages[name]);
+            });
             // Fit is where the style of the page puts it
-            var zoomed = window.shZoom(stage, { home: function () { return { scale: 1, x: 0, y: 0 }; }, page: true });
+            var zoomed = window.shZoom(stage, { home: function () { return { scale: 1, x: 0, y: 0 }; }, page: true, pressed: pressed });
             zoomed.fit();
             element.replaceChildren(stage, tools(element, zoomed));
             element.dataset.state = 'drawn';
           } catch (error) {
             failed(element, source, error);
           }
-          element.shDrawn = signature + '\n' + source;
+          element.shDrawn = signature + '\n' + content;
         }
       } while (again);
     } finally {
@@ -279,7 +337,8 @@ const DIAGRAMS_SCRIPT: &str = r#"(function () {
         var room = view.getBoundingClientRect();
         var scale = Math.min((room.width - 48) / width, (room.height - 48) / height, 4);
         return { scale: scale, x: (room.width - width * scale) / 2, y: (room.height - height * scale) / 2 };
-      }
+      },
+      pressed: pressed
     });
     var zoom = zoomed.zoom, fit = zoomed.fit;
     bar.appendChild(button('minus', 'Zoom out (-)', function () { zoom(1 / 1.25); }));
@@ -321,7 +380,7 @@ const DIAGRAMS_SCRIPT: &str = r#"(function () {
     timer = setTimeout(function () { timer = null; draw(); }, 30);
   }
 
-  new MutationObserver(later).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-source'] });
+  new MutationObserver(later).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-source', 'data-opens'] });
   new MutationObserver(later).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-look'] });
   window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', later);
   window.shDiagrams = { draw: draw };
@@ -332,6 +391,19 @@ const DIAGRAMS_SCRIPT: &str = r#"(function () {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn nodes_that_open_a_page() {
+        let nodes: NodePages = ["Hub", "Tabs"].into_iter().map(|name| (name.to_string(), format!("project/p/architecture/{name}"))).collect();
+        assert_eq!(opened_by("flowchart TD\n  hub[\"Hub\"]\n  hub --> git[\"Git\"]", &nodes).into_keys().collect::<Vec<_>>(), ["Hub"]);
+    }
+
+    #[test]
+    fn messages_of_a_click() {
+        assert_eq!(page_asked("page:0:shop:menu/Article"), Some(("shop:menu/Article".to_string(), false)));
+        assert_eq!(page_asked("page:1:project/p/architecture/Hub"), Some(("project/p/architecture/Hub".to_string(), true)));
+        assert_eq!(page_asked("loaded:120"), None);
+    }
 
     #[test]
     fn diagram_blocks() {

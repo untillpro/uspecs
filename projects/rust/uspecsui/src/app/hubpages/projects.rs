@@ -208,7 +208,54 @@ fn with_parts(draw: &Draw, project: &Project, parts: &[ws::Component], doc: &Doc
         listed.sort_by_key(|part| part.name.to_lowercase());
         return Some(Section::plain("sec-parts", "Parts", listed.len(), components_list(draw, project, &listed)).folded_first());
     }
+    if section.title == "Flows" {
+        let nodes = node_pages(draw, project, doc);
+        return Some(markdown_section(&Draw { nodes: Some(&nodes), ..*draw }, doc, section));
+    }
     Some(markdown_section(draw, doc, section))
+}
+
+/// The pages that the nodes of the flows of a file of a project open, by their names: the parts of the file, and of each subsystem above it
+/// up to the project, and the projects of the hub under its Uses. A name is that of the nearest part; a part that another one of its name
+/// hides, as the key of a component is its name alone, opens nothing rather than the page of the other.
+fn node_pages(draw: &Draw, project: &Project, doc: &Doc) -> NodePages {
+    let mut found = NodePages::new();
+    for line in project.doc.section("Uses").map_or(&[][..], |uses| &uses.lines) {
+        // The link that the entry begins with, as those of its text are no entries
+        let entry = line.strip_prefix("- ").or_else(|| line.strip_prefix("* ")).map(pieces).unwrap_or_default();
+        if let Some(Piece::Link(name, target)) = entry.first()
+            && let Some(Page::Hub(key)) = page_of_file(draw, &resolve(&project.doc.path, target.split('#').next().unwrap_or_default()))
+        {
+            found.insert(name.clone(), key);
+        }
+    }
+    for parts in parts_in_reach(project, doc) {
+        for part in parts {
+            if project.component(&part.name).is_some_and(|one| std::ptr::eq(one, part)) {
+                found.insert(part.name.clone(), format!("project/{}/architecture/{}", project.name, part.name));
+            } else {
+                found.remove(&part.name);
+            }
+        }
+    }
+    found
+}
+
+/// The parts of the project, then those of each subsystem down to the one whose file is `doc`.
+fn parts_in_reach<'a>(project: &'a Project, doc: &Doc) -> Vec<&'a [ws::Component]> {
+    fn down<'a>(parts: &'a [ws::Component], doc: &Doc, reach: &mut Vec<&'a [ws::Component]>) -> bool {
+        parts.iter().any(|part| {
+            reach.push(&part.parts);
+            let here = part.doc.as_ref().is_some_and(|own| own.path == doc.path) || down(&part.parts, doc, reach);
+            if !here {
+                reach.pop();
+            }
+            here
+        })
+    }
+    let mut reach = vec![project.components.as_slice()];
+    down(&project.components, doc, &mut reach);
+    reach
 }
 
 /// The parts of a project or of a subsystem, components and subsystems, a line each: its tile, its name, a link to its page, each of its paths a chip, a
@@ -270,4 +317,31 @@ fn built_fields(deliverables: &[Doc], path: &str) -> Vec<(String, String)> {
         .map(|(key, field)| (key.to_string(), names(field)))
         .filter(|(_, value)| !value.is_empty())
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parts_that_a_diagram_names() {
+        let part = |name: &str, parts: Vec<ws::Component>| ws::Component {
+            name: name.to_string(),
+            doc: (!parts.is_empty()).then(|| Doc { path: format!("{name}.md"), ..Doc::default() }),
+            parts,
+            ..ws::Component::default()
+        };
+        let project = Project {
+            components: vec![part("Orders", vec![part("Git", vec![]), part("Bills", vec![part("Tax", vec![])])]), part("Payments", vec![part("Provider", vec![])])],
+            ..Project::default()
+        };
+        let names = |path: &str| -> Vec<String> {
+            let doc = Doc { path: path.to_string(), ..Doc::default() };
+            parts_in_reach(&project, &doc).into_iter().flatten().map(|part| part.name.clone()).collect()
+        };
+        // Those of no subsystem under it, as one may have the name of an external system
+        assert_eq!(names("project.md"), ["Orders", "Payments"]);
+        assert_eq!(names("Bills.md"), ["Orders", "Payments", "Git", "Bills", "Tax"]);
+        assert_eq!(names("Payments.md"), ["Orders", "Payments", "Provider"]);
+    }
 }

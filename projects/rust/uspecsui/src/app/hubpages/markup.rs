@@ -84,7 +84,7 @@ fn block_of(draw: &Draw, from: &str, position: usize, block: &Block) -> Element 
                 }
             }
         },
-        Block::Code { info, lines } if is_diagram(info) => diagram_view(position, &lines.join("\n")),
+        Block::Code { info, lines } if is_diagram(info) => diagram_view(position, &lines.join("\n"), draw.nodes),
         Block::Code { info, lines } => {
             let code = lines.join("\n");
             rsx! {
@@ -188,7 +188,7 @@ pub(super) fn resolve(from: &str, target: &str) -> String {
 
 /// The page that a file of the specifications hub is, if any: the Library, a rule set by its index or a topic of it, a deliverable, a project,
 /// or a product by its index.
-fn page_of_file(draw: &Draw, path: &str) -> Option<Page> {
+pub(super) fn page_of_file(draw: &Draw, path: &str) -> Option<Page> {
     let workspace = draw.workspace;
     if let Some(library) = &workspace.library
         && let Some(rest) = path.strip_prefix(&format!("{}/", library.folder))

@@ -103,6 +103,16 @@ Feature: Open an item
     Then the preview tab shows the page of Payments: a subsystem of ordering-backend, a link, its description, its path payments/, Parts folded, Bill and Provider a line each once it is opened, and its Flows, its principle and its diagram drawn
     And the row of Payments opens to its own folders and files, then Bill and Provider, by name, with no row of Components or Subsystems
 
+  @SC-77 @approved @implemented @UC-4-1d @UC-4-R11
+  Scenario: A node of the diagram of an Architecture opens its page
+    Given the project uspecsui of the specifications hub uspecs, whose diagram has its component Hub, its subsystem App, the project uspecs3, which it uses, the external system GitHub, the actor Analyst, and the technology node Specifications
+    When the analyst opens the Architecture of uspecsui, and clicks Hub in the diagram
+    Then the preview tab shows the page of Hub
+    And a click on App shows the page of App, in whose diagram the node Launcher, Installer opens nothing
+    And a click on uspecs3 shows the page of the project uspecs3, and one with Ctrl shows it in a regular tab
+    And a click on GitHub, Analyst, or Specifications opens nothing, and a drag that starts on Hub moves the diagram and opens nothing
+    And a click on Hub in the diagram expanded closes it, and shows the page of Hub
+
   @SC-52 @approved @UC-4-1f @UC-4-R12
   Scenario: A folder opens under its component when first opened, the files at the root of the Scope under the project
     Given the project ordering-backend, whose Scope leaves out tools/, with go.mod and README.md at its root, and the components Server, `cmd/server/`, and Tabs, `tabs/`

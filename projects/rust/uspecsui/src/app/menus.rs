@@ -7,16 +7,27 @@ mod manage;
 
 pub(super) use manage::*;
 
-/// Opens the menu of a right click at a point of the window, for a page; its submenu to the left when it would run off the window.
+/// Opens the menu of a right click at a point of the window, for a page.
 pub(super) fn open_context(controls: Controls, x: f64, y: f64, page: Page, on: MenuOn) {
     controls.close_menus();
-    let window = dioxus::desktop::window();
-    // In the units of the page, as the point is, of which a window zoomed holds fewer
-    let zoom = consume_context::<State>().settings.peek().zoom.scale();
-    let width = window.inner_size().to_logical::<f64>(window.scale_factor()).width / zoom;
     let mut context = controls.context;
-    context.set(Some(ContextMenu { x, y, page, on, flip: x + 480.0 > width }));
+    context.set(Some(ContextMenu { x, y, page, on }));
 }
+
+/// Places the submenu of the menu of a right click, whole in the window, then shows it: to the right of the menu; to the left when only
+/// there it has room; and over the menu, as far as it must, in a window too narrow for both.
+const PLACE_SUBMENU: &str = r#"(function () {
+  var sub = document.querySelector('.sh-menu.context .sub');
+  if (!sub) return;
+  var menu = sub.parentElement.closest('.sh-menu.context').getBoundingClientRect(), box = sub.getBoundingClientRect();
+  if (box.right > innerWidth && menu.left - (box.left - menu.right) - box.width >= 0) {
+    sub.classList.add('left');
+    box = sub.getBoundingClientRect();
+  }
+  var x = Math.max(-box.left, Math.min(0, innerWidth - box.right)), y = Math.max(-box.top, Math.min(0, innerHeight - box.bottom));
+  sub.style.transform = 'translate(' + x + 'px, ' + y + 'px)';
+  sub.classList.add('placed');
+})();"#;
 
 /// A right click on a row of the tree: its menu, Open on Remote (Web), where the specification has a remote it opens on, and Open in
 /// Editor.
@@ -64,7 +75,6 @@ pub(super) fn PageMenu() -> Element {
     let thing = if folder { "Folder" } else { "File" };
     let local = hub.as_ref().and_then(|hub| remote_target(hub, &menu.page)).is_some();
     let (on_now, on_picked, on_editor) = (menu.page.clone(), menu.page.clone(), menu.page.clone());
-    let sub_class = if menu.flip { "sh-menu sub left" } else { "sh-menu sub" };
     rsx! {
         // At the point clicked, or as near to it as leaves the menu whole in the window
         div {
@@ -163,7 +173,7 @@ pub(super) fn PageMenu() -> Element {
                         "Open on Remote (Web)"
                         span { class: "chev", {icon("twisty")} }
                         if remote_open {
-                            div { class: "{sub_class}", role: "menu",
+                            div { class: "sh-menu sub", role: "menu", onmounted: move |_| { let _ = document::eval(PLACE_SUBMENU); },
                                 div {
                                     class: "mi",
                                     role: "menuitem",
@@ -436,15 +446,13 @@ pub(super) fn RemotePicker() -> Element {
     }
 }
 
-/// A menu of a right click: at a point of the window, for a page, on what it was opened on; its submenu to the left when the window has
-/// no room to its right.
+/// A menu of a right click: at a point of the window, for a page, on what it was opened on.
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct ContextMenu {
     pub(super) x: f64,
     pub(super) y: f64,
     pub(super) page: Page,
     pub(super) on: MenuOn,
-    pub(super) flip: bool,
 }
 
 /// What a menu of a right click was opened on: the page, which has Back and Forward; a row of the tree; or a tab, by its position, which
