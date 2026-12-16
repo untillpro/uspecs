@@ -4,7 +4,11 @@ The backend of ordering at the table: it keeps the open tab of each table, sends
 
 - root: `code/backend/`
 - stack: Go, net/http
-- owner: Ordering team
+- owner: [library/OrderingTeam]
+- part_owners:
+  - [library/PaymentsTeam]
+    - responsibility: how the bill of a table is settled, and what the payment provider charges
+    - parts: [Payments]
 - project_spec_rule_sets: shop
 
 ## Scope
@@ -82,3 +86,7 @@ flowchart TD
 
 - POS (external): the orders and the bill of a table
 - Payment provider (external): charges, and the webhooks of their results
+
+[library/OrderingTeam]: ../../library/origins/OrderingTeam.md
+[library/PaymentsTeam]: ../../library/origins/PaymentsTeam.md
+[Payments]: subsystems/payments.md

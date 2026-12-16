@@ -129,7 +129,9 @@ pub(in crate::app) fn item_page(model: &Model, state: State, index: usize) -> El
     let starred = state.is_starred(&star);
     let words = kind_words(model, index);
     let tone = tone(&status);
-    let product = model.product.as_ref().map(|product| product.title.clone()).unwrap_or_default();
+    // Where it is, its product, or the Library for an origin of it
+    let library = item.qid.starts_with("library/").then(|| "Library".to_string());
+    let product = library.or_else(|| model.product.as_ref().map(|product| product.title.clone())).unwrap_or_default();
     // A Scenario is of the Feature of its `.feature` file
     let feature = if item.kind == Kind::Scenario { model.feature_of(index) } else { None };
     // The body after the fields, under no heading of its own; that of a Lookup is its rows, a section of the page
@@ -148,7 +150,7 @@ pub(in crate::app) fn item_page(model: &Model, state: State, index: usize) -> El
                     span { class: "file", "{file}" }
                 }
                 h1 {
-                    span { class: "id", "{qid}" }
+                    span { class: "id", {qid.strip_prefix("library/").unwrap_or(&qid).to_string()} }
                     if !name.is_empty() { span { "{name}" } }
                     if !status.is_empty() { span { class: "sh-badge {tone}", "{status}" } }
                     if item.nfr { span { class: "sh-badge", title: "a Scenario of a non-functional requirement", "nfr" } }

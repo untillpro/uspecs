@@ -10,9 +10,11 @@ use std::sync::Arc;
 
 use uspecs_model::hub_config;
 
+mod owners;
 mod reader;
 mod scope;
 
+pub use owners::*;
 pub use reader::*;
 pub use scope::*;
 
@@ -82,6 +84,8 @@ pub struct Doc {
     pub title: String,
     pub description: String,
     pub fields: Vec<(String, String)>,
+    /// The lines of the list under `- part_owners:`, of a project whose parts have owners of their own.
+    pub part_owners: Vec<String>,
     /// The lines after the fields and before the first section, such as the table of a Library.
     pub intro: Vec<String>,
     pub sections: Vec<Section>,
@@ -120,8 +124,18 @@ fn field_of(line: &str) -> Option<(String, String)> {
     ok.then(|| (key.to_string(), value.trim().to_string()))
 }
 
+/// Whether a line is a link definition, `[library/JaneDoe]: ../../library/origins/JaneDoe.md`, which the checker writes at the end of a file.
+fn is_definition(line: &str) -> bool {
+    line.strip_prefix('[').and_then(|rest| rest.split_once("]: ")).is_some_and(|(label, target)| !label.contains(']') && !target.trim().contains(' '))
+}
+
+/// A file without the link definitions at its end, which no page shows.
 pub fn parse_doc(path: &str, text: &str) -> Doc {
-    let lines: Vec<String> = text.lines().map(|line| line.trim_end().to_string()).collect();
+    let mut lines: Vec<String> = text.lines().map(|line| line.trim_end().to_string()).collect();
+    trim_blank(&mut lines);
+    while lines.last().is_some_and(|line| is_definition(line)) {
+        lines.pop();
+    }
     let mut doc = Doc { path: path.to_string(), ..Doc::default() };
     let mut at = 0;
     while at < lines.len() && lines[at].trim().is_empty() {
@@ -147,7 +161,14 @@ pub fn parse_doc(path: &str, text: &str) -> Doc {
     }
     while at < first_section {
         match field_of(&lines[at]) {
-            Some(field) => doc.fields.push(field),
+            Some(field) => {
+                let listed = field.0 == owners::PART_OWNERS;
+                doc.fields.push(field);
+                while listed && at + 1 < first_section && lines[at + 1].starts_with("  ") {
+                    at += 1;
+                    doc.part_owners.push(lines[at].clone());
+                }
+            }
             None => break,
         }
         at += 1;
@@ -271,9 +292,9 @@ pub struct Library {
     pub folder: String,
     pub index: Option<Doc>,
     pub kinds: Vec<LibraryKind>,
-    /// Its origins, `origins/`, a file each, which the components of its design systems link as `library/<ID>`.
+    /// Its origins, `origins/`, a file each, which the components of its design systems, and the projects as their owners, link as `library/<ID>`.
     pub origins: Vec<Doc>,
-    /// A product that takes one of its design systems, whose model holds its origins, to open them in.
+    /// The first product of the hub, whose model holds its origins, as that of each does, to open them in.
     pub taker: Option<String>,
 }
 
@@ -308,6 +329,8 @@ pub struct Project {
     pub scope: Vec<String>,
     /// Its components, then its subsystems, each a subsystem with a file holding its own.
     pub components: Vec<Component>,
+    /// The owners of some of its parts, where they are others than its `owner`.
+    pub part_owners: Vec<PartOwner>,
     pub own: Vec<RuleSet>,
 }
 

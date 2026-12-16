@@ -84,7 +84,7 @@ Feature: Open an item
   Scenario: A link of the Rules of a project opens the rule set in the Library
     Given the project ordering-backend of the specifications hub shop, which takes code-rules/default of the Library and has its own rule CR-1 in payments.md
     When the analyst opens ordering-backend in the tree
-    Then it opens to Architecture, its count that of its parts, then Rules, its count 1, with no row of Scope, Architecture opening to the files at the root of its Scope, then its parts by name, and its page shows its root, its stack, and its owner, and its sections Parts, folded, and Flows first, then Scope, then Requires and the rest of its file, then Rules
+    Then it opens to Architecture, its count that of its parts, then Rules, its count 1, with no row of Scope, Architecture opening to the files at the root of its Scope, then its parts by name, and its page shows its root, its stack, and its owner, a link, and its sections Parts, folded, and Flows first, then Scope, then Requires and the rest of its file, then Rules
     And Rules shows a link code-rules/default, then the topic Payments, and under it CR-1
     And a click on code-rules/default selects default under Code rule sets of the Library, opens the rows above it, and shows its page in the preview tab
 
@@ -112,6 +112,30 @@ Feature: Open an item
     And a click on uspecs3 shows the page of the project uspecs3, and one with Ctrl shows it in a regular tab
     And a click on GitHub, Analyst, or Specifications opens nothing, and a drag that starts on Hub moves the diagram and opens nothing
     And a click on Hub in the diagram expanded closes it, and shows the page of Hub
+
+  @SC-82 @approved @implemented @UC-4-1c @UC-4-R10 @UC-4-R19
+  Scenario: The page of a project links its owner, and the owners of its parts
+    Given the project ordering-backend of the specifications hub shop, whose owner is JaneDoe, a Stakeholder of the Library, and JohnRoe owns its subsystem Payments and its component Tabs, how a bill is paid and closed
+    When the analyst opens ordering-backend, and clicks JaneDoe, its Owner
+    Then JaneDoe is selected under Origins of the Library, and the preview tab shows the page of JaneDoe
+    And the page of ordering-backend shows Part owners, JohnRoe, how a bill is paid and closed, and Payments and Tabs, each a link
+    And a click on Tabs there shows the page of Tabs
+
+  @SC-83 @approved @implemented @UC-4-1d @UC-4-R11 @UC-4-R12 @UC-4-R19
+  Scenario: The page of a component or a subsystem names its one owner
+    Given the project ordering-backend, whose owner is JaneDoe, and JohnRoe owns its subsystem Payments, which has the component Bill, and its component Tabs
+    When the analyst picks Tabs, under the Architecture of ordering-backend in the tree
+    Then its page shows the Owner JohnRoe, a link
+    And the page of Payments, and that of Bill, which no owner of parts names, show the Owner JohnRoe
+    And the page of Server, which no owner of parts names, shows the Owner JaneDoe
+
+  @SC-84 @approved @implemented @UC-4-main @UC-4-R19
+  Scenario: The page of a Stakeholder of the Library lists what they own
+    Given the projects ordering-backend and kitchen-web, kitchen-web owned by JohnRoe, who owns Payments and Tabs of ordering-backend too, how a bill is paid and closed
+    When the analyst picks JohnRoe under Origins of the Library in the tree
+    Then the preview tab shows the page of JohnRoe, with the section Owns, its count 2
+    And it lists kitchen-web, then ordering-backend with how a bill is paid and closed, and Payments and Tabs
+    And a click on ordering-backend shows the page of the project, and one on Payments there the page of Payments
 
   @SC-52 @approved @UC-4-1f @UC-4-R12
   Scenario: A folder opens under its component when first opened, the files at the root of the Scope under the project

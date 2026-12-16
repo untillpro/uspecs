@@ -111,7 +111,7 @@ A project specification is the index of a software project for whoever develops 
   spec-rules/            its own ProjectSpecRuleSet, see Library
 ```
 
-- Its file is its ID, in kebab-case, its title too; its description says what it is for; its bullets are `root`, `stack`, `owner`, and `read_at`, `docs`, `project_spec_rule_sets`, and `code_rule_sets` at most; then its sections, each optional but `## Components`, in this order: `## Scope`, `## Requires`, `## Commands`, `## Checks`, `## Components`, `## Subsystems`, `## Flows`, `## Issues`, `## Exposes`, `## Uses` ([ProjectSpecification-BR-1](../metamodel/ProjectSpecification.md#projectspecification-br-1-its-file))
+- Its file is its ID, in kebab-case, its title too; its description says what it is for; its bullets are `root`, `stack`, `owner`, and `part_owners`, `read_at`, `docs`, `project_spec_rule_sets`, and `code_rule_sets` at most; then its sections, each optional but `## Components`, in this order: `## Scope`, `## Requires`, `## Commands`, `## Checks`, `## Components`, `## Subsystems`, `## Flows`, `## Issues`, `## Exposes`, `## Uses` ([ProjectSpecification-BR-1](../metamodel/ProjectSpecification.md#projectspecification-br-1-its-file))
 - A component or a subsystem is a line, its name, its paths from the root of the project in backticks, and what it does; a subsystem is a file of `subsystems/`, with its components and its flows, and its line links it ([Subsystem-BR-9](../metamodel/Subsystem.md#subsystem-br-9-a-subsystem-is-a-file)); the name is unique in the project ([Subsystem-BR-10](../metamodel/Subsystem.md#subsystem-br-10-the-name-of-a-part-is-unique-in-its-project)); CI is a component of the project it builds and checks, and pipelines that release or deploy are a project of their own ([ProjectSpecification-BR-7](../metamodel/ProjectSpecification.md#projectspecification-br-7-its-ci-is-its-own)); the components and the subsystems cover every file of the scope in a folder, the files right at the root aside ([ProjectSpecification-BR-6](../metamodel/ProjectSpecification.md#projectspecification-br-6-its-components-cover-its-scope)); a use is a project of the hub, linked, or a system marked `(external)` ([ProjectSpecification-BR-4](../metamodel/ProjectSpecification.md#projectspecification-br-4-it-uses-projects-of-the-hub)):
 
   ````markdown
@@ -121,7 +121,7 @@ A project specification is the index of a software project for whoever develops 
 
   - root: `code/backend/`
   - stack: Go, net/http
-  - owner: Ordering team
+  - owner: [library/OrderingTeam]
 
   ## Scope
 
@@ -153,8 +153,31 @@ A project specification is the index of a software project for whoever develops 
   ## Uses
 
   - Payment provider (external): charges, and the webhooks of their results
+
+  [library/OrderingTeam]: ../../library/origins/OrderingTeam.md
   ````
 
+- `owner` is one link to a Stakeholder of the Library, who answers for the project ([ProjectSpecification-BR-8](../metamodel/ProjectSpecification.md#projectspecification-br-8-it-has-one-owner)); where others answer for some of its components or subsystems, `part_owners` has a sub-bullet per owner, with their `responsibility` and their `parts`, so that each part has exactly one owner, the nearest: who names it, else the owner of its subsystem, else the owner of the project ([ProjectSpecification-BR-9](../metamodel/ProjectSpecification.md#projectspecification-br-9-each-part-has-exactly-one-owner)). A part is linked by its name, or by `<subsystem>/<name>` when the file of a subsystem lists it; the checker writes the definitions at the end of the file ([ProjectSpecification-BR-10](../metamodel/ProjectSpecification.md#projectspecification-br-10-an-owner-of-parts)):
+
+  ```markdown
+  - owner: [library/JaneDoe]
+  - part_owners:
+    - [library/JohnRoe]
+      - responsibility: how a bill is paid and closed
+      - parts: [Payments], [Tabs]
+    - [library/PaymentsTeam]
+      - responsibility: the amounts of a bill
+      - parts: [payments/Bill]
+
+  [library/JaneDoe]: ../../library/origins/JaneDoe.md
+  [library/JohnRoe]: ../../library/origins/JohnRoe.md
+  [Payments]: subsystems/payments.md
+  [Tabs]: #components
+  [library/PaymentsTeam]: ../../library/origins/PaymentsTeam.md
+  [payments/Bill]: subsystems/payments.md#components
+  ```
+
+- An open question of a project is a `// TODO([library/JaneDoe]): <question>`, naming the owner of the part it is about, else of the project ([ProjectSpecification-BR-11](../metamodel/ProjectSpecification.md#projectspecification-br-11-a--todo-names-an-owner-of-it))
 - `## Checks` is what every change of the project passes before it is done, in order: a line each, the command in backticks, run from the root, and what it covers, then optionally ``; config `<file>` `` and ``; on `<pattern>`, ...``, the files that trigger it, in the syntax of the scope, any change of the project with none; a tool of `## Requires` that a check runs names its command after a comma, in backticks ([ProjectSpecification-BR-5](../metamodel/ProjectSpecification.md#projectspecification-br-5-its-checks-pass))
 - `uspecs.py run <hub>` runs them: it takes the files changed in each repository since the default branch, with those not committed, maps each to its project by the scopes, finds the commands of `## Requires` on the PATH, and runs every check that a file changed triggers, from the root of its project, stopping at the first that fails; `--base <ref>`, or `USPECS_BASE`, in place of the default branch, e.g. `--base HEAD` for the changes not committed alone; `uspecs.py run <hub> <project>...` every check of the projects named
 - A part whose code holds two or more parts with responsibilities of their own, that a developer needs to tell apart, is a subsystem, not a component; a component is one unit of code with one responsibility behind one entry point ([Subsystem-BR-7](../metamodel/Subsystem.md#subsystem-br-7-a-part-with-parts-of-its-own-is-a-subsystem))
@@ -176,7 +199,7 @@ specs/library/
   project-spec-rules/<rule set>/     ProjectSpecRuleSet, PJSR-n
   code-rules/<rule set>/             CodeRuleSet, CR-n
   design-systems/<name>/             the design systems that the products take, each as `design/ds/<name>/` of a product
-  origins/                           Origin, what the design systems are read from, each `library/<ID>`, as `origins/` of a product has them
+  origins/                           Origin, what the design systems are read from, and who owns the projects, each `library/<ID>`, as `origins/` of a product has them
     _index.md                        # Origins, and a table of them, written by the checker
     <ID>.md                          # <ID>: <name>, its type, Stakeholder or ExternalSpec
 ```
@@ -201,7 +224,7 @@ specs/library/
   ```
 
 - A design system of the Library, `design-systems/<name>/`, its class in `- type:` of its `_index.md`, e.g. `HTMLDesignSystem` ([BR-24](../rules/BR-24.md)), serves each product that takes it, listed in `- ds: <name>, <name>` of its `design/_index.md`, and each channel design of those products that names it, `- ds: <name>`, see [Design](design.md#design) and [ProductDesign-BR-2](../metamodel/ProductDesign.md#productdesign-br-2-the-design-systems-of-the-library-it-takes); its tokens have a profile per UI channel that draws with it, of each such product, and the themes and the layouts it names, and it links no item of a product, its components with no upstreams of one ([InteractionDesignSystem-BR-1](../metamodel/InteractionDesignSystem.md#interactiondesignsystem-br-1-one-of-the-library-links-no-product)); the checker writes its `tokens.css` whole, the same for each product
-- The origins of the Library, `origins/`, a file per Origin as in `origins/` of a product, are what its design systems are read from: a component of one links them as its upstreams by their IDs qualified by `library/`, e.g. `- upstreams:` with `[library/POS-CODE]`, and no origin of a product; each is loaded and checked with the design systems, in each product that takes one, and an ExternalSpec that no component of a design system of the Library names is an error ([LibrarySpecification-BR-5](../metamodel/LibrarySpecification.md#libraryspecification-br-5-its-origins-are-what-its-design-systems-are-read-from), [InteractionDesignSystem-BR-1](../metamodel/InteractionDesignSystem.md#interactiondesignsystem-br-1-one-of-the-library-links-no-product))
+- The origins of the Library, `origins/`, a file per Origin as in `origins/` of a product, are what its design systems are read from, and who owns the projects of the hub: a component of a design system links them as its upstreams by their IDs qualified by `library/`, e.g. `- upstreams:` with `[library/POS-CODE]`, and no origin of a product, and a project links its owners, `- owner: [library/OrderingTeam]`; each is loaded and checked with each product of the hub, and an ExternalSpec that no component of a design system of the Library names is an error ([LibrarySpecification-BR-5](../metamodel/LibrarySpecification.md#libraryspecification-br-5-its-origins-are-sources-and-owners), [InteractionDesignSystem-BR-1](../metamodel/InteractionDesignSystem.md#interactiondesignsystem-br-1-one-of-the-library-links-no-product))
 - `uspecs.py rules <product or project>` prints the approved rules that hold for it, a line each, its own rule sets first; `uspecs.py rules <path> security/CR-1 ...` prints those rules in full, and an ID that does not hold, or is not approved, is an error
 - `uspecs.py approve <rule set>` approves the proposed rules of a rule set once the person says they are agreed, those of the IDs alone when some are named, e.g. `approve <rule set> CR-1 CR-3`; `approve <project>` or `approve <library>` those of every rule set under the folder; a rule with a `// TODO` stays proposed, and an ID that names no rule, or the rules of two rule sets, is an error that approves nothing
 - `uspecs.py reserve <rule set> CR` reserves the next number of a rule set, after the highest that its files hold, its counter keyed by the hub, e.g. `ordering/library/code-rules/security/CR`; the checker writes, for a hub, `## Rules` of the index of every rule set ([RuleSet-BR-1](../metamodel/RuleSet.md#ruleset-br-1-its-files))

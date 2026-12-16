@@ -146,6 +146,14 @@ enum Load {
     InteractionContexts(String),
 }
 
+/// The folder of the Library of the hub that holds a folder, which `library:` of its `.specshub/hub.yml` names.
+fn library_of(folder: &Path) -> Option<PathBuf> {
+    let (workspace, config) = folder.ancestors().find_map(|folder| hub_config(folder).map(|config| (folder, config)))?;
+    let config = fs::read_to_string(config).unwrap_or_default();
+    let library = config.lines().find_map(|line| line.strip_prefix("library:").map(|value| value.trim().trim_matches(['"', '\'']).to_string()))?;
+    Some(workspace.join(library))
+}
+
 /// The files of a specification in the order the loader of `uspecs.py` reads them, each with its role, and what is not in the format.
 struct Walk {
     root: PathBuf,
@@ -196,6 +204,11 @@ impl Walk {
         let design = root.join("design");
         if design.is_dir() {
             walk.design(&design);
+        }
+        // The origins of the Library, which the components of its design systems link as their upstreams, `library/<ID>`, and the projects of
+        // the hub as their owners
+        if let Some(origins) = library_of(root).map(|library| library.join("origins")).filter(|origins| origins.is_dir()) {
+            walk.subfolders(&origins, &Load::Kinds("origins"));
         }
         let glossary = root.join("glossary.md");
         if glossary.is_file() {
@@ -390,16 +403,10 @@ impl Walk {
                 _ => self.problem(&entry.path, "BR-12", "`design/` holds its index, `ds/`, and `channels/`"),
             }
         }
-        let mut origins: Option<PathBuf> = None;
         for (name, library) in self.library_systems(folder) {
             if !own.contains(&name) {
-                origins = library.parent().and_then(Path::parent).map(|library| library.join("origins"));
                 self.design_system(&library, &name, true);
             }
-        }
-        // The origins of the Library, which the components of its design systems link as their upstreams, `library/<ID>`
-        if let Some(origins) = origins.filter(|origins| origins.is_dir()) {
-            self.subfolders(&origins, &Load::Kinds("origins"));
         }
         if let Some(channels) = channels {
             self.channel_designs(&channels);
@@ -430,14 +437,10 @@ impl Walk {
         let Some(names) = text.lines().take_while(|line| !line.starts_with("## ")).find_map(|line| line.strip_prefix("- ds:").map(str::to_string)) else {
             return Vec::new();
         };
-        let Some((workspace, config)) = design.ancestors().find_map(|folder| hub_config(folder).map(|config| (folder, config))) else { return Vec::new() };
-        let config = fs::read_to_string(config).unwrap_or_default();
-        let Some(library) = config.lines().find_map(|line| line.strip_prefix("library:").map(|value| value.trim().trim_matches(['"', '\'']).to_string())) else {
-            return Vec::new();
-        };
+        let Some(library) = library_of(design) else { return Vec::new() };
         let mut found: Vec<(String, PathBuf)> = Vec::new();
         for name in names.split(',').map(str::trim).filter(|name| !name.is_empty()) {
-            let folder = workspace.join(&library).join("design-systems").join(name);
+            let folder = library.join("design-systems").join(name);
             if index_in(&folder, self.index).is_file() && !found.iter().any(|(known, _)| known == name) {
                 found.push((name.to_string(), folder));
             }

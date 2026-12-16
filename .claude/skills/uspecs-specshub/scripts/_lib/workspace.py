@@ -14,6 +14,7 @@ from .md import parse_doc
 from .deliverables import Deliverable, ProductFacts, check_deliverable, check_prd_links, check_product_deliverables, read_deliverable
 from .model import CHANGELOG, ENUMS, SPECSHUB, changes_since, version_key
 from .library import RuleSet, Library, Taker, check_indexes, check_takers, read_taker
+from .owners import check_owners, stakeholders
 from .project import KEBAB, Project, Reporter, list_files
 
 # The folder that marks the root of a hub, and its files
@@ -194,6 +195,8 @@ class Workspace(Reporter):
         self.repositories_whole: bool = True
         self.library: Library | None = None
         self.takers: list[Taker] = []
+        # The files of the projects whose link definitions `uspecs.py fix` wrote
+        self.defined: int = 0
         # The name of the hub, `name:` of `hub.yml`, which names the counters of the IDs of its products and its rule sets
         self.name: str = ""
         # False when the hub is written in a newer version of the format than the skill, which then checks nothing more
@@ -457,6 +460,12 @@ class Workspace(Reporter):
         for project in self.read_projects():
             with self.crashes.at(project.file):
                 self.check_project(project, by_file)
+        # With the origins of the Library not read, no owner is known, and none is wrong
+        with self.crashes.at(self.config):
+            people: dict[str, Path] = stakeholders(self.library.folder if self.library else None)
+            for project in self.read_projects():
+                with self.crashes.at(project.file):
+                    self.defined += check_owners(project, people, fix)
         with self.crashes.at(self.config):
             self.check_overlaps()
         return written

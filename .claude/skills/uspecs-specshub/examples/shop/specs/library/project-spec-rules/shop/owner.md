@@ -8,8 +8,8 @@ A project outlives the people who work on it, so its owner is the team that answ
 
 - status: approved
 - when: writing the owner of a project
-- violation: `- owner: Alex`
-- fix: `- owner: Ordering team`
+- violation: `- owner: [library/Alex]`
+- fix: `- owner: [library/OrderingTeam]`
 
 ### PJSR-2: A project that serves an API names its consumers in Exposes
 

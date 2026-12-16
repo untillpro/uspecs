@@ -4,7 +4,7 @@ The viewer of the specifications, a desktop app in Rust with Dioxus, and its npm
 
 - root: `projects/rust/uspecsui/`
 - stack: Rust, Dioxus, JavaScript
-- owner: Maxim
+- owner: [library/Maxim]
 
 ## Requires
 
@@ -85,3 +85,5 @@ flowchart TD
 - Npm (external): the latest version of the package
 - GitHub (external): the commit of the tag `uspecsui-alpha`, the newest alpha build, for an alpha build
 - Git (external): the remote of a folder, for Open on Remote
+
+[library/Maxim]: ../../library/origins/Maxim.md

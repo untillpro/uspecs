@@ -17,7 +17,7 @@ KEBAB: re.Pattern[str] = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 # The sections of a project, in their order, and those of a subsystem file
 PROJECT_SECTIONS: list[str] = ["Scope", "Requires", "Commands", "Checks", "Components", "Subsystems", "Flows", "Issues", "Exposes", "Uses"]
 SUBSYSTEM_SECTIONS: list[str] = ["Components", "Subsystems", "Flows"]
-PROJECT_BULLETS: list[str] = ["root", "read_at", "stack", "owner", "docs", "project_spec_rule_sets", "code_rule_sets"]
+PROJECT_BULLETS: list[str] = ["root", "read_at", "stack", "owner", "part_owners", "docs", "project_spec_rule_sets", "code_rule_sets"]
 # The commit that a project was read at, `read_at`, short or full, transitional, see drift.py
 COMMIT: re.Pattern[str] = re.compile(r"[0-9a-f]{7,64}")
 PROJECT_REQUIRED: frozenset[str] = frozenset({"root", "stack", "owner"})

@@ -196,6 +196,11 @@ pub(super) fn page_of_file(draw: &Draw, path: &str) -> Option<Page> {
         let parts: Vec<&str> = rest.split('/').collect();
         return match parts.as_slice() {
             ["_index.md"] => Some(Page::Hub("library".to_string())),
+            // An origin opens as an item of a product; their index, whose rows the tree shows, has no page
+            ["origins", .., file] => {
+                let id = file.strip_suffix(".md").filter(|id| library.origin(id).is_some())?;
+                library.taker.as_ref().map(|product| Page::Item(format!("{product}:library/{id}")))
+            }
             [kind, set, ..] => Some(Page::Hub(format!("library/{kind}/{set}"))),
             [kind] => Some(Page::Hub(format!("library/{kind}"))),
             _ => None,

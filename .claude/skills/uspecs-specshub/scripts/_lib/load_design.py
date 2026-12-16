@@ -130,8 +130,14 @@ class DesignLoader(ItemLoader):
             else:
                 self.library_systems[folder] = name
                 self.load_design_system(folder, name, library=True)
-        # The origins of the Library, which the components of its design systems link as their upstreams (InteractionDesignSystem-BR-1)
-        if library is not None and self.library_systems and (library / LIBRARY_ORIGINS).is_dir():
+
+    def load_library_origins(self) -> None:
+        """The origins of the Library of the hub that holds the product, which the components of its design systems link as their upstreams
+        (InteractionDesignSystem-BR-1), and the projects as their owners (ProjectSpecification-BR-8)."""
+        from .workspace import library_of
+
+        library: Path | None = library_of(self.root)
+        if library is not None and (library / LIBRARY_ORIGINS).is_dir():
             self.library_origins = library / LIBRARY_ORIGINS
             self.load_subfolders(self.library_origins, partial(self.load_kinds_folder, name="origins"))
 

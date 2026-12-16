@@ -4,7 +4,7 @@ The release of uspecs 2, which lives in the branch `main2`: its workflow is on `
 
 - root: `.github/`
 - stack: GitHub Actions
-- owner: Maxim
+- owner: [library/Maxim]
 
 ## Scope
 
@@ -25,3 +25,5 @@ The other workflows of `.github/` are [uspecs3-devops](../uspecs3-devops/uspecs3
 ## Subsystems
 
 ## Issues
+
+[library/Maxim]: ../../library/origins/Maxim.md

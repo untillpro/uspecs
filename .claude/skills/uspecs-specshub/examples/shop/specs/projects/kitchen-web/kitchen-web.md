@@ -4,7 +4,7 @@ The web app of the kitchen screen: it polls the queue of the tickets from the or
 
 - root: `code/kitchen/`
 - stack: TypeScript
-- owner: Ordering team
+- owner: [library/OrderingTeam]
 - project_spec_rule_sets: shop
 
 ## Requires
@@ -44,3 +44,5 @@ flowchart TD
 ## Uses
 
 - [ordering-backend](../ordering-backend/ordering-backend.md): the Kitchen API, the queue of the tickets and their readiness
+
+[library/OrderingTeam]: ../../library/origins/OrderingTeam.md

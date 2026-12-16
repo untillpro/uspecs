@@ -208,6 +208,12 @@ pub(super) fn crumbs(hub: &Hub, state: State, page: &Page) -> Element {
     if let Page::Hub(key) = page {
         return hub_crumbs(hub, state, key);
     }
+    // An origin of the Library, which is of no product, though it opens as an item of one
+    if let Page::Item(key) = page
+        && let Some(id) = hub::split(key).1.strip_prefix("library/")
+    {
+        return hub_crumbs(hub, state, &format!("library/origins/{id}"));
+    }
     let Some(model) = shown_product(hub, page) else {
         return rsx! {};
     };

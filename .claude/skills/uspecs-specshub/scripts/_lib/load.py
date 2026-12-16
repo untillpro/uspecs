@@ -50,6 +50,7 @@ class Loader(DesignLoader):
             self.load_contexts(self.root / "contexts")
         if (self.root / DESIGN_FOLDER).is_dir():
             self.load_design(self.root / DESIGN_FOLDER)
+        self.load_library_origins()
         if (self.root / GLOSSARY).is_file():
             self.load_glossary(self.root / GLOSSARY)
         self.qualify()

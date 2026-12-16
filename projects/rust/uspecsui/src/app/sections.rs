@@ -183,6 +183,9 @@ pub(super) fn item_sections(model: &Model, state: State, index: usize) -> Elemen
     if item.kind == Kind::UseCase {
         sections.extend(use_case_sections(model, state, index, &page));
     }
+    if item.kind == Kind::Stakeholder && item.qid.starts_with("library/") {
+        sections.extend(owns_section(state, &item.id));
+    }
     if let Some((count, body)) = fields_table(model, state, index) {
         sections.push(Section::plain("sec-fields", "Fields", count, body));
     }

@@ -103,7 +103,7 @@ pub(super) fn project_page(draw: &Draw, key: &str, project: &Project) -> Element
         article {
             {head(tile("project", "PRJ", "Project"), "Project", "", &doc.path, &project.name, "", &status, page_star(draw, key))}
             if !doc.description.is_empty() { p { class: "sh-desc", {text(draw, &doc.path, &doc.description)} } }
-            {fields(draw, &doc.path, &[doc.fields.clone(), built_fields(&draw.workspace.deliverables, &doc.path)].concat())}
+            {fields_with_own(draw, &doc.path, &[doc.fields.clone(), built_fields(&draw.workspace.deliverables, &doc.path)].concat(), Some(project))}
             {sections_view(draw.state, key, sections)}
         }
     }
@@ -182,6 +182,8 @@ pub(super) fn subsystem_page(draw: &Draw, key: &str, project: &Project, componen
     let name = project.name.clone();
     let mut parted = false;
     let sections: Vec<Section> = doc.sections.iter().filter_map(|section| with_parts(draw, project, &component.parts, doc, section, &mut parted)).collect();
+    // Its one owner, which its file does not say, as that of the project does
+    let owner = project.owner_of(component).map(|owner| ("owner".to_string(), owner.to_string()));
     let place = rsx! {
         a { class: "chip", onclick: move |event| state.click(&event, project_page.clone()), "{name}" }
     };
@@ -190,7 +192,7 @@ pub(super) fn subsystem_page(draw: &Draw, key: &str, project: &Project, componen
             {head(tile("project", "SUB", "Subsystem"), "Subsystem", "", &doc.path, &component.name, "", "", page_star(draw, key))}
             p { class: "sh-desc", "A subsystem of " {place} }
             if !doc.description.is_empty() { p { class: "sh-desc", {text(draw, &doc.path, &doc.description)} } }
-            {fields(draw, &doc.path, &doc.fields)}
+            {fields(draw, &doc.path, &doc.fields.iter().cloned().chain(owner).collect::<Vec<_>>())}
             {markdown(draw, &doc.path, &doc.intro)}
             {sections_view(state, key, sections)}
         }

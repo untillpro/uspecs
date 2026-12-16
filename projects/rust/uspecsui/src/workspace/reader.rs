@@ -41,19 +41,11 @@ fn read_set(root: &Path, folder: &Path) -> RuleSet {
     RuleSet { name, folder: relative(root, folder), index, topics, empty: false }
 }
 
-/// The first product that takes a design system of the Library, `- ds:` of its `design/_index.md` naming one, whose model holds the
-/// origins of the Library.
-fn taker_of(root: &Path, config: &Config, library: &Path) -> Option<String> {
-    for products in &config.products {
-        for product in entries(&root.join(products)).0 {
-            let index = ["_index.md", "README.md"].iter().find_map(|name| std::fs::read_to_string(product.join("design").join(name)).ok()).unwrap_or_default();
-            let names = index.lines().take_while(|line| !line.starts_with("## ")).find_map(|line| line.strip_prefix("- ds:").map(str::to_string)).unwrap_or_default();
-            if names.split(',').map(str::trim).any(|name| !name.is_empty() && library.join("design-systems").join(name).is_dir()) {
-                return product.file_name().map(|name| name.to_string_lossy().into_owned());
-            }
-        }
-    }
-    None
+/// The first product of the hub, whose model holds the origins of the Library, as that of each product does.
+fn taker_of(root: &Path, config: &Config) -> Option<String> {
+    let is_product = |folder: &PathBuf| folder.join("_index.md").is_file() || folder.join("README.md").is_file();
+    let named = config.products.iter().flat_map(|products| entries(&root.join(products)).0).find(is_product)?;
+    named.file_name().map(|name| name.to_string_lossy().into_owned())
 }
 
 /// The files of a folder and of its groups, its subfolders, as the checker loads a Grouped folder, at most `depth` deep: those of each folder
@@ -85,7 +77,7 @@ fn read_library(root: &Path, folder: &str, config: &Config) -> Option<Library> {
         kinds.push(LibraryKind { folder: kind.to_string(), title: title.to_string(), code: code.to_string(), sets });
     }
     let origins = files_under(&path.join("origins"), 8).iter().filter_map(|file| read(root, file)).collect();
-    Some(Library { folder: folder.to_string(), index: read(root, &path.join("_index.md")), kinds, origins, taker: taker_of(root, config, &path) })
+    Some(Library { folder: folder.to_string(), index: read(root, &path.join("_index.md")), kinds, origins, taker: taker_of(root, config) })
 }
 
 /// What the scope of a project holds at its root: its folders, each ending in `/`, then its files.
@@ -154,7 +146,8 @@ fn read_project(root: &Path, file: &Path) -> Option<Project> {
         .map(|sub| read_set(root, &sub))
         .filter(|set| set.rules().next().is_some())
         .collect();
-    Some(Project { name, doc, folder, root: project_root, matcher, scope, components, own })
+    let part_owners = part_owners(&doc.part_owners);
+    Some(Project { name, doc, folder, root: project_root, matcher, scope, components, part_owners, own })
 }
 
 /// Reads the specifications hub at a root.

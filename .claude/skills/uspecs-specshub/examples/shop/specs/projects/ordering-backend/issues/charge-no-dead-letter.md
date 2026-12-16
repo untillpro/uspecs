@@ -1,6 +1,6 @@
 # A refused charge is retried forever
 
-// TODO(Ordering team): stop after five refusals, and put the charge aside for the staff
+// TODO(Payments team): stop after five refusals, and put the charge aside for the staff
 
 - path: `payments/provider.go`
 - subsystem: [Payments](../subsystems/payments.md)

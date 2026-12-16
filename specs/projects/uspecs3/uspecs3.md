@@ -4,7 +4,7 @@ The plugin uspecs3 of Claude Code, with every skill it publishes: for now `uspec
 
 - root: `./`
 - stack: Python, Markdown
-- owner: Maxim
+- owner: [library/Maxim]
 - code_rule_sets: python
 
 ## Scope
@@ -74,3 +74,5 @@ flowchart TD
 
 - uspecs.py, CLI, `.claude/skills/uspecs-specshub/scripts/uspecs.py`: checks a specification or a hub, for agents, the CI, and the parity test of uspecsui
 - uspecs-specshub, a skill, `.claude/skills/uspecs-specshub/SKILL.md`: edits and applies specifications in SpecsHub
+
+[library/Maxim]: ../../library/origins/Maxim.md

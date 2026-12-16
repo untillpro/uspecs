@@ -15,7 +15,8 @@ It is the index of the project for whoever develops it, an agent or a person, br
 | `root`                             | bullet  | Its folder, a path from the root of the hub in backticks, ending in `/`, e.g. `` `.repos/shop/apps/backend/` ``                                         |
 | `read_at` (optional)               | bullet  | The commit of its repository that its specification was read at, short or full, in lowercase, unquoted, e.g. `- read_at: 3f2a9c1`; transitional, while its code may change before its specification: `uspecs.py drift <hub>` lists the parts whose code changed since, to read again, and nothing checks it but its form |
 | `stack`                            | bullet  | Its languages and frameworks, no versions, which its files hold                                                                                               |
-| `owner`                            | bullet  | Who answers for it                                                                                                                                            |
+| `owner: Stakeholder` | bullet | Who answers for it: one link to a [Stakeholder](Stakeholder.md) of the Library of its hub, e.g. `- owner: [library/JaneDoe]`, for what is about the whole of it, or about no part of it, and for each part that `part_owners` does not name, see [ProjectSpecification-BR-8](#projectspecification-br-8-it-has-one-owner) |
+| `part_owners: Stakeholder*` (optional) | bullet | The owners of some of its components and subsystems, where they are others, a sub-bullet each: a link to a Stakeholder of the Library, with two bullets under it, `responsibility`, what they answer for, in words, and `parts`, links to the components and the subsystems they own, separated by commas, see [ProjectSpecification-BR-10](#projectspecification-br-10-an-owner-of-parts) |
 | `docs: ProjectSpecification` (optional) | bullet | The project that holds its README and its folders of documentation, linked, when another one does; the docs next to its code are its own                  |
 | `project_spec_rule_sets` (optional) | bullet | The ProjectSpecRuleSets of the [Library](LibrarySpecification.md) it takes, by their names, separated by commas |
 | `code_rule_sets` (optional) | bullet | The CodeRuleSets of the Library it takes, by their names, separated by commas, e.g. `- code_rule_sets: security, go` |
@@ -37,8 +38,8 @@ It is the index of the project for whoever develops it, an agent or a person, br
 Its file is `<ID>/<ID>.md`, titled `# <ID>`, in kebab-case, with its description, its bullets `root`, `stack`, and `owner`, and its sections of the table alone, in that order; each file of its `subsystems/` is linked by the `## Subsystems` of its parent, and each file of its `issues/` by its `## Issues`; every link of its files names a file that exists.
 
 - checked_by: tool
-- violation: `specs/projects/order-backend/backend.md`; no `- owner:`; a section `## Notes`; `subsystems/billing.md` that no line links
-- fix: `order-backend/order-backend.md`; `- owner: Order team`; its content in the description or in the docs of the code; the line of its parent linked to it
+- violation: `specs/projects/order-backend/backend.md`; no `- stack:`; a section `## Notes`; `subsystems/billing.md` that no line links
+- fix: `order-backend/order-backend.md`; `- stack: Go`; its content in the description or in the docs of the code; the line of its parent linked to it
 
 ### ProjectSpecification-BR-2: A file is in one project at most
 
@@ -87,3 +88,35 @@ The CI of a project, the pipelines that build it and run its checks, in whatever
 - checked_by: agent
 - violation: `.github/` of the repository `shop`, which only builds and tests `shop-app`, root `.repos/shop/`, as a project `shop-devops`; or `.github/` with a workflow that deploys, as a component CI of `shop-app`
 - fix: a component CI, `.github/`, of `shop-app`; or a project `shop-devops`, root `.repos/shop/.github/`, and `!/.github/` in the scope of `shop-app`
+
+### ProjectSpecification-BR-8: It has one owner
+
+`owner` is one link to a Stakeholder of the Library of the hub, `origins/` of it, [LibrarySpecification-BR-5](LibrarySpecification.md#libraryspecification-br-5-its-origins-are-sources-and-owners), a person or a group, who answers for the project. Others who answer for some of its parts are in `part_owners`.
+
+- checked_by: tool
+- violation: `- owner: Ordering team`; no `- owner:`; `- owner: [library/JaneDoe], [library/JohnRoe]`
+- fix: `- owner: [library/JaneDoe]`, with `library/origins/JaneDoe.md`, and JohnRoe in `part_owners`, with the parts
+
+### ProjectSpecification-BR-9: Each part has exactly one owner
+
+Each component and each subsystem of a project is owned by exactly one owner: the one of `part_owners` whose `parts` link it; else the owner of the subsystem it is in; else the owner of the project. So a component added later has an owner at once, and only a part that two owners name has more than one.
+
+- checked_by: tool
+- violation: `[Tabs]` in the `parts` of two owners
+- fix: `[Tabs]` in the `parts` of one
+
+### ProjectSpecification-BR-10: An owner of parts
+
+An owner of `part_owners` is a Stakeholder of the Library, each once, and not the owner of the project, with a `responsibility`, which agrees with their parts, and one part at least. Each link of `parts` names a component or a subsystem of the project: by its name, as the file of the project lists it, e.g. `[Tabs]`, or, when the file of a subsystem lists it, by the ID of that subsystem and its name, e.g. `[payments/Bill]`. The checker writes the definition of each link at the end of the file: a subsystem its file, a component the `## Components` that lists it.
+
+- checked_by: tool, partly
+- violation: `- [library/JohnRoe]` with no `- responsibility:`; `- parts: [Bill]`, when Bill is a component of the subsystem Payments; `- responsibility: how a bill is paid` with `- parts: [Kitchen]`
+- fix: `- responsibility: how a bill is paid and closed`; `- parts: [payments/Bill]`; the responsibility, or the parts, brought to what JohnRoe answers for
+
+### ProjectSpecification-BR-11: A `// TODO` names an owner of it
+
+Each `// TODO` in the file of a project or of one of its subsystems, an open question of the specification, names an owner of the project by their link: the owner of the part it is about, else the owner of the project. The `// TODO(<who>):` of an issue says who would fix the code, not who answers a question ([Issue-BR-1](Issue.md#issue-br-1-an-issue-carries-one-todo)).
+
+- checked_by: tool, partly
+- violation: `// TODO(Ordering team): does a tip go to the POS?`; `// TODO([library/JohnRoe]):` on the Kitchen, which JaneDoe owns
+- fix: `// TODO([library/JaneDoe]): does a tip go to the POS?`

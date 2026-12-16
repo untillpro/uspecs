@@ -16,6 +16,12 @@ A software project of the hub, its specification read into three parts: its Arch
     - components*: [`Component`]
     - subsystems*: [`Subsystem`], those of `## Subsystems`
     - flows?: text(10000), the diagram of `## Flows`
+  - owner: [`Item`], the Stakeholder of the Library who answers for it, and for each part that no other owns
+  - part_owners*: those who own some of its parts
+    - person: [`Item`], a Stakeholder of the Library, other than its owner
+    - responsibility: text(1000), what they answer for
+    - components*: [`Component`]
+    - subsystems*: [`Subsystem`]
   - rule_sets*: [`RuleSet`], those of the Library that hold for it, `default` of each kind first, then those it names
   - own_rules?: [`RuleSet`], its own, the folder `code-rules/` of its specification
 
@@ -34,6 +40,7 @@ A rule is in one place in the tree, its rule set: a link of the page opens the r
 [`Hub`]: Hub.md
 [`Component`]: Component.md
 [`Subsystem`]: Subsystem.md
+[`Item`]: Item.md
 [`RuleSet`]: RuleSet.md
 [Library-BR-2]: Library.md#library-br-2-what-is-taken-from-the-library-is-a-link-of-the-page-that-takes-it
 [Maxim]: ../../../origins/Maxim.md

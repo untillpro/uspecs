@@ -4,7 +4,7 @@ The workflows of uspecs 3 on GitHub: the checks of every push and pull request, 
 
 - root: `.github/`
 - stack: GitHub Actions
-- owner: Maxim
+- owner: [library/Maxim]
 
 ## Scope
 
@@ -45,3 +45,5 @@ flowchart TD
 
 - [uspecs3](../uspecs3/uspecs3.md): `uspecs.py`, and the tests of the skill
 - [uspecsui](../uspecsui/uspecsui.md): its command line, built by `cargo test` and by `dx`
+
+[library/Maxim]: ../../library/origins/Maxim.md

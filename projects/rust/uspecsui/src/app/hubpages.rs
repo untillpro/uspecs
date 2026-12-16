@@ -5,9 +5,11 @@ use super::*;
 use ws::{doc_name, Doc, LibraryKind, Project, Rule, RuleSet};
 
 mod markup;
+mod owners;
 mod projects;
 
 use markup::*;
+pub(super) use owners::*;
 use projects::*;
 
 /// The file of a page of the specifications hub, from its root, and the line it starts at.
@@ -85,6 +87,9 @@ pub(super) fn hub_crumbs(hub: &Hub, state: State, key: &str) -> Element {
     let Some(workspace) = hub.workspace.as_ref() else { return rsx! {} };
     let library = || ("Library".to_string(), Some(Page::Hub("library".to_string())));
     let mut parts: Vec<(String, Option<Page>)> = vec![(workspace.name.clone(), None)];
+    if let Some(id) = key.strip_prefix("library/origins/") {
+        parts.extend([library(), ("Origins".to_string(), None), (id.to_string(), None)]);
+    }
     match workspace.place(key) {
         Some(ws::Place::Library(_)) => parts.push(library()),
         Some(ws::Place::Kind(kind)) => parts.extend([library(), (kind.title.clone(), None)]),
@@ -223,6 +228,11 @@ fn page_star(draw: &Draw, key: &str) -> Element {
 }
 
 fn fields(draw: &Draw, from: &str, fields: &[(String, String)]) -> Element {
+    fields_with_own(draw, from, fields, None)
+}
+
+/// The fields of a file, an owner a link to their page, and, of a project, the owners of its parts.
+fn fields_with_own(draw: &Draw, from: &str, fields: &[(String, String)], project: Option<&Project>) -> Element {
     let shown: Vec<&(String, String)> = fields.iter().filter(|(key, _)| key != "status").collect();
     if shown.is_empty() {
         return rsx! {};
@@ -231,7 +241,13 @@ fn fields(draw: &Draw, from: &str, fields: &[(String, String)]) -> Element {
         dl { class: "sh-fields",
             for (key, value) in shown {
                 dt { key: "{key}-term", "{spell_key(key)}" }
-                dd { span { {text(draw, from, value)} } }
+                dd {
+                    match (key.as_str(), project) {
+                        ("owner", _) => owner_link(draw.state, draw.workspace, value),
+                        ("part_owners", Some(project)) => part_owners_list(draw, project),
+                        _ => rsx! { span { {text(draw, from, value)} } },
+                    }
+                }
             }
         }
     }

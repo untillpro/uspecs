@@ -141,7 +141,7 @@ fn kind_view(view: &HubView, kind: &LibraryKind) -> Element {
     }
 }
 
-/// The origins of the Library, `origins/`, a row each, which opens it as an item of a product that takes a design system of the Library,
+/// The origins of the Library, `origins/`, a row each, which opens it as an item of a product, as the model of each holds them,
 /// `library/<ID>`; none with Starred only or a workset, or when the search names none.
 fn origins_view(view: &HubView, library: &ws::Library) -> Element {
     let shown: Vec<&ws::Doc> = library.origins.iter().filter(|origin| view.hit(&[&origin.title])).collect();

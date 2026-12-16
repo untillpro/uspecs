@@ -87,6 +87,8 @@ def check_workspace(root: Path, fix: bool, crashes: Crashes) -> int:
     with crashes.at(workspace.config):
         if indexes := workspace.check(facts, fix):
             print(f"fixed: the rules of {indexes} index(es) of rule sets")
+    if workspace.defined:
+        print(f"fixed: link definitions in {workspace.defined} file(s) of projects")
     for note in workspace.notes:
         print(f"note: {note}")
     errors = sorted({*errors, *workspace.errors})

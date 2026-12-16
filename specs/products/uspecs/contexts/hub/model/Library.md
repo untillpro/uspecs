@@ -10,6 +10,7 @@ What the products and the projects of a specifications hub share: its design sys
   - folder: string(255), its path from the root of the specifications hub
   - design_systems*: string(255), the names of its design systems, each a folder of `design-systems/`, which a product names by `- ds:` of its design
   - rule_sets*: [`RuleSet`], of each kind, `default` first
+  - origins*: [`Item`], the Stakeholders who own the projects of the hub, and what the design systems are read from
 
 ## Rules
 
@@ -35,4 +36,5 @@ A rule set or a design system of the Library lives in one place, the Library, it
 
 [`Hub`]: Hub.md
 [`RuleSet`]: RuleSet.md
+[`Item`]: Item.md
 [Maxim]: ../../../origins/Maxim.md

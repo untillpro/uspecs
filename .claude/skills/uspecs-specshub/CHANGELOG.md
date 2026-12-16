@@ -2,6 +2,14 @@
 
 The versions of the specification format, `specshub`, that the skill writes, the newest first, each with what a specification has to do. The minor is raised for a new form that no specification breaks, the major for a change that makes specifications fail, once the format is at 1.0; before it, `0.x` raises the minor for both, and makes no promise.
 
+## 0.31
+
+- The `owner` of a project is one link to a Stakeholder of the Library, `- owner: [library/JaneDoe]`, in place of plain text, ProjectSpecification-BR-8, so that each project has one person or group who answers for it, and for every question about it
+- Where others answer for some of its components or subsystems, the new field `part_owners` names them, each with a `responsibility` and links to their `parts`, whose definitions the checker writes, ProjectSpecification-BR-10; each part has exactly one owner, ProjectSpecification-BR-9
+- A `// TODO` in the file of a project or of its subsystems names an owner of it, by their link, ProjectSpecification-BR-11; the `// TODO(<who>):` of an issue stays as it was
+- The origins of the Library, `origins/`, hold the Stakeholders who own the projects too, LibrarySpecification-BR-5, and are loaded with every product of the hub, not only with those that take a design system of the Library
+- Run `uspecs.py fix` on the root of the hub: it raises the version; then add `library:` to `hub.yml` when it has none, write a Stakeholder for each owner in `origins/` of the Library, who they are, link each `owner` to one, name the Stakeholder in each `// TODO` of a project, and run `fix` again, which writes the link definitions
+
 ## 0.30
 
 - The name of a component or a subsystem is unique in its project, case aside, in whatever subsystems they are, Subsystem-BR-10, checked by the tool, as a diagram, a link, and a page name a part by its name alone; two folders of the code may still have one name; and the title of the file of a subsystem is its name on the line of its parent

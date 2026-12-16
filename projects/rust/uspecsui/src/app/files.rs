@@ -225,6 +225,10 @@ pub(super) fn component_page(state: State, workspace: &Workspace, project: &Proj
             dl { class: "sh-fields",
                 dt { "Project" }
                 dd { "{project.name}" }
+                if let Some(owner) = project.owner_of(component) {
+                    dt { "Owner" }
+                    dd { {owner_link(state, workspace, owner)} }
+                }
                 dt { "Paths" }
                 dd {
                     if paths.is_empty() { span { class: "muted", "none" } }

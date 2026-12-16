@@ -198,6 +198,8 @@ fn scroll_page_to(top: f64) {
 /// The groups of the browser down to a page: the folder, the group, or the Feature of an item, and those that hold it.
 fn reveal(hub: &Hub, page: &Page) -> Vec<String> {
     let (model, path) = match page {
+        // An origin of the Library, which opens as an item of a product, in the Library
+        Page::Item(key) if hub.resolve(key).is_some_and(|(_, id)| id.starts_with("library/")) => return hub_reveal(hub, "library/origins"),
         Page::Item(key) => match hub.item(key) {
             Some((model, index)) => (model, tree_place(model, model.top(index))),
             None => return Vec::new(),
