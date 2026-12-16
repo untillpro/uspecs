@@ -1,6 +1,6 @@
 //! What the app keeps between runs: its window, and what the window shows for each specification. It is kept in
 //! `~/.local/state/uspecsui/state.json`, the place that the XDG Base Directory Specification gives to the state of an app, or in
-//! `$XDG_STATE_HOME/uspecsui` when it is set.
+//! `$XDG_STATE_HOME/uspecsui` when it is set, or in the folder of `--profile`, see `profile.rs`.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -318,12 +318,7 @@ pub fn normalize(url: &str) -> String {
 
 /// The folder of the state of uspecsui, which holds `state.json` and the logs; none with no home folder.
 pub fn dir() -> Option<PathBuf> {
-    // A relative path in XDG_STATE_HOME is ignored, as the specification has it
-    let base = std::env::var_os("XDG_STATE_HOME")
-        .map(PathBuf::from)
-        .filter(|base| base.is_absolute())
-        .or_else(|| std::env::home_dir().map(|home| home.join(".local").join("state")))?;
-    Some(base.join("uspecsui"))
+    crate::profile::state_dir()
 }
 
 /// `state.json`; none with no home folder.

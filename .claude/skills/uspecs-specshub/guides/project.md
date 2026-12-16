@@ -1,6 +1,6 @@
 # Project
 
-Write the specification of a software project, keep it current as its code changes, and work in its code by it. A project specification is the index of the project for whoever develops it, an agent first, brief ([ProjectSpecification](../metamodel/ProjectSpecification.md)); the format is in [Project specification](../format/hub.md#project-specification).
+Write the specification of a software project, and keep it current as its code changes; to work in its code by it, see [Develop](develop.md). A project specification is the index of the project for whoever develops it, an agent first, brief ([ProjectSpecification](../metamodel/ProjectSpecification.md)); the format is in [Project specification](../format/hub.md#project-specification).
 
 The person is a developer, and the code is the first source: read what the code says, and ask only what it does not, such as who owns the project, why a part is there, or a rule the code does not show.
 
@@ -36,12 +36,3 @@ A question that stays open is a `// TODO` that names the owner of the part it is
 - An issue fixed: its file and its line removed
 - While its code may change outside its specification, `uspecs.py drift <hub> [project...]` lists each component whose files changed in the commits since `read_at`, with the count of files, and the files that no part names; changes not committed are not counted; it exits 1 when it cannot compare a project, its root not mounted or `read_at` not an ancestor of HEAD; read each again, bring its lines up to date, and only once every part it lists is read move `read_at` to the commit read, as it says that the whole specification holds at that commit; it is transitional, and goes once every change of the project goes through its specification first
 - A line that a search now gives, or that no longer helps, is removed rather than kept up to date
-
-## While coding in it
-
-- Before a change, read the project: its file, the line of the component that the change touches, and the subsystem it is in, if any; keep the change in the paths of that component, or say why it leaves them
-- `uspecs.py rules <project>` gives the approved rules that hold for it, a line each; `uspecs.py rules <project> <rule set>/<ID>...` those that the change meets, in full, e.g. `security/CR-1`
-- A change that touches several repositories starts with `uspecs.py branch <hub> <branch>`, then `uspecs.py branch <hub> <branch> <repo>...` in the worktree it makes, the name of the branch given by the person
-- The plan of a change that implements Scenarios names them, and its last step is "Flag as implemented: SC-7, SC-8": as soon as the code is written, in every repository that they touch, and its checks pass, with no wait for a commit, a push, or a merge, each gets the tag `@implemented` after its status ([Scenario-BR-8](../metamodel/Scenario.md#scenario-br-8-who-flags-it)); a Scenario still proposed is approved by the same step, without asking, while a use case still proposed is approved first, by whoever decides it. No plan has a step for `@verified`, which quality assurance sets, never the agent
-- A change is done when `uspecs.py run <hub>` passes: the checks of every project that its files touch ([ProjectSpecification-BR-5](../metamodel/ProjectSpecification.md#projectspecification-br-5-its-checks-pass))
-- Then keep the project current, as above, in the same change

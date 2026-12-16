@@ -15,7 +15,8 @@ for arg; do
   esac
 done
 
-# The folder, the one argument that is not an option or the value of --open; the others are kept, in their order
+# The folder, the one argument that is not an option or the value of --open or --profile; the others are kept, in their order. The folder
+# of --profile, which the app makes when it is missing, is made absolute, as the folder is below
 folder=.
 prev=
 n=$#
@@ -23,12 +24,39 @@ while [ "$n" -gt 0 ]; do
   arg=$1
   shift
   n=$((n - 1))
-  case $arg in
-  -*) set -- "$@" "$arg" ;;
-  *) if [ "$prev" = --open ]; then set -- "$@" "$arg"; else folder=$arg; fi ;;
+  case $prev in
+  --open) set -- "$@" "$arg" ;;
+  --profile)
+    case $arg in
+    "" | --*) break ;;
+    esac
+    if [ -e "$arg" ] && [ ! -d "$arg" ]; then
+      echo "uspecsui: not a folder for a profile: $arg" >&2
+      exit 1
+    fi
+    case "$(uname -s)" in
+    Darwin) case $arg in /*) ;; *) arg=$PWD/$arg ;; esac ;;
+    *) arg=$(cygpath -wa "$arg") ;;
+    esac
+    set -- "$@" "$arg"
+    ;;
+  *)
+    case $arg in
+    -*) set -- "$@" "$arg" ;;
+    *) folder=$arg ;;
+    esac
+    ;;
   esac
-  prev=$arg
+  # The value of an option is no option itself
+  case $prev in
+  --open | --profile) prev= ;;
+  *) prev=$arg ;;
+  esac
 done
+if [ "$prev" = --profile ]; then
+  echo "uspecsui: --profile needs a folder" >&2
+  exit 1
+fi
 [ -d "$folder" ] || {
   echo "uspecsui: not a folder: $folder" >&2
   exit 1

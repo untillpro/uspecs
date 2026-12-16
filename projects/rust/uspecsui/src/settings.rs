@@ -1,6 +1,6 @@
 //! What a person chooses: the look, the appearance, the colours of the folder icons, and the zoom of the windows. They are kept in
 //! `~/.config/uspecsui/settings.json`, the place that the XDG Base Directory Specification gives to the configuration of an app, which a
-//! person may edit by hand, or in `$XDG_CONFIG_HOME/uspecsui` when it is set; apart from the state, so that a setting is never lost with
+//! person may edit by hand, or in `$XDG_CONFIG_HOME/uspecsui` when it is set, or in the folder of `--profile`, see `profile.rs`; apart from the state, so that a setting is never lost with
 //! the state of a window.
 
 use std::path::{Path, PathBuf};
@@ -158,12 +158,7 @@ impl Settings {
 
 /// `settings.json`; none with no home folder.
 fn path() -> Option<PathBuf> {
-    // A relative path in XDG_CONFIG_HOME is ignored, as the specification has it
-    let base = std::env::var_os("XDG_CONFIG_HOME")
-        .map(PathBuf::from)
-        .filter(|base| base.is_absolute())
-        .or_else(|| std::env::home_dir().map(|home| home.join(".config")))?;
-    Some(base.join("uspecsui").join("settings.json"))
+    crate::profile::config_dir().map(|dir| dir.join("settings.json"))
 }
 
 /// The settings saved; a key missing, or a value unknown, takes its default, and a file missing or unreadable is all defaults.

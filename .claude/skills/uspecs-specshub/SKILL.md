@@ -1,6 +1,6 @@
 ---
 name: uspecs-specshub
-description: Edit and apply specifications written in SpecsHub, a typed language for the specifications of products and of the software projects that implement them -- typed items in a fixed folder format, which a checker verifies. Use it when someone wants to create, change, check, read, or apply the specification of a product or of a software project.
+description: Edit and apply specifications written in SpecsHub, a typed language for the specifications of products and of the software projects that implement them -- typed items in a fixed folder format, which a checker verifies. Use it when someone wants to create, change, check, read, or apply the specification of a product or of a software project, and always before changing, building, running, testing, debugging, or reviewing the code of a software project that has one, in specs/projects/, as its code rules and its commands are binding.
 metadata:
   specshub: "0.31"
 ---
@@ -17,21 +17,29 @@ Status: prototype. It has no tests and needs none; check a change by running the
 
 The skill writes version `specshub` of the specification format, in its frontmatter, and a specification names the version it is written in, in the frontmatter of its root `_index.md` ([BR-29](rules/BR-29.md)). A change to the format raises the version, and gets a line in [CHANGELOG.md](CHANGELOG.md), with what a specification has to do; then every specification is migrated, and gets the new version.
 
+## Start here
+
+Find your work in this list, and read its guide before anything else; work of two kinds takes both guides, e.g. a change of the code that changes what the product does takes Develop and Change.
+
+- The code of a project
+  - Change, build, run, test, debug, or review it: [Develop](guides/develop.md); its code rules and its commands are binding
+  - Write the specification of the project, or keep it current: [Project](guides/project.md)
+- The specification of a product
+  - Answer a question from it: [Read](guides/read.md)
+  - Write a new one with the person: [Create](guides/create.md)
+  - Make one from an existing PRD: [Transform](guides/transform.md)
+  - Make one from several sources, or from a codebase: [Sources](guides/sources.md)
+  - Add or change its items, or convert more of its sources: [Change](guides/change.md)
+  - Design how a channel works, its interaction contexts, and its design systems: [Design](guides/design.md)
+  - Check it: [Check](guides/check.md)
+  - Close its open questions: [Open questions](guides/open-questions.md)
+- Something asked that the MetaModel cannot express: [Gaps of the model](guides/gaps.md)
+- This skill itself: the last paragraph of [Verify](#verify)
+
 ## What to read
 
-Read what the task needs, when it needs it; never the whole skill first.
+Once the guide is read, look up what the task needs, when it needs it; never the whole skill first.
 
-- For the task, its guide:
-  - Write a specification with the person: [Create](guides/create.md)
-  - Turn an existing PRD into one: [Transform](guides/transform.md)
-  - Change one that exists: add or change items, or convert more of its sources: [Change](guides/change.md)
-  - Work from several sources, or from a codebase: [Sources](guides/sources.md)
-  - Check one: [Check](guides/check.md)
-  - Close its open questions: [Open questions](guides/open-questions.md)
-  - Meet what the MetaModel cannot express: [Gaps of the model](guides/gaps.md)
-  - Design how a channel works, its interaction contexts, and its design systems: [Design](guides/design.md)
-  - Answer a question from one: [Read](guides/read.md)
-  - Write the specification of a software project, keep it current, or work in its code by it, its rules and its checks: [Project](guides/project.md)
 - For a top-level word of SpecsHub, such as a specification, the MetaModel, a numbered item, or a series: the [glossary](glossary.md)
 - For the kinds of item you write, what the [MetaModel](metamodel/README.md) and the [format](format.md) say of them, in one call, compact, and at its end the rules across the elements, each with when it applies; open a rule in `rules/` when it does:
 
@@ -96,17 +104,6 @@ uv run {skill}/scripts/uspecs.py reserve <folder-of-the-specification> G UC 4
 ## Recognize a specification
 
 A folder whose `_index.md` holds a ProductSpecification, next to the folders of the [format](format/product.md#files), such as `goals/`, `normative/` and `contexts/`.
-
-## Deliver
-
-Deliver a use case in slices: one or more of its paths, never spanning another use case.
-
-## Flags
-
-A Scenario says how far it is by a flag, the tag `@implemented` or `@verified` after its status, and how far a use case and a goal are follows from their Scenarios, so that a reader sees what is built with no scan of the code ([Scenario-BR-7](metamodel/Scenario.md#scenario-br-7-one-flag-once-it-is-approved)). The order is: the use case approved, its Scenarios written, and approved, or left proposed until they are implemented, then the code, then `@implemented`, and `@verified` later.
-
-- A change that implements Scenarios ends with the step that flags them `@implemented`, as soon as its code is written and its checks pass, with no wait for a commit, a push, or a merge; one still proposed is approved by the same step, without asking, see [Project](guides/project.md#while-coding-in-it); `@verified` is set by quality assurance, never by the agent ([Scenario-BR-8](metamodel/Scenario.md#scenario-br-8-who-flags-it))
-- `uspecs.py stale <path>`, of a product or a hub, lists the flagged Scenarios that changed since the commit that flagged them, or whose path, requirement, or use case did, with what changed: check each against the code, and take the flag off when the code does not do it; one that holds leaves the list once its flag is taken off and set again, in two commits. It reads the history of git, and changes nothing
 
 ## Writing
 

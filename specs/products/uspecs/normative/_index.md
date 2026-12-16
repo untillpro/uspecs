@@ -14,6 +14,7 @@ A business rule is a rule of the business that the product enforces, and a requi
 | [R-5]    | Requirement | The tree of the hub                      | approved |
 | [R-6]    | Requirement | Voice input                              | proposed |
 | [R-7]    | Requirement | Terminals and agents end with the app    | proposed |
+| [R-8]    | Requirement | A profile of its own                     | approved |
 | [R-UX-3] | Requirement | One zoom everywhere                      | approved |
 
 ## Architecture: what the product is built on, and what it holds to as a whole
@@ -39,6 +40,7 @@ A business rule is a rule of the business that the product enforces, and a requi
 [R-5]: R-5.md
 [R-6]: R-6.md
 [R-7]: R-7.md
+[R-8]: R-8.md
 [R-UX-3]: R-UX-3.md
 [R-ARCH-1]: R-ARCH-1.md
 [R-ARCH-2]: R-ARCH-2.md

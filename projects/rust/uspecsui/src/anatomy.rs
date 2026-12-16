@@ -43,10 +43,10 @@ pub fn open(root: &Path, page: &str, title: &str) {
     let page = served_page(root, &served, page);
     let props = PageWindowProps { opened: key, root: root.to_path_buf(), page, fragment };
     let dom = VirtualDom::new_with_props(PageWindow, props);
-    let window = WindowBuilder::new().with_title(format!("{title} · uspecsui")).with_inner_size(LogicalSize::new(1200.0, 860.0));
+    let window = WindowBuilder::new().with_title(format!("{title} · {}", crate::profile::app_name())).with_inner_size(LogicalSize::new(1200.0, 860.0));
     let config = Config::new()
         .with_window(window)
-        .with_data_directory(crate::data_dir())
+        .with_data_directory(crate::profile::webview_dir())
         .with_menu(None)
         .with_custom_protocol("anatomy", move |_webview, request| respond(&served, request.uri().path()));
     // It tells its own window as it starts

@@ -15,7 +15,7 @@ The viewer of the specifications, a desktop app in Rust with Dioxus, and its npm
 ## Commands
 
 - build: `cargo build`
-- run: `cargo run -- <spec>`, a debug build
+- run: `cargo run -- --profile <folder> <spec>`, a debug build, its settings, state, and log in the folder
 - pack: `dx build --release --platform desktop`, for the builds that ship
 
 ## Checks
@@ -27,7 +27,7 @@ The viewer of the specifications, a desktop app in Rust with Dioxus, and its npm
 
 - Model, `crates/uspecs-model/`: reads a specification into its model, its items and their links, which element of a model is a part of which, which entities link which, and how far each goal, use case, and Scenario is implemented; `tests/parity.rs` checks it against `uspecs.py`
 - Hub, `src/hub.rs`, `src/watch.rs`, `src/workspace.rs`, `src/workspace/`, `src/search.rs`: the products of a folder, or of the hub it is in, with its Library, its deliverables, and its projects, read off the UI thread, and read again when their files change; the files of the Scope of each project listed and searched on threads of their own, with the crates of ripgrep
-- State, `src/state.rs`, `src/settings.rs`: what the app keeps between runs, and what the person chooses
+- State, `src/state.rs`, `src/settings.rs`, `src/profile.rs`: what the app keeps between runs, what the person chooses, and the folders that hold both, the log, and the data of the webview, all one with `--profile`
 - Launcher, `npm/`, `scripts/`: the npm package, its launcher, and the staging of its app
 - Installer, `install/`: installs the alpha on Windows and on macOS
 - Packaging, `.cargo/`, `icons/`: what the builds that ship carry, the C runtime linked into the `.exe` of Windows, and the icons of the app, which `icons/build.sh` writes from their SVGs, with the `assets.css` of the design system of the Library

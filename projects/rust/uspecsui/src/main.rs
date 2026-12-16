@@ -6,6 +6,7 @@ mod app;
 mod hub;
 mod icons;
 mod log;
+mod profile;
 mod remote;
 mod search;
 mod settings;
@@ -35,6 +36,9 @@ them, opens its products, one at a time, which the heading Products of the tree 
                 or of the glossary, e.g. shop:glossary; with no product, the first; in a hub, by the name of the hub too,
                 e.g. shop/ordering:UC-3, as the counters of the IDs name it; in a hub, a page of it by its place,
                 e.g. library/code-rules/python#CR-2, deliverable/uspecsui, project/uspecsui/architecture
+  --profile <folder>
+                keep the settings, the state, the log, and the data of the webview in the folder, made when missing, and leave those
+                of other runs as they are, to develop or to test; the title of the window names it
   --verbose     write the debug lines to the log too, as USPECSUI_LOG=debug does; the log is a file a day in
                 ~/.local/state/uspecsui/logs, or $XDG_STATE_HOME/uspecsui/logs, the last 7 kept
   --version     print the version
@@ -53,15 +57,11 @@ pub static SETTINGS: OnceLock<settings::Settings> = OnceLock::new();
 /// The size of the window on a first run, in logical pixels.
 pub const WINDOW_SIZE: (f64, f64) = (1280.0, 820.0);
 
-/// Where WebView2 writes its data, for every window of the app, not next to the app, whose folder npm may install where it cannot write.
-pub fn data_dir() -> PathBuf {
-    std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir).join("uspecsui")
-}
-
 fn main() -> ExitCode {
     let mut list = false;
     let mut verbose = std::env::var("USPECSUI_LOG").is_ok_and(|level| level.eq_ignore_ascii_case("debug"));
     let mut open = None;
+    let mut profile = None;
     let mut path = None;
     let mut args = std::env::args_os().skip(1);
     while let Some(arg) = args.next() {
@@ -79,6 +79,10 @@ fn main() -> ExitCode {
             Some("--list") => list = true,
             Some("--verbose") => verbose = true,
             Some("--open") => open = args.next().map(|id| id.to_string_lossy().into_owned()),
+            Some("--profile") => match args.next().filter(|folder| !folder.to_string_lossy().starts_with("--")) {
+                Some(folder) => profile = Some(PathBuf::from(folder)),
+                None => return fail("--profile needs a folder"),
+            },
             _ => path = Some(arg),
         }
     }
@@ -86,11 +90,7 @@ fn main() -> ExitCode {
     let root = path.map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
     let root = match std::path::absolute(&root) {
         Ok(root) if root.is_dir() => root,
-        _ => {
-            attach_terminal();
-            eprintln!("uspecsui: not a folder: {}", root.display());
-            return ExitCode::FAILURE;
-        }
+        _ => return fail(&format!("not a folder: {}", root.display())),
     };
 
     // The folder of the products: the folder opened, or its `products/`, as a repository of specifications has them, or its `specs/products/`
@@ -98,11 +98,7 @@ fn main() -> ExitCode {
 
     // `--open` by the hub too: `<hub>/<product>:<id>`, the hub the one opened
     let open = match open.map(|open| workspace::unhub(&open, workspace::root_of(&root).and_then(|hub| workspace::config_of(&hub)).and_then(|config| config.name).as_deref())) {
-        Some(Err(error)) => {
-            attach_terminal();
-            eprintln!("uspecsui: {error}");
-            return ExitCode::FAILURE;
-        }
+        Some(Err(error)) => return fail(&error.to_string()),
         open => open.and_then(Result::ok),
     };
 
@@ -118,13 +114,18 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
 
+    // Before the log, the first that is written
+    if let Some(Err(error)) = profile.map(|folder| profile::set(&folder)) {
+        return fail(&error);
+    }
+
     // The log, for the window only: what prints writes nothing to it; its first line names the run, its folder, and its repo
     log::init(verbose);
     let repo = state::repo_of(&root);
     let named = repo.as_ref().map_or_else(|| "no repo".to_string(), |(repo, path)| if path.is_empty() { repo.clone() } else { format!("{repo}, {path}") });
     tracing::info!("uspecsui {}, {}, {named}", env!("CARGO_PKG_VERSION"), root.display());
 
-    let title = format!("uspecsui -- {}", root.display());
+    let title = format!("{} -- {}", profile::app_name(), root.display());
     REPO.set(repo).expect("REPO is set once");
     ROOT.set(root).expect("ROOT is set once");
     if let Some(open) = open {
@@ -148,7 +149,7 @@ fn main() -> ExitCode {
     SETTINGS.set(settings).expect("SETTINGS is set once");
     let config = Config::new()
         .with_window(window)
-        .with_data_directory(data_dir())
+        .with_data_directory(profile::webview_dir())
         .with_custom_index(index(settings))
         .with_menu(None);
     // A debug build, which no `dx` bundles, has no icon of its own embedded, and Dioxus would draw its own; the release takes the .ico
@@ -164,6 +165,13 @@ fn main() -> ExitCode {
     };
     dioxus::LaunchBuilder::desktop().with_cfg(config).launch(app::App);
     ExitCode::SUCCESS
+}
+
+/// Tells an error in the terminal that the app was started from, and ends the run.
+fn fail(error: &str) -> ExitCode {
+    attach_terminal();
+    eprintln!("uspecsui: {error}");
+    ExitCode::FAILURE
 }
 
 /// The page of a window of the app before anything is drawn in it: the look and the appearance on its <html>, and the stylesheets in its head.

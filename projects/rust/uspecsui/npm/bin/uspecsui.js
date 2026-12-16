@@ -14,10 +14,21 @@ if (prints) {
   child.on("error", (err) => fail(`cannot start ${exe}: ${err.message}`));
   child.on("exit", (code) => process.exit(code ?? 1));
 } else {
-  // The folder, the one argument that is not an option or the value of --open
-  const folder = args.find((arg, at) => !arg.startsWith("-") && args[at - 1] !== "--open") ?? ".";
+  // The folder, the one argument that is not an option or the value of --open or --profile
+  const folder = args.find((arg, at) => !arg.startsWith("-") && !["--open", "--profile"].includes(args[at - 1])) ?? ".";
   if (!fs.statSync(folder, { throwIfNoEntry: false })?.isDirectory()) {
     fail(`not a folder: ${folder}`);
+  }
+  // A profile that is missing is made by the app
+  const at = args.indexOf("--profile");
+  if (at >= 0) {
+    const profile = args[at + 1];
+    if (!profile || profile.startsWith("--")) {
+      fail("--profile needs a folder");
+    }
+    if (fs.statSync(profile, { throwIfNoEntry: false })?.isDirectory() === false) {
+      fail(`not a folder for a profile: ${profile}`);
+    }
   }
   const child = spawn(exe, args, { detached: true, stdio: "ignore" });
   child.on("error", (err) => fail(`cannot start ${exe}: ${err.message}`));
