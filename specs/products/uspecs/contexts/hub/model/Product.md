@@ -1,6 +1,6 @@
 # Product
 
-A specification in a folder of a hub, read into its model: a folder whose `README.md` is a Product of the format, next to one folder of its collections at least, such as `goals/` or `contexts/`.
+A specification in a folder of a hub, read into its model: a folder whose `_index.md` is a Product of the format, next to one folder of its collections at least, such as `goals/` or `contexts/`.
 
 - status: approved
 - type: Entity
