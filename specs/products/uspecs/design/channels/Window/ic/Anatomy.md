@@ -10,13 +10,13 @@ A page that the checker writes, the anatomy of an interaction context or the nav
 ## Drawing
 
 ```html
-<win-frame product="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
+<win-frame hub="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
   <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
   <win-spec-tree product="shop" count="42" selected="Checkout" rows="0 | v | Design | | 6; 1 | v | Channels | | 4; 2 | v | Web | | 4; 3 | v | Interaction contexts | | 2; 4 | IC | Checkout | | proposed; 4 | IC | Menu | | proposed"></win-spec-tree>
   <win-editor-tabs tabs="PRD | shop; IC | Web/Checkout" active="Web/Checkout" crumbs="shop; Design; Channels; Web; Interaction contexts; Web/Checkout"></win-editor-tabs>
   <win-item-header kind="IC" kind-name="Interaction context" place="CH | Web" product="shop" file="design/channels/Web/ic/Checkout.md:1" item="Web/Checkout" status="proposed" description="Where the guest checks the order and pays it."></win-item-header>
-  <win-page-sections sections="Drawing | 2; Parts | 2; Links | 2"></win-page-sections>
+  <win-page-sections sections="Drawing | 2; Parts | 2; Names | 2"></win-page-sections>
   <win-page-section heading="Drawing" count="2">
     <win-drawing drawings="Open; Paid" drawing="Paid" themes="light; dark" zoom="64" from="design/ds and design/channels/Web/ds, profile Web"></win-drawing>
   </win-page-section>

@@ -20,7 +20,7 @@ The analyst opens a specification, one product or a hub of them, in the window.
 2. System reads the [`Product`]s of the folder into a [`Hub`], each into its model, every file on a thread of its own ([Hub-BR-1], [R-1])
    - outcomes: new [`Hub`], new [`Product`]
 3. System asks [`Git`] for the repo of the folder, and for its path in it ([BR-1])
-4. System shows the window as the last run left it for the specification, or the Product page of the first [`Product`] when nothing is kept ([R-2], [R-5])
+4. System shows the window as the last run left it for the specification, or the Product page of the first [`Product`] when nothing is kept, or, in a hub with no product, the page that says so ([Hub-BR-1], [R-2], [R-5])
 
 - ending: success
 

@@ -13,7 +13,7 @@ The page of the glossary of a specification in a tab of the editor, where the an
 ### All terms
 
 ```html
-<win-frame product="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
+<win-frame hub="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
   <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
   <win-spec-tree product="shop" count="42" selected="Glossary" rows="0 | > | Origins | | 2; 0 | > | Goals and non-goals | | 2; 0 | > | Actors | | 3; 0 | > | Contexts | | 24; 0 | > | Design | | 6; 0 | GL | Glossary | | 8"></win-spec-tree>
@@ -26,7 +26,7 @@ The page of the glossary of a specification in a tab of the editor, where the an
 ### Collapsed
 
 ```html
-<win-frame product="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
+<win-frame hub="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
   <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
   <win-spec-tree product="shop" count="42" selected="Glossary" rows="0 | > | Origins | | 2; 0 | > | Goals and non-goals | | 2; 0 | > | Actors | | 3; 0 | > | Contexts | | 24; 0 | > | Design | | 6; 0 | GL | Glossary | | 8"></win-spec-tree>
@@ -39,7 +39,7 @@ The page of the glossary of a specification in a tab of the editor, where the an
 ### Searched
 
 ```html
-<win-frame product="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
+<win-frame hub="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
   <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
   <win-spec-tree product="shop" count="42" selected="Glossary" rows="0 | > | Origins | | 2; 0 | > | Goals and non-goals | | 2; 0 | > | Actors | | 3; 0 | > | Contexts | | 24; 0 | > | Design | | 6; 0 | GL | Glossary | | 8"></win-spec-tree>
@@ -52,7 +52,7 @@ The page of the glossary of a specification in a tab of the editor, where the an
 ### None
 
 ```html
-<win-frame product="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
+<win-frame hub="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
   <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
   <win-spec-tree product="shop" count="42" selected="Glossary" rows="0 | > | Origins | | 2; 0 | > | Goals and non-goals | | 2; 0 | > | Actors | | 3; 0 | > | Contexts | | 24; 0 | > | Design | | 6; 0 | GL | Glossary | | 8"></win-spec-tree>

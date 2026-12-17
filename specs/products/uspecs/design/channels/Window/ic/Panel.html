@@ -17,12 +17,12 @@
 <div class="anatomy-switches" id="anatomy-switches"></div>
 <h1>Panel</h1>
 <p>The panel under the editor, where the analyst goes through the open questions and the problems of the hub, whatever the tree shows, all of them or those of one specification that its filter names, and reads the log of uspecsui: a tab each, opened from the header of the window.</p>
-<p class="anatomy-meta">Supports: <b>UC-11-1</b> Analyst opens the open questions in the Panel, from the header; <b>UC-11-2</b> System lists in the Panel every OpenQuestion of the hub, whatever the tree shows, in the order of the tree: of each Product, its items, then the Terms of its glossary, then of the Library, the Deliverables, and the Projects; each line its specification first, then `›`, e.g. `shop › UC-2`, the kind of its semantic problem, who answers it, its question, and its proposed answer, with how many it lists of all; <b>UC-11-3</b> Analyst filters them by who answers, a name once across the hub, or by a text, e.g. a kind, `contradiction`; <b>UC-11-4</b> System lists the OpenQuestions that match, and keeps the filters in the Panel; <b>UC-11-1a1</b> System lists in the Panel every Problem of the hub, in the order of the tree, those of `hub.yml` and of its paths first, each line its specification first, then `›`, where it is, the rule it breaks, and its message, filtered by a text, with how many it lists of all; <b>UC-11-4a1</b> Analyst right-clicks a line of the Panel, and picks Copy, for its OpenQuestion, or Copy All Shown, for every one that the filters leave, with how many they are, e.g. `Copy All Shown (14)`; <b>UC-11-4a2</b> System copies them as text; <b>UC-12-1</b> Analyst opens Output, from the header or the Manage menu; <b>UC-12-2</b> System shows in the Panel the LogLines, live, the newest at the end, over the interval and at the levels that the analyst picks, This run by default, Last hour, Today, or 7 days, and All, Warnings, or Errors, with how many it shows; <b>UC-12-2a1</b> System copies the LogLines shown, the version of uspecsui and the folder of the window first, for a report</p>
+<p class="anatomy-meta">Supports: <b>UC-11-1</b> Analyst opens the open questions in the Panel, from the header; <b>UC-11-2</b> System lists in the Panel every OpenQuestion of the hub, whatever the tree shows, in the order of the tree: of each Product, its items, then the Terms of its glossary, then of the Library, the Deliverables, and the Projects; each line its specification first, then `›`, e.g. `shop › UC-2`, the kind of its semantic problem, who answers it, its question, and its proposed answer, with how many it lists of all; <b>UC-11-3</b> Analyst filters them by who answers, a name once across the hub, or by a text, e.g. a kind, `contradiction`; <b>UC-11-4</b> System lists the OpenQuestions that match, and keeps the filters in the Panel; <b>UC-11-1a1</b> System lists in the Panel every Problem of the hub, in the order of the tree, those of `hub.yml` and of its paths first, each line its specification first, or `hub.yml`, then `›`, where it is, the rule it breaks, and its message, filtered by a text, with how many it lists of all; <b>UC-11-4a1</b> Analyst right-clicks a line of the Panel, and picks Copy, for its OpenQuestion, or Copy All Shown, for every one that the filters leave, with how many they are, e.g. `Copy All Shown (14)`; <b>UC-11-4a2</b> System copies them as text; <b>UC-12-1</b> Analyst opens Output, from the header or the Manage menu; <b>UC-12-2</b> System shows in the Panel the LogLines, live, the newest at the end, over the interval and at the levels that the analyst picks, This run by default, Last hour, Today, or 7 days, and All, Warnings, or Errors, with how many it shows; <b>UC-12-2a1</b> System copies the LogLines shown, the version of uspecsui and the folder of the window first, for a report</p>
 <p class="anatomy-meta">Leads to: <a href="Item.html">Item</a>, <a href="Glossary.html">Glossary</a></p>
 </header>
 <main class="anatomy-stage" id="anatomy-stage">
 <div class="anatomy-drawing" data-drawing="Open questions">
-<win-frame product="shop" questions="3" problems="1" panel="Open questions" stats="42 items · 1 problem · 3 TODO · 31 files, 31 read in 12 ms">
+<win-frame hub="shop" questions="3" problems="1" panel="Open questions" stats="42 items · 1 problem · 3 TODO · 31 files, 31 read in 12 ms">
   <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
   <win-spec-tree product="shop" count="42" selected="UC-2" rows="0 | v | Contexts | | 24; 1 | v | payment | | 10; 2 | v | Use cases | | 1; 3 | UC | UC-2 | Pay the order | proposed; 2 | v | Model | | 2; 3 | E | Payment | | proposed; 3 | E | Refund | | proposed"></win-spec-tree>
@@ -32,7 +32,7 @@
 </win-frame>
 </div>
 <div class="anatomy-drawing" data-drawing="An open question, right-clicked" hidden>
-<win-frame product="shop" questions="3" problems="1" panel="Open questions" stats="42 items · 1 problem · 3 TODO · 31 files, 31 read in 12 ms">
+<win-frame hub="shop" questions="3" problems="1" panel="Open questions" stats="42 items · 1 problem · 3 TODO · 31 files, 31 read in 12 ms">
   <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
   <win-spec-tree product="shop" count="42" selected="UC-2" rows="0 | v | Contexts | | 24; 1 | v | payment | | 10; 2 | v | Use cases | | 1; 3 | UC | UC-2 | Pay the order | proposed; 2 | v | Model | | 2; 3 | E | Payment | | proposed; 3 | E | Refund | | proposed"></win-spec-tree>
@@ -43,7 +43,7 @@
 </win-frame>
 </div>
 <div class="anatomy-drawing" data-drawing="Problems" hidden>
-<win-frame product="shop" questions="3" problems="1" panel="Problems" stats="42 items · 1 problem · 3 TODO · 31 files, 31 read in 12 ms">
+<win-frame hub="shop" questions="3" problems="1" panel="Problems" stats="42 items · 1 problem · 3 TODO · 31 files, 31 read in 12 ms">
   <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
   <win-spec-tree product="shop" count="42" selected="UC-1" rows="0 | v | Contexts | | 24; 1 | v | sales | | 14; 2 | v | Use cases | | 2; 3 | UC | UC-1 | Place an order | approved; 3 | UC | UC-3 | Change an order | proposed"></win-spec-tree>
@@ -53,7 +53,7 @@
 </win-frame>
 </div>
 <div class="anatomy-drawing" data-drawing="Output" hidden>
-<win-frame product="shop" questions="1" problems="0" panel="Output" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
+<win-frame hub="shop" questions="1" problems="0" panel="Output" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
   <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
   <win-spec-tree product="shop" count="42" rows="0 | > | Origins | | 2; 0 | > | Goals and non-goals | | 2; 0 | > | Actors | | 3; 0 | > | Contexts | | 24; 0 | > | Design | | 6; 0 | GL | Glossary | | 8"></win-spec-tree>
@@ -72,8 +72,8 @@ const ANATOMY = {
  "parts": {
   "win-frame": {
    "name": "Window/Frame",
-   "is": "The window: its header, with Back and Forward, the tip of each naming its key and saying, as Chrome does, that a click steps and a hold shows the history, the product of the page open, the buttons of the open questions, the problems, and the log, with their counts of the hub whole, and what the last read took; the activity bar, with Specifications Hub, its one view, and the gear of the Manage menu at its foot; the side bar; the editor; and the panel under it; a sash between the side bar and the editor, which a drag moves. In the warm look the editor is a rounded sheet on one ground.",
-   "does": "The window on a desktop: on the left, the activity bar, with Specifications Hub, its one view, and the gear of the Manage menu at its foot, then the side bar, with the tree of the hub whole, its worksets, and its search; on the right, the editor, the pages of items in tabs, with the breadcrumbs under them, and the panel under the editor when it is open, the open questions, the problems, or the log; over them, the header of the window, with Back and Forward, the product of the page open, and the buttons of the panel, their counts of the hub whole. The window opens as the last run left it for the specification, or at the Product page."
+   "is": "The window: its header, with Back and Forward, the tip of each naming its key and saying, as Chrome does, that a click steps and a hold shows the history, the name of the hub, whatever page is open, the buttons of the open questions, the problems, and the log, with their counts of the hub whole, and what the last read took; the activity bar, with Specifications Hub, its one view, and the gear of the Manage menu at its foot; the side bar; the editor; and the panel under it; a sash between the side bar and the editor, which a drag moves. In the warm look the editor is a rounded sheet on one ground.",
+   "does": "The window on a desktop: on the left, the activity bar, with Specifications Hub, its one view, and the gear of the Manage menu at its foot, then the side bar, with the tree of the hub whole, its worksets, and its search; on the right, the editor, the pages of items in tabs, with the breadcrumbs under them, and the panel under the editor when it is open, the open questions, the problems, or the log; over them, the header of the window, with Back and Forward, the name of the hub, and the buttons of the panel, their counts of the hub whole. The window opens as the last run left it for the specification, or at the Product page."
   },
   "win-worksets": {
    "name": "Window/Worksets",

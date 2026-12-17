@@ -14,7 +14,7 @@ The Product page, where the analyst starts on a product: its name, the version o
 ### Opened
 
 ```html
-<win-frame product="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
+<win-frame hub="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
   <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
   <win-spec-tree product="shop" count="42" rows="0 | > | Origins | | 2; 0 | v | Goals and non-goals | | 2; 1 | G | G-1 | Sell online | approved partly; 1 | NG | NG-1 | No marketplace | approved; 0 | > | Actors | | 3; 0 | > | Channels | | 1; 0 | > | Knowledge | | 2; 0 | > | Rules and requirements | | 5; 0 | > | Contexts | | 24; 0 | > | Design | | 6; 0 | GL | Glossary | | 8"></win-spec-tree>
@@ -36,7 +36,7 @@ The Product page, where the analyst starts on a product: its name, the version o
 ### A goal and a use case opened
 
 ```html
-<win-frame product="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
+<win-frame hub="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
   <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
   <win-spec-tree product="shop" count="42" rows="0 | > | Origins | | 2; 0 | v | Goals and non-goals | | 2; 1 | G | G-1 | Sell online | approved partly; 1 | NG | NG-1 | No marketplace | approved; 0 | > | Actors | | 3; 0 | > | Channels | | 1; 0 | > | Knowledge | | 2; 0 | > | Rules and requirements | | 5; 0 | > | Contexts | | 24; 0 | > | Design | | 6; 0 | GL | Glossary | | 8"></win-spec-tree>
@@ -58,7 +58,7 @@ The Product page, where the analyst starts on a product: its name, the version o
 ### Of a newer SpecsHub
 
 ```html
-<win-frame product="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
+<win-frame hub="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
   <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
   <win-spec-tree product="shop" count="42" rows="0 | > | Origins | | 2; 0 | > | Goals and non-goals | | 2; 0 | > | Actors | | 3; 0 | > | Channels | | 1; 0 | > | Contexts | | 24; 0 | > | Design | | 6; 0 | GL | Glossary | | 8"></win-spec-tree>
@@ -71,7 +71,7 @@ The Product page, where the analyst starts on a product: its name, the version o
 ### Zoomed
 
 ```html
-<win-frame product="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
+<win-frame hub="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
   <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
   <win-spec-tree product="shop" count="42" rows="0 | > | Origins | | 2; 0 | > | Goals and non-goals | | 2; 0 | > | Actors | | 3; 0 | > | Channels | | 1; 0 | > | Contexts | | 24; 0 | > | Design | | 6; 0 | GL | Glossary | | 8"></win-spec-tree>

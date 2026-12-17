@@ -59,9 +59,9 @@ Feature: Open an item
     Given the use case shop:UC-1, its main path of three steps, the extension 3a, which fails, and the extension 2a, which goes back to step 1
     And its Scenarios SC-1, of the main path, flagged @implemented, and SC-2, of 2a, not flagged, and none of 3a
     When the analyst opens shop:UC-1
-    Then its page shows, after its head, the bar of its sections, Conditions, Paths, Requirements, Scenarios, Links, and Linked by, each with its count, and Conditions, its precondition and its guarantees, under it
+    Then its page shows, after its head, the bar of its sections, Conditions, Paths, Requirements, Scenarios, Upstream, Downstream, Names, and Named by, each with its count, and Conditions, its precondition and its guarantees, under it
     And its head says, after its status, 1 of 2 Scenarios implemented, with a half-filled ring
-    And Scenarios lists SC-1 with main, implemented, SC-2 with 2a, not implemented, and 3a, no Scenario, and Linked by lists neither SC-1 nor SC-2
+    And Scenarios lists SC-1 with main, implemented, SC-2 with 2a, not implemented, and 3a, no Scenario, and Downstream lists neither SC-1 nor SC-2
     And Paths shows the main path, a card with its label on a dark pill, the chip 2a under step 2, grey, and the chip 3a under step 3, red, then the card of each extension, its rail in the colour of how it ends
     And a click on the chip 3a scrolls the page to the card of 3a, under the bar, which marks Paths as it stays over the page
     And a click on the head of 3a folds it, and the icon Collapse extensions, at the right end of the head of Paths, folds 2a too and becomes Expand extensions
@@ -72,13 +72,13 @@ Feature: Open an item
 
   @SC-43 @approved @UC-4-main @UC-4-R1
   Scenario: The page of an item has its sections, with a bar of them when it has two or more
-    Given the value object shop:Tip, with two fields and the rule Tip-BR-1, which links G-1 and which Payment links, and the requirement shop:R-1, which links G-1 and nothing links
+    Given the value object shop:Tip, with two fields and the rule Tip-BR-1, whose upstream is G-1 and which a field of Payment links, and the requirement shop:R-1, whose upstream is G-1 and which nothing links
     When the analyst opens shop:Tip
-    Then its page shows, after its head and its fields, the bar of its sections, Fields, Rules, Links, and Linked by, each with its count, none in bold, and under it each section under a rule, its heading in capitals and its count
+    Then its page shows, after its head and its fields, the bar of its sections, Fields, Rules, Upstream, and Named by, each with its count, none in bold, and under it each section under a rule, its heading in capitals and its count
     And Rules shows Tip-BR-1, a card, with no heading of its own over it
-    And a click on the head of Fields folds it, and a click on Links in the bar goes to Links, under the bar, which stays over the page
+    And a click on the head of Fields folds it, and a click on Upstream in the bar goes to Upstream, under the bar, which stays over the page
     And the icon Collapse all sections folds every section to its head and becomes Expand all sections, which unfolds them all
-    And the page of R-1 shows its body, then Links, a section under a rule, and no bar
+    And the page of R-1 shows its body, then Upstream, a section under a rule, and no bar
 
   @SC-46 @approved @UC-4-1c @UC-4-R10
   Scenario: A link of the Rules of a project opens the rule set in the Library

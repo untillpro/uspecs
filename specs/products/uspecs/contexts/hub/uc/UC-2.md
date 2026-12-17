@@ -1,6 +1,6 @@
 # UC-2: Follow the changes of a specification
 
-The window shows the hub as its files are now, while the analyst, or an agent, writes them. // TODO([Maxim]): gap: what happens to a tab whose page is deleted or renamed while the window is open, as a switch of the branch does to many at once, and to Back when it reaches such a page ([UC-6])? Proposed: the tab closes, and comes back with the branch; Back skips the page
+The window shows the hub as its files are now, while the analyst, or an agent, writes them.
 
 - upstreams:
   - [G-2]
@@ -28,8 +28,6 @@ The window shows the hub as its files are now, while the analyst, or an agent, w
 
 - ending: success
 
-[Maxim]: ../../../origins/Maxim.md
-[UC-6]: ../../browse/uc/UC-6.md
 [G-2]: ../../../goals/G-2.md
 [USPECSUI]: ../../../origins/USPECSUI.md
 [`Analyst`]: ../../../actors/Analyst.md

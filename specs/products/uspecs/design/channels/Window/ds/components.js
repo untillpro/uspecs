@@ -675,7 +675,7 @@ customElements.define('win-frame', component(function (element) {
       return '<span class="hbtn' + (panel === name ? ' on' : '') + '">' + escape(name) + (count ? ' <span class="count">' + escape(count) + '</span>' : '') + '</span>';
     }
     element.innerHTML =
-      '<div class="header"><span class="nav">' + icon('back') + '</span><span class="nav">' + icon('forward') + '</span><b>' + escape(attribute(element, 'product')) + '</b>' +
+      '<div class="header"><span class="nav">' + icon('back') + '</span><span class="nav">' + icon('forward') + '</span><b>' + escape(attribute(element, 'hub')) + '</b>' +
       button('Open questions', attribute(element, 'questions')) + button('Problems', attribute(element, 'problems', '0')) + button('Output', '') +
       '<span class="stats">' + escape(attribute(element, 'stats')) + '</span></div>' +
       '<div class="body"><nav class="activity"><span class="view">' + icon('spec-hub') + '</span><span class="manage">' + icon('gear') + '</span></nav>' +
@@ -1693,11 +1693,11 @@ customElements.define('win-status-badge', component(function (element) {
 }));
 
 // --- components/TraceLinks.js
-// The links of an item, `context | kind | ID | name | upstream`
+// What an item links, its upstreams or the items it names, as `heading` says, `context | kind | ID | name`
 customElements.define('win-trace-links', component(function (element) {
   var cells = rows(attribute(element, 'links'));
-  element.innerHTML = section('Links', String(cells.length), '<table><tr><th>Context</th><th>ID</th><th>Name</th><th>Upstream</th></tr>' + cells.map(function (row) {
-    return '<tr><td class="context">' + escape(row[0]) + '</td><td>' + rich('[' + row[1] + '] ' + row[2]) + '</td><td>' + escape(row[3]) + '</td><td class="upstream">' + escape(row[4]) + '</td></tr>';
+  element.innerHTML = section(attribute(element, 'heading'), String(cells.length), '<table><tr><th>Context</th><th>ID</th><th>Name</th></tr>' + cells.map(function (row) {
+    return '<tr><td class="context">' + escape(row[0]) + '</td><td>' + rich('[' + row[1] + '] ' + row[2]) + '</td><td>' + escape(row[3]) + '</td></tr>';
   }).join('') + '</table>');
 }));
 

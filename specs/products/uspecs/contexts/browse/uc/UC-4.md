@@ -1,6 +1,6 @@
 # UC-4: Open an item
 
-The analyst opens the page of an item, of a group, or of a product, or of the Library, a rule set, a rule, a deliverable, a project, a part of a project, a component of it, or a file of it, in a tab of the editor; a folder of a project has no page, as the tree shows it. // TODO([Maxim]): contradiction: when Starred only ([UC-9]), a workset ([UC-10]), or a search ([UC-5]) hides the row of the item picked by a link, does the tree open down to it, as here, or still show only what the filter leaves? Proposed: the filter stays, and the tree opens down to the item once it is cleared // TODO([Maxim]): contradiction: may `--open` put its page over the one of a regular or a pinned tab, as the path 1b says, when a regular tab stays ([`Tab`])? Proposed: no, it takes the preview tab, or a new one // TODO([Maxim]): gap: what does `--open` do with an ID that the specification does not have? Proposed: the window opens as it was, and a notification names the ID
+The analyst opens the page of an item, of a group, or of a product, or of the Library, a rule set, a rule, a deliverable, a project, a part of a project, a component of it, or a file of it, in a tab of the editor; a folder of a project has no page, as the tree shows it.
 
 - upstreams:
   - [G-1]
@@ -10,7 +10,7 @@ The analyst opens the page of an item, of a group, or of a product, or of the Li
 - primary_actor: [`Analyst`]
 - channels: [`Window`]
 - precondition: The window is open on a specification
-- success_guarantee: The page shows in the active [`Tab`], and the [`Tree`] is open down to it
+- success_guarantee: The page shows in the active [`Tab`], and the [`Tree`] is open down to it, or will be once no filter hides its row
 - minimal_guarantee: Each page is in one [`Tab`] at most
 
 ## main
@@ -30,7 +30,7 @@ The analyst opens the page of an item, of a group, or of a product, or of the Li
 
 ## 1b. The analyst names it with --open on the command line
 
-1. System opens its page in the [`Tab`] that has it, or in the active tab, at its top, over the page that the last run left ([Tab-BR-1])
+1. System opens its page in the [`Tab`] that has it, or in the preview tab, or in a new one when there is none, at its top; the regular and the pinned tabs that the last run left stay ([Tab-BR-1])
    - outcomes: [`Tab`]
 
 - ending: success
@@ -63,6 +63,21 @@ The analyst opens the page of an item, of a group, or of a product, or of the Li
 
 - ending: success
 
+## 1g. The analyst names with --open an ID that the specification does not have
+
+1. System shows the window as the last run left it, and names the ID in a notification
+
+- ending: fail
+
+## 2a. A filter of the tree, its search, Starred only, or the workset shown, hides the row of the page
+
+1. System shows the page, and leaves the filter, and what the tree shows, as they are
+2. [`Analyst`] turns the filter off
+3. System opens the [`Tree`] down to the row of the page then open
+   - outcomes: [`Tree`].open
+
+- ending: success
+
 ## Requirements
 
 ### UC-4-R1: The page of an item
@@ -76,13 +91,13 @@ The page of an item shows its kind, its ID, its name, its status, its fields, an
 
 The body of an item, what its file writes after its fields, up to its next item or `##`, shows right after its fields, under no heading of its own: its paragraphs, its lists, of bullets or numbered, its tables, its fenced code, as written, but a block of Mermaid drawn as its diagram ([UC-4-R14]), and its quotes, which the parser reads as it reads the rest of the file, with no Markdown renderer; its link definitions are not shown, as its links open their items, as everywhere on the page; its words in backticks are code; and each [`OpenQuestion`] in it is marked, with who answers it and the kind of its semantic problem, an open question of the item, as `uspecs.py` counts those in the lines of the item. The body of a lookup is its rows, the section Rows, after the section Fields.
 
-The sections of a page are those of these that it has, in this order: Fields, the fields of a model element; Rows, the rows of a lookup; Drawing, the drawing of an interaction context or of a component, its switches over it, and Parts, the parts of an interaction context; States, the states of an Entity, the values of the Enum of each of its lifecycles, each with the use cases whose steps set it, or the rule that computes the lifecycle, and those whose precondition needs it; Steps, the steps of a Scenario; Requirements, the requirements of a use case, Rules, the rules of an element, Entity grants, the entity grants of an access rule, or Channel grants, the channel grants of a channel; Use cases, the use cases of a goal, or Scenarios, those of a use case ([UC-4-R15]); Contradictions, what the item departs from in its sources ([UC-4-R20]); then Links and Linked by ([UC-4-R2]), Open questions, and Problems; a use case has its conditions and its paths first ([UC-4-R8]). The bar of a page of two sections or more comes after its body, a pill per section with its count, the section in view marked, and a click going to its section, unfolded, under the bar; and at its right end one toggle, an icon, its name its tooltip: Collapse all sections, which folds every section to its head, so that the page is a list of their heads, and Expand all sections, while every section is folded, which unfolds them all, what is folded inside a section as it was. A page of one section has no bar, as a bar of one goes nowhere. What is folded on a page stays folded while the window is open, and a pick of an open question or a problem in the panel, or of a line that the search found, unfolds the page it opens, so that what it opens at shows.
+The sections of a page are those of these that it has, in this order: Fields, the fields of a model element; Rows, the rows of a lookup; Drawing, the drawing of an interaction context or of a component, its switches over it, and Parts, the parts of an interaction context; States, the states of an Entity, the values of the Enum of each of its lifecycles, each with the use cases whose steps set it, or the rule that computes the lifecycle, and those whose precondition needs it; Steps, the steps of a Scenario; Requirements, the requirements of a use case, Rules, the rules of an element, Entity grants, the entity grants of an access rule, or Channel grants, the channel grants of a channel; Use cases, the use cases of a goal, or Scenarios, those of a use case ([UC-4-R15]); Contradictions, what the item departs from in its sources ([UC-4-R20]); then Upstream, Downstream, Names, and Named by ([UC-4-R2]), Open questions, and Problems; a use case has its conditions and its paths first ([UC-4-R8]). The bar of a page of two sections or more comes after its body, a pill per section with its count, the section in view marked, and a click going to its section, unfolded, under the bar; and at its right end one toggle, an icon, its name its tooltip: Collapse all sections, which folds every section to its head, so that the page is a list of their heads, and Expand all sections, while every section is folded, which unfolds them all, what is folded inside a section as it was. A page of one section has no bar, as a bar of one goes nowhere. What is folded on a page stays folded while the window is open, and a pick of an open question or a problem in the panel, or of a line that the search found, unfolds the page it opens, so that what it opens at shows.
 
 The fields of a model element are a table of Field, Type, and Note: the identity of an Entity first, after a key, or `a generated ID; none stated` when its file states none; then each field, with how many values it holds after its type, and the inner fields of an inline ValueObject under it. The states of an Entity show each with the use cases that set it and those that need it. The requirements of a use case, the rules of an element, and the grants of an access rule are each a card in their section, on the page of what holds them: its ID, its name, its status, and, for a requirement of a use case, the steps and the paths of the use case that cite it, where it applies; its statement; its fields, its upstreams with their parts, where it holds, `applies_in`, and the actors, the scope, what it leaves out, and the operations of a grant; and its body, as the body of an item, from the file of what holds it.
 
 ### UC-4-R2: What it links, and what links it
 
-The page of an item lists what it and its parts link, and what links them, in two tables of context, ID, and name, sorted by context, the items of the product first, then by ID; the first marks the upstreams, and the second names the steps that link. A goal, a use case, or a Scenario among them has, after its ID, the sign of how far it is implemented, and the use cases of a goal and the Scenarios of a use case have a section of their own in place of their rows ([UC-4-R15]). // TODO([Maxim]): contradiction: are the links two sections, Links and Linked by, as here, or Upstream, Downstream, Names, and Named by, as two drawings of the design and the window itself have them? Proposed: the four, as they tell what an item rests on from what it only names
+The page of an item lists what it and its parts link, and what links them, in four sections, each shown only when it has a row, so that what an item rests on is apart from what it only names: Upstream, the items that they name as their upstreams; Downstream, the items that name them as an upstream; Names, the other items that they link; and Named by, the other items that link them; an item linked both ways is in Upstream, or in Downstream, alone. Each is a table of context, ID, and name, sorted by context, the items of the product first, then by ID; Downstream and Named by name the steps that link, too. A goal, a use case, or a Scenario among them has, after its ID, the sign of how far it is implemented, and the use cases of a goal and the Scenarios of a use case have a section of their own in place of their rows ([UC-4-R15]).
 
 - upstreams:
   - [USPECSUI]
@@ -176,7 +191,7 @@ Each component is a link to its page ([UC-4-R12]), as a pick of it in the tree, 
 
 ### UC-4-R12: The pages of a component and a file
 
-The page of a component, or of a subsystem of a hub before 0.26 written as a line of its parent alone, shows its name, what it does, its project, its subsystem, its owner ([UC-4-R19]), and its paths, each a link: a file to its page, and a folder, which has no page, to its row in the tree, under the component, opened with the rows over it; the tree shows the folders and files, so no page lists them. A file at the root of the Scope is a row under Architecture, before its parts, and a folder is reached through the component whose path names it, as the components cover every folder of the Scope; the tree has no row of Scope, and a file opened, picked by a link or a search, opens the rows over it, the project, Architecture, each subsystem over the component that holds it, the component, and its folders. A folder is a row of the tree alone: a click opens or closes it, and a folder in the breadcrumbs of a file is plain text. The breadcrumbs of a folder or a file follow its components, not its Scope: the project, Architecture, each subsystem over the component that holds it, and the component, each a link to its page, then the path of the component, whole, the component being, of those whose paths hold the file, the one whose path is the longest, and each folder below it down to it, `uspecs › Projects › uspecsui › Architecture › App › Window › src/app/window/ › tabs.rs`; a file at the root, the project, Architecture, then the file, and a path that no component holds, the project, Architecture, then its folders. The breadcrumbs of the page of a component are the project, Architecture, and each subsystem over it, each a link, then the component. The page of Scope, a link of the page of the project, shows its root and the section `## Scope` of the file, with its patterns. The page of a file shows its path, the component it is of, its size, and its text, read-only, in a monospaced face, with its line numbers, colored by its language, as an editor colors it, its keywords, strings, comments, functions, types, and numbers each in a color of the look and the appearance, when its name tells its language, or, when its name tells none, its first line, `#!`, by the program it runs, as `#!/bin/sh` Bash or `#!/usr/bin/env python3` Python, and the file is of 256 KB at most, plain otherwise; a file over 1 MB shows a warning that it is too large, and its first megabyte alone, and a file that is not text says so, and shows nothing of it.
+The page of a component, or of a subsystem of a hub before 0.26 written as a line of its parent alone, shows its name, what it does, its project, its subsystem, its owner ([UC-4-R19]), and its paths, each a link: a file to its page, and a folder, which has no page, to its row in the tree, under the component, opened with the rows over it; the tree shows the folders and files, so no page lists them. A file at the root of the Scope is a row under Architecture, before its parts, and a folder is reached through the component whose path names it, or, when no component holds it, through its own row under Architecture, after those files ([R-5]); the tree has no row of Scope, and a file opened, picked by a link or a search, opens the rows over it, the project, Architecture, each subsystem over the component that holds it, the component, and its folders. A folder is a row of the tree alone: a click opens or closes it, and a folder in the breadcrumbs of a file is plain text. The breadcrumbs of a folder or a file follow its components, not its Scope: the project, Architecture, each subsystem over the component that holds it, and the component, each a link to its page, then the path of the component, whole, the component being, of those whose paths hold the file, the one whose path is the longest, and each folder below it down to it, `uspecs › Projects › uspecsui › Architecture › App › Window › src/app/window/ › tabs.rs`; a file at the root, the project, Architecture, then the file, and a path that no component holds, the project, Architecture, then its folders. The breadcrumbs of the page of a component are the project, Architecture, and each subsystem over it, each a link, then the component. The page of Scope, a link of the page of the project, shows its root and the section `## Scope` of the file, with its patterns. The page of a file shows its path, the component it is of, its size, and its text, read-only, in a monospaced face, with its line numbers, colored by its language, as an editor colors it, its keywords, strings, comments, functions, types, and numbers each in a color of the look and the appearance, when its name tells its language, or, when its name tells none, its first line, `#!`, by the program it runs, as `#!/bin/sh` Bash or `#!/usr/bin/env python3` Python, and the file is of 256 KB at most, plain otherwise; a file over 1 MB shows a warning that it is too large, and its first megabyte alone, and a file that is not text says so, and shows nothing of it.
 
 - upstreams:
   - [Maxim]
@@ -280,15 +295,11 @@ The page of an item that states a contradiction with a source, in `contradicts` 
 
 So whoever compares the product with its source sees at once that the difference is a decision, and not a fault. The sign is in the colour of a note, no warning. A contradiction that no item states is not shown, as uspecsui reads no source. The upstreams of the item, among its fields, show it too, as its file writes it.
 
-[Maxim]: ../../../origins/Maxim.md
-[UC-9]: ../../worksets/uc/UC-9.md
-[UC-10]: ../../worksets/uc/UC-10.md
-[UC-5]: UC-5.md
-[`Tab`]: ../model/Tab.md
 [G-1]: ../../../goals/G-1.md
 [USPECSUI]: ../../../origins/USPECSUI.md
 [`Analyst`]: ../../../actors/Analyst.md
 [`Window`]: ../../../channels/Window.md
+[`Tab`]: ../model/Tab.md
 [`Tree`]: ../model/Tree.md
 [`Item`]: ../../hub/model/Item.md
 [`Group`]: ../../hub/model/Group.md
@@ -322,7 +333,8 @@ So whoever compares the product with its source sees at once that the difference
 [Project-BR-1]: ../../hub/model/Project.md#project-br-1-a-link-names-the-rule-set-by-its-path
 [UC-4-R12]: #uc-4-r12-the-pages-of-a-component-and-a-file
 [Library-BR-1]: ../../hub/model/Library.md#library-br-1-its-kinds-and-their-defaults-always
+[Maxim]: ../../../origins/Maxim.md
 [R-UX-3]: ../../../normative/R-UX-3.md
-[Item-BR-2]: ../../hub/model/Item.md#item-br-2-how-far-it-is-implemented
 [R-5]: ../../../normative/R-5.md
+[Item-BR-2]: ../../hub/model/Item.md#item-br-2-how-far-it-is-implemented
 [UC-4-R6]: #uc-4-r6-the-design-of-a-product

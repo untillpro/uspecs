@@ -12,7 +12,7 @@ The page of a file of a project in a tab of the editor, where the analyst reads 
 ### A file
 
 ```html
-<win-frame product="uspecs" questions="2" problems="0" stats="1 product · 284 items · 1 deliverable · 4 projects · 4 rules · 0 problems · 2 TODO">
+<win-frame hub="uspecs" questions="2" problems="0" stats="1 product · 284 items · 1 deliverable · 4 projects · 4 rules · 0 problems · 2 TODO">
   <win-worksets sets="Viewer; Checker" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
   <win-spec-tree hub="uspecs" selected="src/watch.rs" closed="Products; Library; Deliverables" rows="0 | section | Products | | 1; 1 | PRD | uspecs | | 284 | >; 0 | section | Library | | 3; 0 | section | Deliverables | | 1; 1 | DLV | uspecsui | desktop app | approved; 0 | section | Projects | | 4; 1 | PRJ | uspecsui | | | v; 2 | pv | Architecture | | 6; 3 | file | Cargo.toml | |; 3 | file | Dioxus.toml | |; 3 | file | README.md | |; 3 | CMP | App | the window | | >; 3 | CMP | Hub | the products of a folder | | v; 4 | file | src/hub.rs | |; 4 | file | src/watch.rs | |; 4 | file | src/workspace.rs | |; 3 | CMP | Model | reads a specification | | >; 3 | CMP | State | kept between runs | | >; 2 | p> | Rules | | 1"></win-spec-tree>
@@ -25,7 +25,7 @@ The page of a file of a project in a tab of the editor, where the analyst reads 
 ### A file too large
 
 ```html
-<win-frame product="uspecs" questions="2" problems="0" stats="1 product · 284 items · 1 deliverable · 4 projects · 4 rules · 0 problems · 2 TODO">
+<win-frame hub="uspecs" questions="2" problems="0" stats="1 product · 284 items · 1 deliverable · 4 projects · 4 rules · 0 problems · 2 TODO">
   <win-worksets sets="Viewer; Checker" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
   <win-spec-tree hub="uspecs" selected="menu.json" closed="Products; Library; Deliverables" rows="0 | section | Products | | 1; 1 | PRD | uspecs | | 284 | >; 0 | section | Library | | 3; 0 | section | Deliverables | | 1; 1 | DLV | uspecsui | desktop app | approved; 0 | section | Projects | | 4; 1 | PRJ | uspecs3 | | | v; 2 | pv | Architecture | | 7; 3 | CMP | Example | checked on every change | | v; 4 | dv | fixtures/ | |; 5 | file | menu.json | |; 2 | p> | Rules | | 0"></win-spec-tree>

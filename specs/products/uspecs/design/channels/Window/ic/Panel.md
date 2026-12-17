@@ -14,7 +14,7 @@ The panel under the editor, where the analyst goes through the open questions an
 ### Open questions
 
 ```html
-<win-frame product="shop" questions="3" problems="1" panel="Open questions" stats="42 items · 1 problem · 3 TODO · 31 files, 31 read in 12 ms">
+<win-frame hub="shop" questions="3" problems="1" panel="Open questions" stats="42 items · 1 problem · 3 TODO · 31 files, 31 read in 12 ms">
   <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
   <win-spec-tree product="shop" count="42" selected="UC-2" rows="0 | v | Contexts | | 24; 1 | v | payment | | 10; 2 | v | Use cases | | 1; 3 | UC | UC-2 | Pay the order | proposed; 2 | v | Model | | 2; 3 | E | Payment | | proposed; 3 | E | Refund | | proposed"></win-spec-tree>
@@ -27,7 +27,7 @@ The panel under the editor, where the analyst goes through the open questions an
 ### An open question, right-clicked
 
 ```html
-<win-frame product="shop" questions="3" problems="1" panel="Open questions" stats="42 items · 1 problem · 3 TODO · 31 files, 31 read in 12 ms">
+<win-frame hub="shop" questions="3" problems="1" panel="Open questions" stats="42 items · 1 problem · 3 TODO · 31 files, 31 read in 12 ms">
   <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
   <win-spec-tree product="shop" count="42" selected="UC-2" rows="0 | v | Contexts | | 24; 1 | v | payment | | 10; 2 | v | Use cases | | 1; 3 | UC | UC-2 | Pay the order | proposed; 2 | v | Model | | 2; 3 | E | Payment | | proposed; 3 | E | Refund | | proposed"></win-spec-tree>
@@ -41,7 +41,7 @@ The panel under the editor, where the analyst goes through the open questions an
 ### Problems
 
 ```html
-<win-frame product="shop" questions="3" problems="1" panel="Problems" stats="42 items · 1 problem · 3 TODO · 31 files, 31 read in 12 ms">
+<win-frame hub="shop" questions="3" problems="1" panel="Problems" stats="42 items · 1 problem · 3 TODO · 31 files, 31 read in 12 ms">
   <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
   <win-spec-tree product="shop" count="42" selected="UC-1" rows="0 | v | Contexts | | 24; 1 | v | sales | | 14; 2 | v | Use cases | | 2; 3 | UC | UC-1 | Place an order | approved; 3 | UC | UC-3 | Change an order | proposed"></win-spec-tree>
@@ -54,7 +54,7 @@ The panel under the editor, where the analyst goes through the open questions an
 ### Output
 
 ```html
-<win-frame product="shop" questions="1" problems="0" panel="Output" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
+<win-frame hub="shop" questions="1" problems="0" panel="Output" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
   <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
   <win-spec-tree product="shop" count="42" rows="0 | > | Origins | | 2; 0 | > | Goals and non-goals | | 2; 0 | > | Actors | | 3; 0 | > | Contexts | | 24; 0 | > | Design | | 6; 0 | GL | Glossary | | 8"></win-spec-tree>

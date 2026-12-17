@@ -2659,9 +2659,6 @@ win-trace-links .chip {
 win-trace-links .context {
   color: var(--text-muted);
 }
-win-trace-links .upstream {
-  color: var(--success);
-}
 /* how far the item of a chip is implemented, after it */
 win-trace-links .chip + win-progress-sign {
   margin-left: var(--space-1-5);

@@ -10,7 +10,7 @@ customElements.define('win-frame', component(function (element) {
       return '<span class="hbtn' + (panel === name ? ' on' : '') + '">' + escape(name) + (count ? ' <span class="count">' + escape(count) + '</span>' : '') + '</span>';
     }
     element.innerHTML =
-      '<div class="header"><span class="nav">' + icon('back') + '</span><span class="nav">' + icon('forward') + '</span><b>' + escape(attribute(element, 'product')) + '</b>' +
+      '<div class="header"><span class="nav">' + icon('back') + '</span><span class="nav">' + icon('forward') + '</span><b>' + escape(attribute(element, 'hub')) + '</b>' +
       button('Open questions', attribute(element, 'questions')) + button('Problems', attribute(element, 'problems', '0')) + button('Output', '') +
       '<span class="stats">' + escape(attribute(element, 'stats')) + '</span></div>' +
       '<div class="body"><nav class="activity"><span class="view">' + icon('spec-hub') + '</span><span class="manage">' + icon('gear') + '</span></nav>' +

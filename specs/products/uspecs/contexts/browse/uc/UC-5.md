@@ -1,6 +1,6 @@
 # UC-5: Search the hub
 
-The analyst finds what the hub holds by its names or by its text, in place in the tree: the items of every product, and the deliverables, the projects, the rule sets, the rules, and the design systems, and the folders and the files of the Scope of each project. // TODO([Maxim]): contradiction: does a group whose name matches show whole, as the path main says, or only what matches in it, as the Scenario SC-10 says? Proposed: only what matches, and the row of the group itself when its name does // TODO([Maxim]): contradiction: does a search by Contents find the text of the deliverables, the projects, and the design systems, as here, or only that of the items, the rules, and the files, as the path 1a says? Proposed: all of them
+The analyst finds what the hub holds by its names or by its text, in place in the tree: the items of every product, and the deliverables, the projects, the rule sets, the rules, and the design systems, and the folders and the files of the Scope of each project.
 
 - upstreams:
   - [G-1]
@@ -17,14 +17,14 @@ The analyst finds what the hub holds by its names or by its text, in place in th
 ## main
 
 1. [`Analyst`] types a text in the search of the tree, by Names
-2. System shows in the [`Tree`] only the [`Item`]s whose ID or name holds it, and the deliverables, projects, rule sets, rules, and design systems whose name or ID holds it, and the components and the subsystems of each [`Project`] whose name or what it does holds it, each under the subsystems over it and Architecture, which open by themselves while it is searched, to what matches, and go back to their own state when the search is cleared, and the folders and the files of the Scope of each [`Project`] whose name holds it, each once, under the part that holds it, inside its path, as the tree has it unsearched, the part and the subsystems over it opening by themselves to it, and under Architecture, before its parts, only those that no part holds, each under the folders over it, open, in place, with the sections and the groups that lead to them open, a section with nothing found not shown, a [`Group`] that matches whole, and how many rows match, then how many files, e.g. `3 · 2 files` ([R-5], [UC-5-R1])
+2. System shows in the [`Tree`] only the [`Item`]s whose ID or name holds it, and the deliverables, projects, rule sets, rules, and design systems whose name or ID holds it, and the components and the subsystems of each [`Project`] whose name or what it does holds it, each under the subsystems over it and Architecture, which open by themselves while it is searched, to what matches, and go back to their own state when the search is cleared, and the folders and the files of the Scope of each [`Project`] whose name holds it, each once, under the part that holds it, inside its path, as the tree has it unsearched, the part and the subsystems over it opening by themselves to it, and under Architecture, before its parts, only those that no part holds, each under the folders over it, open, in place, with the sections and the groups that lead to them open, a section with nothing found not shown, a [`Group`] whose name holds it by its row, with only what matches under it, and how many rows match, then how many files, e.g. `3 · 2 files` ([R-5], [UC-5-R1])
    - outcomes: [`Tree`].search
 
 - ending: success
 
 ## 1a. The analyst searches by Contents
 
-1. System shows in the [`Tree`] the [`Item`]s and the rules whose text holds it, case aside, their descriptions, fields, steps, and rules, and the files of the Scope of each [`Project`] whose text holds it, each with its lines that match under it, a line of a file with its number, and how many matches in how many items, then, in a specifications hub, how many lines in how many files, e.g. `8 in 4 items · 6 in 3 files` ([UC-5-R1])
+1. System shows in the [`Tree`] the [`Item`]s, the deliverables, the projects, the rule sets, the rules, and the design systems whose text holds it, case aside, their descriptions, fields, steps, and rules, and the files of the Scope of each [`Project`] whose text holds it, each with its lines that match under it, a line of a file with its number, and how many matches in how many items, then, in a specifications hub, how many lines in how many files, e.g. `8 in 4 items · 6 in 3 files` ([UC-5-R1])
    - outcomes: [`Tree`].search
 
 - ending: success
@@ -36,7 +36,7 @@ The analyst finds what the hub holds by its names or by its text, in place in th
 
 - ending: success
 
-Both combine with Starred only, and with the [`Workset`] shown: the tree shows then the items that are [`Starred`], or in the workset, that match.
+Both combine with Starred only, or with the [`Workset`] shown, whichever of the two is on: the tree shows then the items that are [`Starred`], or in the workset, that match.
 
 ## Requirements
 
@@ -48,9 +48,9 @@ The search takes the folders and the files that the Scope of each project takes,
   - [Maxim]
 - status: approved
 
-[Maxim]: ../../../origins/Maxim.md
 [G-1]: ../../../goals/G-1.md
 [USPECSUI]: ../../../origins/USPECSUI.md
+[Maxim]: ../../../origins/Maxim.md
 [`Analyst`]: ../../../actors/Analyst.md
 [`Window`]: ../../../channels/Window.md
 [`Tree`]: ../model/Tree.md

@@ -22,7 +22,7 @@
 </header>
 <main class="anatomy-stage" id="anatomy-stage">
 <div class="anatomy-drawing" data-drawing="A model">
-<win-frame product="shop" questions="1" problems="0" stats="1 product · 42 items · 1 deliverable · 2 projects · 2 rules · 0 problems · 1 TODO">
+<win-frame hub="shop" questions="1" problems="0" stats="1 product · 42 items · 1 deliverable · 2 projects · 2 rules · 0 problems · 1 TODO">
   <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
   <win-spec-tree hub="shop" selected="Model" closed="Library; Deliverables; Projects" rows="0 | section | Products | | 1; 1 | PRD | shop | | 42 | v; 2 | > | Goals and non-goals | |; 2 | v | Contexts | |; 3 | v | sales | |; 4 | v | Model | | 8; 5 | E | Cart | | approved | v; 6 | E | CartLine | | approved | -; 5 | VO | Money | | approved | -; 5 | E | Order | | approved | v; 6 | E | OrderLine | | approved | v; 7 | VO | OrderOption | | approved | -; 5 | EN | OrderStatus | | approved | -; 5 | E | Table | | approved | -; 4 | > | Use cases | |; 3 | > | guests | |; 3 | > | menu | |; 3 | > | payment | |; 2 | > | Design | |; 0 | section | Library | | 2; 0 | section | Deliverables | | 1; 0 | section | Projects | | 2"></win-spec-tree>
@@ -35,7 +35,7 @@
 </win-frame>
 </div>
 <div class="anatomy-drawing" data-drawing="Filtered" hidden>
-<win-frame product="shop" questions="1" problems="0" stats="1 product · 42 items · 1 deliverable · 2 projects · 2 rules · 0 problems · 1 TODO">
+<win-frame hub="shop" questions="1" problems="0" stats="1 product · 42 items · 1 deliverable · 2 projects · 2 rules · 0 problems · 1 TODO">
   <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
   <win-spec-tree hub="shop" selected="Model" closed="Library; Deliverables; Projects" rows="0 | section | Products | | 1; 1 | PRD | shop | | 42 | v; 2 | > | Goals and non-goals | |; 2 | v | Contexts | |; 3 | v | sales | |; 4 | v | Model | | 8; 5 | E | Cart | | approved | v; 6 | E | CartLine | | approved | -; 5 | VO | Money | | approved | -; 5 | E | Order | | approved | v; 6 | E | OrderLine | | approved | v; 7 | VO | OrderOption | | approved | -; 5 | EN | OrderStatus | | approved | -; 5 | E | Table | | approved | -; 4 | > | Use cases | |; 3 | > | guests | |; 3 | > | menu | |; 3 | > | payment | |; 2 | > | Design | |; 0 | section | Library | | 2; 0 | section | Deliverables | | 1; 0 | section | Projects | | 2"></win-spec-tree>
@@ -48,7 +48,7 @@
 </win-frame>
 </div>
 <div class="anatomy-drawing" data-drawing="In its window" hidden>
-<win-frame product="shop" questions="1" problems="0" stats="1 product · 42 items · 1 deliverable · 2 projects · 2 rules · 0 problems · 1 TODO">
+<win-frame hub="shop" questions="1" problems="0" stats="1 product · 42 items · 1 deliverable · 2 projects · 2 rules · 0 problems · 1 TODO">
   <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
   <win-spec-tree hub="shop" selected="Model" closed="Library; Deliverables; Projects" rows="0 | section | Products | | 1; 1 | PRD | shop | | 42 | v; 2 | > | Goals and non-goals | |; 2 | v | Contexts | |; 3 | v | sales | |; 4 | v | Model | | 8; 5 | E | Cart | | approved | v; 6 | E | CartLine | | approved | -; 5 | VO | Money | | approved | -; 5 | E | Order | | approved | v; 6 | E | OrderLine | | approved | v; 7 | VO | OrderOption | | approved | -; 5 | EN | OrderStatus | | approved | -; 5 | E | Table | | approved | -; 4 | > | Use cases | |; 3 | > | guests | |; 3 | > | menu | |; 3 | > | payment | |; 2 | > | Design | |; 0 | section | Library | | 2; 0 | section | Deliverables | | 1; 0 | section | Projects | | 2"></win-spec-tree>
@@ -70,8 +70,8 @@ const ANATOMY = {
  "parts": {
   "win-frame": {
    "name": "Window/Frame",
-   "is": "The window: its header, with Back and Forward, the tip of each naming its key and saying, as Chrome does, that a click steps and a hold shows the history, the product of the page open, the buttons of the open questions, the problems, and the log, with their counts of the hub whole, and what the last read took; the activity bar, with Specifications Hub, its one view, and the gear of the Manage menu at its foot; the side bar; the editor; and the panel under it; a sash between the side bar and the editor, which a drag moves. In the warm look the editor is a rounded sheet on one ground.",
-   "does": "The window on a desktop: on the left, the activity bar, with Specifications Hub, its one view, and the gear of the Manage menu at its foot, then the side bar, with the tree of the hub whole, its worksets, and its search; on the right, the editor, the pages of items in tabs, with the breadcrumbs under them, and the panel under the editor when it is open, the open questions, the problems, or the log; over them, the header of the window, with Back and Forward, the product of the page open, and the buttons of the panel, their counts of the hub whole. The window opens as the last run left it for the specification, or at the Product page."
+   "is": "The window: its header, with Back and Forward, the tip of each naming its key and saying, as Chrome does, that a click steps and a hold shows the history, the name of the hub, whatever page is open, the buttons of the open questions, the problems, and the log, with their counts of the hub whole, and what the last read took; the activity bar, with Specifications Hub, its one view, and the gear of the Manage menu at its foot; the side bar; the editor; and the panel under it; a sash between the side bar and the editor, which a drag moves. In the warm look the editor is a rounded sheet on one ground.",
+   "does": "The window on a desktop: on the left, the activity bar, with Specifications Hub, its one view, and the gear of the Manage menu at its foot, then the side bar, with the tree of the hub whole, its worksets, and its search; on the right, the editor, the pages of items in tabs, with the breadcrumbs under them, and the panel under the editor when it is open, the open questions, the problems, or the log; over them, the header of the window, with Back and Forward, the name of the hub, and the buttons of the panel, their counts of the hub whole. The window opens as the last run left it for the specification, or at the Product page."
   },
   "win-worksets": {
    "name": "Window/Worksets",

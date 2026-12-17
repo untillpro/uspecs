@@ -44,6 +44,16 @@ The pinned tabs are together at the left, in the order they were pinned or dragg
   - [Maxim]
 - status: proposed
 
+### Tab-BR-4: A tab whose page is gone
+
+A tab whose page is gone while the window is open, its item deleted or renamed, as a switch of the branch does to many at once, closes, and opens again, as it was and in its place, when the page comes back while the window is still open.
+
+- upstreams:
+  - [Maxim]
+- status: approved
+
+When the tab closed is the active one, the tab used before it becomes active, or, with none left, the Product page of the first product opens ([Tab-BR-2]); a tab that comes back does not become active.
+
 [`Product`]: ../../hub/model/Product.md
 [`Item`]: ../../hub/model/Item.md
 [`Group`]: ../../hub/model/Group.md
@@ -54,3 +64,4 @@ The pinned tabs are together at the left, in the order they were pinned or dragg
 [`TabMode`]: TabMode.md
 [USPECSUI]: ../../../origins/USPECSUI.md
 [Maxim]: ../../../origins/Maxim.md
+[Tab-BR-2]: #tab-br-2-the-last-tab-stays

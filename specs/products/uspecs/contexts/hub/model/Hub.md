@@ -16,7 +16,7 @@ The specifications that a window opens, shown whole: its products, its Library, 
 
 ### Hub-BR-1: Its products
 
-The products of a hub are the folder opened, when it is a product; else its subfolders that are products; else those of its `products/`, as a repo of specifications has them, or, when that holds none, those of its `specs/products/`, as a repo of code has them beside its code; a folder that holds none opens as it is. // TODO([Maxim]): gap: what does the editor show when the hub has no product, as a new specifications hub, or a folder of anything else, where [UC-1] shows the Product page of the first product? Proposed: one page that says that there is no product here, with the folder, and the Library and the projects in the tree
+The products of a hub are the folder opened, when it is a product; else its subfolders that are products; else those of its `products/`, as a repo of specifications has them, or, when that holds none, those of its `specs/products/`, as a repo of code has them beside its code; a folder that holds none opens as it is. While the hub has no product, as a new specifications hub, or a folder of anything else, the editor shows, in place of the Product page of the first product ([UC-1]), one page that says that there is no product here, with the folder; the tree shows the Library and the projects, when the hub has them.
 
 - upstreams:
   - [USPECSUI]
@@ -38,6 +38,6 @@ The tree shows the Library of a specifications hub whatever its folder holds, so
 [`Library`]: Library.md
 [`Deliverable`]: Deliverable.md
 [`Project`]: Project.md
-[Maxim]: ../../../origins/Maxim.md
 [UC-1]: ../uc/UC-1.md
 [USPECSUI]: ../../../origins/USPECSUI.md
+[Maxim]: ../../../origins/Maxim.md

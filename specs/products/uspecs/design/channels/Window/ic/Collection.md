@@ -12,7 +12,7 @@ The page of a collection, a topic, or a Context, where the analyst reads what it
 ## Drawing
 
 ```html
-<win-frame product="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
+<win-frame hub="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
   <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
   <win-spec-tree product="shop" count="42" rows="0 | > | Goals and non-goals | | 2; 0 | v | Contexts | | 24; 1 | > | sales | | 14; 1 | > | payment | | 10; 0 | > | Design | | 6; 0 | GL | Glossary | | 8"></win-spec-tree>
