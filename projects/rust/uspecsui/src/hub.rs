@@ -46,8 +46,7 @@ pub fn home(folder: &Path) -> PathBuf {
     folder.to_path_buf()
 }
 
-/// The products of a home: the home itself when it is a product, or when it holds none, as any folder opened before; else its
-/// subfolders that are products.
+/// The products of a home: the home itself when it is a product; else its subfolders that are products, none when it holds none.
 pub fn products(home: &Path) -> Vec<PathBuf> {
     if let Some(config) = workspace::config_of(home) {
         let mut found = Vec::new();
@@ -60,8 +59,7 @@ pub fn products(home: &Path) -> Vec<PathBuf> {
     if is_product(home) {
         return vec![home.to_path_buf()];
     }
-    let found = product_folders(home);
-    if found.is_empty() { vec![home.to_path_buf()] } else { found }
+    product_folders(home)
 }
 
 /// The products read, each a model of its own, in the order of their names.

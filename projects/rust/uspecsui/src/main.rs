@@ -105,6 +105,9 @@ fn main() -> ExitCode {
     if list {
         attach_terminal();
         let products = hub::products(&root);
+        if products.is_empty() {
+            println!("no product in {}", root.display());
+        }
         for folder in &products {
             if products.len() > 1 {
                 println!("== {}", folder.file_name().map_or_else(String::new, |name| name.to_string_lossy().into_owned()));

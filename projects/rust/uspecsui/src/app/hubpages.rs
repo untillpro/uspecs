@@ -8,6 +8,7 @@ mod markup;
 mod owners;
 mod projects;
 
+pub(super) use markup::hub_plain;
 use markup::*;
 pub(super) use owners::*;
 use projects::*;

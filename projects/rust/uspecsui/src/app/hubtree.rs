@@ -6,8 +6,12 @@
 use super::*;
 use ws::{doc_name, LibraryKind, Project, RuleSet, Topic};
 
+mod found;
 mod library;
 mod projects;
+
+pub(super) use found::search_hub;
+use found::doc_lines;
 
 pub(super) use library::*;
 pub(super) use projects::*;
@@ -88,12 +92,13 @@ pub(super) fn hub_reveal(hub: &Hub, key: &str) -> Vec<String> {
 /// The rows under a project down to a folder or a file of it, by its path from its root: Architecture, each subsystem over the
 /// component whose path holds it most closely, the component, then the folder of that path and each folder below it down to the folder
 /// or the file, a folder opening itself too, as `--open` of one asks; Architecture alone when no component holds it, as a file at the
-/// root, a row under Architecture.
+/// root, a row under Architecture, and then each folder from the topmost that no component holds, a row there too.
 pub(super) fn entry_keys(project: &Project, path: &str, dir: bool) -> Vec<String> {
     let path = path.trim_end_matches('/');
     let architecture = format!("project/{}/architecture", project.name);
     let mut keys = vec![ws_key(&architecture)];
-    let Some((over, own)) = holder(project, path) else { return keys };
+    let loose = || project.loose.iter().map(String::as_str).find(|own| path == *own || path.starts_with(&format!("{own}/")));
+    let Some((over, own)) = holder(project, path).or_else(|| loose().map(|own| (Vec::new(), own))) else { return keys };
     keys.extend(over.iter().map(|one| ws_key(&format!("{architecture}/{}", one.name))));
     let names: Vec<&str> = path.split('/').collect();
     let upto = if dir { names.len() } else { names.len() - 1 };
@@ -167,6 +172,12 @@ pub(super) const PRODUCTS: &str = "products";
 pub(super) const DELIVERABLES: &str = "deliverables";
 pub(super) const PROJECTS: &str = "projects";
 
+/// Whether a star is kept on a part of a project, e.g. `@hub:project/shop/architecture/Server`, which has none.
+pub(super) fn of_part(key: &str) -> bool {
+    let project = key.strip_prefix(HUB_STAR).and_then(|page| page.strip_prefix("project/"));
+    project.is_some_and(|rest| rest.split('#').next().unwrap_or_default().contains('/'))
+}
+
 /// The star of a section, Products, Deliverables, or Projects, on its head.
 pub(super) fn section_star(state: State, name: &str, starred: bool) -> Element {
     star_button(state, Star::Hub(name.to_lowercase()), name, starred)
@@ -187,6 +198,12 @@ pub(super) struct HubView<'a> {
     /// searches by contents, which matches nothing else of the specifications hub.
     pub(super) files: Arc<search::FileFound>,
     pub(super) contents: bool,
+    /// By contents: what matches in the files of the specifications hub itself, by the keys of their pages, and the text searched.
+    pub(super) docs: Arc<HashMap<String, Found>>,
+    pub(super) searched: String,
+    /// The open questions and the problems of the rule sets and of the projects.
+    pub(super) questions: Counts,
+    pub(super) problems: Counts,
 }
 
 /// The keys of the pages of the specifications hub among keys of Starred or of a workset.
@@ -223,7 +240,12 @@ impl HubView<'_> {
         !self.text.is_empty() || self.contents
     }
 
-    /// Whether words hold the text of Names; by contents, nothing of the specifications hub but its files matches.
+    /// Whether a page of the specifications hub matches: its words, by names, or its text, by contents.
+    fn finds(&self, key: &str, words: &[&str]) -> bool {
+        self.hit(words) || self.docs.contains_key(key)
+    }
+
+    /// Whether words hold the text of Names; none does by contents, which `finds` tells by the page.
     fn hit(&self, words: &[&str]) -> bool {
         !self.contents && (self.text.is_empty() || words.iter().any(|word| word.to_lowercase().contains(&self.text)))
     }
@@ -232,23 +254,39 @@ impl HubView<'_> {
         self.files.of(&project.name)
     }
 
-    fn rule_hit(&self, rule: &ws::Rule) -> bool {
-        self.hit(&[&rule.id, &rule.name])
+    /// A rule, by the key of the page of what holds it, its rule set or its project.
+    fn rule_hit(&self, holder: &str, rule: &ws::Rule) -> bool {
+        self.finds(&format!("{holder}#{}", rule.id), &[&rule.id, &rule.name])
     }
 
-    fn topic_hits(&self, topic: &Topic) -> usize {
-        if self.hit(&[&topic.title]) { topic.rules.len().max(1) } else { topic.rules.iter().filter(|rule| self.rule_hit(rule)).count() }
+    fn topic_hits(&self, holder: &str, topic: &Topic) -> usize {
+        if self.hit(&[&topic.title]) { topic.rules.len().max(1) } else { topic.rules.iter().filter(|rule| self.rule_hit(holder, rule)).count() }
     }
 
-    fn set_hits(&self, set: &RuleSet) -> usize {
-        if self.hit(&[&set.name]) { set.rules().count().max(1) } else { set.topics.iter().map(|topic| self.topic_hits(topic)).sum() }
+    fn set_hits(&self, kind: &LibraryKind, set: &RuleSet) -> usize {
+        if self.hit(&[&set.name]) {
+            return set.rules().count().max(1);
+        }
+        let page = format!("library/{}/{}", kind.folder, set.name);
+        usize::from(self.docs.contains_key(&page)) + set.topics.iter().map(|topic| self.topic_hits(&page, topic)).sum::<usize>()
     }
 
     fn project_hits(&self, project: &Project) -> usize {
         if self.hit(&[&project.name]) {
             return 1;
         }
-        project.all_components().iter().filter(|component| self.hit(&[&component.name, &component.what])).count() + project.rules().filter(|rule| self.rule_hit(rule)).count()
+        let page = format!("project/{}", project.name);
+        let components = project.all_components().iter().filter(|component| self.component_hit(project, component)).count();
+        usize::from(self.docs.contains_key(&page)) + components + project.rules().filter(|rule| self.rule_hit(&page, rule)).count()
+    }
+
+    /// A component or a subsystem by itself: its name or what it does, by names, or the text of its file, by contents, when it has one.
+    fn component_hit(&self, project: &Project, component: &ws::Component) -> bool {
+        self.finds(&format!("project/{}/architecture/{}", project.name, component.name), &[&component.name, &component.what])
+    }
+
+    fn deliverable_hit(&self, doc: &ws::Doc) -> bool {
+        self.finds(&format!("deliverable/{}", doc_name(doc)), &[doc_name(doc), &doc.description])
     }
 
     /// Whether a row that opens by its key is open: always while searching, or while Starred only or a workset narrows the tree.
@@ -277,11 +315,11 @@ impl HubView<'_> {
 
     /// The rows that match, of the sections of the specifications hub.
     pub(super) fn matches(&self) -> usize {
-        if self.text.is_empty() {
+        if !self.searching() {
             return 0;
         }
-        let library: usize = self.workspace.library.as_ref().map_or(0, |library| library.kinds.iter().flat_map(|kind| kind.sets.iter()).map(|set| self.set_hits(set)).sum());
-        let deliverables = self.workspace.deliverables.iter().filter(|doc| self.hit(&[doc_name(doc), &doc.description])).count();
+        let library: usize = self.workspace.library.as_ref().map_or(0, |library| library.kinds.iter().flat_map(|kind| kind.sets.iter().map(move |set| self.set_hits(kind, set))).sum());
+        let deliverables = self.workspace.deliverables.iter().filter(|doc| self.deliverable_hit(doc)).count();
         let projects: usize = self.workspace.projects.iter().map(|project| self.project_hits(project)).sum();
         library + deliverables + projects
     }
@@ -386,6 +424,14 @@ fn ws_row_menu(
     let twisty = toggle.as_ref().map(|(_, open)| if *open { "twisty-open" } else { "twisty" });
     let on_twisty = switch.clone();
     let title = if name.is_empty() { id.to_string() } else { format!("{id}: {name}") };
+    // The row of a rule set or of a project counts the open questions and the problems under it, as that of a product does
+    let (questions, problems) = match &target {
+        Some(Page::Hub(page)) => (
+            view.questions.get(page).map(|(count, spec)| question_count(state, *count, spec)),
+            view.problems.get(page).map(|(count, spec)| problem_count(state, *count, spec)),
+        ),
+        _ => (None, None),
+    };
     rsx! {
         div {
             key: "{key}",
@@ -417,6 +463,8 @@ fn ws_row_menu(
             span { class: "nm", "{name}" }
             if !note.is_empty() { span { class: "cmp", "{note}" } }
             span { class: "end",
+                if let Some(questions) = questions { {questions} }
+                if let Some(problems) = problems { {problems} }
                 if let Some(count) = count { span { class: "sh-count", "{count}" } }
                 if !status.is_empty() { span { class: "sh-dot {tone}", title: "{status}" } }
                 if let Some(fold) = fold { {fold} }

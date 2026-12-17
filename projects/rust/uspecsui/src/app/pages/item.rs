@@ -17,7 +17,8 @@ pub(in crate::app) fn home(model: &Model, state: State, gone: Option<&str>) -> E
     let from = model.product.as_ref().map_or(0, |product| product.file);
     let glossary_file = model.glossary.as_ref().map_or(0, |glossary| glossary.file);
     let root = model.root.display().to_string();
-    let problem_count = model.problems.len();
+    let own_problems = product_problems(model);
+    let problem_count = own_problems.len();
     let todos: Vec<(usize, String)> = model.items.iter().enumerate().flat_map(|(index, item)| item.todos.iter().map(move |todo| (index, todo.text.clone()))).collect();
     // Then those of the terms of the glossary, each by its term and its place among the marks of the term
     let term_todos: Vec<(usize, usize, String)> = model
@@ -37,7 +38,7 @@ pub(in crate::app) fn home(model: &Model, state: State, gone: Option<&str>) -> E
     let problems = rsx! {
         if problem_count == 0 { p { class: "status", "None." } }
         ul { class: "plain",
-            for position in 0..problem_count { {problem_line(model, state, position, true)} }
+            for position in own_problems { {problem_line(model, state, position, true)} }
         }
     };
     let questions = rsx! {

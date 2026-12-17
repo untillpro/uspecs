@@ -73,7 +73,7 @@ pub(super) fn tab_label(hub: &Hub, page: &Page) -> (Element, String, String) {
         return hub_label(hub, key);
     }
     let Some(model) = shown_product(hub, page) else {
-        return (rsx! {}, String::new(), String::new());
+        return (rsx! {}, "No product".to_string(), format!("{} has no product", hub_name(hub)));
     };
     let product = product_title(model);
     match page {

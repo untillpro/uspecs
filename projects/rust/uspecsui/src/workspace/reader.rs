@@ -60,11 +60,9 @@ fn files_under(folder: &Path, depth: usize) -> Vec<PathBuf> {
     files
 }
 
-fn read_library(root: &Path, folder: &str, config: &Config) -> Option<Library> {
+/// The Library, with its kinds and their defaults, empty, while its folder is empty or not there.
+fn read_library(root: &Path, folder: &str, config: &Config) -> Library {
     let path = root.join(folder);
-    if !path.is_dir() {
-        return None;
-    }
     let mut kinds = Vec::new();
     for (kind, title, code, all) in LIBRARY_KINDS {
         let (sets, _) = entries(&path.join(kind));
@@ -77,13 +75,45 @@ fn read_library(root: &Path, folder: &str, config: &Config) -> Option<Library> {
         kinds.push(LibraryKind { folder: kind.to_string(), title: title.to_string(), code: code.to_string(), sets });
     }
     let origins = files_under(&path.join("origins"), 8).iter().filter_map(|file| read(root, file)).collect();
-    Some(Library { folder: folder.to_string(), index: read(root, &path.join("_index.md")), kinds, origins, taker: taker_of(root, config) })
+    Library { folder: folder.to_string(), index: read(root, &path.join("_index.md")), kinds, origins, taker: taker_of(root, config) }
 }
 
 /// What the scope of a project holds at its root: its folders, each ending in `/`, then its files.
 fn scope_of(matcher: &Scope) -> Vec<String> {
     let Ok(entries) = list_dir(matcher, "") else { return Vec::new() };
     entries.into_iter().map(|entry| if entry.dir { format!("{}/", entry.name) } else { entry.name }).collect()
+}
+
+/// The folders of the scope of a project that no component holds, the topmost of each: a folder over the path of a component is looked
+/// into, and one under it is its own.
+fn loose_of(matcher: &Scope, components: &[Component]) -> Vec<String> {
+    fn paths<'a>(components: &'a [Component], found: &mut Vec<&'a str>) {
+        for component in components {
+            found.extend(component.paths.iter().map(|path| path.trim_start_matches("./").trim_end_matches('/')));
+            paths(&component.parts, found);
+        }
+    }
+    fn walk(matcher: &Scope, dir: &str, owned: &[&str], found: &mut Vec<String>) {
+        for entry in list_dir(matcher, dir).unwrap_or_default().into_iter().filter(|entry| entry.dir) {
+            let path = if dir.is_empty() { entry.name } else { format!("{dir}/{}", entry.name) };
+            if owned.iter().any(|own| path == *own || path.starts_with(&format!("{own}/"))) {
+                continue;
+            }
+            if owned.iter().any(|own| own.starts_with(&format!("{path}/"))) {
+                walk(matcher, &path, owned, found);
+            } else {
+                found.push(path);
+            }
+        }
+    }
+    let mut owned = Vec::new();
+    paths(components, &mut owned);
+    let mut found = Vec::new();
+    // A component at the root holds every folder
+    if !owned.iter().any(|own| own.is_empty() || *own == ".") {
+        walk(matcher, "", &owned, &mut found);
+    }
+    found
 }
 
 /// The paths of a line of a component, the words in backticks before what it does.
@@ -147,13 +177,15 @@ fn read_project(root: &Path, file: &Path) -> Option<Project> {
         .filter(|set| set.rules().next().is_some())
         .collect();
     let part_owners = part_owners(&doc.part_owners);
-    Some(Project { name, doc, folder, root: project_root, matcher, scope, components, part_owners, own })
+    let loose = loose_of(&matcher, &components);
+    let issues = entries(&file.with_file_name("issues")).1.iter().filter_map(|issue| read(root, issue)).collect();
+    Some(Project { name, doc, folder, root: project_root, matcher, scope, components, part_owners, own, loose, issues })
 }
 
 /// Reads the specifications hub at a root.
 pub fn read_workspace(root: &Path) -> Option<Workspace> {
     let config = config_of(root)?;
-    let library = config.library.as_deref().and_then(|folder| read_library(root, folder, &config));
+    let library = config.library.as_deref().map(|folder| read_library(root, folder, &config));
     let mut deliverables = Vec::new();
     for folder in &config.deliverables {
         let (_, files) = entries(&root.join(folder));
@@ -170,7 +202,9 @@ pub fn read_workspace(root: &Path) -> Option<Workspace> {
     }
     projects.sort_by(|a, b| a.name.cmp(&b.name));
     let name = root.file_name().map_or_else(String::new, |name| name.to_string_lossy().into_owned());
-    Some(Workspace { root: root.to_path_buf(), name, config, library, deliverables, projects })
+    let mut workspace = Workspace { root: root.to_path_buf(), name, config, library, deliverables, projects, marks: Vec::new(), problems: Vec::new() };
+    workspace.marks = marks(&workspace);
+    Some(workspace)
 }
 
 #[cfg(test)]

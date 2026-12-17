@@ -55,8 +55,8 @@ pub(super) fn PageMenu() -> Element {
     if let MenuOn::Questions(questions) = &menu.on {
         return questions_menu(controls, &menu, questions);
     }
-    let can_go_back = !state.back.read().is_empty();
-    let can_go_forward = !state.forward.read().is_empty();
+    let can_go_back = !state.reach(Direction::Back).is_empty();
+    let can_go_forward = !state.reach(Direction::Forward).is_empty();
     let (back, forward) = (HISTORY_KEYS.back, HISTORY_KEYS.forward);
     // A tab closes, as its × does, but the last one; the others, or those to its right, close while any of them is not pinned
     let pins: Vec<bool> = state.tabs.read().iter().map(|tab| tab.pinned).collect();

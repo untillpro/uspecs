@@ -105,12 +105,16 @@ impl State {
 
     /// Opens every section and path of a page, so that what the panel or the search picks on it is drawn.
     pub(super) fn unfold_page(mut self, page: &Page) {
-        let Page::Item(key) = page else { return };
+        let (Page::Item(key) | Page::Hub(key)) = page else { return };
         let prefix = format!("{key}#");
         // A row of a list folded until it is opened is held once it is, and stays as it is, as no item of the page is picked in it
         let folds = |held: &String| held.starts_with(&prefix) && !held.ends_with(FOLDED_FIRST);
         if self.sections.peek().iter().any(folds) {
             self.sections.write().retain(|held| !folds(held));
+        }
+        // The Parts of a project or of a subsystem, folded until opened, hold a line that the panel or the search may pick
+        if matches!(page, Page::Hub(_)) {
+            self.set_folded(&format!("{}{FOLDED_FIRST}", fold_key(key, "sec-parts")), false);
         }
     }
 }

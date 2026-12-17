@@ -188,16 +188,26 @@ fn read(path: &Path) -> Option<Map<String, Value>> {
     }
 }
 
-/// Saves the settings, keeping the keys of the file that uspecsui does not know; a temporary file is renamed over `settings.json`, so
+/// Saves the settings that differ from those before, keeping every other key of the file, so that a setting which another run saved
+/// meanwhile stays, and those that uspecsui does not know; a temporary file is renamed over `settings.json`, so
 /// that a crash never leaves half a file, and a failure is logged.
-pub fn save(settings: Settings) {
+pub fn save(before: Settings, settings: Settings) {
     let Some(path) = path() else { return };
     let Some(dir) = path.parent() else { return };
     let mut map = read(&path).unwrap_or_default();
-    map.insert("look".into(), settings.look.key().into());
-    map.insert("appearance".into(), settings.appearance.key().into());
-    map.insert("folder_icons".into(), settings.folder_icons.key().into());
-    map.insert("zoom".into(), settings.zoom.percent().into());
+    let keys = |settings: Settings| -> [(&str, Value); 4] {
+        [
+            ("look", settings.look.key().into()),
+            ("appearance", settings.appearance.key().into()),
+            ("folder_icons", settings.folder_icons.key().into()),
+            ("zoom", settings.zoom.percent().into()),
+        ]
+    };
+    for ((key, value), (_, was)) in keys(settings).into_iter().zip(keys(before)) {
+        if value != was {
+            map.insert(key.into(), value);
+        }
+    }
     let Ok(text) = serde_json::to_string_pretty(&Value::Object(map)) else { return };
     let temp = dir.join(format!("settings.{}.tmp", std::process::id()));
     if let Err(error) = std::fs::create_dir_all(dir).and_then(|()| std::fs::write(&temp, text)).and_then(|()| std::fs::rename(&temp, &path)) {

@@ -1,4 +1,4 @@
-//! The header of the window, with Back and Forward, the product shown, and the buttons of the panel; and the activity bar at its left.
+//! The header of the window, with Back and Forward, the name of the hub, the buttons of the panel, and the counts of the hub; and the activity bar at its left.
 
 use super::*;
 
@@ -38,11 +38,7 @@ pub(super) const HOLD: Duration = Duration::from_millis(500);
 pub(super) fn HistoryButton(direction: Direction) -> Element {
     let state = use_context::<State>();
     let controls = use_context::<Controls>();
-    let stack = match direction {
-        Direction::Back => state.back,
-        Direction::Forward => state.forward,
-    };
-    let empty = stack.read().is_empty();
+    let empty = state.reach(direction).is_empty();
     let (name, key, way) = match direction {
         Direction::Back => ("Back", HISTORY_KEYS.back, "back"),
         Direction::Forward => ("Forward", HISTORY_KEYS.forward, "forward"),
@@ -89,7 +85,7 @@ pub(super) fn HistoryButton(direction: Direction) -> Element {
                     event.stop_propagation();
                     return;
                 }
-                state.go(direction, 1);
+                state.step(direction);
             },
             oncontextmenu: move |event| {
                 event.prevent_default();
@@ -102,7 +98,7 @@ pub(super) fn HistoryButton(direction: Direction) -> Element {
 }
 
 /// The list of the history, Back or Forward, under its button: the pages that way, the nearest first, each with its mark and its label,
-/// as its tab names it; a click goes there in one move.
+/// as its tab names it, but those that are gone; a click goes there in one move.
 #[component]
 pub(super) fn HistoryMenu() -> Element {
     let state = use_context::<State>();
@@ -117,14 +113,14 @@ pub(super) fn HistoryMenu() -> Element {
         Direction::Back => state.back,
         Direction::Forward => state.forward,
     };
-    let entries: Vec<Element> = stack
-        .read()
-        .iter()
-        .rev()
-        .enumerate()
-        .map(|(at, entry)| {
+    let stack = stack.read();
+    let entries: Vec<Element> = state
+        .reach(direction)
+        .into_iter()
+        .map(|steps| {
+            let entry = &stack[stack.len() - steps];
             let (mark, label, title) = tab_label(&hub, &entry.page);
-            // A page whose product went is named by its key
+            // A page with no label of its own is named by its key
             let label = if label.is_empty() {
                 let (Page::Product(key) | Page::Item(key) | Page::Collection(key) | Page::Hub(key)) = &entry.page;
                 key.clone()
@@ -133,11 +129,11 @@ pub(super) fn HistoryMenu() -> Element {
             };
             rsx! {
                 button {
-                    key: "{at}",
+                    key: "{steps}",
                     title: "{title}",
                     onclick: move |_| {
                         controls.close_menus();
-                        state.go(direction, at + 1);
+                        state.go(direction, steps);
                     },
                     {mark}
                     span { "{label}" }
@@ -155,31 +151,31 @@ pub(super) fn HistoryMenu() -> Element {
     }
 }
 
+/// The counts of the hub, at the right of the header: its products, with their items, and, in a specifications hub, its deliverables and
+/// its projects, then its problems and its open questions, and what the last read of its products took.
+fn totals(hub: &Hub, problems: usize, todos: usize) -> String {
+    let counted = |count: usize, one: &str| if count == 1 { format!("1 {one}") } else { format!("{count} {one}s") };
+    let mut parts = vec![counted(hub.products.len(), "product"), counted(hub.products.iter().map(|model| model.items.len()).sum(), "item")];
+    if let Some(workspace) = &hub.workspace {
+        parts.push(counted(workspace.deliverables.len(), "deliverable"));
+        parts.push(counted(workspace.projects.len(), "project"));
+    }
+    parts.push(counted(problems, "problem"));
+    parts.push(format!("{todos} TODO"));
+    let (files, parsed): (usize, usize) = hub.products.iter().fold((0, 0), |(files, parsed), model| (files + model.stats.files, parsed + model.stats.parsed));
+    let millis = hub.products.iter().map(|model| model.stats.millis).fold(0.0, |sum, millis| sum + millis);
+    parts.push(format!("{}, {parsed} read in {millis:.0} ms", counted(files, "file")));
+    parts.join(" · ")
+}
+
 #[component]
 pub(super) fn Header() -> Element {
     let state = use_context::<State>();
     let hub = (*state.hub.read()).clone();
-    // The product shown names the header, and its title opens its Product page; the counts are its own
-    let page = state.page.read().clone();
-    let shown = hub.as_ref().and_then(|hub| shown_product(hub, &page));
-    let title = shown.and_then(|model| model.product.as_ref()).map_or("uspecsui".to_string(), |product| product.title.clone());
-    let product = shown.map(|model| name_of(model)).unwrap_or_default();
-    let summary = match shown {
-        Some(model) => format!(
-            "{} items · {} problems · {} TODO · {} files, {} read in {:.0} ms",
-            model.items.len(),
-            model.problems.len(),
-            model.todo_count(),
-            model.stats.files,
-            model.stats.parsed,
-            model.stats.millis
-        ),
-        None => "Reading...".to_string(),
-    };
-    // The counts of the panel are of the hub whole, as the panel lists every product
-    let (todos, problems) = hub.as_ref().map_or((0, 0), |hub| {
-        (hub.products.iter().map(|model| model.todo_count()).sum(), hub.products.iter().map(|model| model.problems.len()).sum())
-    });
+    // The hub names the header, whatever page is open, and every count is of the hub whole, as the panel lists it
+    let name = hub.as_ref().map(|hub| hub_name(hub)).unwrap_or_default();
+    let (todos, problems) = hub.as_ref().map_or((0, 0), |hub| (hub_todos(hub), hub_problems(hub)));
+    let summary = hub.as_ref().map_or_else(|| "Reading...".to_string(), |hub| totals(hub, problems, todos));
     let mut panel = state.panel;
     let open = *panel.read();
     let todo_class = if open == Some(Tab::Todo) { "sh-btn sm on" } else { "sh-btn sm" };
@@ -190,7 +186,7 @@ pub(super) fn Header() -> Element {
         header {
             HistoryButton { direction: Direction::Back }
             HistoryButton { direction: Direction::Forward }
-            a { class: "product", title: "The product of the page open", onclick: move |event| state.click(&event, Page::Product(product.clone())), "{title}" }
+            span { class: "product", title: "The hub: the folder of its repository", "{name}" }
             button {
                 class: "{todo_class}",
                 title: "The open questions, the // TODO marks, in the panel at the bottom",

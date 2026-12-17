@@ -100,6 +100,13 @@ impl Filter {
         listed(&self.starred, within.starred) && listed(&self.workset, within.workset)
     }
 
+    /// Whether the name of a group, a collection or a topic, holds the text, by names, so that its row shows; with Starred only or a
+    /// workset, `within` one that shows whole. A Context is an item, which `matches` finds, and a product has no name to find here.
+    pub(super) fn names(&self, group: &Group, within: Within) -> bool {
+        let named = self.by == SearchBy::Names && !self.text.is_empty() && group.head.is_none() && !group.key.starts_with(PRODUCT_KEY);
+        named && group.title.to_lowercase().contains(&self.text) && (self.starred.is_none() || within.starred) && (self.workset.is_none() || within.workset)
+    }
+
     /// What matches the search by contents in an item of a product, if anything.
     pub(super) fn found_in(&self, product: &str, index: usize) -> Option<&Found> {
         self.found.get(product).and_then(|found| found.get(&index))
@@ -463,19 +470,40 @@ pub(super) fn total(group: &Group) -> usize {
     group.rows.len() + group.children.iter().map(total).sum::<usize>()
 }
 
-/// The items of a group that the filter shows, and whether the group shows: with an item that shows, with its Context matching, or,
-/// with no text, whole, as a group starred, with Starred only, or in the workset shown is; `within` such a group, every item matches.
-pub(super) fn visible(view: &View, group: &Group, within: Within) -> (usize, bool) {
+/// What the filter shows of a group: its items, at any depth; the groups that match by themselves, it and those within it, a Context as
+/// an item and any other by its name; and whether it shows at all.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(super) struct Visible {
+    pub(super) items: usize,
+    pub(super) groups: usize,
+    pub(super) shown: bool,
+}
+
+/// What the filter shows of a group, which shows with an item that shows, matching by itself, or, with no text, whole, as a group
+/// starred, with Starred only, or in the workset shown is; `within` such a group, every item matches.
+pub(super) fn visible(view: &View, group: &Group, within: Within) -> Visible {
     let within = view.filter.inner(group, within);
     let matches = |index: usize| view.filter.matches(view.model, view.product, index, within);
-    let mut count = group.rows.iter().filter(|&&index| matches(index)).count();
-    let mut shown = count > 0 || group.head.is_some_and(matches) || view.filter.whole(within);
+    let items = group.rows.iter().filter(|&&index| matches(index)).count();
+    let own = group.head.is_some_and(matches) || view.filter.names(group, within);
+    let mut found = Visible { items, groups: usize::from(own), shown: items > 0 || own || view.filter.whole(within) };
     for child in &group.children {
-        let (more, child_shown) = visible(view, child, within);
-        count += more;
-        shown |= child_shown;
+        let under = visible(view, child, within);
+        found.items += under.items;
+        found.groups += under.groups;
+        found.shown |= under.shown;
     }
-    (count, shown)
+    found
+}
+
+/// The filter of the tree, as its search, Starred only, and the workset shown set it.
+pub(super) fn tree_filter(state: State) -> Filter {
+    let by = *state.search_by.read();
+    // By contents, the text last searched, so that a key typed builds the tree again only once its search ends
+    let typed = if by == SearchBy::Names { state.filter.read().clone() } else { state.found_for.read().clone() };
+    let starred = (*state.starred_only.read()).then(|| (state.stars.read().clone(), state.star_groups.read().clone()));
+    let workset = state.worksets.read().shown().map(|set| (set.items.iter().cloned().collect(), set.groups.iter().cloned().collect()));
+    Filter { text: typed.to_lowercase(), by, found: state.found.read().clone(), starred, workset }
 }
 
 #[cfg(test)]

@@ -27,7 +27,7 @@ pub(super) fn PageView() -> Element {
         Page::Hub(key) => return hub_page(&hub, state, key),
     };
     let Some(model) = shown_product(&hub, &page).cloned() else {
-        return rsx! { p { class: "status", "No product in this folder." } };
+        return no_product(&hub);
     };
     match &page {
         Page::Product(_) => home(&model, state, None),
@@ -41,6 +41,26 @@ pub(super) fn PageView() -> Element {
         Page::Collection(_) if local == GLOSSARY && model.glossary.is_some() => rsx! { GlossaryPage { product: name_of(&model) } },
         Page::Collection(_) => collection_page(&model, state, local),
         Page::Hub(_) => rsx! {},
+    }
+}
+
+/// The page of a hub with no product, in place of the Product page of its first product: that there is none, and where one would be.
+fn no_product(hub: &Hub) -> Element {
+    let root = hub.workspace.as_ref().map(|workspace| workspace.root.clone()).or_else(|| crate::ROOT.get().cloned()).unwrap_or_default();
+    let folder = root.display().to_string();
+    let named = hub.workspace.as_ref().map(|workspace| workspace.config.products.join(", "));
+    rsx! {
+        article {
+            h1 { "No product here" }
+            p { class: "sh-desc", "There is no product in " code { "{folder}" } "." }
+            p {
+                match named {
+                    Some(named) if !named.is_empty() => rsx! { "The products of this specifications hub go in " code { "{named}" } ", as its " code { "hub.yml" } " names it: a folder each, with an " code { "_index.md" } " and its collections, such as " code { "goals/" } "." },
+                    Some(_) => rsx! { "The " code { "hub.yml" } " of this specifications hub names no folder of products." },
+                    None => rsx! { "A product is a folder with an " code { "_index.md" } " and its collections, such as " code { "goals/" } ": the folder opened, one right in it, or one in its " code { "products/" } " or its " code { "specs/products/" } "." },
+                }
+            }
+        }
     }
 }
 

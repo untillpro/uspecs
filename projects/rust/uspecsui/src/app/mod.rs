@@ -31,10 +31,12 @@ use crate::workspace::{self as ws, Workspace};
 mod bars;
 mod body;
 mod contradictions;
+mod controls;
 mod diagrams;
 mod drawing;
 mod er;
 mod glossary;
+mod gone;
 mod hubpages;
 mod hubtree;
 mod files;
@@ -47,6 +49,7 @@ mod progress;
 mod saved;
 mod sections;
 mod session;
+mod shown;
 mod tabs;
 mod tree;
 mod usecase;
@@ -57,11 +60,13 @@ mod zoom;
 use bars::*;
 use body::*;
 use contradictions::*;
+use controls::*;
 use diagrams::*;
 use drawing::*;
 use er::*;
 use files::*;
 use glossary::*;
+use gone::*;
 use hubpages::*;
 use hubtree::*;
 use links::*;
@@ -72,6 +77,7 @@ use progress::*;
 use saved::*;
 use sections::*;
 use session::*;
+use shown::*;
 use tabs::*;
 use tree::*;
 use usecase::*;
@@ -248,9 +254,19 @@ fn product_of(page: &Page) -> &str {
     }
 }
 
-/// Whether a page is still in the hub: its product, its item, or its folder, group, or Feature.
+/// The name of the hub, the name of the folder of its repository, or of the folder opened, as the line of the hub in the tree shows it.
+fn hub_name(hub: &Hub) -> String {
+    hub.workspace.as_ref().map_or_else(
+        || crate::ROOT.get().and_then(|root| root.file_name()).map_or_else(String::new, |name| name.to_string_lossy().into_owned()),
+        |workspace| workspace.name.clone(),
+    )
+}
+
+/// Whether a page is still in the hub: its product, its item, or its folder, group, or Feature; of a hub with no product, the page that
+/// says so, in place of the Product page of its first product.
 fn exists(hub: &Hub, page: &Page) -> bool {
     match page {
+        Page::Product(name) if name.is_empty() && hub.products.is_empty() => true,
         Page::Product(name) => hub.product(name).is_some(),
         Page::Item(key) => hub.item(key).is_some(),
         Page::Hub(key) => hub.workspace.as_ref().is_some_and(|workspace| workspace.place(key).is_some()),

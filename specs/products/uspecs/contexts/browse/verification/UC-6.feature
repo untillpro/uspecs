@@ -1,6 +1,6 @@
 Feature: Go back or forward
 
-  @SC-12 @approved @UC-6-main
+  @SC-12 @approved @implemented @UC-6-main
   Scenario: Back returns to the page before, where it was left
     Given the analyst scrolled shop:UC-3 to its paths, then Ctrl+clicked the entity Payment
     When the analyst presses the key Back of the system, ⌘[ on macOS or Alt+Left elsewhere

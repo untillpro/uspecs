@@ -80,15 +80,20 @@ pub(in crate::app) fn Browser() -> Element {
         listed: listed.clone(),
         files: if filter.text.is_empty() { Arc::default() } else { file_found.clone() },
         contents,
+        docs: if contents { state.found_docs.read().clone() } else { Arc::default() },
+        searched: filter.text.clone(),
+        questions: spec_counts(&hub, workspace.marks.iter().map(|mark| &mark.spec)),
+        problems: spec_counts(&hub, workspace.problems.iter().map(|one| &one.spec)),
     });
     // The count at the end of the box: the rows that match, by names; the matches and the items, by contents
     let mut rows = 0;
     let mut shown = false;
     for (view, group) in views.iter().zip(&groups) {
-        let (more, any) = visible(view, group, Within::default());
-        rows += more;
-        shown |= any;
+        let found = visible(view, group, Within::default());
+        rows += found.items + found.groups;
+        shown |= found.shown;
     }
+    let products_shown = !models.is_empty() && (!filtering || shown);
     let hub_rows = hub_view.as_ref().map_or(0, HubView::matches);
     let (files, lines) = if hub_view.is_some() && !filter.text.is_empty() { (file_found.files(), file_found.lines()) } else { (0, 0) };
     shown |= hub_rows > 0 || files > 0;
@@ -101,7 +106,9 @@ pub(in crate::app) fn Browser() -> Element {
         SearchBy::Names if files > 0 => format!("{} · {files}{more} {files_words}", rows + hub_rows),
         SearchBy::Names => format!("{}", rows + hub_rows),
         SearchBy::Contents => {
-            let matches: usize = filter.found.values().map(|found| found.values().map(|found| found.matches(&filter.text)).sum::<usize>()).sum();
+            let docs = hub_view.iter().flat_map(|view| view.docs.values());
+            let matches: usize = filter.found.values().flat_map(|found| found.values()).chain(docs).map(|found| found.matches(&filter.text)).sum();
+            let rows = rows + hub_rows;
             // The files of a specifications hub alone, as a product alone has no projects
             if hub_view.is_some() { format!("{matches} in {rows} items · {lines}{more} in {files} {files_words}") } else { format!("{matches} in {rows} items") }
         }
@@ -116,10 +123,7 @@ pub(in crate::app) fn Browser() -> Element {
     let empty_set = shown_set.as_ref().filter(|set| set.items.is_empty() && set.groups.is_empty()).map(|set| set.name.clone());
     // The folder icons, muted, or coloured by their realm, as an icon theme colours the types of files
     let tree_class = if state.settings.read().folder_icons == FolderIcons::Realm { "sh-tree tint" } else { "sh-tree" };
-    let hub_name = hub.workspace.as_ref().map_or_else(
-        || crate::ROOT.get().and_then(|root| root.file_name()).map_or_else(String::new, |name| name.to_string_lossy().into_owned()),
-        |workspace| workspace.name.clone(),
-    );
+    let hub_name = hub_name(&hub);
     let products_open = (filtering || !is_shut(&expanded, &section_key("Products"))) && !models.is_empty();
     // Collapse on the head of Products: every product and every group of one closed
     let products_fold = (products_open && !filtering).then(|| fold_button(state, &expanded, None, std::iter::once(PRODUCT_KEY.to_string()).chain(names.iter().map(|name| format!("{name}:"))).collect(), false, "Products")).flatten();
@@ -143,7 +147,13 @@ pub(in crate::app) fn Browser() -> Element {
                 class: "{only_class}",
                 title: "Starred only: the items starred, and the groups starred, whole, with the groups that hold them",
                 aria_label: "Starred only",
-                onclick: move |_| only.set(!starred_only),
+                // One of the two is on at a time: Starred only closes the workset shown
+                onclick: move |_| {
+                    if !starred_only {
+                        show(state, None);
+                    }
+                    only.set(!starred_only);
+                },
                 {icon(if starred_only { "star-filled" } else { "star" })}
             }
             WorksetBar {}
@@ -185,7 +195,7 @@ pub(in crate::app) fn Browser() -> Element {
                         }
                     }
                 }
-                if !models.is_empty() && (!filtering || rows > 0) {
+                if products_shown {
                     div { class: "group",
                         {section_head(state, "Products", models.len(), products_open, None, false, rsx! { if let Some(fold) = products_fold { {fold} } {section_star(state, "Products", stars.contains(&format!("{HUB_STAR}{PRODUCTS}")))} })}
                         {product_rows.into_iter()}

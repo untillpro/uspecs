@@ -240,6 +240,22 @@ fn glossary(model: &mut Model, files: &[(String, Arc<Parsed>)]) {
     model.problems.extend(problems);
 }
 
+impl Model {
+    /// Adds problems found outside its own reading, as the checks of its hub find them, each by its file from the root of the product.
+    pub fn add_problems(&mut self, problems: impl IntoIterator<Item = Problem>) {
+        let count = self.problems.len();
+        for problem in problems {
+            if !self.problems.contains(&problem) {
+                self.problems.push(problem);
+            }
+        }
+        if self.problems.len() > count {
+            self.problems.sort_by(|a, b| (&a.file, a.line).cmp(&(&b.file, b.line)));
+            self.problem_items = problem_items(self);
+        }
+    }
+}
+
 /// The item whose lines hold each problem: the one with the fewest lines, as a step is within its path, and a path within its use case.
 fn problem_items(model: &Model) -> Vec<Option<usize>> {
     let mut by_file: HashMap<&str, Vec<usize>> = HashMap::new();

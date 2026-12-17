@@ -9,7 +9,7 @@ pub(in crate::app) fn product_row(view: &View, group: &Group) -> Element {
     let state = view.state;
     let model = view.model;
     let filtering = view.filter.active();
-    let (count, shown) = if filtering { visible(view, group, Within::default()) } else { (total(group), true) };
+    let Visible { items: count, shown, .. } = if filtering { visible(view, group, Within::default()) } else { Visible { items: total(group), groups: 0, shown: true } };
     if !shown {
         return rsx! {};
     }
@@ -25,8 +25,9 @@ pub(in crate::app) fn product_row(view: &View, group: &Group) -> Element {
     let glossary = (open && !filtering).then(|| glossary_row(model, state, view.page)).flatten();
     let controls = consume_context::<Controls>();
     let pointed = target.clone();
-    let (todos, problems) = (model.todo_count(), model.problems.len());
-    let (todo_product, problem_product) = (view.product.to_string(), view.product.to_string());
+    let (todos, problems) = (product_todos(model), product_problems(model).len());
+    // What its lines in the panel start with
+    let spec = state.hub.peek().as_ref().map_or_else(String::new, |hub| spec_name(hub, "product", view.product));
     let fold = (!filtering && open).then(|| fold_button(state, view.expanded, Some(key.clone()), vec![format!("{}:", view.product)], false, &title)).flatten();
     rsx! {
         div { key: "{key}", class: "group",
@@ -47,26 +48,10 @@ pub(in crate::app) fn product_row(view: &View, group: &Group) -> Element {
                 span { class: "nm pri", "{title}" }
                 span { class: "end",
                     if todos > 0 {
-                        span {
-                            class: "sh-count warning mark",
-                            title: "{todos} open questions: a click lists them in the panel",
-                            onclick: move |event| {
-                                event.stop_propagation();
-                                show_in_panel(state, Tab::Todo, &todo_product);
-                            },
-                            "?{todos}"
-                        }
+                        {question_count(state, todos, &spec)}
                     }
                     if problems > 0 {
-                        span {
-                            class: "sh-count danger mark",
-                            title: "{problems} problems: a click lists them in the panel",
-                            onclick: move |event| {
-                                event.stop_propagation();
-                                show_in_panel(state, Tab::Problems, &problem_product);
-                            },
-                            "!{problems}"
-                        }
+                        {problem_count(state, problems, &spec)}
                     }
                     span { class: "sh-count", "{count}" }
                     if let Some(fold) = fold { {fold} }
@@ -79,6 +64,23 @@ pub(in crate::app) fn product_row(view: &View, group: &Group) -> Element {
                 }
                 if let Some(glossary) = glossary { {glossary} }
             }
+        }
+    }
+}
+
+/// The count of the open questions of a row of the tree, `?2`: a click lists them in the panel, whose filter names `spec`, what their
+/// lines start with.
+pub(in crate::app) fn question_count(state: State, count: usize, spec: &str) -> Element {
+    let spec = spec.to_string();
+    rsx! {
+        span {
+            class: "sh-count warning mark",
+            title: "{count} open questions: a click lists them in the panel",
+            onclick: move |event| {
+                event.stop_propagation();
+                show_in_panel(state, Tab::Todo, &spec);
+            },
+            "?{count}"
         }
     }
 }
@@ -128,7 +130,7 @@ pub(in crate::app) fn product_title(model: &Model) -> String {
 /// Whether a group shows, with no filter or with a match in it: the rows of the groups that do not are left out of the list of their
 /// siblings, and not drawn as nothing, as the groups drawn are keyed and Dioxus allows no list that mixes keyed and unkeyed nodes.
 pub(in crate::app) fn group_shown(view: &View, group: &Group, within: Within) -> bool {
-    !view.filter.active() || visible(view, group, within).1
+    !view.filter.active() || visible(view, group, within).shown
 }
 
 /// A group: its head, with its star, an arrow that opens or closes it, and its title, which opens its page; when open, its groups,
@@ -137,7 +139,7 @@ pub(in crate::app) fn group_view(view: &View, group: &Group, depth: usize, withi
     let model = view.model;
     let state = view.state;
     let filtering = view.filter.active();
-    let (count, shown) = if filtering { visible(view, group, within) } else { (total(group), true) };
+    let Visible { items: count, shown, .. } = if filtering { visible(view, group, within) } else { Visible { items: total(group), groups: 0, shown: true } };
     if !shown {
         return rsx! {};
     }
@@ -267,7 +269,7 @@ pub(in crate::app) fn row(view: &View, index: usize, depth: usize, under: Under,
             .filter_map(|line| {
                 let at = nth;
                 nth += occurrences(line, &text);
-                take_line().then(|| hit_row(state, &key, line, &text, at, indent + 12))
+                take_line().then(|| hit_row(state, &key, Page::Item(key.clone()), line, &text, at, indent + 12))
             })
             .collect()
     };
@@ -312,10 +314,9 @@ pub(in crate::app) fn row(view: &View, index: usize, depth: usize, under: Under,
     }
 }
 
-/// A line of an item that matches the search by contents, under its row: a click opens the item, with the match selected, the
-/// how-manyeth on its page.
-pub(in crate::app) fn hit_row(state: State, key: &str, line: &str, text: &str, nth: usize, indent: usize) -> Element {
-    let open = Page::Item(key.to_string());
+/// A line of an item, or of a file of the specifications hub, that matches the search by contents, under its row: a click opens its page,
+/// `open`, with the match selected, the how-manyeth on it.
+pub(in crate::app) fn hit_row(state: State, key: &str, open: Page, line: &str, text: &str, nth: usize, indent: usize) -> Element {
     let search = text.to_string();
     let shown = excerpt(line, text);
     rsx! {

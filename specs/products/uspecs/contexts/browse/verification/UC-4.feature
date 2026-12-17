@@ -19,7 +19,7 @@ Feature: Open an item
     And a click on UC-2 opens it to its Scenarios, each with the path that it checks, one implemented and one not implemented
     And the tab of UC-3 stays
 
-  @SC-9 @approved @UC-4-1b @UC-4-R4
+  @SC-9 @approved @implemented @UC-4-1b @UC-4-R4
   Scenario: --open opens the page of a topic
     Given a product shop with the topic actors/guests
     When the analyst runs uspecsui --open shop:actors/guests on its folder
@@ -240,3 +240,17 @@ Feature: Open an item
     And R-2 has the sign not equal on its row in the tree and after its status, its tooltip contradicts PRD R-QR-9, and an item with no contradiction has none
     And a click on PRD shows the page of the PRD, whose table of what comes from it shows the sign at R-2
     And the page of UC-1 shows Contradictions, 1, with a link to UC-1-R1, the sign on the card of UC-1-R1, and UC-1 has the sign on its row in the tree
+
+  @SC-89 @approved @implemented @UC-4-1g
+  Scenario: --open with an ID that is not there leaves the window as it was
+    Given the hub shop, with no use case UC-99, whose window was last closed on shop:UC-3, with shop:UC-1 in the preview tab
+    When the analyst runs uspecsui --open shop:UC-99 on its folder
+    Then the window shows its tabs as they were left, that of UC-3 active
+    And a notification says that the specification has no shop:UC-99, which --open names
+
+  @SC-90 @approved @implemented @UC-4-2a
+  Scenario: The row of a page that a filter hides is in view once the filter is off
+    Given Starred only is on, with shop:UC-1 starred, and a regular tab has shop:UC-3
+    When the analyst clicks the tab of UC-3
+    Then the page of UC-3 shows, and the tree still shows UC-1 alone, under what holds it
+    And once the analyst turns Starred only off, the tree is open down to the row of UC-3, which is selected and in view

@@ -4,8 +4,9 @@ use super::*;
 
 /// Sets the settings: on the page at once, and in `settings.json`.
 pub(in crate::app) fn change_settings(mut settings: Signal<Settings>, next: Settings) {
+    let before = *settings.peek();
     settings.set(next);
-    settings::save(next);
+    settings::save(before, next);
     let _ = document::eval(&next.apply_script());
 }
 
@@ -143,6 +144,8 @@ pub(in crate::app) enum Notice {
     Format { product: String, version: String },
     /// Open on Remote that opened nothing, and why.
     Remote(String),
+    /// The ID that --open named, which the specification does not have.
+    Unknown(String),
 }
 
 /// The command that updates a release of uspecsui, and the page of its package.
@@ -311,7 +314,7 @@ pub(in crate::app) fn Notification() -> Element {
     let Some(said) = notice.read().clone() else {
         return rsx! {};
     };
-    let (tone, shape) = if matches!(said, Notice::Failed { .. } | Notice::Refused { .. } | Notice::Format { .. } | Notice::Remote(_)) { ("ic warning", "error") } else { ("ic", "info") };
+    let (tone, shape) = if matches!(said, Notice::Failed { .. } | Notice::Refused { .. } | Notice::Format { .. } | Notice::Remote(_) | Notice::Unknown(_)) { ("ic warning", "error") } else { ("ic", "info") };
     // The command that updates this uspecsui, to copy, and the page it comes from
     let offer = update_offer();
     let (command, page, page_name) = (offer.0, offer.2, offer.3);
@@ -342,6 +345,13 @@ pub(in crate::app) fn Notification() -> Element {
                     Notice::Failed { from, why } => rsx! { div { "{from} could not be reached: {why}" } },
                     Notice::Refused { from, status } => rsx! { div { "{refusal(from, status)}" } },
                     Notice::Remote(why) => rsx! { div { "Open on Remote: {why}" } },
+                    Notice::Unknown(key) => rsx! {
+                        div {
+                            "The specification has no "
+                            span { class: "sh-mono", "{key}" }
+                            ", which --open names."
+                        }
+                    },
                     Notice::Format { product, version } => rsx! {
                         div { "{product} is written in SpecsHub {version}; uspecsui reads {SPECSHUB}, and may miss what is new." }
                         div { class: "sub",

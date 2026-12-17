@@ -189,7 +189,7 @@ pub(super) fn subsystem_page(draw: &Draw, key: &str, project: &Project, componen
     };
     rsx! {
         article {
-            {head(tile("project", "SUB", "Subsystem"), "Subsystem", "", &doc.path, &component.name, "", "", page_star(draw, key))}
+            {head(tile("project", "SUB", "Subsystem"), "Subsystem", "", &doc.path, &component.name, "", "", rsx! {})}
             p { class: "sh-desc", "A subsystem of " {place} }
             if !doc.description.is_empty() { p { class: "sh-desc", {text(draw, &doc.path, &doc.description)} } }
             {fields(draw, &doc.path, &doc.fields.iter().cloned().chain(owner).collect::<Vec<_>>())}

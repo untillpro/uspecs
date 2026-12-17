@@ -411,7 +411,7 @@ pub struct Link {
     pub upstream: bool,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Problem {
     pub file: String,
     pub line: usize,

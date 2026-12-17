@@ -10,11 +10,15 @@ use std::sync::Arc;
 
 use uspecs_model::hub_config;
 
+mod marks;
 mod owners;
+mod problems;
 mod reader;
 mod scope;
 
+pub use marks::*;
 pub use owners::*;
+pub use problems::*;
 pub use reader::*;
 pub use scope::*;
 
@@ -71,9 +75,11 @@ pub fn unhub(open: &str, hub: Option<&str>) -> Result<String, String> {
     }
 }
 
-/// The config of the specifications hub at a root.
+/// The config of the specifications hub at a root, its Library `specs/library` when it names none.
 pub fn config_of(root: &Path) -> Option<Config> {
-    hub_config(root).and_then(|config| std::fs::read_to_string(config).ok()).map(|text| parse_config(&text))
+    let mut config = hub_config(root).and_then(|config| std::fs::read_to_string(config).ok()).map(|text| parse_config(&text))?;
+    config.library.get_or_insert_with(|| "specs/library".to_string());
+    Some(config)
 }
 
 /// A Markdown file of the specifications hub: its path from the root, its title, its description, its fields, `- key: value` after the
@@ -221,10 +227,12 @@ pub struct Topic {
     pub path: String,
     pub title: String,
     pub rules: Vec<Rule>,
+    /// Its file, its rules left out.
+    pub doc: Doc,
 }
 
 fn parse_topic(path: &str, text: &str) -> Topic {
-    let doc = parse_doc(path, text);
+    let mut doc = parse_doc(path, text);
     let mut rules = Vec::new();
     if let Some(section) = doc.section("Rules") {
         let mut current: Option<Rule> = None;
@@ -250,7 +258,8 @@ fn parse_topic(path: &str, text: &str) -> Topic {
     for rule in rules.iter_mut() {
         trim_blank(&mut rule.lines);
     }
-    Topic { path: path.to_string(), title: doc.title, rules }
+    doc.sections.retain(|section| section.title != "Rules");
+    Topic { path: path.to_string(), title: doc.title.clone(), rules, doc }
 }
 
 /// A rule set of the Library, or a design system: its name, its folder, its index, if it has one, and its topics; an empty default
@@ -332,6 +341,10 @@ pub struct Project {
     /// The owners of some of its parts, where they are others than its `owner`.
     pub part_owners: Vec<PartOwner>,
     pub own: Vec<RuleSet>,
+    /// The folders of its scope that no component holds, by their paths from its root, the topmost of each.
+    pub loose: Vec<String>,
+    /// Its issues, the files of `issues/`.
+    pub issues: Vec<Doc>,
 }
 
 impl Project {
@@ -382,6 +395,10 @@ pub struct Workspace {
     pub library: Option<Library>,
     pub deliverables: Vec<Doc>,
     pub projects: Vec<Project>,
+    /// The open questions of all of it.
+    pub marks: Vec<Mark>,
+    /// Its problems, but those of its products, once it is checked.
+    pub problems: Vec<HubProblem>,
 }
 
 /// What a key of a page names in the specifications hub.

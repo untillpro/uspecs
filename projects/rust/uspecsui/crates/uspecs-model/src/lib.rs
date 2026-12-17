@@ -5,6 +5,7 @@
 mod build;
 mod contradictions;
 mod design;
+mod hub;
 mod load;
 mod md;
 mod model;
@@ -15,6 +16,7 @@ pub mod text;
 
 pub use contradictions::Contradiction;
 pub use design::{Design, DesignOf, Layout};
+pub use hub::HubChecker;
 pub use load::{hub_config, Loader, HUB_CONFIG};
 pub use md::{blocks, natural, slug, Block, Bullet, ListItem};
 pub use model::{

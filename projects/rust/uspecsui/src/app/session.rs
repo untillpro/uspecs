@@ -1,4 +1,4 @@
-//! The state of the window: the history of its pages, its signals and its controls, its sashes, and how a page opens in its tabs.
+//! The state of the window: the history of its pages, its signals, and how a page opens in its tabs.
 
 use super::*;
 
@@ -67,6 +67,8 @@ pub(super) struct State {
     /// the typing; and the text, in lower case, it was found for, which differs from the text typed while a search runs.
     pub(super) found: Signal<Arc<HashMap<String, HashMap<usize, Found>>>>,
     pub(super) found_for: Signal<String>,
+    /// What matches the search by contents in the files of the specifications hub itself, by the keys of their pages.
+    pub(super) found_docs: Signal<Arc<HashMap<String, Found>>>,
     /// The items whose lines that match in Contents are folded, by their qualified IDs.
     pub(super) folded: Signal<HashSet<String>>,
     /// The groups of the browser that are open, by their paths; every group starts closed.
@@ -122,98 +124,6 @@ pub(super) enum Loaded {
     File(Arc<ws::FileText>, Option<Arc<str>>),
     Failed(String),
 }
-
-/// What the window has open, beside its State: its menus, the dialog of a workset, the palette of Open on Remote From…, and what a drag
-/// moves, a workset or a tab, with where it would go.
-#[derive(Clone, Copy)]
-pub(super) struct Controls {
-    /// The menu Worksets, open at a point of the window.
-    pub(super) menu: Signal<Option<(f64, f64)>>,
-    /// The menu of a right click: the workset, and the point of the window clicked.
-    pub(super) actions: Signal<Option<(At, f64, f64)>>,
-    pub(super) dialog: Signal<Option<Dialog>>,
-    /// The workset pressed, which a drag moves; it shows as dragged only once over another place.
-    pub(super) dragged: Signal<Option<(Place, usize)>>,
-    /// Where the workset dragged would go: before a workset, or at the end of a place.
-    pub(super) over: Signal<Option<(Place, Option<usize>)>>,
-    /// The Manage menu of the gear, open, and its submenu Themes, open.
-    pub(super) manage: Signal<bool>,
-    pub(super) themes: Signal<bool>,
-    /// The menu of the switch of the product shown, open at a point of the window.
-    pub(super) products: Signal<Option<(f64, f64)>>,
-    /// The list of the history, Back or Forward, open under its button, at the left of the button.
-    pub(super) history: Signal<Option<(Direction, f64)>>,
-    /// The menu of a right click, on the page or on a row of the tree, and its submenu Open on Remote (Web), open.
-    pub(super) context: Signal<Option<ContextMenu>>,
-    pub(super) remote: Signal<bool>,
-    /// The palette of Open on Remote From…, open.
-    pub(super) picker: Signal<Option<Picker>>,
-    /// The tab pressed, which a drag moves, and the tab it is over, by their positions.
-    pub(super) tab_drag: Signal<Option<(usize, Option<usize>)>>,
-}
-
-impl Controls {
-    pub(super) fn close_menus(mut self) {
-        if self.menu.peek().is_some() {
-            self.menu.set(None);
-        }
-        if self.actions.peek().is_some() {
-            self.actions.set(None);
-        }
-        if *self.manage.peek() {
-            self.manage.set(false);
-        }
-        if *self.themes.peek() {
-            self.themes.set(false);
-        }
-        if self.products.peek().is_some() {
-            self.products.set(None);
-        }
-        if self.history.peek().is_some() {
-            self.history.set(None);
-        }
-        if self.context.peek().is_some() {
-            self.context.set(None);
-        }
-        if *self.remote.peek() {
-            self.remote.set(false);
-        }
-    }
-
-    pub(super) fn end_drag(mut self) {
-        if self.tab_drag.peek().is_some() {
-            self.tab_drag.set(None);
-        }
-        if self.dragged.peek().is_some() {
-            self.dragged.set(None);
-        }
-        if self.over.peek().is_some() {
-            self.over.set(None);
-        }
-    }
-}
-
-/// The sashes: between the side bar and the editor, and between the editor and the panel.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) enum Sash {
-    Side,
-    Panel,
-}
-
-/// A sash being dragged: where the pointer started, on the axis of the sash, and, once measured on the page, the size its part started
-/// from and the largest it may take.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) struct SashDrag {
-    pub(super) sash: Sash,
-    pub(super) from: f64,
-    pub(super) size: Option<(f64, f64)>,
-}
-
-/// The least a side bar, a panel, and the editor above a panel may take, and the width of a sash, in pixels of the page.
-pub(super) const SIDEBAR_MIN: f64 = 170.0;
-pub(super) const PANEL_MIN: f64 = 100.0;
-pub(super) const EDITOR_MIN: f64 = 160.0;
-pub(super) const SASH: f64 = 6.0;
 
 /// The longest between the two presses of a double click, as Windows has it by default.
 pub(super) const DOUBLE_CLICK: Duration = Duration::from_millis(500);
@@ -418,11 +328,27 @@ impl State {
     }
 
     pub(super) fn go_back(self) {
-        self.go(Direction::Back, 1);
+        self.step(Direction::Back);
     }
 
     pub(super) fn go_forward(self) {
-        self.go(Direction::Forward, 1);
+        self.step(Direction::Forward);
+    }
+
+    /// The steps that Back or Forward may take, the nearest first, each a number of entries of the history, for `go`: a page that is gone
+    /// is skipped, and waits in the history in case it comes back.
+    pub(super) fn reach(self, direction: Direction) -> Vec<usize> {
+        let stack = if direction == Direction::Back { self.back } else { self.forward };
+        let hub = self.hub.read();
+        let Some(hub) = hub.as_ref() else { return Vec::new() };
+        reachable(&stack.read(), &self.page.read(), |page| exists(hub, page))
+    }
+
+    /// One step Back or Forward, over the pages that are gone.
+    pub(super) fn step(self, direction: Direction) {
+        if let Some(steps) = self.reach(direction).first() {
+            self.go(direction, *steps);
+        }
     }
 
     /// Back or Forward by a number of steps, one, or more from the list of the history: the page left goes on the other stack at its

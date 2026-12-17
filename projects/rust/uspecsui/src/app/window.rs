@@ -2,33 +2,6 @@
 
 use super::*;
 
-/// The lists of the files of the projects, each a number of its own, so that one that ends after a later one is dropped.
-static LISTS: AtomicU64 = AtomicU64::new(0);
-
-/// Lists the folders and the files of the Scope of every project again, off the UI thread, in the scope of the window, which owns the
-/// signals it sets.
-fn reindex(hub: Signal<Option<Arc<Hub>>>, mut file_index: Signal<Option<Arc<search::FileIndex>>>) {
-    let Some(workspace) = hub.peek().as_ref().and_then(|hub| hub.workspace.clone()) else {
-        file_index.set(None);
-        return;
-    };
-    let list = LISTS.fetch_add(1, Ordering::Relaxed) + 1;
-    spawn(async move {
-        let Ok(index) = tokio::task::spawn_blocking(move || search::index(&workspace)).await else { return };
-        if LISTS.load(Ordering::Relaxed) == list && file_index.peek().as_deref() != Some(&index) {
-            file_index.set(Some(Arc::new(index)));
-        }
-    });
-}
-
-/// A key of a folder of a project, `project/<p>/dir/<path>`, which has no page: the Scope of its project, the page shown, and the key
-/// itself, whose rows of the tree, down to the component whose path holds the folder, open when the specifications hub is read.
-fn folder_scope(key: &str) -> Option<(String, String)> {
-    let rest = key.strip_prefix("project/")?;
-    let (project, _) = rest.split_once("/dir/")?;
-    Some((format!("project/{project}/scope"), key.to_string()))
-}
-
 #[component]
 pub fn App() -> Element {
     // What the last run left for this specification; --open wins over its page, which then opens at its top
@@ -37,8 +10,8 @@ pub fn App() -> Element {
     let hub = use_signal(|| None::<Arc<Hub>>);
     let first = first_product();
     // The tabs the last run left, or its page in the preview tab, as a build before the tabs left it; --open opens its page in the
-    // tab that has it, or in the active tab, at its top
-    let (start_tabs, start_active, start_open) = use_hook(|| {
+    // tab that has it, or in the preview tab, or in a new one, at its top
+    let (start_tabs, start_active, start_open, start_asked) = use_hook(|| {
         let mut tabs = saved.tabs.clone();
         if tabs.is_empty() {
             tabs.push(state::EditorTab { page: saved.page.clone(), scroll: saved.scroll, preview: true, pinned: false, used: 0 });
@@ -69,7 +42,9 @@ pub fn App() -> Element {
         let shown = tabs[active].page.clone();
         tabs.sort_by_key(|tab| !tab.pinned);
         active = tabs.iter().position(|tab| tab.page == shown).unwrap_or(0);
+        let mut asked: Option<Named> = None;
         if let Some(key) = &opened {
+            asked = Some(Named { key: key.clone(), tabs: tabs.clone(), active });
             // A page of the specifications hub by its place, e.g. `library/code-rules/python#CR-2` or `project/uspecsui`; else an item of a product
             let hub_page = ["library", "deliverable/", "project/"].iter().any(|start| key.starts_with(start));
             // A folder, which has no page, the Scope of its project, the folder open in the tree
@@ -81,18 +56,28 @@ pub fn App() -> Element {
                 None if hub_page => Page::Hub(key.clone()),
                 None => Page::Item(hub::qualify(key, &first)),
             };
-            match tabs.iter().position(|tab| tab.page == page) {
-                Some(at) => active = at,
-                None => tabs[active].page = page,
-            }
+            active = match tabs.iter().position(|tab| tab.page == page).or_else(|| tabs.iter().position(|tab| tab.preview)) {
+                Some(at) => at,
+                // After the active tab, but after the tabs pinned, as a click opens a new one
+                None => {
+                    let at = (active + 1).max(tabs.iter().take_while(|tab| tab.pinned).count());
+                    tabs.insert(at, state::EditorTab { preview: true, ..state::EditorTab::default() });
+                    at
+                }
+            };
+            tabs[active].page = page;
             tabs[active].scroll = 0.0;
         }
         for tab in tabs.iter_mut() {
             tab.used = next_use();
         }
         tabs[active].used = next_use();
-        (tabs, active, start_open)
+        (tabs, active, start_open, asked)
     });
+    // What --open named, until the hub is read, which says whether it is there
+    let mut asked = use_signal(|| start_asked.clone());
+    // The tabs closed as their pages are gone, which come back with them
+    let mut gone = use_signal(Vec::<Gone>::new);
     let page = use_signal(|| start_tabs[start_active].page.clone());
     let tabs = use_signal(|| start_tabs.clone());
     let active = use_signal(|| start_active);
@@ -104,6 +89,7 @@ pub fn App() -> Element {
     let contents = use_signal(|| saved.search.contents.clone());
     let found = use_signal(|| Arc::new(HashMap::<String, HashMap<usize, Found>>::new()));
     let found_for = use_signal(String::new);
+    let found_docs = use_signal(|| Arc::new(HashMap::<String, Found>::new()));
     let folded = use_signal(HashSet::<String>::new);
     let expanded = use_signal(|| saved.expanded.iter().cloned().collect::<HashSet<String>>());
     // A folder of --open, its rows opened once the specifications hub is read, as the components over it are known only then
@@ -120,10 +106,17 @@ pub fn App() -> Element {
     // the stars of its default set go back to Starred
     let (sets, before) = saved.worksets.clone().current();
     let before = before.unwrap_or_default();
+    // A star kept on a part of a project, which an older build let one set, is dropped, as the project alone has a star
+    let mut sets = sets;
+    for set in sets.bar.iter_mut().chain(sets.menu.iter_mut()) {
+        set.items.retain(|key| !of_part(key));
+    }
+    let set_shown = sets.shown().is_some();
     let worksets = use_signal(|| sets.clone());
-    let stars = use_signal(|| saved.stars.iter().chain(&before.items).cloned().collect::<BTreeSet<String>>());
+    let stars = use_signal(|| saved.stars.iter().chain(&before.items).filter(|key| !of_part(key)).cloned().collect::<BTreeSet<String>>());
     let star_groups = use_signal(|| saved.star_groups.iter().chain(&before.groups).cloned().collect::<BTreeSet<String>>());
-    let starred_only = use_signal(|| saved.starred_only);
+    // Starred only and a workset, both on as an older build left them: the workset alone
+    let starred_only = use_signal(|| saved.starred_only && !set_shown);
     let settings = use_signal(|| crate::SETTINGS.get().copied().unwrap_or_default());
     let layout = use_signal(|| crate::SAVED.get().map(|saved| saved.layout).unwrap_or_default());
     let sash = use_signal(|| None::<SashDrag>);
@@ -155,6 +148,7 @@ pub fn App() -> Element {
         contents,
         found,
         found_for,
+        found_docs,
         folded,
         expanded,
         panel,
@@ -322,10 +316,13 @@ pub fn App() -> Element {
         let searched_hub = (*hub.read()).clone();
         let _ = file_changes.read();
         let generation = search::GENERATION.fetch_add(1, Ordering::Relaxed) + 1;
-        let (mut by_text, mut found, mut found_for) = (by_text, found, found_for);
+        let (mut by_text, mut found, mut found_for, mut found_docs) = (by_text, found, found_for, found_docs);
         if by != SearchBy::Contents || text.is_empty() {
             if !found.peek().is_empty() {
                 found.set(Arc::new(HashMap::new()));
+            }
+            if !found_docs.peek().is_empty() {
+                found_docs.set(Arc::new(HashMap::new()));
             }
             if !found_for.peek().is_empty() {
                 found_for.set(String::new());
@@ -355,13 +352,14 @@ pub fn App() -> Element {
                 let started = Instant::now();
                 let items: HashMap<String, HashMap<usize, Found>> = searched_hub.products.iter().map(|model| (name_of(model), search_contents(model, &searched))).collect();
                 tracing::info!("searched the items of {} products for {searched:?} in {:.0} ms", searched_hub.products.len(), started.elapsed().as_secs_f64() * 1000.0);
-                items
+                let docs = searched_hub.workspace.as_ref().map(|workspace| search_hub(workspace, &searched)).unwrap_or_default();
+                (items, docs)
             })
             .await;
             if search::GENERATION.load(Ordering::Relaxed) != generation {
                 return;
             }
-            let Ok(items) = items else { return };
+            let Ok((items, docs)) = items else { return };
             // The files, whole, then what both found, at once, so that the tree is built once a search; what the last search found
             // stays until then
             let mut files = None;
@@ -389,6 +387,7 @@ pub fn App() -> Element {
                 return;
             }
             found.set(Arc::new(items));
+            found_docs.set(Arc::new(docs));
             found_for.set(text.clone());
             if let Some(files) = files {
                 by_text.set(Arc::new(files));
@@ -407,9 +406,38 @@ pub fn App() -> Element {
             state.replace_active(Page::Collection(key.clone()));
             return;
         }
-        // A tab whose product, item, folder, group, or Feature is gone, such as by a switch of the branch, is dropped, and the tab used
-        // before it becomes active, or, with none left, the Product page of the first product; the Product page of the first product,
-        // with nothing saved, takes its name, so that the switch of the tree names it
+        // --open with an ID that is not there shows the window as the last run left it, and names the ID in a notification
+        let asked = asked.write().take();
+        if let Some(Named { key, tabs: left, active: was }) = asked.filter(|asked| unknown(&hub, &asked.key, &page)) {
+            tracing::warn!("--open {key}: not in the specification");
+            let (mut notice, mut tabs, mut active, mut current) = (state.notice, state.tabs, state.active, state.page);
+            notice.set(Some(Notice::Unknown(key)));
+            open_folder.set(None);
+            let (next, top) = (left[was].page.clone(), left[was].scroll);
+            tabs.set(left);
+            active.set(was);
+            restore.set(Some(top));
+            if next != page {
+                current.set(next);
+                return;
+            }
+        }
+        // A tab whose page came back, as by a switch of the branch and back, is there again, in its place, the active tab as it was
+        if !gone.peek().is_empty() {
+            let (mut tabs, mut left) = (state.tabs.peek().clone(), gone.peek().clone());
+            bring_back(&mut tabs, &mut left, |page| exists(&hub, page));
+            if left != *gone.peek() {
+                let at = tabs.iter().position(|tab| tab.page == page).unwrap_or(0);
+                let (mut shown, mut active) = (state.tabs, state.active);
+                shown.set(tabs);
+                active.set(at);
+                gone.set(left);
+            }
+        }
+        // A tab whose product, item, folder, group, or Feature is gone, such as by a switch of the branch, is dropped, until its page
+        // comes back, and the tab used before it becomes active, or, with none left, the Product page of the first product; a tab of the
+        // last run whose page is gone when the window opens is dropped for good. The Product page of the first product, with nothing
+        // saved, takes its name
         let first = hub.products.first().map(|model| name_of(model)).unwrap_or_default();
         let named = |page: &Page| match page {
             Page::Product(name) if name.is_empty() => Page::Product(first.clone()),
@@ -418,7 +446,11 @@ pub fn App() -> Element {
         if state.tabs.peek().iter().any(|tab| !exists(&hub, &tab.page) || named(&tab.page) != tab.page) {
             let mut tabs = state.tabs;
             let mut tabs = tabs.write();
-            tabs.retain(|tab| exists(&hub, &tab.page));
+            let mut left = gone.peek().clone();
+            take_gone(&mut tabs, &mut left, |page| exists(&hub, page));
+            if restore.peek().is_none() && left != *gone.peek() {
+                gone.set(left);
+            }
             let mut seen: Vec<Page> = Vec::new();
             tabs.retain_mut(|tab| {
                 tab.page = named(&tab.page);
@@ -451,27 +483,31 @@ pub fn App() -> Element {
         if let Some(top) = restore.write().take() {
             scroll_page_to(top);
         }
-        let mut expanded = state.expanded;
-        // The groups down to it open, and the sections and the kinds of the Library down to it, and the elements of a model over it, closed
-        // by a key of their own, too
-        let mut shown = reveal(&hub, &page);
+        let mut folders = Vec::new();
         let folder = open_folder.peek().clone();
         if let Some(folder) = folder
             && hub.workspace.is_some()
         {
-            shown.extend(hubtree::hub_reveal(&hub, &folder));
+            folders = hubtree::hub_reveal(&hub, &folder);
             open_folder.set(None);
         }
-        let missing: Vec<String> = shown.iter().filter(|key| !expanded.peek().contains(*key)).cloned().collect();
-        let closed: Vec<String> = shown.iter().chain(&over_page(&hub, &page)).map(|key| format!("{CLOSED}{key}")).filter(|key| expanded.peek().contains(key)).collect();
-        if !missing.is_empty() || !closed.is_empty() {
-            let mut expanded = expanded.write();
-            expanded.extend(missing);
-            for key in closed {
-                expanded.remove(&key);
-            }
+        show_row(state, &hub, &page, folders, 60);
+    });
+    // A filter of the tree turned off, its search, Starred only, or the workset shown: the row of the page open, which it may have hidden,
+    // is in view again, the tree open down to it
+    let mut filtered = use_signal(|| false);
+    use_effect(move || {
+        let text = if *state.search_by.read() == SearchBy::Names { state.filter } else { state.contents };
+        let filters = !text.read().is_empty() || *state.starred_only.read() || state.worksets.read().shown().is_some();
+        let before = *filtered.peek();
+        if before == filters {
+            return;
         }
-        let _ = document::eval("setTimeout(() => document.querySelector('.browser .sh-row.sel')?.scrollIntoView({ block: 'nearest' }), 60);");
+        filtered.set(filters);
+        if !filters && let Some(hub) = state.hub.peek().clone() {
+            // Once the tree is whole again, which a search by contents leaves a moment later
+            show_row(state, &hub, &state.page.peek(), Vec::new(), 150);
+        }
     });
     // The sizes that the sashes set, as the page reads them: the panel takes a third of the editor area until its sash is dragged
     let sizes = *state.layout.read();

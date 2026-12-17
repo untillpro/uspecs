@@ -110,7 +110,8 @@ impl Scope {
     /// folder it does not admit not entered.
     pub fn walker(&self, start: &Path) -> WalkBuilder {
         let mut builder = WalkBuilder::new(start);
-        builder.hidden(false).follow_links(true).overrides(self.overrides.clone());
+        // Not by the overrides of the walk, which take what they select even when Git ignores it
+        builder.hidden(false).follow_links(true);
         let scope = self.clone();
         builder.filter_entry(move |entry| {
             if entry.depth() == 0 {

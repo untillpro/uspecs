@@ -9,7 +9,7 @@ pub(in crate::app) fn deliverables_section(view: &HubView) -> Element {
         .workspace
         .deliverables
         .iter()
-        .filter(|doc| view.hit(&[doc_name(doc), &doc.description]) && view.listed(&[&format!("deliverable/{}", doc_name(doc))]))
+        .filter(|doc| view.deliverable_hit(doc) && view.listed(&[&format!("deliverable/{}", doc_name(doc))]))
         .collect();
     if shown.is_empty() {
         return rsx! {};
@@ -26,7 +26,13 @@ pub(in crate::app) fn deliverables_section(view: &HubView) -> Element {
                         let page = format!("deliverable/{name}");
                         let kind = doc.field("kind").unwrap_or_default().replace('_', " ");
                         let status = doc.field("status").unwrap_or_default().to_string();
-                        ws_row_full(view, &page, 1, None, tile("work", "DLV", "Deliverable"), &name, &kind, None, &status, Some(Page::Hub(page.clone())), "", true, "")
+                        let lines = doc_lines(view, &page, 2);
+                        rsx! {
+                            div { key: "{page}", class: "group",
+                                {ws_row_full(view, &page, 1, None, tile("work", "DLV", "Deliverable"), &name, &kind, None, &status, Some(Page::Hub(page.clone())), "", true, "")}
+                                {lines.into_iter()}
+                            }
+                        }
                     }
                 }
             }
@@ -80,15 +86,17 @@ fn project_view(view: &HubView, project: &Project) -> Element {
         }
     }
     let file_hits = view.file_hits(project);
-    let components: Vec<&ws::Component> = by_name(project.components.iter().filter(|component| whole || component_hits(view, component) || holds(&held, component)));
+    let components: Vec<&ws::Component> = by_name(project.components.iter().filter(|component| whole || component_hits(view, project, component) || holds(&held, component)));
     let rules_count = project.rules().count();
     // Searched, Architecture opens by itself when a part or a file under it matches, as a subsystem does
-    let found = searching && (!file_hits.is_empty() || project.components.iter().any(|component| component_hits(view, component)));
+    let found = searching && (!file_hits.is_empty() || project.components.iter().any(|component| component_hits(view, project, component)));
     let architecture = format!("{page}/architecture");
     let under = vec![ws_key(&format!("{architecture}/")), ws_key(&format!("{page}/dir/"))];
+    let lines = doc_lines(view, &page, 2);
     rsx! {
         div { key: "{key}", class: "group",
             {ws_row_menu(view, &format!("{key}-row"), 1, Some((key.clone(), open)), tile("project", "PRJ", "Project"), &project.name, "", None, &status, Some(Page::Hub(page.clone())), "", true, "", None, view.fold(open, Some(&key), project_keys(project), &project.name))}
+            {lines.into_iter()}
             if open {
                 // Architecture, the project as its root subsystem: the files at the root of its scope, then its parts, its folders under
                 // them; searched, the folders and the files that match, under the folders over them, rather than the files at its root
@@ -100,6 +108,10 @@ fn project_view(view: &HubView, project: &Project) -> Element {
                             for entry in project.scope.iter().filter(|entry| !entry.ends_with('/')) {
                                 {entry_row(view, project, entry, false, entry, 3, true)}
                             }
+                            // The folders that no component holds, such as one just added
+                            for path in project.loose.iter() {
+                                {entry_row(view, project, path, true, path, 3, false)}
+                            }
                         }
                         for component in components.iter() {
                             {component_view(view, project, component, 3, &held)}
@@ -107,7 +119,7 @@ fn project_view(view: &HubView, project: &Project) -> Element {
                     })}
                 }
                 // Then what holds for its code
-                if !searching || whole || project.rules().any(|rule| view.rule_hit(rule)) {
+                if !searching || whole || project.rules().any(|rule| view.rule_hit(&page, rule)) {
                     // Its own rules alone: those it takes from the Library are links on its page, not rows here
                     {part_view(view, project, "rules", "Rules", rules_count, searching, topic_keys(project.own.iter().flat_map(|set| set.topics.iter())), rsx! {
                         for own in project.own.iter() {
@@ -143,8 +155,8 @@ fn holds(held: &[Held], component: &ws::Component) -> bool {
 }
 
 /// Whether a component, or one of its parts, holds the text searched.
-fn component_hits(view: &HubView, component: &ws::Component) -> bool {
-    let hit = |one: &ws::Component| view.hit(&[&one.name, &one.what]);
+fn component_hits(view: &HubView, project: &Project, component: &ws::Component) -> bool {
+    let hit = |one: &ws::Component| view.component_hit(project, one);
     hit(component) || part_hits(component, &hit)
 }
 
@@ -162,7 +174,7 @@ fn component_view(view: &HubView, project: &Project, component: &ws::Component, 
     let key = ws_key(&page);
     // Searched, a subsystem opens by itself when a part of it matches, to that part alone, unless it matches itself; its own open
     // state again once the search is cleared
-    let searched = view.searching() && (part_hits(component, &|one: &ws::Component| view.hit(&[&one.name, &one.what])) || holds(held, component));
+    let searched = view.searching() && (part_hits(component, &|one: &ws::Component| view.component_hit(project, one)) || holds(held, component));
     let whole = !view.searching() || view.hit(&[&component.name, &component.what]);
     // What it holds itself of what is found, by its path that holds it, the paths in its order; shown instead of its paths
     let mine: Vec<(&str, Vec<search::FileHit>)> = component
@@ -181,9 +193,11 @@ fn component_view(view: &HubView, project: &Project, component: &ws::Component, 
     let mut under = Vec::new();
     component_keys(project, component, &mut under);
     let fold = view.fold(open, Some(&key), under, &component.name);
+    let lines = doc_lines(view, &page, depth + 1);
     rsx! {
         div { key: "{key}", class: "group",
             {ws_row_menu(view, &format!("{key}-row"), depth, toggle, tile("project", code, words), &component.name, &component.what, None, "", Some(Page::Hub(page.clone())), "", false, "", None, fold)}
+            {lines.into_iter()}
             if open {
                 for (own, hits) in mine.iter() {
                     {found_rows(view, project, hits, own, depth + 1)}
@@ -195,7 +209,7 @@ fn component_view(view: &HubView, project: &Project, component: &ws::Component, 
                         entry_row(view, project, path.trim_end_matches('/'), dir, path.trim_end_matches('/'), depth + 1, false)
                     }
                 }
-                for part in by_name(component.parts.iter().filter(|part| whole || component_hits(view, part) || holds(held, part))) {
+                for part in by_name(component.parts.iter().filter(|part| whole || component_hits(view, project, part) || holds(held, part))) {
                     {component_view(view, project, part, depth + 1, held)}
                 }
             }
@@ -343,6 +357,10 @@ pub(in crate::app) fn DirRows(project: String, dir: String, depth: usize, marks:
         listed: None,
         files: Arc::default(),
         contents: false,
+        docs: Arc::default(),
+        searched: String::new(),
+        questions: Counts::new(),
+        problems: Counts::new(),
     };
     let indent = 4 + depth * 12;
     match loaded {

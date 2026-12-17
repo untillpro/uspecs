@@ -120,6 +120,16 @@ pub(super) enum Piece {
     Link(String, String),
 }
 
+/// A text of a file of the specifications hub with no marks of Markdown: code with no backticks, and a link by its label.
+pub(in crate::app) fn hub_plain(text: &str) -> String {
+    pieces(text)
+        .into_iter()
+        .map(|piece| match piece {
+            Piece::Plain(text) | Piece::Code(text) | Piece::Link(text, _) => text,
+        })
+        .collect()
+}
+
 /// The pieces of a line of Markdown: code in backticks, and links, `[label](target)`.
 pub(super) fn pieces(line: &str) -> Vec<Piece> {
     let mut found = Vec::new();

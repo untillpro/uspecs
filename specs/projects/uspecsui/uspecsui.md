@@ -26,8 +26,8 @@ The viewer of the specifications, a desktop app in Rust with Dioxus, and its npm
 
 ## Components
 
-- Model, `crates/uspecs-model/`: reads a specification into its model, its items and their links, which element of a model is a part of which, which entities link which, and how far each goal, use case, and Scenario is implemented; `tests/parity.rs` checks it against `uspecs.py`
-- Hub, `src/hub.rs`, `src/watch.rs`, `src/workspace.rs`, `src/workspace/`, `src/search.rs`: the products of a folder, or of the hub it is in, with its Library, its deliverables, and its projects, read off the UI thread, and read again when their files change; the files of the Scope of each project listed and searched on threads of their own, with the crates of ripgrep
+- Model, `crates/uspecs-model/`: reads a specification into its model, its items and their links, which element of a model is a part of which, which entities link which, and how far each goal, use case, and Scenario is implemented; checks, in `src/hub/`, the `hub.yml` of a hub, its Library, its deliverables, and its projects, with the messages of `uspecs.py`; `tests/parity.rs` checks it against `uspecs.py`
+- Hub, `src/hub.rs`, `src/watch.rs`, `src/workspace.rs`, `src/workspace/`, `src/search.rs`: the products of a folder, or of the hub it is in, with its Library, its deliverables, and its projects, read off the UI thread, and read and checked again when their files change; the files of the Scope of each project listed and searched on threads of their own, with the crates of ripgrep
 - State, `src/state.rs`, `src/settings.rs`, `src/profile.rs`: what the app keeps between runs, what the person chooses, and the folders that hold both, the log, and the data of the webview, all one with `--profile`
 - Launcher, `npm/`, `scripts/`: the npm package, its launcher, and the staging of its app
 - Installer, `install/`: installs the alpha on Windows and on macOS
@@ -63,8 +63,9 @@ flowchart TD
   app -->|the folder, on a thread of its own, the text searched| hub
   specs -->|the paths changed| hub
   hub -->|reads the hub, Library, projects| specs
-  hub -->|a product's folder| model
-  model -->|reads a product's files| specs
+  hub -->|a product's folder, a hub to check| model
+  model -->|reads a product's files, a hub's| specs
+  model -->|ls-files, of the code of each project| git
   hub -->|snapshots of the hub, matches, off the UI thread| app
   app -->|reads anatomy pages, design systems| specs
   app -->|the window, worksets, settings| state
