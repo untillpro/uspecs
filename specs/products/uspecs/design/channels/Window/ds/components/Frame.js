@@ -1,5 +1,5 @@
 var SIDE = ['win-worksets', 'win-spec-search', 'win-spec-tree'];
-var OVER = ['win-manage-menu', 'win-notification', 'win-page-window', 'win-er-diagram', 'win-zoom-bubble'];
+var OVER = ['win-manage-menu', 'win-context-menu', 'win-notification', 'win-page-window', 'win-er-diagram', 'win-zoom-bubble'];
 
 // The window: its header, the activity bar, the side bar, the editor, and the panel; what is inside it goes where its tag belongs
 customElements.define('win-frame', component(function (element) {

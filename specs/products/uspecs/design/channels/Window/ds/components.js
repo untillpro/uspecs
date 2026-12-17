@@ -347,6 +347,14 @@ function erShow(element, after) {
   show();
 }
 
+// --- components/ContextMenu.js
+// The menu of a right click: its `items`, separated by `;`, over the panel
+customElements.define('win-context-menu', component(function (element) {
+  element.innerHTML = attribute(element, 'items').split(';').map(function (item) {
+    return '<div class="item">' + escape(item.trim()) + '</div>';
+  }).join('');
+}));
+
 // --- components/ContradictsSign.js
 // An item that states a contradiction with a source: not equal, its tooltip the sources, `of`, e.g. `PRD R-QR-9`
 customElements.define('win-contradicts-sign', component(function (element) {
@@ -656,7 +664,7 @@ customElements.define('win-find-bar', component(function (element) {
 
 // --- components/Frame.js
 var SIDE = ['win-worksets', 'win-spec-search', 'win-spec-tree'];
-var OVER = ['win-manage-menu', 'win-notification', 'win-page-window', 'win-er-diagram', 'win-zoom-bubble'];
+var OVER = ['win-manage-menu', 'win-context-menu', 'win-notification', 'win-page-window', 'win-er-diagram', 'win-zoom-bubble'];
 
 // The window: its header, the activity bar, the side bar, the editor, and the panel; what is inside it goes where its tag belongs
 customElements.define('win-frame', component(function (element) {

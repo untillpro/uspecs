@@ -257,7 +257,7 @@ pub(super) fn item_sections(model: &Model, state: State, index: usize) -> Elemen
     for &part in &own {
         for (n, todo) in model.items[part].todos.iter().enumerate() {
             let focused = focus.as_ref().is_some_and(|(key, m)| *key == key_of(model, part) && *m == n);
-            todos.push((part, todo.clone(), focused));
+            todos.push((part, todo.text.clone(), focused));
         }
     }
     if !todos.is_empty() {

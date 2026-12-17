@@ -72,7 +72,8 @@ fn bodies_of_items() {
 
     // A `// TODO` in a body is an open question of the item, and stays in its text, which the page marks
     assert_eq!(body("R-1"), [paragraph("Later. // TODO: evenly? Proposed: yes")]);
-    assert_eq!(model.items[model.by_qid["R-1"]].todos, ["evenly? Proposed: yes"]);
+    let todos: Vec<&str> = model.items[model.by_qid["R-1"]].todos.iter().map(|mark| mark.text.as_str()).collect();
+    assert_eq!(todos, ["evenly? Proposed: yes"]);
     assert_eq!(model.todo_count(), 1);
 
     assert_eq!(body("KB-1"), [Block::Quote(vec![paragraph("The stock comes from the store")]), Block::Code { info: "json".to_string(), lines: row(&["{ \"stock\": 3 }"]) }]);

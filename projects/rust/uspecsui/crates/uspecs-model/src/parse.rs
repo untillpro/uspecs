@@ -247,7 +247,7 @@ fn glossary_terms(doc: &Doc) -> Vec<Term> {
             section = Some(heading.title.clone());
         } else if heading.level == 3 {
             let entry = doc.lines[heading.start..heading.end].to_vec();
-            let todos = md::todo_texts(&entry);
+            let todos = md::todo_marks(&entry, heading.start + 1);
             terms.push(Term { name: heading.title.clone(), section: section.clone(), line: heading.line, anchor: heading.anchor.clone(), entry, todos });
         }
     }

@@ -17,7 +17,7 @@
 <div class="anatomy-switches" id="anatomy-switches"></div>
 <h1>Panel</h1>
 <p>The panel under the editor, where the analyst goes through the open questions and the problems of the hub, whatever the tree shows, all of them or those of one specification that its filter names, and reads the log of uspecsui: a tab each, opened from the header of the window.</p>
-<p class="anatomy-meta">Supports: <b>UC-11-1</b> Analyst opens the open questions in the Panel, from the header; <b>UC-11-2</b> System lists in the Panel every OpenQuestion of the hub, whatever the tree shows, in the order of the tree: of each Product, its items, then the Terms of its glossary, then of the Library, the Deliverables, and the Projects; each line its specification first, then `›`, e.g. `shop › UC-2`, the kind of its semantic problem, who answers it, its question, and its proposed answer, with how many it lists of all; <b>UC-11-3</b> Analyst filters them by who answers, a name once across the hub, or by a text, e.g. a kind, `contradiction`; <b>UC-11-4</b> System lists the OpenQuestions that match, and keeps the filters in the Panel; <b>UC-11-1a1</b> System lists in the Panel every Problem of the hub, in the order of the tree, those of `hub.yml` and of its paths first, each line its specification first, then `›`, where it is, the rule it breaks, and its message, filtered by a text, with how many it lists of all; <b>UC-12-1</b> Analyst opens Output, from the header or the Manage menu; <b>UC-12-2</b> System shows in the Panel the LogLines, live, the newest at the end, over the interval and at the levels that the analyst picks, This run by default, Last hour, Today, or 7 days, and All, Warnings, or Errors, with how many it shows; <b>UC-12-2a1</b> System copies the LogLines shown, the version of uspecsui and the folder of the window first, for a report</p>
+<p class="anatomy-meta">Supports: <b>UC-11-1</b> Analyst opens the open questions in the Panel, from the header; <b>UC-11-2</b> System lists in the Panel every OpenQuestion of the hub, whatever the tree shows, in the order of the tree: of each Product, its items, then the Terms of its glossary, then of the Library, the Deliverables, and the Projects; each line its specification first, then `›`, e.g. `shop › UC-2`, the kind of its semantic problem, who answers it, its question, and its proposed answer, with how many it lists of all; <b>UC-11-3</b> Analyst filters them by who answers, a name once across the hub, or by a text, e.g. a kind, `contradiction`; <b>UC-11-4</b> System lists the OpenQuestions that match, and keeps the filters in the Panel; <b>UC-11-1a1</b> System lists in the Panel every Problem of the hub, in the order of the tree, those of `hub.yml` and of its paths first, each line its specification first, then `›`, where it is, the rule it breaks, and its message, filtered by a text, with how many it lists of all; <b>UC-11-4a1</b> Analyst right-clicks a line of the Panel, and picks Copy, for its OpenQuestion, or Copy All Shown, for every one that the filters leave, with how many they are, e.g. `Copy All Shown (14)`; <b>UC-11-4a2</b> System copies them as text; <b>UC-12-1</b> Analyst opens Output, from the header or the Manage menu; <b>UC-12-2</b> System shows in the Panel the LogLines, live, the newest at the end, over the interval and at the levels that the analyst picks, This run by default, Last hour, Today, or 7 days, and All, Warnings, or Errors, with how many it shows; <b>UC-12-2a1</b> System copies the LogLines shown, the version of uspecsui and the folder of the window first, for a report</p>
 <p class="anatomy-meta">Leads to: <a href="Item.html">Item</a>, <a href="Glossary.html">Glossary</a></p>
 </header>
 <main class="anatomy-stage" id="anatomy-stage">
@@ -29,6 +29,17 @@
   <win-editor-tabs tabs="PRD | shop; UC | UC-2" active="UC-2" crumbs="shop; Contexts; payment; Use cases; UC-2"></win-editor-tabs>
   <win-item-header kind="UC" kind-name="Use case" place="CTX | payment" product="shop" file="contexts/payment/uc/UC-2.md:1" item="UC-2" name="Pay the order" status="proposed" description="A guest pays an order by card at the checkout."></win-item-header>
   <win-panel tab="Open questions" lines="[GL] Course | ambiguity | Maxim | Is a course a group of articles or a moment of the meal?; [UC] UC-2 | gap | Maxim | Which cards does the shop take?; [E] Refund | ambiguity | Maxim | Is a refund a payment of its own?"></win-panel>
+</win-frame>
+</div>
+<div class="anatomy-drawing" data-drawing="An open question, right-clicked" hidden>
+<win-frame product="shop" questions="3" problems="1" panel="Open questions" stats="42 items · 1 problem · 3 TODO · 31 files, 31 read in 12 ms">
+  <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
+  <win-spec-search></win-spec-search>
+  <win-spec-tree product="shop" count="42" selected="UC-2" rows="0 | v | Contexts | | 24; 1 | v | payment | | 10; 2 | v | Use cases | | 1; 3 | UC | UC-2 | Pay the order | proposed; 2 | v | Model | | 2; 3 | E | Payment | | proposed; 3 | E | Refund | | proposed"></win-spec-tree>
+  <win-editor-tabs tabs="PRD | shop; UC | UC-2" active="UC-2" crumbs="shop; Contexts; payment; Use cases; UC-2"></win-editor-tabs>
+  <win-item-header kind="UC" kind-name="Use case" place="CTX | payment" product="shop" file="contexts/payment/uc/UC-2.md:1" item="UC-2" name="Pay the order" status="proposed" description="A guest pays an order by card at the checkout."></win-item-header>
+  <win-panel tab="Open questions" lines="[GL] Course | ambiguity | Maxim | Is a course a group of articles or a moment of the meal?; [UC] UC-2 | gap | Maxim | Which cards does the shop take?; [E] Refund | ambiguity | Maxim | Is a refund a payment of its own?"></win-panel>
+  <win-context-menu items="Copy; Copy All Shown (3)"></win-context-menu>
 </win-frame>
 </div>
 <div class="anatomy-drawing" data-drawing="Problems" hidden>
@@ -93,6 +104,11 @@ const ANATOMY = {
    "name": "Window/PanelTabs",
    "is": "The panel under the editor: its tabs, Problems, Open questions, and Output, the open one underlined in the accent, with its count; the bar of the open one, who answers and a filter of the open questions, or the interval, the levels, and Copy of the log; and its lines, of the hub whole, each naming its specification first, `uspecs › `; a filter `uspecs › BR-11` takes the lines of that specification that hold the rest, and one with no `›` the lines of any that hold it.",
    "does": "the open questions of the hub, each line its specification first, with the kind of its semantic problem, by who answers and by a text: those of each product, then of its glossary; their problems, each where it is, its rule, and its message; or the log, live, over an interval and at the levels picked, with Copy; a line opens the page of its item, or the glossary at its term, UC-11-1, UC-11-2, UC-11-3, UC-11-4, UC-11-1a1, UC-12-1, UC-12-2, UC-12-2a1; shows OpenQuestion.(kind, who, question), Problem.(place, rule, message), LogLine.(time, level, message)"
+  },
+  "win-context-menu": {
+   "name": "Window/ContextMenu",
+   "is": "The menu of a right click, at the point clicked, over what it was opened on: its items, one under another, such as Copy and Copy All Shown on a line of the open questions.",
+   "does": "the menu of a right click on an open question: Copy, its question, or Copy All Shown, every one that the filters leave, with how many they are, as text to paste to an agent, UC-11-4a1, UC-11-4a2"
   }
  },
  "themes": [
@@ -104,6 +120,7 @@ const ANATOMY = {
  "layouts": [],
  "drawings": [
   "Open questions",
+  "An open question, right-clicked",
   "Problems",
   "Output"
  ]

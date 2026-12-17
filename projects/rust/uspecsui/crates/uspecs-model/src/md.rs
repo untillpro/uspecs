@@ -39,6 +39,13 @@ pub struct Section {
     pub end: usize,
 }
 
+/// A `// TODO` mark: the text after it, e.g. `([Maxim]): gap: which order type?`, and its line in its file.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TodoMark {
+    pub text: String,
+    pub line: usize,
+}
+
 /// A Markdown file, without the link definitions at its end.
 #[derive(Clone, Debug)]
 pub struct Doc {
@@ -430,16 +437,16 @@ fn dedent(line: &str, cut: usize) -> String {
     line[at..].to_string()
 }
 
-/// The text after each `// TODO` mark in the lines.
-pub fn todo_texts<'a>(lines: impl IntoIterator<Item = &'a String>) -> Vec<String> {
-    let mut texts = Vec::new();
-    for line in lines {
+/// Each `// TODO` mark in the lines, the first of which is the line `first` of their file.
+pub fn todo_marks<'a>(lines: impl IntoIterator<Item = &'a String>, first: usize) -> Vec<TodoMark> {
+    let mut marks = Vec::new();
+    for (at, line) in lines.into_iter().enumerate() {
         for part in line.split(TODO).skip(1) {
             let text = part.trim_matches(|c| c == ' ' || c == ':');
-            texts.push(if text.is_empty() { "open".to_string() } else { text.to_string() });
+            marks.push(TodoMark { text: if text.is_empty() { "open".to_string() } else { text.to_string() }, line: first + at });
         }
     }
-    texts
+    marks
 }
 
 #[cfg(test)]
@@ -449,6 +456,13 @@ mod tests {
     #[test]
     fn labels_skip_inline_links_and_definitions() {
         assert_eq!(labels("[G-1], [`Bill`] and [text](x.md) [a][b] [UC-7]: x"), vec!["G-1", "`Bill`", "b"]);
+    }
+
+    #[test]
+    fn marks_with_their_lines() {
+        let lines = ["A fee. // TODO([Maxim]): gap: how much? // TODO", "", "// TODO: when?"].map(str::to_string);
+        let marks: Vec<(String, usize)> = todo_marks(&lines, 7).into_iter().map(|mark| (mark.text, mark.line)).collect();
+        assert_eq!(marks, [("([Maxim]): gap: how much?".to_string(), 7), ("open".to_string(), 7), ("when?".to_string(), 9)]);
     }
 
     #[test]

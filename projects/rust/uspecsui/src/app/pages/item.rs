@@ -18,13 +18,13 @@ pub(in crate::app) fn home(model: &Model, state: State, gone: Option<&str>) -> E
     let glossary_file = model.glossary.as_ref().map_or(0, |glossary| glossary.file);
     let root = model.root.display().to_string();
     let problem_count = model.problems.len();
-    let todos: Vec<(usize, String)> = model.items.iter().enumerate().flat_map(|(index, item)| item.todos.iter().map(move |todo| (index, todo.clone()))).collect();
+    let todos: Vec<(usize, String)> = model.items.iter().enumerate().flat_map(|(index, item)| item.todos.iter().map(move |todo| (index, todo.text.clone()))).collect();
     // Then those of the terms of the glossary, each by its term and its place among the marks of the term
     let term_todos: Vec<(usize, usize, String)> = model
         .glossary
         .iter()
         .flat_map(|glossary| glossary.terms.iter().enumerate())
-        .flat_map(|(term, held)| held.todos.iter().enumerate().map(move |(n, todo)| (term, n, todo.clone())))
+        .flat_map(|(term, held)| held.todos.iter().enumerate().map(move |(n, todo)| (term, n, todo.text.clone())))
         .collect();
     let todo_count = todos.len() + term_todos.len();
     // The star of the product, which has no row of its own in the tree

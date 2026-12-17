@@ -6,6 +6,7 @@ use super::*;
 #[component]
 pub(super) fn Panel() -> Element {
     let state = use_context::<State>();
+    let controls = use_context::<Controls>();
     let Some(tab) = *state.panel.read() else {
         return rsx! {};
     };
@@ -24,7 +25,7 @@ pub(super) fn Panel() -> Element {
     let filter = tree_filter(state);
     let products: Vec<(Arc<Model>, Option<HashSet<usize>>)> = hub.products.iter().map(|model| (model.clone(), tree_items(model, &filter))).collect();
     let content = match tab {
-        Tab::Todo => todo_panel(&products, state),
+        Tab::Todo => todo_panel(&products, state, controls),
         Tab::Problems => problems_panel(&products, state),
         Tab::Output => rsx! {},
     };
@@ -217,11 +218,13 @@ impl Holder {
     }
 }
 
-/// An open question: what holds its mark, its place among the marks of that holder, where it lives, and the parts of the mark.
+/// An open question: what holds its mark, its place among the marks of that holder, where it lives, the line of the mark in its file,
+/// and the parts of the mark.
 pub(super) struct TodoRow {
     pub(super) holder: Holder,
     pub(super) n: usize,
     pub(super) place: (u8, String),
+    pub(super) line: usize,
     pub(super) todo: Todo,
 }
 
@@ -250,14 +253,14 @@ fn glossary_place() -> (u8, String) {
 pub(super) fn todo_rows(model: &Model) -> Vec<TodoRow> {
     let mut rows = Vec::new();
     for (item, held) in model.items.iter().enumerate() {
-        for (n, text) in held.todos.iter().enumerate() {
+        for (n, mark) in held.todos.iter().enumerate() {
             let top = model.top(item);
-            rows.push(TodoRow { holder: Holder::Item { item, top }, n, place: place_of(model, top), todo: parse_todo(text) });
+            rows.push(TodoRow { holder: Holder::Item { item, top }, n, place: place_of(model, top), line: mark.line, todo: parse_todo(&mark.text) });
         }
     }
     for (term, held) in model.glossary.iter().flat_map(|glossary| glossary.terms.iter().enumerate()) {
-        for (n, text) in held.todos.iter().enumerate() {
-            rows.push(TodoRow { holder: Holder::Term(term), n, place: glossary_place(), todo: parse_todo(text) });
+        for (n, mark) in held.todos.iter().enumerate() {
+            rows.push(TodoRow { holder: Holder::Term(term), n, place: glossary_place(), line: mark.line, todo: parse_todo(&mark.text) });
         }
     }
     rows.sort_by(|a, b| (a.place.0, &a.place.1, a.holder.order(), a.n).cmp(&(b.place.0, &b.place.1, b.holder.order(), b.n)));
@@ -287,9 +290,61 @@ pub(super) fn todo_haystack(model: &Model, row: &TodoRow) -> String {
     text.to_lowercase()
 }
 
+/// What holds an open question, as its line in the panel names it: the ID of the item, after that of the item whose page shows it when
+/// it is a part with a label, or the name of the term.
+fn holder_name(model: &Model, holder: Holder) -> Option<String> {
+    match holder {
+        Holder::Item { item, top } => {
+            let (part, page) = (&model.items[item], &model.items[top]);
+            Some(if item == top {
+                page.qid.clone()
+            } else if part.label.is_empty() {
+                part.qid.clone()
+            } else {
+                format!("{} {}", page.qid, part.label)
+            })
+        }
+        Holder::Term(term) => model.glossary.as_ref()?.terms.get(term).map(|term| term.name.clone()),
+    }
+}
+
+/// The file of an open question, relative to the root of its repository, with `/`; whole, outside a repository.
+fn file_of(model: &Model, holder: Holder) -> String {
+    let file = match holder {
+        Holder::Item { item, .. } => model.items[item].file,
+        Holder::Term(_) => model.glossary.as_ref().map_or(0, |glossary| glossary.file),
+    };
+    let path = model.root.join(model.files.get(file).map(String::as_str).unwrap_or_default());
+    // `.git` is a folder in a clone, and a file in a worktree
+    let repository = model.root.ancestors().find(|folder| folder.join(".git").exists());
+    repository.and_then(|repository| path.strip_prefix(repository).ok()).unwrap_or(&path).display().to_string().replace('\\', "/")
+}
+
+/// An open question as its menu copies it, to paste to an agent: what it is, and the columns of its line, with the file and the line of
+/// its mark; nothing of what the mark lacks.
+fn question_text(model: &Model, row: &TodoRow) -> String {
+    let mut text = format!("Open question: {} › {}, {}", name_of(model), row.place.1, holder_name(model, row.holder).unwrap_or_default());
+    text.push_str(&format!("\n- File: {}:{}", file_of(model, row.holder), row.line));
+    for (label, value) in [
+        ("Kind", row.todo.kind.clone()),
+        ("Who", row.todo.who.clone()),
+        ("Question", Some(plain(model, &row.todo.question))),
+        ("Proposed", row.todo.proposed.as_deref().map(|text| plain(model, text))),
+    ] {
+        if let Some(value) = value.filter(|value| !value.is_empty()) {
+            text.push_str(&format!("\n- {label}: {value}"));
+        }
+    }
+    text.push('\n');
+    text
+}
+
+/// The open questions that the panel shows, each with its product, in its order.
+type ShownTodos = Arc<Vec<(Arc<Model>, TodoRow)>>;
+
 /// The open questions of the product shown, of the items that the tree shows, and of the terms of the glossary while the tree shows its
 /// row, as nothing filters it; filtered by who answers them and by a text; its count says how many of all it shows.
-pub(super) fn todo_panel(products: &[(Arc<Model>, Option<HashSet<usize>>)], state: State) -> Element {
+pub(super) fn todo_panel(products: &[(Arc<Model>, Option<HashSet<usize>>)], state: State, controls: Controls) -> Element {
     let mut total = 0;
     let mut rows: Vec<(usize, TodoRow)> = Vec::new();
     for (at, (model, tree)) in products.iter().enumerate() {
@@ -312,11 +367,13 @@ pub(super) fn todo_panel(products: &[(Arc<Model>, Option<HashSet<usize>>)], stat
     let who = state.todo_who.read().clone();
     let text = state.todo_text.read().clone();
     let needle = text.to_lowercase();
-    let shown: Vec<&(usize, TodoRow)> = rows
-        .iter()
+    let shown: Vec<(Arc<Model>, TodoRow)> = rows
+        .into_iter()
         .filter(|(_, row)| who.as_deref().is_none_or(|who| row.todo.who.as_deref().unwrap_or_default() == who))
         .filter(|(at, row)| spec_matches(&name_of(&products[*at].0), &todo_haystack(&products[*at].0, row), &needle))
+        .map(|(at, row)| (products[at].0.clone(), row))
         .collect();
+    let shown: ShownTodos = Arc::new(shown);
     let shown_count = shown.len();
     let all_class = if who.is_none() { "toggle on" } else { "toggle" };
     let mut who_signal = state.todo_who;
@@ -348,8 +405,8 @@ pub(super) fn todo_panel(products: &[(Arc<Model>, Option<HashSet<usize>>)], stat
                     th { "Question" }
                     th { "Proposed" }
                 }
-                for (at, row) in shown {
-                    {todo_row(&products[*at].0, state, row)}
+                for at in 0..shown_count {
+                    {todo_row(state, controls, &shown, at)}
                 }
             }
         }
@@ -370,26 +427,17 @@ pub(super) fn who_button(state: State, name: String, count: usize, selected: Opt
 }
 
 /// A row of the open questions; a click opens the page of its item, the tree down to it, and the page at its mark; or the glossary at
-/// the mark of its term, the section of the term open.
-pub(super) fn todo_row(model: &Model, state: State, row: &TodoRow) -> Element {
-    let (holder, page, item, item_class) = match row.holder {
-        Holder::Item { item, top } => {
-            let qid = model.items[top].qid.clone();
-            let part = &model.items[item];
-            let shown = if item == top {
-                qid
-            } else if part.label.is_empty() {
-                part.qid.clone()
-            } else {
-                format!("{qid} {}", part.label)
-            };
-            (key_of(model, item), Page::Item(key_of(model, top)), shown, "mono")
-        }
+/// the mark of its term, the section of the term open. A right click opens its menu, and with Shift that of the browser, as on a page.
+fn todo_row(state: State, controls: Controls, shown: &ShownTodos, at: usize) -> Element {
+    let (model, row) = &shown[at];
+    let item = holder_name(model, row.holder).unwrap_or_default();
+    let (holder, page, item_class) = match row.holder {
+        Holder::Item { item, top } => (key_of(model, item), Page::Item(key_of(model, top)), "mono"),
         Holder::Term(term) => {
             let Some(term) = model.glossary.as_ref().and_then(|glossary| glossary.terms.get(term)) else {
                 return rsx! {};
             };
-            (term_holder(model, term), collection_page_of(model, GLOSSARY), term.name.clone(), "")
+            (term_holder(model, term), collection_page_of(model, GLOSSARY), "")
         }
     };
     let n = row.n;
@@ -402,10 +450,21 @@ pub(super) fn todo_row(model: &Model, state: State, row: &TodoRow) -> Element {
     let focused = state.todo_focus.read().as_ref().is_some_and(|(focus, m)| *focus == holder && *m == n);
     let class = if focused { "selected" } else { "" };
     let mut focus = state.todo_focus;
+    let (questions, menu_page) = (shown.clone(), page.clone());
     rsx! {
         tr {
             key: "{key}",
             class: "{class}",
+            oncontextmenu: move |event| {
+                if event.modifiers().shift() {
+                    return;
+                }
+                event.prevent_default();
+                let texts: Vec<String> = questions.iter().map(|(model, row)| question_text(model, row)).collect();
+                let on = MenuOn::Questions(Questions { one: texts[at].clone(), shown: texts.join("\n"), count: texts.len() });
+                let point = event.client_coordinates();
+                open_context(controls, point.x, point.y, menu_page.clone(), on);
+            },
             onclick: move |_| {
                 focus.set(Some((holder.clone(), n)));
                 state.unfold_page(&page);
@@ -532,5 +591,36 @@ mod tests {
         assert!(spec_matches("crm", "uc-3.md:4 br-11 the outcome", "br-11"));
         assert!(spec_matches("shop", "anything", "shop › "));
         assert!(spec_matches("shop", "anything", ""));
+    }
+
+    #[test]
+    fn a_question_copied() {
+        let home = std::env::temp_dir().join(format!("uspecsui-copied-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&home);
+        let root = home.join("specs/products/shop");
+        for (path, text) in [
+            (".git", "gitdir: elsewhere\n"),
+            ("specs/products/shop/README.md", "---\nspecshub: 0.32\n---\n\n# shop\n\nA shop.\n\n- status: proposed\n"),
+            ("specs/products/shop/glossary.md", "# Glossary\n\n## Product\n\n### Course\n\nA part of a meal.\n\n// TODO([Maxim]): ambiguity: a group or a moment?\n"),
+            ("specs/products/shop/normative/README.md", "# Rules and requirements\n\nThe rules.\n"),
+            (
+                "specs/products/shop/normative/R-1.md",
+                "# R-1: Tips\n\nA tip is shared.\n\n- status: proposed\n\nAs [R-1] says. // TODO([Maxim]): gap: is [R-1] shared evenly? Proposed: yes\n\n[R-1]: R-1.md\n",
+            ),
+        ] {
+            let file = home.join(path);
+            std::fs::create_dir_all(file.parent().expect("a folder")).expect("folder created");
+            std::fs::write(file, text).expect("file written");
+        }
+        let model = uspecs_model::Loader::new(&root).load();
+        let texts: Vec<String> = todo_rows(&model).iter().map(|row| question_text(&model, row)).collect();
+        let _ = std::fs::remove_dir_all(&home);
+        assert_eq!(
+            texts,
+            [
+                "Open question: shop › Product, R-1\n- File: specs/products/shop/normative/R-1.md:7\n- Kind: gap\n- Who: Maxim\n- Question: is R-1 shared evenly?\n- Proposed: yes\n",
+                "Open question: shop › Glossary, Course\n- File: specs/products/shop/glossary.md:9\n- Kind: ambiguity\n- Who: Maxim\n- Question: a group or a moment?\n",
+            ]
+        );
     }
 }

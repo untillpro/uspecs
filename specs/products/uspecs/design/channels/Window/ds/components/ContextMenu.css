@@ -1,0 +1,20 @@
+win-context-menu {
+  position: absolute;
+  right: var(--space-8);
+  bottom: calc(3 * var(--space-8));
+  z-index: 2;
+  display: block;
+  width: var(--size-menu-w);
+  padding: var(--space-1);
+  border: var(--size-line) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--raised);
+  box-shadow: var(--shadow-popover);
+}
+win-context-menu .item {
+  display: flex;
+  align-items: center;
+  height: var(--row-h);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+}

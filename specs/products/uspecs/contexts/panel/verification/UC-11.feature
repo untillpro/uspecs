@@ -25,3 +25,10 @@ Feature: Go through the open questions and the problems
     When the analyst opens Open questions, and types contradiction in its filter
     Then the panel lists the question of BR-4 alone, its Kind contradiction
     And an emptied filter lists the question of UC-2 too, its Kind gap, and its question "which cards does the shop take?", with no kind in it
+
+  @SC-88 @approved @implemented @UC-11-4a @UC-11-R2
+  Scenario: Open questions copied for an agent
+    Given UC-2 of shop with the mark "// TODO([JaneDoe]): gap: which cards does the shop take?" in line 21 of its file, and 2 more open questions, one of them of the kind gap
+    When the analyst types gap in the filter of Open questions, right-clicks the line of UC-2, and picks Copy
+    Then the clipboard has "Open question: shop › payment, UC-2", its file and line, specs/products/shop/contexts/payment/uc/UC-2.md:21, its kind, who answers it, and its question, with no line Proposed
+    And Copy All Shown (2) copies the 2 questions of the kind gap, an empty line between them

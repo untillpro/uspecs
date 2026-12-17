@@ -144,7 +144,7 @@ pub(super) fn search_contents(model: &Model, text: &str) -> HashMap<usize, Found
             lines.push(format!("{}: {}", spell_key(&field.key), plain(model, &field.value)));
             bullet_lines(model, &field.children, &mut lines);
         }
-        lines.extend(item.todos.iter().map(|todo| format!("TODO {}", plain(model, todo))));
+        lines.extend(item.todos.iter().map(|todo| format!("TODO {}", plain(model, &todo.text))));
         lines.extend(item.steps.iter().cloned());
         lines.retain(|line| occurrences(line, text) > 0);
         if in_row > 0 || !lines.is_empty() {

@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 use crate::design::Design;
-use crate::md::{folder_of, joined, Block, Bullet};
+use crate::md::{folder_of, joined, Block, Bullet, TodoMark};
 use crate::progress::{GoalProgress, UseCaseProgress};
 use crate::relations::Reference;
 
@@ -192,7 +192,7 @@ pub struct Item {
     pub fields: Vec<Field>,
     /// The labels it names as its upstreams, each with its line.
     pub upstreams: Vec<(String, usize)>,
-    pub todos: Vec<String>,
+    pub todos: Vec<TodoMark>,
     pub outcomes: Vec<Outcome>,
     /// The label of a path, e.g. `main` or `3a`, or of a step, e.g. `3` or `3a1`.
     pub label: String,
@@ -343,7 +343,7 @@ pub struct Feature {
 }
 
 /// A term of the glossary, which is no item: its `###` heading, the `##` section it is under, the line and the anchor of its heading,
-/// the lines of its entry, and the text after each `// TODO` in them.
+/// the lines of its entry, and each `// TODO` mark in them.
 #[derive(Clone, Debug)]
 pub struct Term {
     pub name: String,
@@ -351,7 +351,7 @@ pub struct Term {
     pub line: usize,
     pub anchor: String,
     pub entry: Vec<String>,
-    pub todos: Vec<String>,
+    pub todos: Vec<TodoMark>,
 }
 
 /// The glossary, `glossary.md` beside the root `README.md`: the index of its file in `Model::files`, its terms, and its sections, each

@@ -52,6 +52,9 @@ pub(super) fn PageMenu() -> Element {
     let Some(menu) = controls.context.read().clone() else {
         return rsx! {};
     };
+    if let MenuOn::Questions(questions) = &menu.on {
+        return questions_menu(controls, &menu, questions);
+    }
     let can_go_back = !state.back.read().is_empty();
     let can_go_forward = !state.forward.read().is_empty();
     let (back, forward) = (HISTORY_KEYS.back, HISTORY_KEYS.forward);
@@ -213,6 +216,43 @@ pub(super) fn PageMenu() -> Element {
                         },
                         "Open in Editor"
                     }
+                }
+            }
+        }
+    }
+}
+
+/// The menu of a right click on a line of the open questions: Copy, its question, and Copy All Shown, all that the filters of the panel
+/// leave, with how many they are.
+fn questions_menu(controls: Controls, menu: &ContextMenu, questions: &Questions) -> Element {
+    let Questions { one, shown, count } = questions.clone();
+    rsx! {
+        div {
+            class: "sh-menu-place",
+            style: "grid-template: minmax(0, {menu.y}px) auto 1fr / minmax(0, {menu.x}px) auto 1fr",
+            div {
+                class: "sh-menu context",
+                role: "menu",
+                onclick: move |event| event.stop_propagation(),
+                div {
+                    class: "mi",
+                    role: "menuitem",
+                    title: "This open question, with its file and line, to paste to an agent",
+                    onclick: move |_| {
+                        copy_text(&one);
+                        controls.close_menus();
+                    },
+                    "Copy"
+                }
+                div {
+                    class: "mi",
+                    role: "menuitem",
+                    title: "Every open question that the filters of the panel leave, to paste to an agent",
+                    onclick: move |_| {
+                        copy_text(&shown);
+                        controls.close_menus();
+                    },
+                    "Copy All Shown ({count})"
                 }
             }
         }
@@ -456,12 +496,23 @@ pub(super) struct ContextMenu {
 }
 
 /// What a menu of a right click was opened on: the page, which has Back and Forward; a row of the tree; or a tab, by its position, which
-/// has Close, Close Others, and Close to the Right, as VS Code has them.
-#[derive(Clone, Copy, Debug, PartialEq)]
+/// has Close, Close Others, and Close to the Right, as VS Code has them; or a line of the open questions, which has Copy and Copy All
+/// Shown.
+#[derive(Clone, Debug, PartialEq)]
 pub(super) enum MenuOn {
     Page,
     Row,
     Tab(usize),
+    Questions(Questions),
+}
+
+/// What the menu of a line of the open questions copies, as the panel showed it at the click: its question, all those shown, and how
+/// many they are.
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct Questions {
+    pub(super) one: String,
+    pub(super) shown: String,
+    pub(super) count: usize,
 }
 
 /// The palette of Open on Remote From…, as VS Code's quick pick: what it opens, placed in its repo; the branches and the tags of the
