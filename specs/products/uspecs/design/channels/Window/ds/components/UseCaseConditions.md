@@ -4,6 +4,7 @@ The precondition, the success guarantee, and the minimal guarantee of a use case
 
 - upstreams: [Maxim]
 - status: approved
+- when: the person must know what holds before a use case starts, and what it guarantees when it ends
 - tag: `win-uc-conditions`
 
 [Maxim]: ../../../../../origins/Maxim.md

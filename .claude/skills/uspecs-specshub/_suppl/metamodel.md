@@ -57,6 +57,9 @@ classDiagram
     supports: ActionStep[]
     leads_to: InteractionContext[]
   }
+  class InteractionDesignComponent {
+    when
+  }
   SpecificationItem <|-- AgentRule
   SpecificationItem <|-- LanguageItem
   SpecificationItem <|-- TraceableItem

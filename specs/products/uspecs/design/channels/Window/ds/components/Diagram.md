@@ -6,6 +6,7 @@ A diagram of Mermaid in a page, centred, no wider than the page, as GitHub draws
   - [USPECSUI]
     - part: src/app/diagrams.rs
 - status: approved
+- when: a text of the specification holds a block of Mermaid
 - tag: `win-diagram`
 
 [UC-4-R11]: ../../../../../contexts/browse/uc/UC-4.md#uc-4-r11-the-page-of-the-architecture-of-a-project

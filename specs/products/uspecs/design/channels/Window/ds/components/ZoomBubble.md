@@ -6,6 +6,7 @@ The zoom of the window, at its top right, under the header, over everything, rai
   - [USPECSUI]
     - part: src/app/zoom.rs
 - status: approved
+- when: the zoom of the whole window changes, and the person may want it back at 100%
 - tag: `win-zoom-bubble`
 
 [USPECSUI]: ../../../../../origins/USPECSUI.md

@@ -21,7 +21,7 @@ from .workspace import HUB_FOLDER, HUB_YML, OLD_HUB_FOLDER, OLD_HUB_YML, library
 # A link of Markdown, inline, `[label](target)`, or a definition, `[label]: target`
 LINK_TARGET: re.Pattern[str] = re.compile(r"(\]\(|\]: )([^)\s]+)")
 # The versions that the migration raises, and the line that names it, in `.specshub/hub.yml` and in the frontmatter of a product
-FROM_VERSIONS: tuple[str, ...] = ("0.20", "0.21", "0.22", "0.23", "0.24", "0.25", "0.26", "0.27", "0.28", "0.29", "0.30", "0.31")
+FROM_VERSIONS: tuple[str, ...] = ("0.20", "0.21", "0.22", "0.23", "0.24", "0.25", "0.26", "0.27", "0.28", "0.29", "0.30", "0.31", "0.32")
 VERSION_LINE: re.Pattern[str] = re.compile(rf'^(specshub:\s*)"?(?:{"|".join(re.escape(version) for version in FROM_VERSIONS)})"?\s*$', re.MULTILINE)
 # A line of `.gitattributes` that marks a copy of the viewer in its folder before 0.24, `<name>/.specshub/anatomy.js`, as generated (BR-31)
 OLD_VIEWER_LINE: re.Pattern[str] = re.compile(rf'^("?)(/.*/){re.escape(HUB_FOLDER)}/({re.escape(VIEWER_CSS)}|{re.escape(VIEWER_JS)})("? {re.escape(MARK)})$')

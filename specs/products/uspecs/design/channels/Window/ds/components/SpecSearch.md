@@ -6,6 +6,7 @@ The search of the tree, under its bar: a switch, Names or Contents, and a box, a
   - [USPECSUI]
     - part: src/app.rs
 - status: approved
+- when: the person looks for an item or a file anywhere in the hub, by its name or by a text in it
 - tag: `win-spec-search`
 
 [USPECSUI]: ../../../../../origins/USPECSUI.md

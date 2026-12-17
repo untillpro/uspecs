@@ -4,6 +4,7 @@ The ER diagram of a model on its page, whole, scaled down to the page: over it, 
 
 - upstreams: [Maxim]
 - status: approved
+- when: the page of a model must show at a glance how its entities are linked, before the person opens the diagram in a window
 - tag: `win-er-preview`
 
 [`Window/ERDiagram`]: ERDiagram.md

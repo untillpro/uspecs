@@ -13,7 +13,7 @@ from .design_pages import plain
 from .design_tokens import LAYOUT, THEME, as_dict, layout_size
 from .format import (
     ASSETS, CODE_POINT, COMPONENT_KINDS, CUSTOM_ELEMENT, DESIGN, DESIGN_FOLDER, FRAME, IC_KINDS, ICON_ATTRIBUTE, LAYOUTS, LIBRARY_QUALIFIER, LOWER_KEBAB, PART,
-    SHOWN, SHOWN_LIST, SHOWS, START, START_FIELD, TAG, THEMES, TITLED_ELEMENT, TOKENS, TYPE,
+    SHOWN, SHOWN_LIST, SHOWS, START, START_FIELD, STATUS, TAG, THEMES, TITLED_ELEMENT, TOKENS, TYPE, VAGUE_SITUATION, WHEN,
 )
 from .items import Drawing, Field, Item, field_value
 from .md import LABEL
@@ -46,6 +46,7 @@ class Designer(Parts):
         self.check_library_systems()
         self.check_product_design()
         self.check_components(components)
+        self.check_when()
         self.check_prefixes()
         for design in self.channel_designs:
             self.check_channel_design(design, self.drawable(design))
@@ -105,6 +106,26 @@ class Designer(Parts):
                 self.error(item.file, value.line, "HTMLComponent-BR-1", "`tag` is the name of a custom element in backticks: lowercase letters and digits joined by `-`, with one `-` at least, e.g. `bill-lines`")
             elif components.get(tag.group(1)) is not item:
                 self.error(item.file, value.line, "HTMLComponent-BR-1", f"the tag `{tag.group(1)}` is also the tag of {components[tag.group(1)].qid}")
+
+    def check_when(self) -> None:
+        """The `when` of each component names a situation, and no other component that a channel can draw with has the same: none of its design
+        system, nor, for one of an extension, of the design system it extends; a rejected one is drawn no more, and compared with none
+        (InteractionDesignComponent-BR-3)."""
+        for system in self.systems():
+            seen: dict[str, Item] = {}
+            for owner in (self.extended(system), system):
+                for item in self.of_kind(*COMPONENT_KINDS):
+                    value: Field | None = item.fields.get(WHEN)
+                    if owner is None or item.container is not owner or value is None or not value.value or field_value(item, STATUS) == "rejected":
+                        continue
+                    when: str = " ".join(value.value.lower().replace("`", "").split()).rstrip(".")
+                    other: Item = seen.setdefault(when, item)
+                    if owner is not system:
+                        continue
+                    if VAGUE_SITUATION.match(when):
+                        self.error(item.file, value.line, "InteractionDesignComponent-BR-3", f"`{WHEN}` names the situation that calls for the component, e.g. `the guest checks what is still to pay`: {value.value}")
+                    elif other is not item:
+                        self.error(item.file, value.line, "InteractionDesignComponent-BR-3", f"`{WHEN}` is the same as that of {other.qid}, so that nobody can choose between them; say what tells them apart")
 
     def check_prefixes(self) -> None:
         """The tags of the components of the extension of a channel start with one name, the same for all, and those of a design system with none of

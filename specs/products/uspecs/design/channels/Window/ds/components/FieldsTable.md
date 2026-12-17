@@ -6,6 +6,7 @@ The fields of a model element as a table of Field, Type, and Note: the identity 
   - [USPECSUI]
     - part: src/app.rs
 - status: approved
+- when: the person must know what data a model element holds, and of what type each field is
 - tag: `win-fields-table`
 - uses: [`Window/KindTile`]
 

@@ -6,6 +6,7 @@ The status of an item in the words of the specification, a word and a colour: ap
   - [USPECSUI]
     - part: src/app.rs, src/uspecsui.css
 - status: approved
+- when: the status of an item, the verdict of a review, or the ending of a path must be told at a glance
 - tag: `win-status-badge`
 
 [USPECSUI]: ../../../../../origins/USPECSUI.md

@@ -4,6 +4,7 @@ The steps of a Scenario as its file writes them, a line each, each keyword, Give
 
 - upstreams: [Maxim]
 - status: approved
+- when: the person reads what happens in a Scenario, step by step
 - tag: `win-scenario-steps`
 
 [Maxim]: ../../../../../origins/Maxim.md

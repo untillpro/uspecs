@@ -6,6 +6,7 @@ The parts of an interaction context as a table: the chip of the component, what 
   - [USPECSUI]
     - part: src/app.rs
 - status: approved
+- when: the person must know which components an interaction context is made of, and what each does there
 - tag: `win-parts-table`
 - uses: [`Window/KindTile`]
 

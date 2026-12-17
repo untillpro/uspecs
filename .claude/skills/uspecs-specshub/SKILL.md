@@ -2,7 +2,7 @@
 name: uspecs-specshub
 description: Edit and apply specifications written in SpecsHub, a typed language for the specifications of products and of the software projects that implement them -- typed items in a fixed folder format, which a checker verifies. Use it when someone wants to create, change, check, read, or apply the specification of a product or of a software project, and always before changing, building, running, testing, debugging, or reviewing the code of a software project that has one, in specs/projects/, as its code rules and its commands are binding.
 metadata:
-  specshub: "0.32"
+  specshub: "0.33"
 ---
 
 # SpecsHub
@@ -48,7 +48,7 @@ Once the guide is read, look up what the task needs, when it needs it; never the
   ```
 
   The kinds: ProductSpecification, Stakeholder, ExternalSpec, ProductGoal, ProductNonGoal, Role, RoleGroup, ExternalSystem, Channel, Variation, Context, ModelElement, UseCase, BusinessRule, ProductRequirement, AccessRule, Knowledge, Scenario, Feature, Review, Coverage, for `.coverage.md`, Glossary and Term, for `glossary.md`; for the design, ProductDesign, UIChannelDesign, HTMLDesignSystem, HTMLComponent, and HTMLInteractionContext, the concrete classes, with ChannelDesign and InteractionDesignSystem, which show their abstract bases; and for the hub, SpecificationsHub, Deliverable, ProductDeliverables, ProjectSpecification, Subsystem, Issue, LibrarySpecification, RuleSet, ProductSpecRule, ProjectSpecRule, and CodeRule
-- For the map of a specification, every folder of items with its groups, each by its path, with its header and its count; then for the rows of a folder or of a group, one line per item, with its ID, type, status, file, and name, 100 a page, `--page 2` for the next; list the files of a folder so, never by a pattern of files, nor by reading its _index.md whole ([Grouped](metamodel/Grouped.md)):
+- For the map of a specification, every folder of items with its groups, each by its path, with its header and its count; then for the rows of a folder or of a group, one line per item, with its ID, type, status, file, and name, and of a component its `when`, 100 a page, `--page 2` for the next; list the files of a folder so, never by a pattern of files, nor by reading its _index.md whole ([Grouped](metamodel/Grouped.md)):
 
   ```bash
   uv run {skill}/scripts/uspecs.py index <folder>

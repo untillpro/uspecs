@@ -6,6 +6,7 @@ The tree of the side bar, the hub whole: the line of the hub, its name, and at t
   - [USPECSUI]
     - part: src/app.rs
 - status: approved
+- when: the person browses the hub to find a page, or must see where the page open belongs
 - tag: `win-spec-tree`
 - uses: [`Window/ContradictsSign`], [`Window/KindTile`], [`Window/ProgressSign`]
 

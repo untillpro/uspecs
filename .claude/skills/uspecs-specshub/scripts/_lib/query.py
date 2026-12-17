@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .fix import Fixer
-from .format import GENERATED, index_name, LEGACY, MODEL_COMMON, MODEL_MAP, STATUS, TYPE_WORDS
+from .format import COMPONENT_KINDS, GENERATED, index_name, LEGACY, MODEL_COMMON, MODEL_MAP, STATUS, TYPE_WORDS, WHEN
 from .items import Group, Index, Item, field_value, group_path
 from .md import HEADING, Doc, feature_title, natural, table_cells
 from .model import SKILL_DIR
@@ -410,7 +410,7 @@ class Query:
 
     def index_rows(self, wanted: str, page: int) -> str | None:
         """The rows of a folder of items, of one of its groups, or of its items in no group, `<folder>/ungrouped`, one line per item: its ID, its
-        type, its status, its file, and its name; a page of PAGE_ROWS rows at a time. None when the path names no folder of items or group."""
+        type, its status, its file, and its name, and of a component when to choose it; a page of PAGE_ROWS rows at a time. None when the path names no folder of items or group."""
         folders: list[tuple[str, Index]] = self.grouped()
         wanted = wanted.strip("/")
         match: tuple[str, Index] | None = max(
@@ -465,7 +465,10 @@ class Query:
                     kind: str = (
                         (field_value(item, "type") or "") if item.kind == "ModelElement" else "Use case" if item.kind == "UC" else TYPE_WORDS.get(item.kind, item.kind)
                     )
-                    rows.append((title, [item.qid or item.id, kind, field_value(item, STATUS) or "", self.prd.rel(item.file), item.name or item.description[:80]]))
+                    name: str = item.name or item.description[:80]
+                    if item.kind in COMPONENT_KINDS and (when := field_value(item, WHEN)):
+                        name = f"{name}  {WHEN}: {when}"
+                    rows.append((title, [item.qid or item.id, kind, field_value(item, STATUS) or "", self.prd.rel(item.file), name]))
                 elif (feature := features.get(key)) is not None:
                     rows.append((title, [key, TYPE_WORDS["Feature"], "", self.prd.rel(feature), feature_title(feature)]))
         pages: int = max(1, -(-len(rows) // PAGE_ROWS))

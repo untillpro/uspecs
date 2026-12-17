@@ -6,6 +6,7 @@ The bar over the tree, what filters what the tree shows: Starred only, the works
   - [USPECSUI]
     - part: src/app.rs
 - status: approved
+- when: the person wants the tree to show only what they work on, their starred items or a workset
 - tag: `win-worksets`
 
 [USPECSUI]: ../../../../../origins/USPECSUI.md

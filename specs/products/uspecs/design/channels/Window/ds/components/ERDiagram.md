@@ -4,6 +4,7 @@ The ER diagram of a model, in a window of uspecsui of its own, beside the main o
 
 - upstreams: [Maxim]
 - status: approved
+- when: the person studies how the entities of a model are linked, beside the page they read, in a window of its own
 - tag: `win-er-diagram`
 
 [Maxim]: ../../../../../origins/Maxim.md

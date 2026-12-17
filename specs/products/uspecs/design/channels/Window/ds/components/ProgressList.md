@@ -4,6 +4,7 @@ The goals of a product, the use cases of a goal, or the Scenarios of a use case,
 
 - upstreams: [Maxim]
 - status: approved
+- when: the person asks how far a product, a goal, or a use case is implemented, and what is missing
 - tag: `win-progress-list`
 - uses: [`Window/ContradictsSign`], [`Window/KindTile`], [`Window/ProgressSign`]
 

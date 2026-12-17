@@ -4,6 +4,7 @@ How far a goal, a use case, a Scenario, or a path of a use case is implemented, 
 
 - upstreams: [Maxim]
 - status: approved
+- when: one goal, use case, Scenario, or path is named, and how far it is implemented must show beside it
 - tag: `win-progress-sign`
 
 [Maxim]: ../../../../../origins/Maxim.md

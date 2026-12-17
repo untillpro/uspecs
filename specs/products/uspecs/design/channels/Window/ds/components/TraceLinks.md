@@ -6,6 +6,7 @@ What an item links, the table of the section Upstream, or of Names, of its page:
   - [USPECSUI]
     - part: src/app.rs
 - status: approved
+- when: the person must know what the item of the page comes from, or which items it names
 - tag: `win-trace-links`
 - uses: [`Window/KindTile`], [`Window/ProgressSign`]
 

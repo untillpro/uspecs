@@ -5,6 +5,7 @@ The glossary of a specification on a page: a search box over it, sticky at the v
 - upstreams:
   - [Maxim]
 - status: proposed
+- when: the person looks up what the words of a product mean, one of them or all
 - tag: `win-glossary`
 - uses: [`Window/KindTile`]
 

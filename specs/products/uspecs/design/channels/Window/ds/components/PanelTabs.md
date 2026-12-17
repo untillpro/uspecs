@@ -6,6 +6,7 @@ The panel under the editor: its tabs, Problems, Open questions, and Output, the 
   - [USPECSUI]
     - part: src/app.rs
 - status: approved
+- when: the person works through what is wrong or unanswered in the whole hub, or reads the log, while a page stays open
 - tag: `win-panel`
 - uses: [`Window/KindTile`]
 

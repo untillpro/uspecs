@@ -4,6 +4,7 @@ The menu of a right click, at the point clicked, over what it was opened on: its
 
 - upstreams: [Maxim]
 - status: approved
+- when: a thing in the window has commands of its own, which a right click on it asks for
 - tag: `win-context-menu`
 
 [Maxim]: ../../../../../origins/Maxim.md

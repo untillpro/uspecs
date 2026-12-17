@@ -10,7 +10,7 @@ from .format import (
     FIX_COMMAND,
     index_name,
     CHANNEL_DS_FILES, CHANNELS, COMPONENT_KINDS, CONTENTS, CONTENTS_ORDER, DESIGN, DESIGN_FOLDER, DS, DS_FILES, IC_KINDS, GENERATED, GLOSSARY, GLOSSARY_SENTENCE, GLOSSARY_TAKEN_SENTENCE, GLOSSARY_TITLE, ITEMS, LEGACY, LEGACY_DESCRIPTIONS, NAMED, NAVIGATION, NAVIGATION_SENTENCE, OVERVIEW, OVERVIEW_SENTENCE,
-    RENAMED_FIELDS, SECTIONS, STATUS, STATUS_KINDS, TOKENS, TOKENS_CSS, TRACEABLE, TYPE, TYPE_WORDS, UNGROUPED,
+    RENAMED_FIELDS, SECTIONS, STATUS, STATUS_KINDS, TOKENS, TOKENS_CSS, TRACEABLE, TYPE, TYPE_WORDS, UNGROUPED, WHEN,
 )
 from .items import Group, Index, Item, field_value, groups_of, variants_of
 from .load import Loader
@@ -169,7 +169,7 @@ class Fixer(Loader):
             ]
             return table(["ID", "Variants", "Groups"], variations)
         headers: list[str] = [
-            "ID", "Name", *(["Primary actor"] if kind == "UC" else []), *(["Tag"] if kind in COMPONENT_KINDS else []), *(["Status"] if kind in STATUS_KINDS | DESIGN else []),
+            "ID", "Name", *(["Primary actor"] if kind == "UC" else []), *(["When", "Tag"] if kind in COMPONENT_KINDS else []), *(["Status"] if kind in STATUS_KINDS | DESIGN else []),
             *(["Anatomy"] if kind in IC_KINDS else []),
         ]
         rows: list[list[str]] = []
@@ -178,7 +178,7 @@ class Fixer(Loader):
             if kind == "UC":
                 row.append(field_value(item, "primary_actor") or "")
             if kind in COMPONENT_KINDS:
-                row.append(field_value(item, "tag") or "")
+                row.extend([field_value(item, WHEN) or "", field_value(item, "tag") or ""])
             if kind in STATUS_KINDS | DESIGN:
                 row.append(field_value(item, STATUS) or "")
             if kind in IC_KINDS:

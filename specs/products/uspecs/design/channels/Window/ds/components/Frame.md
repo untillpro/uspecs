@@ -7,6 +7,7 @@ The window: its header, with Back and Forward, the tip of each naming its key an
     - part: src/app.rs, src/uspecsui.css
   - [Maxim]
 - status: approved
+- when: a screen of the channel is drawn, as everything else goes inside it
 - tag: `win-frame`
 
 [USPECSUI]: ../../../../../origins/USPECSUI.md

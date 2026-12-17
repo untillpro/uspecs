@@ -7,7 +7,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .format import FIX_COMMAND, index_name
+from .format import FIX_COMMAND, VAGUE_WHEN, index_name
 from .md import Doc, Section, first_paragraph, parse_bullets, parse_doc, table
 from .project import KEBAB, Reporter
 
@@ -27,8 +27,6 @@ REFERENCE_FIELDS: dict[str, str] = {"product_spec_rule_sets": "product-spec-rule
 LIBRARY_ENTRIES: frozenset[str] = frozenset({*KINDS, "design-systems", "origins"})
 RULE_BULLETS: list[str] = ["status", "when", "violation", "fix"]
 STATUSES: list[str] = ["proposed", "approved", "deferred", "rejected"]
-# A `when` that names no work, so that an agent could not pick the rule by it
-VAGUE_WHEN: frozenset[str] = frozenset({"always", "any change", "every change", "anything", "all"})
 RULES_SECTION: str = "Rules"
 INDEX_HEADERS: list[str] = ["ID", "Name", "Status", "When", "File"]
 HEADING: re.Pattern[str] = re.compile(r"([A-Z]+)-([1-9][0-9]*): (\S.*)")

@@ -6,6 +6,7 @@ The box of Find, at the top right of the editor, over the page, under the tabs, 
   - [USPECSUI]
     - part: src/app/find.rs
 - status: proposed
+- when: the person looks for a text within the page open, whatever page it is
 - tag: `win-find-bar`
 
 [USPECSUI]: ../../../../../origins/USPECSUI.md

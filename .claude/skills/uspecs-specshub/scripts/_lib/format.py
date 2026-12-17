@@ -374,8 +374,12 @@ CONDITION: re.Pattern[str] = re.compile(
 )
 # The field that scopes an item to a setting, a list of conditions that all hold (SpecificationItem-BR-14)
 APPLIES_WHEN: str = "applies_when"
-# The condition of a grant, in the form of a condition of `applies_when`
+# The condition of a grant, in the form of a condition of `applies_when`; of a component, the situation that calls for it, plain text
 WHEN: str = "when"
+# A `when` of an agent rule that names no work, and one of a component that opens with always, or that is every situation, so that nothing could be
+# picked by it
+VAGUE_WHEN: frozenset[str] = frozenset({"always", "any change", "every change", "anything", "all"})
+VAGUE_SITUATION: re.Pattern[str] = re.compile(r"always\b|(?:(?:in |on |at )?(?:any|every|all) (?:situations?|screens?|times?|changes?)|anything|all|(?:when |it is )?needed)$")
 # The System, named in a step
 SYSTEM: re.Pattern[str] = re.compile(r"\bSystem\b")
 # The fields of a use case that name states

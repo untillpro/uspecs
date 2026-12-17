@@ -7,6 +7,7 @@ A path of a use case as a card on the page of the use case, main or an extension
   - [USPECSUI]
     - part: src/app.rs
 - status: approved
+- when: the person reads how a use case runs, its main path or one of its extensions, step by step
 - tag: `win-uc-path`
 - uses: [`Window/KindTile`], [`Window/ProgressSign`], [`Window/StatusBadge`]
 

@@ -4,6 +4,7 @@ A section of the page of an item, or of the Product page, around what is in it, 
 
 - upstreams: [Maxim]
 - status: approved
+- when: a page has a part with a subject of its own, which the person may want to fold away
 - tag: `win-page-section`
 
 [Maxim]: ../../../../../origins/Maxim.md

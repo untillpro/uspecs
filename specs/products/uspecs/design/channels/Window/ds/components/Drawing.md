@@ -6,6 +6,7 @@ The drawing of an interaction context or of a component: right after the heading
   - [USPECSUI]
     - part: src/app.rs
 - status: approved
+- when: the person must see how an interaction context or a component of the product looks, in its themes, layouts, and situations
 - tag: `win-drawing`
 
 [USPECSUI]: ../../../../../origins/USPECSUI.md

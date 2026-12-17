@@ -2,6 +2,13 @@
 
 The versions of the specification format, `specshub`, that the skill writes, the newest first, each with what a specification has to do. The minor is raised for a new form that no specification breaks, the major for a change that makes specifications fail, once the format is at 1.0; before it, `0.x` raises the minor for both, and makes no promise.
 
+## 0.33
+
+- Every component says when to choose it, its new required field `when`, of a design system and of the extension of a channel alike: the situation that calls for it, plain text on one line, e.g. `- when: something is missing or wrong, and the person must read it before going on`, InteractionDesignComponent-BR-3, checked by the tool, partly: it names a situation, never `always`, and no two components that a channel can draw with have the same, the rejected ones aside; a component with none is an error of SpecificationItem-BR-8, as with any required field. That of a frame says what it is placed for
+- The `when` lines are enough to choose by, InteractionDesignComponent-BR-4, checked by the agent: for any situation, they show which one component to use, without opening its file
+- The index of `components/` has the column When after Name, and `uspecs.py index` shows it at the end of the line of a component
+- Write the `when` of each component, after its `status`, from its file and from the interaction contexts and the components that place it, and read those of each folder side by side; then run `uspecs.py fix` on the root of the hub, which raises the version and writes the indexes
+
 ## 0.32
 
 - A specification has no semantic problem, BR-32, checked by the agent: no contradiction, no ambiguity, no vagueness, and no gap, each defined with its evidence in the new section Semantic problems of the glossary; what the sources do not settle is an open question. An uncertainty, and a contradiction with a source that the item does not state, are defined as semantic problems that SpecsHub does not handle

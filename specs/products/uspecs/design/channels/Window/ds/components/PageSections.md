@@ -4,6 +4,7 @@ The bar of the sections of a page: on a page of an item, or the Product page, th
 
 - upstreams: [Maxim]
 - status: approved
+- when: a page has two sections or more, and the person must get to one without scrolling for it
 - tag: `win-page-sections`
 
 [Maxim]: ../../../../../origins/Maxim.md

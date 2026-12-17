@@ -7,6 +7,7 @@ The tabs of the editor: a tab per page open, its kind tile and its label, the pr
     - part: src/app.rs
   - [Maxim]
 - status: approved
+- when: several pages are open, and the person must see which one they are on, and move between them
 - tag: `win-editor-tabs`
 - uses: [`Window/KindTile`]
 

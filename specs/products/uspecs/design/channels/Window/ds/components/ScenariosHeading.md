@@ -4,6 +4,7 @@ The heading of the Scenarios on the page of a Feature: Scenarios, semibold, in t
 
 - upstreams: [Maxim]
 - status: approved
+- when: the Scenarios of a Feature begin on its page, under its description
 - tag: `win-scenarios-heading`
 
 [Maxim]: ../../../../../origins/Maxim.md

@@ -4,6 +4,7 @@ A requirement, a rule, or a grant, as a card: a requirement of a use case, a rul
 
 - upstreams: [Maxim]
 - status: approved
+- when: a requirement, a rule, or a grant is read in full on the page of what holds it, not on one of its own
 - tag: `win-requirement-card`
 - uses: [`Window/KindTile`], [`Window/StatusBadge`], [`Window/ItemBody`]
 

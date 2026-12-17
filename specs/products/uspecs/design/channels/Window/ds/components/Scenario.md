@@ -4,6 +4,7 @@ A Scenario on the page of its Feature: its chip, which opens its page, its name,
 
 - upstreams: [Maxim]
 - status: approved
+- when: the page of a Feature must show one of its Scenarios whole, with what it verifies and its steps
 - tag: `win-scenario`
 - uses: [`Window/KindTile`], [`Window/ProgressSign`], [`Window/ScenarioSteps`], [`Window/ScenarioVerifies`], [`Window/StatusBadge`]
 

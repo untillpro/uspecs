@@ -4,6 +4,7 @@ The body of an item on its page, right after its fields, under no heading of its
 
 - upstreams: [Maxim]
 - status: approved
+- when: an item or an index says more than its description and its fields, in paragraphs, lists, tables, or code
 - tag: `win-item-body`
 
 [`Window/Diagram`]: Diagram.md

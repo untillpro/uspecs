@@ -4,6 +4,7 @@ What a Scenario verifies, in a line, a chip for each path and requirement that i
 
 - upstreams: [Maxim]
 - status: approved
+- when: the person must know which paths and requirements a Scenario checks
 - tag: `win-scenario-verifies`
 - uses: [`Window/KindTile`]
 

@@ -4,6 +4,7 @@ A file of a project on its page, read-only: a warning over it, on the weak groun
 
 - upstreams: [Maxim]
 - status: approved
+- when: the person opens a file of a project, not an item of a specification
 - tag: `win-file-view`
 
 [Maxim]: ../../../../../origins/Maxim.md

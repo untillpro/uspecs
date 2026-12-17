@@ -4,6 +4,7 @@ The heading of the extensions of a use case, between its main path and their car
 
 - upstreams: [Maxim]
 - status: approved
+- when: the main path of a use case ends on its page, and its extensions begin
 - tag: `win-uc-subhead`
 
 [Maxim]: ../../../../../origins/Maxim.md

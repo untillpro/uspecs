@@ -6,6 +6,7 @@ The head of a page: the kind line, the kind tile and the kind in words, its cont
   - [USPECSUI]
     - part: src/app.rs
 - status: approved
+- when: a page opens, and the person must see first what it is about, and how far it is agreed and implemented
 - tag: `win-item-header`
 - uses: [`Window/ContradictsSign`], [`Window/KindTile`], [`Window/ProgressSign`], [`Window/StatusBadge`]
 
