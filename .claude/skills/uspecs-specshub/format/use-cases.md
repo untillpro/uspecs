@@ -109,5 +109,6 @@ Scenario: A declined payment can be retried
 
 - A question that is not answered yet is a `// TODO` mark in the text of the item it concerns, e.g. `// TODO([ProductManagement]): gap: which order type does a pickup order get for VAT?` ([BR-1](../rules/BR-1.md))
 - The mark names the Stakeholder who answers it, in parentheses after `TODO`, linked as any Stakeholder is, then the kind of the [semantic problem](../glossary.md#semantic-problem) it asks about, `contradiction`, `ambiguity`, `vagueness`, or `gap`, which a mark of before 0.32 may still lack; a question for someone outside, such as a vendor, is asked through a Stakeholder, e.g. `// TODO([ProductManagement]): gap: ask the payment provider: can a payment be retried after a timeout?` ([BR-23](../rules/BR-23.md))
+- A contradiction quotes both statements, each with its item, and names the situation in which both hold, after its question and before its proposed answer ([BR-23](../rules/BR-23.md))
 - A proposed answer follows the question in the same mark, after `Proposed:`, e.g. `// TODO([ProductManagement]): gap: does kitchen close also stop ordering in pickup mode? Proposed: yes, it stops pickup ordering too` ([BR-2](../rules/BR-2.md))
 - Once the question is decided, the answer is written into the specification, see [BR-3](../rules/BR-3.md) and [the skill](../guides/open-questions.md)

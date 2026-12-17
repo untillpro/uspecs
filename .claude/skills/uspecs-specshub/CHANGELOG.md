@@ -6,10 +6,11 @@ The versions of the specification format, `specshub`, that the skill writes, the
 
 - A specification has no semantic problem, BR-32, checked by the agent: no contradiction, no ambiguity, no vagueness, and no gap, each defined with its evidence in the new section Semantic problems of the glossary; what the sources do not settle is an open question. An uncertainty, and a contradiction with a source that the item does not state, are defined as semantic problems that SpecsHub does not handle
 - A `// TODO` of a product, of its glossary, and of a project says its kind after who answers it, `// TODO([JaneDoe]): gap: …`, one of the enum type `ProblemKind`, BR-23: every mark written from now on, while one of before, with no kind, stays valid as it is, until a later version requires the kind of every mark; the checker reports a kind that is none of the enum, and says in a `todo:` how many marks have none. The `// TODO(<who>):` of an issue stays as it was. The overview shows the kind
+- A `contradiction` quotes in its mark both statements, each with its item, and names the situation in which both hold, BR-23, checked by the agent; rewrite so a mark that has the kind and does not
 - An item approved already may have a `// TODO` that has its kind, for now, a `todo:` of the checker in place of the error of SpecificationItem-BR-12, so that a problem found in it takes away no approval; one with no kind is an error there, as it was, and a later version makes both an error again. `uspecs.py approve` still approves no item with one
 - A Normative item that departs from a source says so in the new field `contradicts` of its upstream, an ExternalSpec, with what the source says and why the item departs from it, Upstream-BR-4
 - Work that writes many items ends with a review of them all by BR-32, and a report of what it found, see the guide Check; and what a Scenario verifies is compared with the code, and with its other Scenarios, before it is flagged `@implemented`, see the guide Develop
-- Run `uspecs.py fix` on the root of the hub: it raises the version, and writes the overview; no mark has to change
+- Run `uspecs.py fix` on the root of the hub: it raises the version, and writes the overview; no mark with no kind has to change
 
 ## 0.31
 
