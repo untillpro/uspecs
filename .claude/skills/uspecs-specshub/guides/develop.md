@@ -1,12 +1,18 @@
 # Develop
 
-Change, build, run, test, debug, or review the code of a project that has a specification. It holds whether or not the person names the specification or its rules. `uspecs.py` is run as [Verify](../SKILL.md#verify) says.
+Develop a unit, see [Units](#units): change, build, run, test, debug, or review a ProductSpecification, a ProjectSpecification, or the code of a project, by their rules. How the items of a specification are written, [Change](change.md), [Create](create.md), and [Project](project.md) say; this guide adds the rules, the order of the units, and the review. It holds whether or not the person names the specification or its rules. `uspecs.py` is run as [Verify](../SKILL.md#verify) says.
+
+## Units
+
+A change is made, and reviewed, unit by unit: a [ProductSpecification](../metamodel/ProductSpecification.md), a [ProjectSpecification](../metamodel/ProjectSpecification.md), or the code of a project, the files in its scope ([ProjectSpecification-BR-2](../metamodel/ProjectSpecification.md#projectspecification-br-2-a-file-is-in-one-project-at-most)). Each has its own rules, which `uspecs.py rules` lists, and its own checks: ProductSpecRules, then the checker and [Check](check.md); ProjectSpecRules, then the checker; CodeRules, then the `## Checks` of the project, by `uspecs.py run`. A product comes before its projects, the specification of a project before its code, and the project that provides an interface before the one that uses it; units with nothing between them go at once.
+
+A change of several units has an agent that coordinates: it starts a subagent for each unit, where it can start one, and every subagent of their reviews too, as a subagent may not start its own; and it checks itself what links the units, once they are reviewed: an item of a product and its project, a Scenario flagged and the code that does it, a project and its specification, an interface and its use.
 
 ## Before the first change or run
 
-1. Find the project: the file `<ID>/<ID>.md`, in a folder that `projects:` of `.specshub/hub.yml` names, e.g. `specs/projects/`, whose `root` holds the code
-2. Read it: its `## Commands`, its `## Checks`, the line of the component that the work touches, and the subsystem it is in, if any
-3. List the approved code rules that hold for it, a line each, `uspecs.py rules <project>`, and read in full each whose `when` the work meets, `uspecs.py rules <project> <rule set>/<ID>...`, e.g. `security/CR-1`; a run meets rules too, not only a change
+1. Find the unit: the product, a folder that `products:` of `.specshub/hub.yml` names, or one in it, e.g. `specs/products/shop/`; or the project, the file `<ID>/<ID>.md`, in a folder that `projects:` names, e.g. `specs/projects/`, whose `root` holds the code
+2. Of the code of a project, read the project: its `## Commands`, its `## Checks`, the line of the component that the work touches, and the subsystem it is in, if any
+3. List the approved rules that hold for it, a line each, `uspecs.py rules <path>`, the path of the product or the project, and read in full each whose `when` the work meets, `uspecs.py rules <path> <rule set>/<ID>...`, e.g. `security/CR-1`; a run meets rules too, not only a change
 
 ## While working
 
@@ -14,15 +20,28 @@ Change, build, run, test, debug, or review the code of a project that has a spec
 - Build, run, and test with its `## Commands`, never with a command made up for the same purpose
 - Keep the change in the paths of its component, or say why it leaves them
 - Deliver a use case in slices: one or more of its paths, never spanning another use case
-- A change that touches several repositories starts with `uspecs.py branch <hub> <branch>`, then `uspecs.py branch <hub> <branch> <repo>...` in the worktree it makes, the name of the branch given by the person
+- A change of several units is made as [Units](#units) says; one of several repositories begins with `uspecs.py branch <hub> <branch>`, then `uspecs.py branch <hub> <branch> <repo>...` in the worktree it makes, the name of the branch given by the person
 - The plan of a change that implements Scenarios names them, and its last step is "Flag as implemented: SC-7, SC-8": as soon as the code is written, in every repository that they touch, and its checks pass, with no wait for a commit, a push, or a merge, each gets the tag `@implemented` after its status ([Scenario-BR-8](../metamodel/Scenario.md#scenario-br-8-who-flags-it)); a Scenario still proposed is approved by the same step, without asking, while a use case still proposed is approved first, by whoever decides it. No plan has a step for `@verified`, which quality assurance sets, never the agent
 - Before a Scenario is flagged, compare each requirement, path, or grant that it verifies with the code, and with all the Scenarios of it: a behaviour that it states and that no Scenario checks gets one, not flagged until it is built; what the code does otherwise is put right, or the Scenario stays with no flag
 
 ## Before it is done
 
-1. Check the change, and how it was run, against the same rules again
-2. `uspecs.py run <hub>` passes: the checks of every project that its files touch ([ProjectSpecification-BR-5](../metamodel/ProjectSpecification.md#projectspecification-br-5-its-checks-pass))
-3. The specification of the project is current, in the same change, see [Keep it current](project.md#keep-it-current)
+1. Check the change, and how it was run, against the rules that its diff meets, as [Review](#review) says, not only those read before it
+2. The checks of each unit pass, see [Units](#units): of the code, `uspecs.py run <hub>`, the checks of every project that its files touch ([ProjectSpecification-BR-5](../metamodel/ProjectSpecification.md#projectspecification-br-5-its-checks-pass)); of a specification, the [checker](../SKILL.md#verify), with no `error:` line
+3. Of the code of a project, the specification of the project is current, in the same change, see [Keep it current](project.md#keep-it-current)
+
+## Review
+
+A review of a change, one's own before it is done, or a change or a pull request of someone else, checks it against the rules that its diff meets, unit by unit. One agent that holds many rules at once misses some, so the review is split, each part with only its own input in view:
+
+1. Split: the diff by unit, see [Units](#units); each unit is reviewed on its own, as steps 2 to 4 say, after its checks pass
+2. Select: one subagent gets the overview, `uspecs.py rules <path>`, the path of the product or the project of the unit, and the diff of the unit, and returns the rules of its kind whose `when` it meets, or may meet; in doubt it takes the rule, as a rule it drops is checked by no one
+3. Check: the rules selected, in groups of 10 to 20, by their rule set or their topic, a subagent each; each reads its rules in full, `uspecs.py rules <path> <rule set>/<ID>...`, and checks the diff, and the files that the diff should have changed too, e.g. a list of registrations that a new screen is missing from, a language file with no new key, or the file of a use case whose path a new Scenario takes
+4. Report: each finding with its rule, its file, and its line; then how many rules were selected and checked, never "no problem" alone, as a review may miss some
+
+Of one's own change, the findings are fixed, and the fix is reviewed again, its own diff selecting the rules, at most 5 rounds in all; a finding that comes back once fixed, or that the agent holds wrong, is told to the person, and the work waits; findings left after the 5th round are reported, and the change is not done. Of a change of someone else, the review reports only.
+
+An agent that cannot start subagents makes each of them a separate pass.
 
 ## Flags
 

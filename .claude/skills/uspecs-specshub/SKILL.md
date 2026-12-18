@@ -21,6 +21,7 @@ The skill writes version `specshub` of the specification format, in its frontmat
 
 Find your work in this list, and read its guide before anything else; work of two kinds takes both guides, e.g. a change of the code that changes what the product does takes Develop and Change.
 
+- Any change of a ProductSpecification, a ProjectSpecification, or the code of a project, or a review of one: [Develop](guides/develop.md), whose rules are binding, with the guide of the work below
 - The code of a project
   - Change, build, run, test, debug, or review it: [Develop](guides/develop.md); its code rules and its commands are binding
   - Write the specification of the project, or keep it current: [Project](guides/project.md)
