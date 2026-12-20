@@ -1,17 +1,14 @@
 # VerificationCase
 
-The means of [verification](../glossary.md#verification); its result is a `Verdict`, `pass` or `fail`. The subject of a Scenario is a Context or the ProductSpecification; the subject of a Review is the ProductSpecification. Of the four methods of verification of ISO 29148 and Wiegers, it is one of two types:
+The means of [verification](../glossary.md#verification) that is an item of its own: a [Scenario](Scenario.md), the method test of ISO 29148 and Wiegers, in Gherkin, which tests behavior and quantified NFRs; its subject is a Context or the ProductSpecification. It is a group of one type: the three other methods, inspection, analysis, and demonstration, leave no item, as an item that no Scenario verifies writes how far it is itself, its `progress`, and who checked it, when, and how is in the commit that writes it ([TraceableItem-BR-5](TraceableItem.md#traceableitem-br-5-it-writes-its-progress-only-while-it-is-approved-and-no-scenario-verifies-it)).
 
-- [Scenario](Scenario.md): the method test, in Gherkin; tests behavior and quantified NFRs
-- [Review](Review.md): one of the three other methods, inspection, analysis, or demonstration, its `method`, as the three leave the same record: requirements on the architecture or on the UI and UX, and what can't be executed, such as usability, wording, or compliance text
-
-A Scenario passes when it runs to the end against the current version of the product and every `Then` holds; a pending, skipped, or failing Scenario does not pass. Its flag `@verified` records that it passed, see [Scenario-BR-8](Scenario.md#scenario-br-8-who-flags-it); a change to the Scenario, or to what it verifies, after that makes its flag stale, which `uspecs.py stale` lists. A Review passes when its reviewer accepts the item, recorded with the date and the version reviewed; a change to the item after that makes the Review stale, and it no longer passes.
+A Scenario passes when it runs to the end against the current version of the product and every `Then` holds; a pending, skipped, or failing Scenario does not pass. Its flag `@verified` records that it passed, see [Scenario-BR-8](Scenario.md#scenario-br-8-whoever-implements-it-flags-it-implemented-and-quality-assurance-verified); a change to the Scenario, or to what it verifies, after that makes its flag stale, which `uspecs.py stale` lists, as it lists an item that changed since it wrote its `progress`.
 
 - extends: [TraceableItem](TraceableItem.md)
 
 ## Rules
 
-### VerificationCase-BR-1: An ID independent of its upstreams
+### VerificationCase-BR-1: Its ID does not depend on its upstreams
 
 Its ID does not depend on its upstreams.
 

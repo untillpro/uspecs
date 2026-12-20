@@ -1,5 +1,5 @@
 ---
-specshub: "0.33"
+specshub: "0.34"
 ---
 
 # uspecs
@@ -21,7 +21,7 @@ uspecs, the system of the specifications of products and of the software project
 - [Knowledge](knowledge/_index.md): knowledge is a fact that the product relies on but does not enforce, confirmed or only assumed
 - [Rules and requirements](normative/_index.md): A business rule is a rule of the business that the product enforces, and a requirement is what the product must do
 - [Contexts](contexts/_index.md): A context is an area of the business with its own language, in which each term has one meaning; it owns its model and its use cases
-- [Verification](verification/_index.md): the Scenarios of the requirements of the product, and the Reviews of what no Scenario tests
+- [Verification](verification/_index.md): the Scenarios of the requirements of the product
 - [Design](design/_index.md): how the product works, apart from what it does: the design of its window, which draws with the design system `uspecs` of the Library, its foundations and its tokens, and with the components of the window, `channels/Window/ds/`
 
 [`Analyst`]: actors/Analyst.md

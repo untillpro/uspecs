@@ -22,6 +22,8 @@ class Field:
 class Upstream:
     id: str
     line: int
+    # Whether its label is in backticks, as a LanguageItem is linked, which names no TraceableItem (TraceableItem-BR-1)
+    quoted: bool = False
     part: str | None = None
     description: str | None = None
     # The line of its `contradicts`, 0 when it has none, and what it says, a text per contradiction with the source
@@ -118,6 +120,8 @@ class Item:
     paths: list[Item] = field(default_factory=lambda: [])
     steps: list[Item] = field(default_factory=lambda: [])
     product_level: bool = False
+    # A ReferenceStep: the labels written after its text, as upstreams, which it does not have (ReferenceStep-BR-3)
+    cites: list[str] = field(default_factory=lambda: [])
     outcomes: list[OutcomeRef] = field(default_factory=lambda: [])
     # An ActionStep: outside the product, the Role it serves on our side, from its combination of actors, and the channel through which its ExternalSystem calls the product
     outside: bool = False

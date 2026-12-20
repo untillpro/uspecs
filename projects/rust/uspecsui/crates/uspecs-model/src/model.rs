@@ -35,7 +35,6 @@ pub enum Kind {
     ReferenceStep,
     UCRequirement,
     Context,
-    Review,
     Scenario,
     InteractionContext,
     Component,
@@ -68,7 +67,6 @@ impl Kind {
             Kind::ReferenceStep => "ReferenceStep",
             Kind::UCRequirement => "UCRequirement",
             Kind::Context => "Context",
-            Kind::Review => "Review",
             Kind::Scenario => "Scenario",
             Kind::InteractionContext => "HTMLInteractionContext",
             Kind::Component => "HTMLComponent",
@@ -101,7 +99,6 @@ impl Kind {
                 | Kind::ProductNonGoal
                 | Kind::Knowledge
                 | Kind::Scenario
-                | Kind::Review
                 | Kind::Stakeholder
                 | Kind::ExternalSpec
                 | Kind::Origin
@@ -286,7 +283,7 @@ pub struct Product {
 }
 
 /// The version of the specification format that this parser reads, `specshub`, as the uspecs-specshub skill writes it.
-pub const SPECSHUB: &str = "0.33";
+pub const SPECSHUB: &str = "0.34";
 
 /// The index of every folder of a specification since 0.21, and before it, which the checker renames; both are read.
 pub const INDEX: &str = "_index.md";

@@ -24,7 +24,7 @@ No item outside `design/` links a DesignItem: the design serves the PRD, and the
 - violation: a step of a use case that links `` [`TableQR/Bill`] ``
 - fix: the interaction context lists the step in its `supports`, and the step links nothing of the design
 
-### ProductDesign-BR-2: The design systems of the Library it takes
+### ProductDesign-BR-2: `ds` names the design systems of the Library that it takes
 
 `- ds:` of `design/_index.md` names design systems of `design-systems/` of the Library of the hub, separated by commas, each once, each named by the design of a channel; and a channel design names a design system of the Library only when `- ds:` lists it, so that what a product takes of the Library is said in one place.
 
@@ -32,7 +32,7 @@ No item outside `design/` links a DesignItem: the design serves the PRD, and the
 - violation: `- ds: shp`, where the Library has `design-systems/shop/`; `- ds: shop, legacy`, where no channel draws with `legacy`; `- ds: shop` of `design/channels/Kiosk/_index.md`, where `design/_index.md` has no `- ds:`
 - fix: `- ds: shop`; `legacy` removed from the list; `- ds: shop` in `design/_index.md`
 
-### ProductDesign-BR-3: A name names one design system
+### ProductDesign-BR-3: The name of a design system is that of no other, and of no channel
 
 A design system of the product is named as none of the Library that the product takes, and as none of its channels, since the qualified ID of a component starts with either, e.g. `web/PrimaryButton` and `TableQR/Frame`; `design/ds/` holds a folder per design system, and nothing else.
 

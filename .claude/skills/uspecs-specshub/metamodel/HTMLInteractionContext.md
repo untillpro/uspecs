@@ -15,7 +15,7 @@ The drawing is HTML of components only, and the interaction context has no scrip
 
 ## Rules
 
-### HTMLInteractionContext-BR-1: A drawing of components
+### HTMLInteractionContext-BR-1: Its drawings use only components of its design system
 
 Each custom element of its drawings, a tag with a `-`, is the tag of a component of the design system of its channel, or of its extension; and none takes `title`, a global attribute of HTML that the browser shows as a tooltip over all of the element, which hides the tip of each part inside it on its page.
 
@@ -23,7 +23,7 @@ Each custom element of its drawings, a tag with a `-`, is the tag of a component
 - violation: `<tqr-tip-chooser>`, and no component with that tag; `<kiosk-cart>` of the extension of the Kiosk; `<tqr-frame title="Table 12">`
 - fix: a component `TipChooser` with `- tag: tqr-tip-chooser` in `TableQR/ds/components/`; a component of the extension of the QR app, or of the design system it names; `<tqr-frame heading="Table 12">`, the attribute named otherwise
 
-### HTMLInteractionContext-BR-2: A part for each component
+### HTMLInteractionContext-BR-2: It has a Part for each component that its drawings use
 
 `## Parts` holds a Part for each component that its drawings use, any of them, but the frame of its channel, each once, and none for a component that no drawing uses.
 
@@ -31,7 +31,7 @@ Each custom element of its drawings, a tag with a `-`, is the tag of a component
 - violation: `<tqr-bill-lines>` in the drawing, and no part `` [`TableQR/BillLines`] ``
 - fix: `` - [`TableQR/BillLines`]: the lines of the bill; shows [`BillLine`].(article, quantity, price) ``
 
-### HTMLInteractionContext-BR-3: One drawing, or several named ones
+### HTMLInteractionContext-BR-3: It has one drawing, or several named ones
 
 `## Drawing` holds one `html` block; or, with named drawings, none of its own, and a `###` section per drawing, two or more, each named once and holding one `html` block.
 

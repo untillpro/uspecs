@@ -14,6 +14,7 @@
 - Fix, `.claude/skills/uspecs-specshub/scripts/_lib/fix.py`: `resolve`, the item that a link names, for the layers above, and the link definitions and `## Contents` that `fix` writes
 - Checks, `.claude/skills/uspecs-specshub/scripts/_lib/checks_model.py`, `.claude/skills/uspecs-specshub/scripts/_lib/checks_tables.py`, `.claude/skills/uspecs-specshub/scripts/_lib/checks_steps.py`, `.claude/skills/uspecs-specshub/scripts/_lib/checks_scopes.py`, `.claude/skills/uspecs-specshub/scripts/_lib/checks_glossary.py`, `.claude/skills/uspecs-specshub/scripts/_lib/checks.py`: the checks of the items of a product, a layer per concern, in that order, and `approve`
 - Design, `.claude/skills/uspecs-specshub/scripts/_lib/design_tokens.py`, `.claude/skills/uspecs-specshub/scripts/_lib/design_pages.py`, `.claude/skills/uspecs-specshub/scripts/_lib/design_parts.py`, `.claude/skills/uspecs-specshub/scripts/_lib/design.py`, `.claude/skills/uspecs-specshub/scripts/anatomy/`: the checks of the design, and the files it writes, `tokens.css`, the bundles, and the anatomy pages, with the viewer of `anatomy/` written beside them
+- Logic, `.claude/skills/uspecs-specshub/scripts/_lib/datalog.py`, `.claude/skills/uspecs-specshub/scripts/_lib/checks_logic.py`: the rules of the skill written in Datalog, in the `datalog` blocks of `metamodel/` and `rules/`, read once; `datalog.py`, the engine, which parses them, refuses an unsafe rule and a negation through a cycle, orders them in strata, and derives their facts to the fixpoint, by semi-naive evaluation; `checks_logic.py`, the facts of a product, as `## Facts` of TraceableItem defines them, and each `error` reported with its `why`
 - Overview, `.claude/skills/uspecs-specshub/scripts/_lib/overview_sections.py`, `.claude/skills/uspecs-specshub/scripts/_lib/overview.py`: `.overview.md` of a product, written and checked, and the list of every file that the checker writes
 - Specification, `.claude/skills/uspecs-specshub/scripts/_lib/prd.py`: `Prd`, the top of the stack, whose `check` runs every check of a product in its order
 - Marks, `.claude/skills/uspecs-specshub/scripts/_lib/generated.py`: the files that the checker writes marked as generated in `.gitattributes`, as `git check-attr` reads them
@@ -23,16 +24,16 @@
 - Library, `.claude/skills/uspecs-specshub/scripts/_lib/library.py`: the rule sets of the Library and the own ones, which takes which, `uspecs.py rules`, and `approve_rules`, the approval of the rules under a path
 - Run, `.claude/skills/uspecs-specshub/scripts/_lib/run.py`: `uspecs.py run`, the files changed mapped to the projects by their scopes, and their `## Checks` run
 - Drift, `.claude/skills/uspecs-specshub/scripts/_lib/drift.py`: `uspecs.py drift`, the components and subsystems of each project whose files changed since its `read_at`; transitional
-- Stale, `.claude/skills/uspecs-specshub/scripts/_lib/stale.py`: `uspecs.py stale`, the flagged Scenarios of a product that changed since they were flagged, or whose path, requirement, or use case did, each version of a file read from git, by the commits of the branch, a merge as one
+- Stale, `.claude/skills/uspecs-specshub/scripts/_lib/stale.py`: `uspecs.py stale`, the flagged Scenarios of a product that changed since they were flagged, or whose path, requirement, or use case did, and the items that write their `progress` and changed since they wrote it, each version of a file read from git, by the commits of the branch, a merge as one
 - Mount, `.claude/skills/uspecs-specshub/scripts/_lib/mount.py`: `uspecs.py mount` and `uspecs.py branch`, a bare clone per URL in the profile, worktrees, and the links of `.repos/`
 - Migrate, `.claude/skills/uspecs-specshub/scripts/_lib/migrate.py`, `.claude/skills/uspecs-specshub/scripts/_lib/migrate_design.py`: the files of an older version of the format rewritten, before `fix` and `approve` load them: the folder of the viewer of each design system renamed to `.anatomy/`, then `.uspecs/` of a hub moved to `.specshub/`, by `git mv` where git tracks them
 - Reserve, `.claude/skills/uspecs-specshub/scripts/_lib/reserve.py`: the next numbers of a series, in the ref `refs/uspecs/ids` of the remote, no branch, pushed with a lease, retried on a race; the counters of the branch `_uspecs-ids`, where they were before, taken over, and that branch closed
-- Query, `.claude/skills/uspecs-specshub/scripts/_lib/query.py`: `uspecs.py metamodel`, `index`, `find`, and `show`, which change nothing
-- Skill, `.claude/skills/uspecs-specshub/scripts/_lib/skill.py`, `.claude/skills/uspecs-specshub/scripts/pyrightconfig.json`: `uspecs.py skill`, the rules of the skill against the rule IDs that the checks report, read from the code by `ast`, its links, and Pyright
+- Query, `.claude/skills/uspecs-specshub/scripts/_lib/query.py`, `.claude/skills/uspecs-specshub/scripts/_lib/query_model.py`: `uspecs.py index`, `find`, and `show`, and, in `query_model.py`, `uspecs.py metamodel`, which change nothing; `metamodel` prints a rule that the tool checks as its ID and its title, and a rule named by its ID in full, with its Datalog, the facts that it reads, and the predicates that it calls
+- Skill, `.claude/skills/uspecs-specshub/scripts/_lib/skill.py`, `.claude/skills/uspecs-specshub/scripts/pyrightconfig.json`: `uspecs.py skill`, the rules of the skill against the rule IDs that the checks report, read from the code by `ast` and from the `error` of the Datalog, its Datalog checked, its links, and Pyright
 
 ## Flows
 
-A product is one object, `Prd`, whose class stacks Loading, Fix, Checks, Design, Overview, and Specification, each a layer of mixins that calls the layers under it on the same object and never one above; a product never loads its hub, nor the hub a product: the CLI loads each, and hands the Workspace the `ProductFacts` of each product. No check prints: each reports an error that names its rule, and the CLI prints them, as Run and Mount print their own progress. The CLI is a foundation part, with a diagram of its own.
+A product is one object, `Prd`, whose class stacks Loading, Fix, Checks, Design, Logic, Overview, and Specification, each a layer of mixins that calls the layers under it on the same object and never one above; a product never loads its hub, nor the hub a product: the CLI loads each, and hands the Workspace the `ProductFacts` of each product. No check prints: each reports an error that names its rule, and the CLI prints them, as Run and Mount print their own progress. The CLI is a foundation part, with a diagram of its own.
 
 ```mermaid
 flowchart TD
@@ -46,6 +47,7 @@ flowchart TD
   fix["Fix"]
   checks["Checks"]
   design["Design"]
+  logic["Logic"]
   overview["Overview"]
   specification["Specification"]
   marks["Marks"]
@@ -66,6 +68,9 @@ flowchart TD
   pyright[["Pyright"]]:::technology
   specification -->|the checks, in order| checks
   specification -->|the check of the design| design
+  specification -->|the rules in Datalog| logic
+  logic -->|reads the datalog blocks| metamodel
+  logic -->|the facts, from| checks
   specification -->|the check of .overview.md and its marks| overview
   specification -->|each check, guarded| crashes
   workspace -->|each load and check, guarded| crashes
@@ -95,14 +100,16 @@ flowchart TD
   run -->|diff --name-only| git
   drift -->|the parts and read_at of each project| projects
   drift -->|diff --name-only --relative| git
-  stale -->|the flagged Scenarios, with their upstreams| specification
+  stale -->|the flagged Scenarios, with their upstreams, the items that write their progress| specification
   stale -->|log --first-parent --follow, show| git
   mount -->|clone --bare, worktree add| git
   migrate -->|indexes renamed, links, versions, ...| specs
   reserve -->|refs/uspecs/ids, by fetch and push| git
   query -->|reads, for uspecs.py metamodel| format
   query -->|reads the elements| metamodel
+  query -->|the rules in Datalog, for a rule in full| logic
   skill -->|reads the rule IDs of the checks, by ast| checks
+  skill -->|the rule IDs of error, and the program checked| logic
   skill -->|reads, in the checks of the skill| example
   skill -->|_suppl/metamodel.md, the links of each README.md| metamodel
   skill -->|--outputjson, by uvx| pyright

@@ -1,13 +1,14 @@
 //! How far a product is implemented, as its Scenarios say it: each has a flag, `@implemented` or `@verified`, or none, and how far a use
-//! case, a Journey, and a goal is follows from them, the derived `progress` of UseCase and ProductGoal of the format. Nobody marks a use
-//! case or a goal, and no code is read.
+//! case, a Journey, and a goal is follows from them, the derived `progress` of UseCase and ProductGoal of the format. An item that no
+//! Scenario verifies writes it itself, `- progress:`, a use case with no Scenario too, for the whole of it. Nobody marks a goal, and
+//! no code is read.
 
 use std::collections::{BTreeMap, HashMap};
 
 use crate::md::natural;
 use crate::model::{Kind, Model};
 
-/// How far a Scenario, a use case, or a goal is.
+/// How far a Scenario, a use case, or a goal is, or an item that writes it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Progress {
     Verified,
@@ -16,7 +17,7 @@ pub enum Progress {
     Partly,
     /// It has Scenarios, and none of them is flagged.
     Open,
-    /// It has no Scenarios, so that nobody has said how far it is.
+    /// It has no Scenarios, and writes nothing, so that nobody has said how far it is.
     Unknown,
 }
 
@@ -89,15 +90,15 @@ pub struct GoalProgress {
 }
 
 impl Model {
-    /// How far an item is: a Scenario by its flag, a use case, or a goal; none for an item of another kind, as nothing says it, and for a
-    /// deferred or a rejected one, as nobody is to implement it.
+    /// How far an item is: a Scenario by its flag, a use case, or a goal; an item of another kind as it writes it, and none when it
+    /// writes nothing, as nothing says it; none for a deferred or a rejected one, as nobody is to implement it.
     pub fn progress_of(&self, item: usize) -> Option<Progress> {
         match self.items[item].kind {
             _ if !self.is_counted(item) => None,
             Kind::Scenario => Some(self.flagged(item)),
             Kind::UseCase => self.use_cases.get(&item).map(|use_case| use_case.progress),
             Kind::ProductGoal => self.goals.get(&item).map(|goal| goal.progress),
-            _ => None,
+            _ => self.written(item),
         }
     }
 
@@ -114,7 +115,7 @@ impl Model {
         (!flags.is_empty()).then(|| (Progress::of_whole(&flags, checks.iter().any(|check| check.scenario.is_none())), scenarios))
     }
 
-    /// Whether a use case or a Scenario counts in how far what is made of it is: not a deferred or a rejected one.
+    /// Whether an item counts in how far it is, and in how far what is made of it is: not a deferred or a rejected one.
     pub fn is_counted(&self, item: usize) -> bool {
         !matches!(self.items[item].status(), Some("deferred" | "rejected"))
     }
@@ -135,6 +136,27 @@ impl Model {
             Some("verified") => Progress::Verified,
             Some(_) => Progress::Implemented,
             None => Progress::Open,
+        }
+    }
+
+    /// Whether how far an item is, see [`Model::progress_of`], is what it writes itself, and not what Scenarios say: never of a Scenario,
+    /// a goal, a Journey, or a use case that a Scenario names.
+    pub fn writes_progress(&self, item: usize) -> bool {
+        let told = match self.items[item].kind {
+            Kind::Scenario | Kind::ProductGoal => true,
+            Kind::UseCase => self.items[item].journey || self.use_cases.get(&item).is_some_and(|use_case| use_case.checks.iter().any(|check| check.scenario.is_some())),
+            _ => false,
+        };
+        !told && self.is_counted(item) && self.written(item).is_some()
+    }
+
+    /// How far an item says it is itself, `- progress: implemented` or `- progress: verified`, as one that no Scenario verifies writes
+    /// it (TraceableItem-BR-5); none for any other word.
+    fn written(&self, item: usize) -> Option<Progress> {
+        match self.items[item].field("progress")?.value.trim() {
+            "verified" => Some(Progress::Verified),
+            "implemented" => Some(Progress::Implemented),
+            _ => None,
         }
     }
 
@@ -229,8 +251,7 @@ impl Model {
                 }
             }
         }
-        // A Scenario of the path itself, as `uspecs.py` takes it; but not a Review, which BR-5 takes too, as a Review has no flag, so that nobody
-        // says by it that the path is implemented
+        // A Scenario of the path itself, as `uspecs.py` takes it
         let covered = |path: usize| self.links_in[path].iter().any(|&link| self.links[link].upstream && self.items[self.links[link].from].kind == Kind::Scenario);
         let mut checks: Vec<Check> = checked
             .into_iter()
@@ -243,8 +264,11 @@ impl Model {
         // By the first part, its path with no Scenario of its own after the Scenarios of its steps, then by ID
         checks.sort_by_cached_key(|check| (check.parts.first().map_or(0, place), check.scenario.is_none(), check.scenario.map(|scenario| natural(&self.items[scenario].qid))));
         let flags: Vec<Progress> = checks.iter().filter_map(|check| check.scenario).filter(|&scenario| self.is_counted(scenario)).map(|scenario| self.flagged(scenario)).collect();
+        // What its Scenarios say; with no Scenario at all, what it writes itself, for the whole of it
+        let named = checks.iter().any(|check| check.scenario.is_some());
+        let told = Progress::of_whole(&flags, checks.iter().any(|check| check.scenario.is_none()));
         UseCaseProgress {
-            progress: Progress::of_whole(&flags, checks.iter().any(|check| check.scenario.is_none())),
+            progress: if named { told } else { self.written(use_case).unwrap_or(told) },
             done: flags.iter().filter(|flag| flag.is_done()).count(),
             verified: flags.iter().filter(|&&flag| flag == Progress::Verified).count(),
             total: flags.len(),

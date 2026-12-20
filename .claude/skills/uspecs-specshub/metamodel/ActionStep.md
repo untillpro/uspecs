@@ -1,6 +1,6 @@
 # ActionStep
 
-One actor doing one thing, written as one sentence. It is what Cockburn calls an action step. The Actors and the Contexts it links decide who provides the service of the step and who consumes it, see [ActionStep-BR-7](#actionstep-br-7-its-combination-of-actors); our side is always a Context: the home context of its use case, or a Context the step names.
+One actor doing one thing, written as one sentence. It is what Cockburn calls an action step. The Actors and the Contexts it links decide who provides the service of the step and who consumes it, see [ActionStep-BR-7](#actionstep-br-7-its-actors-are-one-of-the-combinations-allowed); our side is always a Context: the home context of its use case, or a Context the step names.
 
 - extends: [Step](Step.md)
 
@@ -18,7 +18,7 @@ One actor doing one thing, written as one sentence. It is what Cockburn calls an
 
 ## Rules
 
-### ActionStep-BR-1: One actor doing one thing
+### ActionStep-BR-1: It is one actor doing one thing
 
 An ActionStep is one sentence: one actor doing one thing.
 
@@ -42,7 +42,7 @@ The Normative items and the Knowledge that apply at it are its upstreams: items 
 - violation: "System closes the [`Bill`], so it can't be paid again", without BR-3
 - fix: "... so it can't be paid again ([BR-3])"
 
-### ActionStep-BR-4: A change in its home context only
+### ActionStep-BR-4: It changes its home context only
 
 It changes only the home context of its use case: its outcomes are Entities of that context. A change in another context is made by a use case of that context, which starts with what it receives, such as "System receives the new [`Tenant`]", and a Journey names the two.
 
@@ -50,9 +50,14 @@ It changes only the home context of its use case: its outcomes are Entities of t
 - violation: `- outcomes: [`fulfilment/Order`]` in a use case of `ordering`; "System creates the fulfilment order" with no outcomes
 - fix: a use case of `fulfilment` that creates it, after the use case of `ordering` in a Journey
 
-### ActionStep-BR-5: Outside the product, not verified
+### ActionStep-BR-5: A step outside the product is not verified
 
-An ActionStep is outside the product when neither its `service_provider` nor its `service_consumer` is a Context, such as a Role acting on an ExternalSystem; it has no VerificationCase downstream.
+An ActionStep is outside the product, `outside(S)`, when neither its `service_provider` nor its `service_consumer` is a Context, such as a Role acting on an ExternalSystem.
+
+```datalog
+error("ActionStep-BR-5", V) :- upstream(V, S), outside(S), type(V, "VerificationCase").
+why("ActionStep-BR-5", V, "{} happens outside the product, and has no VerificationCase downstream", S) :- upstream(V, S), outside(S), type(V, "VerificationCase").
+```
 
 - checked_by: tool, partly
 - violation: a Scenario tagged with "[`VenueStaff`] bumps the order on the kitchen screen of the [`POS`]"
@@ -66,7 +71,7 @@ When its actor acts on an ExternalSystem, the step names it, e.g. "VenueStaff bu
 - violation: "VenueStaff bumps the order"
 - fix: "VenueStaff bumps the order on the kitchen screen of the [`POS`]"
 
-### ActionStep-BR-7: Its combination of actors
+### ActionStep-BR-7: Its actors are one of the combinations allowed
 
 The Actors and the Contexts that it links, with `System` when it names the System, are one of these combinations, which give its `service_provider` and its `service_consumer`:
 
@@ -85,7 +90,7 @@ A step of an ExternalSystem names the channel it reaches the product through, an
 - violation: "[`KioskGuest`] pays at the [`CashMachine`], and the [`POS`] records the payment"; "[`PaymentProvider`] confirms the [`Payment`] to the System by webhook"
 - fix: two steps: "[`KioskGuest`] pays at the [`CashMachine`]", "System receives the cash payment from the [`POS`]"; "[`PaymentProvider`] confirms the [`Payment`] through the [`PaymentWebhook`]"
 
-### ActionStep-BR-8: One consumer
+### ActionStep-BR-8: It serves one consumer
 
 It serves one consumer: a step that would serve two, such as one that sets a state for the primary actor and shows it to another Role, is two steps. One action for one consumer may take several verbs, e.g. "System shows why, and offers to try again".
 
@@ -93,9 +98,9 @@ It serves one consumer: a step that would serve two, such as one that sets a sta
 - violation: "System sets the [`fulfilment/Order`] to `Ready`, and shows the [`Guest`] and the [`VenueStaff`] that it is ready"
 - fix: "System sets the [`fulfilment/Order`] to `Ready`"; the use cases that show it follow in a Journey
 
-### ActionStep-BR-9: No channel where it happens
+### ActionStep-BR-9: It names no channel as the place where it happens
 
-A step of a Role or of the System happens on the channels of its use case, and names none of them as the place where it happens, while a step of an ExternalSystem names the one it calls, see [ActionStep-BR-7](#actionstep-br-7-its-combination-of-actors); a step that happens on one of them only is in an extension whose condition names that channel, e.g. "5a. At the kiosk, the guest pays by cash". A channel linked in a step is data, e.g. "[`ClientAdmin`] chooses the channels the [`Location`] offers, among [`TableQR`] and [`Kiosk`]".
+A step of a Role or of the System happens on the channels of its use case, and names none of them as the place where it happens, while a step of an ExternalSystem names the one it calls, see [ActionStep-BR-7](#actionstep-br-7-its-actors-are-one-of-the-combinations-allowed); a step that happens on one of them only is in an extension whose condition names that channel, e.g. "5a. At the kiosk, the guest pays by cash". A channel linked in a step is data, e.g. "[`ClientAdmin`] chooses the channels the [`Location`] offers, among [`TableQR`] and [`Kiosk`]".
 
 - checked_by: agent
 - violation: "System sets the [`fulfilment/Order`] to `Ready`, and shows it on the [`PickupScreen`]"

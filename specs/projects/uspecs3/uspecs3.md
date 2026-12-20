@@ -27,6 +27,8 @@ The plugin uspecs3 of Claude Code, with every skill it publishes: for now `uspec
 - `uv run .claude/skills/uspecs-specshub/scripts/uspecs.py .claude/skills/uspecs-specshub/examples/shop`: the example, a hub that every change of the skill is checked on; on `/.claude/skills/`
 - `uv run .claude/skills/uspecs-specshub/scripts/uspecs.py .`: the specifications of this hub, against the skill as it is now; on `/.claude/skills/`
 - `uv run projects/uspecs/tests/test_reserve.py`: `uspecs.py reserve` against bare remotes of its own; on `/.claude/skills/uspecs-specshub/scripts/`, `/projects/uspecs/tests/`
+- `uv run projects/uspecs/tests/test_datalog.py`: the Datalog engine of the checker, and the `datalog` blocks of the skill; on `/.claude/skills/uspecs-specshub/scripts/`, `/.claude/skills/uspecs-specshub/metamodel/`, `/.claude/skills/uspecs-specshub/rules/`, `/projects/uspecs/tests/`
+- `uv run projects/uspecs/tests/test_progress.py`: the `progress` that an item writes itself, on copies of the example: where it is taken and refused, that it counts as verified, and `uspecs.py stale`; on `/.claude/skills/uspecs-specshub/scripts/`, `/.claude/skills/uspecs-specshub/metamodel/`, `/.claude/skills/uspecs-specshub/rules/`, `/.claude/skills/uspecs-specshub/examples/`, `/projects/uspecs/tests/`
 
 ## Components
 
@@ -35,7 +37,7 @@ The plugin uspecs3 of Claude Code, with every skill it publishes: for now `uspec
 - Procedures, `.claude/skills/uspecs-specshub/SKILL.md`, `.claude/skills/uspecs-specshub/guides/`: what the agent does to create, change, and check a specification
 - Example, `.claude/skills/uspecs-specshub/examples/`: a hub that every change is checked on
 - Plugin, `.claude/.claude-plugin/`, `.claude-plugin/`: the manifest of the plugin and of the marketplace
-- Tests, `projects/uspecs/tests/`: `uspecs.py reserve` against bare remotes of their own
+- Tests, `projects/uspecs/tests/`: `uspecs.py reserve` against bare remotes of their own, the Datalog engine and the `datalog` blocks of the skill, and the `progress` that an item writes itself, on copies of the example
 
 ## Subsystems
 

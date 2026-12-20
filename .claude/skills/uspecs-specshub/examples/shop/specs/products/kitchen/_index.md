@@ -1,5 +1,5 @@
 ---
-specshub: "0.33"
+specshub: "0.34"
 ---
 
 # Kitchen Display
@@ -15,6 +15,7 @@ Start with the [overview](.overview.md).
 
 - [Overview](.overview.md): the whole specification on one page, written from its files
 - [Origins](origins/_index.md): who or what the items of the product come from, its Stakeholders and ExternalSpecs
+- [Goals and non-goals](goals/_index.md): A goal is an outcome that the product commits to, and a non-goal one that it does not
 - [Actors](actors/_index.md): an actor is someone or something that acts in the use cases of the product: a Role, which people play, or an external system
 - [Channels](channels/_index.md): A channel is a medium that the product provides, through which a person or another system reaches it, such as an app, a web page, or an API
 - [Contexts](contexts/_index.md): A context is an area of the business with its own language, in which each term has one meaning; it owns its model and its use cases

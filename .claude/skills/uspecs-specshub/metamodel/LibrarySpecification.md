@@ -29,7 +29,7 @@ The rules that hold for a product or a project are printed by `uspecs.py rules <
 
 ## Rules
 
-### LibrarySpecification-BR-1: Its files
+### LibrarySpecification-BR-1: It holds its index and the folders of its kinds alone
 
 The Library holds its index, titled `# Library` with its description, and the folders `product-spec-rules/`, `project-spec-rules/`, `code-rules/`, `design-systems/`, and `origins/` alone; each folder of a kind of rules holds a folder per rule set, named in kebab-case.
 
@@ -45,7 +45,7 @@ Each name of `product_spec_rule_sets:` of a product, and of `project_spec_rule_s
 - violation: `- code_rule_sets: go`, with no `code-rules/go/`; `- product_spec_rule_sets:` in a project
 - fix: the rule set added, or the name corrected; `- project_spec_rule_sets:`
 
-### LibrarySpecification-BR-3: A rule set serves several
+### LibrarySpecification-BR-3: A rule set of the Library serves more than one product or project
 
 A rule set of the Library is taken by more than one product or project, or is meant to be; what serves one alone is its own rule set, in its folder.
 
@@ -53,7 +53,7 @@ A rule set of the Library is taken by more than one product or project, or is me
 - violation: `library/code-rules/order-backend/`, taken by `order-backend` alone
 - fix: its rules moved into `code-rules/` of the project
 
-### LibrarySpecification-BR-4: `default` holds for all
+### LibrarySpecification-BR-4: The rule set `default` holds for every product or project of its kind
 
 The rule set named `default` of a kind holds for every product or project of that kind with nothing named: `product-spec-rules/default/` for every product, `project-spec-rules/default/` and `code-rules/default/` for every project; it comes first among the rule sets of the Library that hold, and is never named in `product_spec_rule_sets:`, `project_spec_rule_sets:`, or `code_rule_sets:`. A rule that does not hold for every one of them is in a rule set of its own name, which those it holds for name.
 

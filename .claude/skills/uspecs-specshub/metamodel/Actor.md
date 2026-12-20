@@ -9,11 +9,11 @@ Someone or something that acts in a step of a use case. It is one of four types:
 | Field                           | Written | Meaning                                                                                                                                                         |
 | ------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `type`                          | bullet  | `Role`, `RoleGroup`, or `ExternalSystem`, which its folder `actors/` does not tell, see [BR-24](../rules/BR-24.md); the System has no file                       |
-| `applies_in: Scope+` (optional) | bullet  | The variants where the product deals with it, see [Variation](Variation.md) and [Actor-BR-3](#actor-br-3-only-where-the-product-deals-with-it); none means everywhere |
+| `applies_in: Scope+` (optional) | bullet  | The variants where the product deals with it, see [Variation](Variation.md) and [Actor-BR-3](#actor-br-3-an-actor-scoped-to-variants-takes-part-only-in-them); none means everywhere |
 
 ## Rules
 
-### Actor-BR-1: Its name
+### Actor-BR-1: It has a name, unless its ID is one plain word
 
 Its name is required, e.g. "Kiosk guest" for the ID `KioskGuest`, unless its ID is one plain word, such as `Mailer`.
 
@@ -21,7 +21,7 @@ Its name is required, e.g. "Kiosk guest" for the ID `KioskGuest`, unless its ID 
 - violation: `# KioskGuest`
 - fix: `# KioskGuest: Kiosk guest`
 
-### Actor-BR-2: Who or what it is
+### Actor-BR-2: Its description says who or what it is
 
 Its description says who or what it is.
 
@@ -29,7 +29,7 @@ Its description says who or what it is.
 - violation: an ExternalSystem `POS` with no description
 - fix: "The POS of the venue, which holds its orders, its open tabs, and its bills."
 
-### Actor-BR-3: Only where the product deals with it
+### Actor-BR-3: An actor scoped to variants takes part only in them
 
 An actor scoped to variants takes part only where its path runs in them: it is the primary actor of a use case, the actor of a step, or named in a step, only in a use case or an extension whose `applies_in`, its own or that of its context, names no variant outside the scope of the actor, counting the variants of a group and the regions within a variant; never in a path that runs everywhere. It is for an actor what [BR-27](../rules/BR-27.md) is for a Normative item or a Knowledge item. The System is never scoped.
 

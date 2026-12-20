@@ -95,7 +95,7 @@ The receipt is on screen, as a QR code to a hosted receipt, and optionally by em
 - upstreams:
   - [PRD]
     - part: R-QR-13
-- status: approved
+- status: proposed
 
 The options, after an online payment, see [the terms of payment](../../../glossary.md#payment):
 
@@ -111,7 +111,7 @@ The guest's email address is used only to send the receipt.
   - [GDPR]
     - part: Art. 5(1)(b)
     - description: Personal data is collected for a specified purpose and not processed further
-- status: approved
+- status: proposed
 
 So no newsletter and no offer goes to it, as [Article 5 of the GDPR](https://eur-lex.europa.eu/eli/reg/2016/679/oj#art_5) limits personal data to the purpose it is collected for.
 

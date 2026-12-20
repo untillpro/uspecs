@@ -9,10 +9,10 @@ from pathlib import Path
 from .checks_glossary import GlossaryChecks
 from .format import (
     FIX_COMMAND,
-    ACTORS, ATTRIBUTE, CHANNEL_ACTORS, CHANNEL_GRANTS, WHEN, CONTENTS, DECIDED, DESIGN, ELEMENT_TYPES,
+    ACTORS, ATTRIBUTE, CHANNEL_ACTORS, CHANNEL_GRANTS, CONTENTS, DECIDED, DESIGN, ELEMENT_TYPES,
     EXPOSES, GENERATED, ITEMS, LANGUAGE, LEGACY, LIBRARY_LABEL, LIBRARY_SYSTEMS, LIFECYCLE, LOWER_KEBAB,
     NAME_REQUIRED, ORIGINS, PASCAL, PLAIN_WORD, PREFIXES, RENAMED_FIELDS, STATED, STATUS,
-    TODO_IN_APPROVED, TRACEABLE, TRANSITION, TRANSITIONS_OF, TYPE, UC_PARTS, UPPER_KEBAB, UPSTREAMS, VERIFIED, WHO,
+    TODO_IN_APPROVED, TRACEABLE, TRANSITION, TRANSITIONS_OF, TYPE, UC_PARTS, UPPER_KEBAB, UPSTREAMS, WHO,
 )
 from .items import Field, Item, field_value, kind_fault, mark_of
 from .md import LABEL, LINK_LIST, Doc, Section
@@ -147,7 +147,8 @@ class Checker(GlossaryChecks):
             if key in derived:
                 self.error(item.file, value.line, "SpecificationItem-BR-8", f"`{key}` is derived and never written")
             elif key == UPSTREAMS and item.kind in ORIGINS:
-                self.error(item.file, value.line, "Origin-BR-1", "an Origin has no upstreams")
+                # An Origin has none, checked in Datalog (Origin-BR-1)
+                continue
             elif key == "states" and table == "Entity":
                 self.error(item.file, value.line, "Entity-BR-3", "the lifecycle of an Entity is a field: its states the values of an Enum, the type of the field, e.g. `status: [`OrderStatus`]`, and `- transitions of status:` in place of `- states:`")
             elif table == "Channel" and key in CHANNEL_ACTORS:
@@ -265,12 +266,9 @@ class Checker(GlossaryChecks):
                 self.item_error(item, "BR-23", f"a `// TODO` has the kind of its semantic problem, `// TODO([Stakeholder]): <kind>: question?`, and {fault}; {item.qid} has `// TODO: {text[:50]}`")
 
     def check_deferred(self, item: Item) -> None:
-        """Knowledge is never deferred; a UCRequirement of a deferred use case is deferred too."""
-        status: str | None = self.status_of(item)
-        if status == "deferred" and item.kind == "Knowledge":
+        """Knowledge is never deferred."""
+        if self.status_of(item) == "deferred" and item.kind == "Knowledge":
             self.item_error(item, "Knowledge-BR-3", "Knowledge is never deferred: a fact is assumed, confirmed, or refuted")
-        if status not in ("deferred", "rejected") and item.kind == "UCRequirement" and item.uc is not None and self.status_of(item.uc) == "deferred":
-            self.item_error(item, "UCRequirement-BR-3", f"a UCRequirement of a deferred use case is deferred; {item.uc.qid} is deferred")
 
     def holder_of(self, item: Item) -> Item:
         """The item that holds a status for another: its use case for a path or a step, the item itself otherwise."""
@@ -300,25 +298,11 @@ class Checker(GlossaryChecks):
                 found.append((self.holder_of(holder), target, doc.path, line))
         return found
 
-    def check_references(self) -> None:
-        """An item references items of its own status or of a more decided one: its upstreams, the use case of a ReferenceStep, and the LanguageItems it links (SpecificationItem-BR-13)."""
-        reported: set[tuple[str, str]] = set()
-        for holder, target, path, line in self.references():
-            mine: str | None = self.status_of(holder)
-            theirs: str | None = self.status_of(target)
-            if mine not in DECIDED or theirs not in DECIDED or DECIDED[theirs] <= DECIDED[mine]:
-                continue
-            if mine == "approved" and theirs == "proposed" and target.kind == "Knowledge":
-                continue
-            if (holder.qid, target.qid) not in reported:
-                reported.add((holder.qid, target.qid))
-                article: str = "an" if mine == "approved" else "a"
-                self.error(path, line, "SpecificationItem-BR-13", f"{article} {mine} item references items of its status or a more decided one; {holder.qid} references {target.qid}, which is {theirs}")
-
     def approvable(self, within: Path | None = None, ids: frozenset[str] | None = None) -> tuple[list[Item], dict[str, str]]:
         """The proposed items that can be approved, those under a folder, or those of the IDs, when given, and each proposed item kept, by its ID,
         with why: a `// TODO` of its own or of its paths, or a reference to an item that stays less decided, until SpecificationItem-BR-12 and
-        SpecificationItem-BR-13 hold; a Scenario is kept with its use case, which it references."""
+        SpecificationItem-BR-13 hold; a Scenario is kept with its use case, which it references, a UCRequirement with its use case, and a use case
+        with a UCRequirement of it that stays proposed, so that UCRequirement-BR-3 holds."""
         kept: dict[str, str] = {}
         chosen: set[Item] = set()
         for item in self.items:
@@ -342,6 +326,19 @@ class Checker(GlossaryChecks):
                 chosen.discard(holder)
                 kept[holder.qid] = f"it references {goal.qid}, which stays {status}"
                 changed = True
+            # A UCRequirement is no more decided than its use case, and a use case is approved once each of its UCRequirements is decided
+            for requirement in self.items:
+                use_case: Item | None = requirement.uc if requirement.kind == "UCRequirement" else None
+                if use_case is None:
+                    continue
+                if requirement in chosen and use_case not in chosen and self.status_of(use_case) == "proposed":
+                    chosen.discard(requirement)
+                    kept[requirement.qid] = f"its use case {use_case.qid} stays proposed"
+                    changed = True
+                if use_case in chosen and requirement not in chosen and self.status_of(requirement) == "proposed":
+                    chosen.discard(use_case)
+                    kept[use_case.qid] = f"its requirement {requirement.qid} stays proposed"
+                    changed = True
         return sorted(chosen, key=lambda item: (str(item.file), item.line)), kept
 
     def approve(self, within: Path | None = None, ids: frozenset[str] | None = None) -> tuple[int, dict[str, str]]:
@@ -363,28 +360,14 @@ class Checker(GlossaryChecks):
 
     def check_upstreams(self, item: Item) -> None:
         for upstream in item.upstreams:
+            # The rest of the upstreams is checked in Datalog, e.g. TraceableItem-BR-1, TraceableItem-BR-2, Upstream-BR-1
             source: Item | None = self.by_qid.get(upstream.id)
-            if source is None:
-                self.error(item.file, upstream.line, "TraceableItem-BR-1", f"upstream {upstream.id} names no item")
+            if source is None or source.kind not in TRACEABLE:
                 continue
-            if source.kind not in TRACEABLE:
-                continue
-            if self.tracing.link_type(source.kind, item.kind) is None:
-                self.error(item.file, upstream.line, "TraceableItem-BR-2", f"no arrow in Tracing joins a {source.kind} upstream to a {item.kind}")
-            if upstream.part is not None and source.kind != "ExternalSpec":
-                self.error(item.file, upstream.line, "Upstream-BR-1", "an upstream has a `part` only when it names an ExternalSpec")
             if upstream.contradicts_line and source.kind != "ExternalSpec":
                 self.error(item.file, upstream.contradicts_line, "Upstream-BR-4", f"`contradicts` is of an ExternalSpec, and {source.qid} is of the type {source.kind}")
             if upstream.contradicts_line and not self.tracing.is_a(item.kind, "Normative"):
                 self.error(item.file, upstream.contradicts_line, "Upstream-BR-4", f"`contradicts` is of a Normative item, and {item.qid} is of the type {item.kind}")
-            if source.kind == "ProductNonGoal":
-                self.error(item.file, upstream.line, "ProductNonGoal-BR-1", "nothing is downstream of a ProductNonGoal")
-            if source.kind == "UCRequirement" and item.kind in ("UC", "Path", "ActionStep") and self.owner(item) is not source.uc:
-                self.error(item.file, upstream.line, "UCRequirement-BR-1", f"{source.id} applies only within its own use case")
-            if item.kind == "Scenario" and item.product_level and source.kind != "ProductRequirement":
-                self.error(item.file, upstream.line, "Scenario-BR-4", "a Scenario of a product-level Feature is downstream of ProductRequirements only")
-            if item.kind in ("Scenario", "Review") and source.kind == "ActionStep" and source.outside:
-                self.error(item.file, upstream.line, "ActionStep-BR-5", f"{source.qid} happens outside the product, and has no VerificationCase downstream")
 
     # --- the model of the product
 
@@ -489,10 +472,6 @@ class Checker(GlossaryChecks):
             if element.id in in_contexts:
                 self.item_error(element, "Model-BR-4", f"no context has an element with the ID of an element of the product; a context has its own {element.id}")
 
-    def covered(self) -> set[str]:
-        """The qualified IDs of the items that have a VerificationCase directly downstream."""
-        return {upstream.id for item in self.items if item.kind in ("Scenario", "Review") for upstream in item.upstreams}
-
     def check_cited(self) -> None:
         """An ExternalSpec is an Origin once an item names it as an upstream; a source that no item cites is listed in `.coverage.md`."""
         cited: set[str] = {upstream.id for item in self.items for upstream in item.upstreams}
@@ -504,48 +483,3 @@ class Checker(GlossaryChecks):
                 self.item_error(spec, "LibrarySpecification-BR-5", f"no component of a design system of the Library names {spec.qid} as an upstream; link it from the components read from it, or remove it")
             elif spec.qid not in cited:
                 self.item_error(spec, "ExternalSpec-BR-2", f"no item names {spec.qid} as an upstream; list it under Sources of .coverage.md until an item rests on it")
-
-    def check_coverage(self) -> None:
-        """What is approved and has no VerificationCase yet is still to do, no error, since an item is approved first and its Scenarios are written
-        then (BR-5), the paths of a use case in one line; a Journey has none at all (BR-6)."""
-        covered: set[str] = self.covered()
-        for item in self.items:
-            use_case: Item | None = self.owner(item)
-            in_journey: bool = use_case is not None and use_case.journey and item.kind in ("UC", "Path", "ActionStep", "ReferenceStep")
-            if in_journey and item.qid in covered:
-                self.item_error(item, "BR-6", "a Journey has no VerificationCase downstream")
-            elif self.status_of(item) != "approved" or in_journey:
-                continue
-            elif self.verified(item) and item.qid not in covered:
-                self.item_todo(item, "BR-5", f"{item.qid} is approved and has no VerificationCase downstream yet")
-            elif item.kind == "UC" and (bare := [path.qid for path in item.paths if path.qid not in covered]):
-                self.item_todo(item, "BR-5", f"{item.qid} is approved, and {len(bare)} of its {len(item.paths)} paths {'has' if len(bare) == 1 else 'have'} no VerificationCase downstream yet: {', '.join(bare)}")
-
-    def verified(self, item: Item) -> bool:
-        """Whether an approved item of its kind needs a VerificationCase: a requirement, an entity grant, and a channel grant with a `when` (BR-5)."""
-        return item.kind in VERIFIED or (item.kind == "ChannelGrant" and WHEN in item.fields)
-
-    def check_cycles(self) -> None:
-        downstream: dict[str, list[str]] = {}
-        for item in self.items:
-            for upstream in item.upstreams:
-                downstream.setdefault(upstream.id, []).append(item.qid)
-            if item.kind == "ReferenceStep" and item.target is not None:
-                downstream.setdefault(item.qid, []).append(item.target)
-        state: dict[str, int] = {}
-
-        def visit(node: str, trail: list[str]) -> None:
-            state[node] = 1
-            for nxt in downstream.get(node, []):
-                if state.get(nxt) == 1:
-                    item: Item | None = self.by_qid.get(nxt)
-                    cycle: str = " -> ".join(trail[trail.index(nxt) :] + [node, nxt]) if nxt in trail else f"{node} -> {nxt}"
-                    if item is not None:
-                        self.item_error(item, "TraceableItem-BR-3", f"links form a cycle: {cycle}")
-                elif state.get(nxt) is None:
-                    visit(nxt, trail + [node])
-            state[node] = 2
-
-        for node in list(downstream):
-            if node not in state:
-                visit(node, [])

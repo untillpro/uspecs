@@ -62,7 +62,7 @@ The checker writes `tokens.css` from it: a custom property per token, named by i
 
 ## Rules
 
-### Token-BR-1: A resolver document of the format
+### Token-BR-1: `tokens.resolver.json` is a resolver document of the Design Tokens Format
 
 `tokens.resolver.json` is a resolver document of the Design Tokens Format 2025.10, bundled: `version` is `2025.10`; the set `base` holds the tokens inline; the modifier `profile` has a context per channel that draws with the design system, named by its ID, and no other, and for a design system of the Library, which several products take, one per channel of each of them that draws with it; the modifier `theme`, if any, a context per theme that the design system names, and the modifier `layout`, if any, a context per layout that it names; there is no other set or modifier; and `resolutionOrder` is the base, then `profile`, `theme`, and `layout`, those that there are.
 

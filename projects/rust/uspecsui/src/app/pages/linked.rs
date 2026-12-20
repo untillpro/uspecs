@@ -158,8 +158,8 @@ pub(in crate::app) fn linked_by_table(model: &Model, state: State, rows: LinkSou
     }
 }
 
-/// A row of a table of links: the context, the ID, with how far a goal, a use case, or a Scenario is implemented, the name, and, in a table
-/// of what links an item, the steps that link.
+/// A row of a table of links: the context, the ID, with how far a goal, a use case, a Scenario, or an item that writes it is implemented,
+/// the name, and, in a table of what links an item, the steps that link.
 pub(in crate::app) fn link_row(model: &Model, state: State, index: usize, steps: Option<&[usize]>) -> Element {
     let key = model.items[index].qid.clone();
     let name = model.items[index].name.clone().unwrap_or_default();
@@ -231,7 +231,6 @@ pub(in crate::app) fn type_word(kind: Kind) -> Option<&'static str> {
         Kind::ProductRequirement => "Requirement",
         Kind::AccessRule => "Access rule",
         Kind::Knowledge => "Knowledge",
-        Kind::Review => "Review",
         _ => return None,
     };
     Some(word)

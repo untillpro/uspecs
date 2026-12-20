@@ -18,7 +18,7 @@ Its `_index.md` holds its title, the ID of the channel, the sentence of what the
 
 ## Rules
 
-### ChannelDesign-BR-1: Named by its channel
+### ChannelDesign-BR-1: Its folder is named by the ID of its channel
 
 The folder of a channel design is named by the ID of a Channel of the product.
 
@@ -26,7 +26,7 @@ The folder of a channel design is named by the ID of a Channel of the product.
 - violation: `design/channels/QR/`, where the channel is `TableQR`
 - fix: `design/channels/TableQR/`
 
-### ChannelDesign-BR-2: One design system that fits it
+### ChannelDesign-BR-2: `ds` names one design system that fits it
 
 `ds` names one design system, of the product or of the Library that the product takes, whose class extends the class of `ds` of the class of the channel design, e.g. a [UIDesignSystem](UIDesignSystem.md) for a [UIChannelDesign](UIChannelDesign.md).
 
@@ -34,7 +34,7 @@ The folder of a channel design is named by the ID of a Channel of the product.
 - violation: no `- ds:`; `- ds: web, kiosk`; `- ds: payments-api`, a design system of `- type: APIDesignSystem`, in a channel design of `- type: UIChannelDesign`
 - fix: `- ds: web`; one design system, and the components of the other moved into the extension of the channel; a UI design system
 
-### ChannelDesign-BR-3: Where the channel starts
+### ChannelDesign-BR-3: It says where its channel starts, in `start` or in its description
 
 `start`, when it is written, has a sub-bullet per interaction context of its channel where the channel starts: its link, then `, when` and the condition; only a start that is the one of its channel may have no condition. A channel design with no `start` names in its description where its channel starts.
 

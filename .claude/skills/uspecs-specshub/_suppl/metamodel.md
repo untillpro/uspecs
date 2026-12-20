@@ -46,12 +46,16 @@ classDiagram
     type
     rules: BusinessRule[]
   }
+  class DesignItem {
+    progress?
+  }
   class Origin {
     type
   }
   class Requirement {
     applies_in?
     applies_when?
+    progress?
   }
   class InteractionContext {
     supports: ActionStep[]
@@ -93,7 +97,7 @@ classDiagram
 - [Origin](../metamodel/Origin.md): Who or what a TraceableItem comes from: a Stakeholder or an ExternalSpec.
 - [Requirement](../metamodel/Requirement.md): A "shall" statement, narrower than Wiegers' usage, functional or non-functional: what the product does or is, its architecture and its UI and UX included, as Wiegers, the RUP, Larman, and arc42 count a constraint among the requirements.
 - [Step](../metamodel/Step.md): One line of a path.
-- [VerificationCase](../metamodel/VerificationCase.md): The means of verification; its result is a `Verdict`, `pass` or `fail`.
+- [VerificationCase](../metamodel/VerificationCase.md): The means of verification that is an item of its own: a Scenario, the method test of ISO 29148 and Wiegers, in Gherkin, which tests behavior and quantified NFRs; its subject is a Context or the ProductSpecification.
 - [InteractionContext](../metamodel/InteractionContext.md): A place in a channel where a person or another system does a set of related tasks, e.g. the bill of a table, which the guest reads and pays from; the term comes from usage-centered design.
 - [InteractionDesignComponent](../metamodel/InteractionDesignComponent.md): A reusable part of what the channels of a design system show or offer, e.g. the lines of a bill, a button, or the frame of an app.
 - [UIInteractionContext](../metamodel/UIInteractionContext.md): An interaction context of a channel with a user interface, a UIChannelDesign: a screen, or a part of one, where a person does a set of related tasks, drawn in the frame of its channel.
@@ -101,7 +105,7 @@ classDiagram
 
 ## Tracing
 
-A copy of the graph of [TraceableItem-BR-2](../metamodel/TraceableItem.md#traceableitem-br-2-links-follow-tracing), the links allowed: an arrow joins the type of an upstream to the type of its item, and its label is the type of the link.
+A copy of the graph of [Tracing](../metamodel/TraceableItem.md#tracing), the links allowed: an arrow joins the type of an upstream to the type of its item, and its label is the type of the link.
 
 ```mermaid
 graph TD
@@ -119,27 +123,30 @@ graph TD
 
   subgraph Normative
     BusinessRule
-    subgraph Requirement
-      ProductRequirement
-      UCRequirement
+    subgraph ProductNormative
+      subgraph Requirement
+        ProductRequirement
+        UCRequirement
+      end
+      AccessRule
+      EntityGrant
+      ChannelGrant
     end
-    AccessRule
-    EntityGrant
-    ChannelGrant
   end
 
   subgraph Behavior
-    UC
-    Path
-    subgraph Step
-      ActionStep
-      ReferenceStep
+    UseCase
+    subgraph VerifiableBehavior
+      Path
+      subgraph Step
+        ActionStep
+        ReferenceStep
+      end
     end
   end
 
   subgraph VerificationCase
     Scenario
-    Review
   end
 
   subgraph DesignItem
@@ -155,39 +162,28 @@ graph TD
     end
   end
 
-  Origin -->|sources| ProductGoal
-  Origin -->|sources| ProductNonGoal
+  Origin -->|sources| Goal
   Origin -->|sources| Knowledge
-  Origin -->|sources| BusinessRule
-  Origin -->|sources| Requirement
-  Origin -->|sources| AccessRule
-  Origin -->|sources| ChannelGrant
-  Origin -->|requests| UC
+  Origin -->|sources| Normative
+  Origin -->|sources| UseCase
   Origin -->|sources| DesignItem
 
-  ProductGoal -->|derives| ProductRequirement
-  ProductGoal -->|derives| UC
-  BusinessRule -->|derives| Requirement
+  ProductGoal -->|derives| Normative
+  ProductGoal -->|derives| UseCase
+  BusinessRule -->|derives| ProductNormative
 
   ProductRequirement -->|refined by| ProductRequirement
   ProductRequirement -->|refined by| UCRequirement
 
-  ReferenceStep -->|references| UC
+  ReferenceStep -->|references| UseCase
   ActionStep -->|supported by| InteractionContext
 
-  Normative -->|applies at| UC
-  Normative -->|applies at| Path
-  Normative -->|applies at| ActionStep
-  Knowledge -->|applies at| UC
-  Knowledge -->|applies at| Path
-  Knowledge -->|applies at| ActionStep
-  Knowledge -->|applies at| Requirement
+  Normative -->|applies at| Behavior
+  Knowledge -->|applies at| Behavior
+  Knowledge -->|applies at| Normative
 
-  Requirement -->|verified by| VerificationCase
-  EntityGrant -->|verified by| VerificationCase
-  ChannelGrant -->|verified by| VerificationCase
-  Path -->|verified by| VerificationCase
-  ActionStep -->|verified by| Scenario
+  Normative -->|verified by| VerificationCase
+  VerifiableBehavior -->|verified by| VerificationCase
 ```
 
 ## Traceable
@@ -218,7 +214,6 @@ classDiagram
   Requirement <|-- UCRequirement
   Step <|-- ActionStep
   Step <|-- ReferenceStep
-  VerificationCase <|-- Review
   VerificationCase <|-- Scenario
   InteractionContext <|-- UIInteractionContext
   InteractionDesignComponent <|-- UIComponent
@@ -227,15 +222,21 @@ classDiagram
   class Behavior
   <<interface>> Behavior
   Behavior <|.. UseCase
-  Behavior <|.. Path
-  Behavior <|.. Step
+  Behavior <|.. VerifiableBehavior
   class Normative
   <<interface>> Normative
   Normative <|.. BusinessRule
-  Normative <|.. Requirement
-  Normative <|.. AccessRule
-  Normative <|.. EntityGrant
-  Normative <|.. ChannelGrant
+  Normative <|.. ProductNormative
+  class ProductNormative
+  <<interface>> ProductNormative
+  ProductNormative <|.. Requirement
+  ProductNormative <|.. AccessRule
+  ProductNormative <|.. EntityGrant
+  ProductNormative <|.. ChannelGrant
+  class VerifiableBehavior
+  <<interface>> VerifiableBehavior
+  VerifiableBehavior <|.. Path
+  VerifiableBehavior <|.. Step
   AccessRule *-- "1..*" EntityGrant : entity_grants
   ActionStep *-- "*" Outcome : outcomes
   Attribute *-- "*" Attribute : fields
@@ -273,22 +274,23 @@ Grouped:
 - [Knowledge](../metamodel/Knowledge.md): A fact that the product relies on but does not enforce, confirmed or only assumed, e.g. "The payment provider allows Tap to Pay on an unattended kiosk", or "The kitchen screens of both POS systems report Ready through the API".
 - [Normative](../metamodel/Normative.md): The items that state what the product must do: the BusinessRules, the ProductRequirements and the UCRequirements, the AccessRules with their entity grants, and the channel grants of the channels.
   - [BusinessRule](../metamodel/BusinessRule.md): A rule of the business that the product enforces, e.g. "A bill is paid only once".
-  - [Requirement](../metamodel/Requirement.md): A "shall" statement, narrower than Wiegers' usage, functional or non-functional: what the product does or is, its architecture and its UI and UX included, as Wiegers, the RUP, Larman, and arc42 count a constraint among the requirements.
-    - [ProductRequirement](../metamodel/ProductRequirement.md): A requirement at product level: shared by two or more use cases, applying at none, such as an NFR, a need from an ExternalSystem, or on the architecture or the UI and UX of the product as a whole, see Requirement-BR-1.
-    - [UCRequirement](../metamodel/UCRequirement.md): A requirement of one use case, written under `## Requirements` of its file, e.g. `UC-12-R1`.
-  - [AccessRule](../metamodel/AccessRule.md): A rule of access, at product level: what actors may do with the data of the product, written as entity grants, each a mask over who, what, and how, see EntityGrant, e.g. `AR-1` "Kiosk guests", with a grant `AR-1-1` over the context `ordering`.
-  - [EntityGrant](../metamodel/EntityGrant.md): A grant of data of an AccessRule, a `###` item under `## Entity grants` of its file, e.g. `AR-1-1`: a mask over who, what, and how, which enables what it covers.
-  - [ChannelGrant](../metamodel/ChannelGrant.md): A grant of a Channel, a `###` item under `## Channel grants` of the file of its channel, e.g. `KitchenScreen-CG-1`: which actors may use the channel at all, and under which condition.
+  - [ProductNormative](../metamodel/ProductNormative.md): The Normative items that the product decides: the ProductRequirements and the UCRequirements, the AccessRules with their entity grants, and the channel grants, every Normative item but a BusinessRule, which the product enforces and does not decide.
+    - [Requirement](../metamodel/Requirement.md): A "shall" statement, narrower than Wiegers' usage, functional or non-functional: what the product does or is, its architecture and its UI and UX included, as Wiegers, the RUP, Larman, and arc42 count a constraint among the requirements.
+      - [ProductRequirement](../metamodel/ProductRequirement.md): A requirement at product level: shared by two or more use cases, applying at none, such as an NFR, a need from an ExternalSystem, or on the architecture or the UI and UX of the product as a whole, see Requirement-BR-1.
+      - [UCRequirement](../metamodel/UCRequirement.md): A requirement of one use case, written under `## Requirements` of its file, e.g. `UC-12-R1`.
+    - [AccessRule](../metamodel/AccessRule.md): A rule of access, at product level: what actors may do with the data of the product, written as entity grants, each a mask over who, what, and how, see EntityGrant, e.g. `AR-1` "Kiosk guests", with a grant `AR-1-1` over the context `ordering`.
+    - [EntityGrant](../metamodel/EntityGrant.md): A grant of data of an AccessRule, a `###` item under `## Entity grants` of its file, e.g. `AR-1-1`: a mask over who, what, and how, which enables what it covers.
+    - [ChannelGrant](../metamodel/ChannelGrant.md): A grant of a Channel, a `###` item under `## Channel grants` of the file of its channel, e.g. `KitchenScreen-CG-1`: which actors may use the channel at all, and under which condition.
 - Behavior
   - [UseCase](../metamodel/UseCase.md): An actor's goal against the system, described as a set of paths.
-  - [Path](../metamodel/Path.md): A sequence of steps that ends in one outcome: the main success scenario, or an extension of it.
-  - [Step](../metamodel/Step.md): One line of a path.
-    - [ActionStep](../metamodel/ActionStep.md): One actor doing one thing, written as one sentence.
-      - [Outcome](../metamodel/Outcome.md): An Entity that an ActionStep writes, whether it creates it, changes it, or deletes it, the fields it writes, and the state it moves into, written in the `outcomes` of the step, see format.md.
-        - [Attribute](../metamodel/Attribute.md): A field of an entity or a value object, written as a sub-bullet of its `fields`; a field whose type is an inline ValueObject has its inner fields as sub-bullets under it, see ValueObject.
-    - [ReferenceStep](../metamodel/ReferenceStep.md): A step that names another use case, which runs there as written.
-- [VerificationCase](../metamodel/VerificationCase.md): The means of verification; its result is a `Verdict`, `pass` or `fail`.
-  - [Review](../metamodel/Review.md): The review of items that no Scenario can test, such as a requirement on the architecture or on the UI and UX, the wording of a screen, or a compliance text, by one of the three methods of verification that are not a test, after ISO 29148 and Wiegers: inspection, analysis, or demonstration.
+  - [VerifiableBehavior](../metamodel/VerifiableBehavior.md): The parts of a use case that a VerificationCase verifies: its Paths and their Steps, every Behavior but a UseCase.
+    - [Path](../metamodel/Path.md): A sequence of steps that ends in one outcome: the main success scenario, or an extension of it.
+    - [Step](../metamodel/Step.md): One line of a path.
+      - [ActionStep](../metamodel/ActionStep.md): One actor doing one thing, written as one sentence.
+        - [Outcome](../metamodel/Outcome.md): An Entity that an ActionStep writes, whether it creates it, changes it, or deletes it, the fields it writes, and the state it moves into, written in the `outcomes` of the step, see format.md.
+          - [Attribute](../metamodel/Attribute.md): A field of an entity or a value object, written as a sub-bullet of its `fields`; a field whose type is an inline ValueObject has its inner fields as sub-bullets under it, see ValueObject.
+      - [ReferenceStep](../metamodel/ReferenceStep.md): A step that names another use case, which runs there as written.
+- [VerificationCase](../metamodel/VerificationCase.md): The means of verification that is an item of its own: a Scenario, the method test of ISO 29148 and Wiegers, in Gherkin, which tests behavior and quantified NFRs; its subject is a Context or the ProductSpecification.
   - [Scenario](../metamodel/Scenario.md): A Gherkin scenario in a Feature, a `.feature` file, that tests behavior or a quantified NFR.
 - [DesignItem](../metamodel/DesignItem.md): An item of the design of the product, which says how one of its channels works, apart from what the product does: an InteractionContext, or an InteractionDesignComponent, each of the concrete class that the design system of its channel tells, e.g. an HTMLInteractionContext and an HTMLComponent.
   - [InteractionContext](../metamodel/InteractionContext.md): A place in a channel where a person or another system does a set of related tasks, e.g. the bill of a table, which the guest reads and pays from; the term comes from usage-centered design.
@@ -372,6 +374,7 @@ Grouped:
 - [HTMLDesignSystem](../metamodel/HTMLDesignSystem.md): A UI design system whose components are custom elements of HTML, with their styles and their scripts, which the checker bundles, and whose interaction contexts are drawn in HTML, HTMLInteractionContexts.
 - [Model](../metamodel/Model.md): The ModelElements that two or more contexts use alike, e.g. `Money`.
 - [Normative](../metamodel/Normative.md): The items that state what the product must do: the BusinessRules, the ProductRequirements and the UCRequirements, the AccessRules with their entity grants, and the channel grants of the channels.
+- [ProductNormative](../metamodel/ProductNormative.md): The Normative items that the product decides: the ProductRequirements and the UCRequirements, the AccessRules with their entity grants, and the channel grants, every Normative item but a BusinessRule, which the product enforces and does not decide.
 - [ProductSpecRule](../metamodel/ProductSpecRule.md): A AgentRule about the specification of a product, `PSR-n`, which an agent applies when it writes a product specification and checks when it reads one, e.g. who a `// TODO` names.
 - [ProductSpecification](../metamodel/ProductSpecification.md): The specification of a product, the root of a product specification, held by its root `_index.md`.
 - [ProjectSpecRule](../metamodel/ProjectSpecRule.md): A AgentRule about the specification of a project, `PJSR-n`, which an agent applies when it writes a project specification and checks when it reads one, e.g. how a project that builds an app of a platform names what it exposes.
@@ -381,3 +384,4 @@ Grouped:
 - [Transition](../metamodel/Transition.md): A move of a lifecycle of an entity from one state to another, written as a sub-bullet of its `transitions of <field>`; its states are values of the Enum of that field, see Entity.
 - [UIChannelDesign](../metamodel/UIChannelDesign.md): The design of a channel with a user interface, such as an app or a web page: the UIDesignSystem it draws with, its extension, `ds/`, with the components of the channel and its frame, if any, and its interaction contexts, a file each in `ic/`, with their anatomy.
 - [UIDesignSystem](../metamodel/UIDesignSystem.md): A design system of user interfaces: the foundations of the screens of the channels that draw with it, its colour, its type, its space, its shape, and its icons, the Tokens that hold their values, and the components of a UI.
+- [VerifiableBehavior](../metamodel/VerifiableBehavior.md): The parts of a use case that a VerificationCase verifies: its Paths and their Steps, every Behavior but a UseCase.

@@ -1,4 +1,5 @@
-//! How far the product is implemented, from the flags of its Scenarios, which the model works out, see `uspecs_model::Progress`: a sign,
+//! How far the product is implemented, from the flags of its Scenarios and from what an item with none writes itself, which the model
+//! works out, see `uspecs_model::Progress`: a sign,
 //! the same in the tree, on the head of a page, on a path, and in the tables of links; and the list of the goals on the Product page, of
 //! the use cases on the page of a goal, and of the Scenarios on that of a use case, a row each, which a click opens to what is under it.
 
@@ -7,7 +8,7 @@ use uspecs_model::{Check, GoalProgress, Progress};
 use super::*;
 
 /// The sign of how far something is, its word its tooltip: a filled check, verified; a check in a ring, implemented; a half-filled ring,
-/// partly; and an empty one, not implemented; nothing for what has no Scenarios, as nobody has said how far it is.
+/// partly; and an empty one, not implemented; nothing for what has no Scenarios and writes nothing, as nobody has said how far it is.
 pub(super) fn sign(progress: Progress, title: &str) -> Element {
     let (name, class) = match progress {
         Progress::Verified => ("progress-verified", "sh-sign"),
@@ -32,7 +33,8 @@ pub(super) fn progress_word(progress: Progress) -> &'static str {
     }
 }
 
-/// The sign of an item, a goal, a use case, or a Scenario; nothing for any other, and for a deferred or a rejected one.
+/// The sign of an item, a goal, a use case, a Scenario, or one that writes how far it is; nothing for any other, and for a deferred or
+/// a rejected one.
 pub(super) fn item_sign(model: &Model, index: usize) -> Element {
     match model.progress_of(index) {
         Some(progress) => sign(progress, progress_word(progress)),
@@ -41,7 +43,7 @@ pub(super) fn item_sign(model: &Model, index: usize) -> Element {
 }
 
 /// How far an item is, on the head of its page after its status: its sign and its count, e.g. `2 of 3 Scenarios implemented`, or, of a
-/// Scenario, its word; nothing for an item that has none.
+/// Scenario and of an item that writes it, its word; nothing for an item that has none.
 pub(super) fn head_progress(model: &Model, index: usize) -> Element {
     let Some(progress) = model.progress_of(index) else { return rsx! {} };
     let text = match model.goals.get(&index).map(goal_tally).or_else(|| use_case_tally(model, index)) {
@@ -69,10 +71,14 @@ pub(super) fn path_sign(model: &Model, path: usize) -> Element {
 }
 
 /// How many of the Scenarios of a use case, or of the use cases that a Journey goes through, are implemented, and whether it is a count,
-/// and not that it has none; none for an item that is no use case.
+/// and not that it has none, or, of a use case that writes how far it is, its word, e.g. `verified, no Scenarios`; none for an item that
+/// is no use case.
 fn use_case_tally(model: &Model, index: usize) -> Option<(String, bool)> {
     let use_case = model.use_cases.get(&index)?;
     let of = if model.items[index].journey { "use case" } else { "Scenario" };
+    if use_case.total == 0 && use_case.progress.is_done() {
+        return Some((format!("{}, no {of}s", progress_word(use_case.progress)), false));
+    }
     Some(tally(use_case.done, use_case.total, of))
 }
 

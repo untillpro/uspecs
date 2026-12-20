@@ -12,7 +12,7 @@ A move of a lifecycle of an entity from one state to another, written as a sub-b
 
 ## Rules
 
-### Transition-BR-1: Its form
+### Transition-BR-1: It is a sub-bullet `From -> To: when`, its states in PascalCase
 
 A transition is a sub-bullet of `transitions of <field>`, `From -> To: when`, with the states in PascalCase.
 

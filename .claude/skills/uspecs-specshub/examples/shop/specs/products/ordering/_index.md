@@ -1,5 +1,5 @@
 ---
-specshub: "0.33"
+specshub: "0.34"
 ---
 
 # Kiosk & QR Ordering Platform
@@ -26,7 +26,6 @@ Start with the [overview](.overview.md).
 - [Rules and requirements](normative/_index.md): A business rule is a rule of the business that the product enforces, and a requirement is what the product must do
 - [Journeys](journeys/_index.md): A journey is a use case whose steps reach more than one context, each step a use case of its own
 - [Contexts](contexts/_index.md): A context is an area of the business with its own language, in which each term has one meaning; it owns its model and its use cases
-- [Verification](verification/_index.md): the Scenarios of the requirements of the product, and the Reviews of what no Scenario tests
 - [Design](design/_index.md): how the product works, apart from what it does: its design systems, and the design of each of its channels
 
 [PRD]: origins/PRD.md

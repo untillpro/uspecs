@@ -13,7 +13,7 @@ Items of a [Grouped](Grouped.md) under a header of its _index.md: `## Name: desc
 
 ## Rules
 
-### Group-BR-1: Three levels
+### Group-BR-1: Groups nest three levels deep at most
 
 A group is a `##` header of the index, a `###` within one, or a `####` within a `###`, so that a large folder, e.g. of a thousand requirements, reads in three levels; no group is deeper, and a section that the checker writes, such as `## Ungrouped`, holds none.
 
@@ -29,7 +29,7 @@ The header of a group is its name, `: `, and what it holds, so that a reader, or
 - violation: `## POS`
 - fix: `## POS: what the product takes from the POS, and writes back to it`
 
-### Group-BR-3: A name unique as a path
+### Group-BR-3: Its path, its name in kebab-case, is unique among its siblings
 
 A group is shown by its name as written, e.g. `POS`, and addressed by its path, its name in lowercase kebab-case, e.g. `pos`, the path it would have as a subfolder, as `normative/pos`; the paths of the groups of a folder, and of the groups within one group, are unique.
 

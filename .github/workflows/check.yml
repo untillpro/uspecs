@@ -30,9 +30,13 @@ jobs:
           uv run "$CHECK" "$EXAMPLE"
           uv run "$CHECK" .
 
-      # uspecs.py reserve, against bare remotes of its own in temporary folders; it pushes nothing to GitHub
+      # uspecs.py reserve, against bare remotes of its own in temporary folders, which pushes nothing to GitHub; then the Datalog engine, and
+      # the datalog blocks of the skill
       - name: The tests of the skill
-        run: uv run projects/uspecs/tests/test_reserve.py
+        run: |
+          uv run projects/uspecs/tests/test_reserve.py
+          uv run projects/uspecs/tests/test_datalog.py
+          uv run projects/uspecs/tests/test_progress.py
 
       - name: The parser of uspecsui against the checker
         working-directory: projects/rust/uspecsui

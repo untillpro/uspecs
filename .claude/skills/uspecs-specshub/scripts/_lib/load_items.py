@@ -212,9 +212,7 @@ class ItemLoader:
             upstream.contradicts.append(child.text)
 
     def upstream(self, doc: Doc, label: str, line: int) -> Upstream:
-        if label.startswith("`"):
-            self.error(doc.path, line, "TraceableItem-BR-1", f"[{label}] is a LanguageItem; an upstream is a TraceableItem, linked by its ID")
-        return Upstream(label.strip("`"), line)
+        return Upstream(label.strip("`"), line, quoted=label.startswith("`"))
 
     def load_subfolders(self, folder: Path, load: Callable[[Path], None]) -> None:
         """A Grouped folder, read by `load`, and each of its subfolders, a Grouped of its own, named in lowercase kebab-case (BR-25)."""
@@ -241,7 +239,7 @@ class ItemLoader:
 
     def load_kinds_folder(self, folder: Path, name: str) -> None:
         """A Grouped of several kinds, `name` at the root, or one of its subfolders: a file per item, whose kind the prefix of its ID tells, or
-        its `type` (BR-24), and in `verification/`, the `.feature` files of Scenarios; and an index that indexes them."""
+        its `type` (BR-24), or in `verification/`, the `.feature` files of Scenarios alone; and an index that indexes them."""
         items: list[Item] = []
         features: list[Path] = []
         prefixes: dict[str, str] = PREFIXED.get(name, {})
@@ -259,7 +257,8 @@ class ItemLoader:
                     items.append(item)
             else:
                 kinds: str = ", ".join(f"`{prefix}-`" for prefix in prefixes)
-                self.error(entry, 0, "BR-12", f"`{folder.name}/` holds its index, a file per item" + (f" whose ID starts with {kinds}" if prefixes else "") + (", the `.feature` files of Scenarios" if name == "verification" else "") + ", and its subfolders")
+                holds: str = "the `.feature` files of Scenarios" if name == "verification" else "a file per item" + (f" whose ID starts with {kinds}" if prefixes else "")
+                self.error(entry, 0, "BR-12", f"`{folder.name}/` holds its index, {holds}, and its subfolders")
         # A folder of one kind, `knowledge/`, has the table of its kind, with no column Type
         own: set[str] = set(prefixes.values())
         one: str | None = next(iter(own)) if len(own) == 1 and name != "verification" and name not in TYPED else None

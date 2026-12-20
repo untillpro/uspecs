@@ -16,7 +16,7 @@ It is the index of the project for whoever develops it, an agent or a person, br
 | `read_at` (optional)               | bullet  | The commit of its repository that its specification was read at, short or full, in lowercase, unquoted, e.g. `- read_at: 3f2a9c1`; transitional, while its code may change before its specification: `uspecs.py drift <hub>` lists the parts whose code changed since, to read again, and nothing checks it but its form |
 | `stack`                            | bullet  | Its languages and frameworks, no versions, which its files hold                                                                                               |
 | `owner: Stakeholder` | bullet | Who answers for it: one link to a [Stakeholder](Stakeholder.md) of the Library of its hub, e.g. `- owner: [library/JaneDoe]`, for what is about the whole of it, or about no part of it, and for each part that `part_owners` does not name, see [ProjectSpecification-BR-8](#projectspecification-br-8-it-has-one-owner) |
-| `part_owners: Stakeholder*` (optional) | bullet | The owners of some of its components and subsystems, where they are others, a sub-bullet each: a link to a Stakeholder of the Library, with two bullets under it, `responsibility`, what they answer for, in words, and `parts`, links to the components and the subsystems they own, separated by commas, see [ProjectSpecification-BR-10](#projectspecification-br-10-an-owner-of-parts) |
+| `part_owners: Stakeholder*` (optional) | bullet | The owners of some of its components and subsystems, where they are others, a sub-bullet each: a link to a Stakeholder of the Library, with two bullets under it, `responsibility`, what they answer for, in words, and `parts`, links to the components and the subsystems they own, separated by commas, see [ProjectSpecification-BR-10](#projectspecification-br-10-an-owner-of-parts-is-a-stakeholder-with-a-responsibility-and-a-part-at-least) |
 | `docs: ProjectSpecification` (optional) | bullet | The project that holds its README and its folders of documentation, linked, when another one does; the docs next to its code are its own                  |
 | `project_spec_rule_sets` (optional) | bullet | The ProjectSpecRuleSets of the [Library](LibrarySpecification.md) it takes, by their names, separated by commas |
 | `code_rule_sets` (optional) | bullet | The CodeRuleSets of the Library it takes, by their names, separated by commas, e.g. `- code_rule_sets: security, go` |
@@ -33,7 +33,7 @@ It is the index of the project for whoever develops it, an agent or a person, br
 
 ## Rules
 
-### ProjectSpecification-BR-1: Its file
+### ProjectSpecification-BR-1: Its file is `<ID>/<ID>.md`, with its fields and its sections alone
 
 Its file is `<ID>/<ID>.md`, titled `# <ID>`, in kebab-case, with its description, its bullets `root`, `stack`, and `owner`, and its sections of the table alone, in that order; each file of its `subsystems/` is linked by the `## Subsystems` of its parent, and each file of its `issues/` by its `## Issues`; every link of its files names a file that exists.
 
@@ -105,7 +105,7 @@ Each component and each subsystem of a project is owned by exactly one owner: th
 - violation: `[Tabs]` in the `parts` of two owners
 - fix: `[Tabs]` in the `parts` of one
 
-### ProjectSpecification-BR-10: An owner of parts
+### ProjectSpecification-BR-10: An owner of parts is a Stakeholder with a responsibility and a part at least
 
 An owner of `part_owners` is a Stakeholder of the Library, each once, and not the owner of the project, with a `responsibility`, which agrees with their parts, and one part at least. Each link of `parts` names a component or a subsystem of the project: by its name, as the file of the project lists it, e.g. `[Tabs]`, or, when the file of a subsystem lists it, by the ID of that subsystem and its name, e.g. `[payments/Bill]`. The checker writes the definition of each link at the end of the file: a subsystem its file, a component the `## Components` that lists it.
 

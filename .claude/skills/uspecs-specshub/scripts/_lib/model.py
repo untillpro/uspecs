@@ -9,7 +9,7 @@ from pathlib import Path
 from .md import Doc, Section, parse_doc, table_cells
 
 SKILL_DIR: Path = Path(__file__).resolve().parent.parent.parent
-# The file of the rule whose graph is Tracing
+# The file of the element whose section `## Tracing` holds the graph of Tracing
 TRACING_RULE: Path = SKILL_DIR / "metamodel" / "TraceableItem.md"
 ENUM_TYPES: str = "EnumTypes.md"
 # The kind of item that uspecs.py gives an element of the MetaModel, when the two names differ
@@ -23,8 +23,6 @@ STRUCTURES: dict[str, str] = {
     "Condition": "conditions",
     "EntityRef": "entities", "Start": "starts",
 }
-# The links of Tracing that are not written as upstreams: the use case of a ReferenceStep, and the steps that an InteractionContext supports
-NOT_UPSTREAMS: frozenset[str] = frozenset({"references", "supported by"})
 
 
 @dataclass
@@ -42,24 +40,18 @@ class Tracing:
             current = self.parents.get(current)
         return False
 
-    def link_type(self, up: str, down: str) -> str | None:
-        for source, label, target in self.arrows:
-            if label not in NOT_UPSTREAMS and self.is_a(up, source) and self.is_a(down, target):
-                return label
-        return None
-
 
 def tracing_graph(rule_file: Path) -> str:
-    """The Mermaid graph of Tracing, in TraceableItem-BR-2."""
+    """The Mermaid graph of Tracing, in its section `## Tracing` of TraceableItem."""
     text: str = rule_file.read_text(encoding="utf-8")
-    match = re.search(r"^### TraceableItem-BR-2: .*?```mermaid\n(.*?)```", text, re.S | re.M)
+    match = re.search(r"^## Tracing\n.*?```mermaid\n(.*?)```", text, re.S | re.M)
     if match is None:
-        raise SystemExit(f"no Tracing graph in TraceableItem-BR-2 of {rule_file}")
+        raise SystemExit(f"no Tracing graph in `## Tracing` of {rule_file}")
     return match.group(1)
 
 
 def load_tracing(rule_file: Path) -> Tracing:
-    """Read the kinds and the arrows of the Tracing graph of the MetaModel."""
+    """Read the kinds and the arrows of the Tracing graph of the MetaModel, each named by its kind of item, e.g. `UC` for the node UseCase."""
     parents: dict[str, str] = {}
     arrows: list[tuple[str, str, str]] = []
     stack: list[str] = []
@@ -68,16 +60,16 @@ def load_tracing(rule_file: Path) -> Tracing:
         if not line or line.startswith("graph "):
             continue
         if line.startswith("subgraph "):
-            name: str = line.split()[1]
+            name: str = KIND_OF_ELEMENT.get(line.split()[1], line.split()[1])
             if stack:
                 parents[name] = stack[-1]
             stack.append(name)
         elif line == "end":
             stack.pop()
         elif arrow := re.fullmatch(r"(\w+) -->\|([^|]+)\| (\w+)", line):
-            arrows.append((arrow.group(1), arrow.group(2), arrow.group(3)))
+            arrows.append((KIND_OF_ELEMENT.get(arrow.group(1), arrow.group(1)), arrow.group(2), KIND_OF_ELEMENT.get(arrow.group(3), arrow.group(3))))
         elif re.fullmatch(r"\w+", line) and stack:
-            parents[line] = stack[-1]
+            parents[KIND_OF_ELEMENT.get(line, line)] = stack[-1]
     return Tracing(parents, arrows)
 
 

@@ -10,12 +10,12 @@ Its name is always in full, an interaction context, never a context, which is a 
 
 | Field                               | Written | Meaning                                                                                                                                                                           |
 | ----------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `supports: ActionStep*`             | bullet  | The steps of use cases done in it, linked by their IDs, e.g. `[UC-TAB-2-1], [UC-TAB-2-2]`; the link "supported by" of [Tracing](TraceableItem.md#traceableitem-br-2-links-follow-tracing) |
+| `supports: ActionStep*`             | bullet  | The steps of use cases done in it, linked by their IDs, e.g. `[UC-TAB-2-1], [UC-TAB-2-2]`; the link "supported by" of [Tracing](TraceableItem.md#tracing) |
 | `leads_to: InteractionContext*`     | bullet  | The interaction contexts of its channel that a person goes to from it, which the navigation map of the channel draws                                                            |
 
 ## Rules
 
-### InteractionContext-BR-1: Steps of its channel
+### InteractionContext-BR-1: It supports only steps of use cases of its channel
 
 It supports only ActionSteps of use cases whose `channels` hold its channel.
 
@@ -31,7 +31,7 @@ It supports only ActionSteps of use cases whose `channels` hold its channel.
 - violation: `- leads_to: [`Kiosk/Menu`]` in `TableQR/ic/Bill.md`
 - fix: an interaction context of `TableQR`
 
-### InteractionContext-BR-3: Named in full
+### InteractionContext-BR-3: It is called an interaction context, never a context
 
 An interaction context is named in full, never a context, which names a bounded Context of the product.
 

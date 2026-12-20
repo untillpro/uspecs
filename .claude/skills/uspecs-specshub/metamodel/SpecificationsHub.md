@@ -20,7 +20,7 @@ A collection of specifications: the products, the deliverables they run on, and 
 
 ## Rules
 
-### SpecificationsHub-BR-1: Its files
+### SpecificationsHub-BR-1: `.specshub/` holds `hub.yml` and `repos.yml` alone
 
 `.specshub/` holds `hub.yml`, and `repos.yml` when the hub has repositories, and nothing else; `hub.yml` has `name`, in kebab-case and once among the hubs of its repository, `specshub`, `products`, `deliverables`, and `projects`, and `library`, `repos`, and `index` at most, `index` `_index.md` or `README.md`, and `repos.yml` a list `repos`, each with `name`, `url`, and `default_branch`, its name once.
 

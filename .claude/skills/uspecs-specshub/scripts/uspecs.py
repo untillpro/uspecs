@@ -13,7 +13,8 @@ fix it, query it, and run the checks of its projects; a command each, `check` by
   then fix the hub or the product that holds the path
 - skill [--fix]: check the rules of the skill against its checks, the links of its Markdown files, and run Pyright on scripts/; with --fix, write
   the index of the rules across the elements and _suppl/metamodel.md
-- metamodel <kind>...: print what the MetaModel and the format say of kinds of item, compact
+- metamodel <kind or rule ID>...: print what the MetaModel and the format say of kinds of item, compact, a rule that the tool checks as its ID
+  and its title; and rules of the skill in full, each with its Datalog, the facts it reads, and the predicates it calls
 - index <path> [folder]: the folders of items of a specification and their groups, or the rows of one, a page at a time
 - find <path> <words>, show <path> <id>...: the items that a search matches, or items with what they link and what links them
 - reserve <path> <series>...: reserve the next numbers of series of numbered items, unique across every branch and every person, in the ref
@@ -22,8 +23,8 @@ fix it, query it, and run the checks of its projects; a command each, `check` by
 - repos <hub> [name]: the repositories of a hub, or the folders of one that no project covers
 - run <hub> [project...]: the `## Checks` of the projects that the files changed since the default branch touch, or of those named
 - drift <hub> [project...]: the parts of each project, or of those named, whose code changed since `read_at`, the commit it was read at; transitional
-- stale <path>: the Scenarios flagged `@implemented` or `@verified` that changed since, or whose path, requirement, or use case did, by the history
-  of git, to check again
+- stale <path>: the Scenarios flagged `@implemented` or `@verified` that changed since, or whose path, requirement, or use case did, and the items
+  that changed since they wrote their `progress`, by the history of git, to check again
 - mount <hub> [name...]: the repositories of repos.yml in the profile, a bare clone each and the checkout of its default branch, and `.repos/<name>`
   a link to it; with --pull, each checkout of a default branch moved forward, when nothing in it is changed
 - branch <hub> <name> [repo...]: a worktree of the repository of the hub on the branch, in the profile, with its repositories mounted; with
@@ -48,7 +49,8 @@ from _lib.migrate_design import NOTES as MIGRATION_NOTES
 from _lib.mount import Outcome, branch_hub, branch_repositories, data_dir, mount
 from _lib.model import SKILL_DIR, SPECSHUB, TRACING_RULE, Tracing, load_tracing
 from _lib.prd import Prd
-from _lib.query import Query, model_text
+from _lib.query import Query
+from _lib.query_model import model_text
 from _lib.reserve import COUNTERS, REMOTE, ReserveError, parse_requests, reserve
 from _lib.skill import check_skill
 from _lib.checks import under
@@ -66,7 +68,7 @@ COMMANDS: dict[str, str] = {
     "fix": "rewrite the link definitions and the sections that the checker writes, then check",
     "approve": "approve every proposed item under the path, or those of the IDs alone, keeping proposed one with a // TODO or that references an item that stays less decided, and say why; then fix the hub or the product that holds the path",
     "skill": "check the rules of the skill against its checks, and the links of its Markdown files, and run Pyright on scripts/",
-    "metamodel": "print what the MetaModel and the format say of the kinds of item to write, compact, e.g. UseCase",
+    "metamodel": "print what the MetaModel and the format say of the kinds of item to write, compact, e.g. UseCase, and rules of the skill in full, e.g. TraceableItem-BR-4",
     "index": "print every folder of items with its groups and counts; with a folder, e.g. normative/pos, the rows of that folder or group, one line per item",
     "find": "print the items of the specification whose text has the words, case aside, one line each",
     "show": "print the items of the specification, each with what it links and what links it",
@@ -75,7 +77,7 @@ COMMANDS: dict[str, str] = {
     "repos": "list the repositories of a hub, its own first, `.`; with a name, or `.`, the folders of that repository that no project covers",
     "run": "run the checks of the projects that the files changed since the default branch touch, in order, stopping at the first that fails; with projects, all their checks",
     "drift": "list the parts of each project, or of those named, whose code changed since `read_at`, the commit its specification was read at, to read again",
-    "stale": "list the Scenarios flagged @implemented or @verified that changed since they were flagged, or whose path, requirement, or use case did, by the history of git, to check again",
+    "stale": "list the Scenarios flagged @implemented or @verified that changed since they were flagged, or whose path, requirement, or use case did, and the items that changed since they wrote their progress, by the history of git, to check again",
     "mount": "clone the repositories of repos.yml into the profile, a bare clone each with the checkout of its default branch, and link .repos/<name> to it",
     "branch": "make a worktree of the repository of the hub on a branch, in the profile, with its repositories mounted; with repositories, a worktree of each on the branch, linked",
 }
@@ -96,7 +98,7 @@ def build_parser() -> argparse.ArgumentParser:
     approve_command.add_argument("path", help=f"{PATH_HELP}; or a folder of a product, a project, the Library, or a rule set of a hub, whose items alone are approved")
     approve_command.add_argument("ids", nargs="*", metavar="ID", help="an item or a rule under the path, by its ID, e.g. UC-3, or security/CR-1; those alone are approved")
     command("skill").add_argument("--fix", action="store_true", help="write the index of the rules across the elements and _suppl/metamodel.md first")
-    command("metamodel").add_argument("kinds", nargs="+", metavar="KIND", help="a kind of item, e.g. UseCase")
+    command("metamodel").add_argument("kinds", nargs="+", metavar="KIND", help="a kind of item, e.g. UseCase, or the ID of a rule of the skill, e.g. TraceableItem-BR-4")
     index = command("index")
     index.add_argument("path", help=PATH_HELP)
     index.add_argument("folder", nargs="?", default="", help="a folder of items or a group, e.g. normative/pos")
@@ -151,7 +153,7 @@ def main() -> int:
     if command == "metamodel":
         text, unknown = model_text([str(kind) for kind in args.kinds])
         if unknown:
-            print(f"error: no kind {', '.join(unknown)}; the kinds: {', '.join(MODEL_MAP)}", file=sys.stderr)
+            print(f"error: no kind and no rule of the skill {', '.join(unknown)}; the kinds: {', '.join(MODEL_MAP)}", file=sys.stderr)
             return 1
         print(text, end="")
         return 0
@@ -467,7 +469,8 @@ def drift_workspace(root: Path, names: list[str]) -> int:
 
 
 def stale_flags(root: Path) -> int:
-    """The flagged Scenarios of a product, or of every product of a hub, to check again; 1 when its history could not be read."""
+    """The flagged Scenarios of a product, or of every product of a hub, and the items that write their `progress`, to check again; 1 when its
+    history could not be read."""
     tracing: Tracing = load_tracing(TRACING_RULE)
     folders: list[tuple[str, Path]] = [("", root)]
     if Workspace.holds(root):
@@ -479,6 +482,7 @@ def stale_flags(root: Path) -> int:
         return 2
     again: int = 0
     flagged: int = 0
+    written: int = 0
     for prefix, folder in folders:
         prd = Prd(folder, tracing)
         prd.load()
@@ -489,7 +493,8 @@ def stale_flags(root: Path) -> int:
         print("".join(f"{prefix}{line}\n" for line in found[0]), end="")
         again += len(found[0])
         flagged += found[1]
-    print(f"{flagged} flagged Scenario{'' if flagged == 1 else 's'}, {again} to check again")
+        written += found[2]
+    print(f"{flagged} flagged Scenario{'' if flagged == 1 else 's'}, {written} item{'' if written == 1 else 's'} that write{'s' if written == 1 else ''} {'its' if written == 1 else 'their'} progress, {again} to check again")
     return 0
 
 

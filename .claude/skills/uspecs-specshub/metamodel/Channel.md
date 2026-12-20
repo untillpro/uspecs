@@ -8,11 +8,11 @@ A medium that the product provides, through which an Actor, a Role or an Externa
 
 | Field                                 | Written | Meaning                                                                                                                                                                                                                                                         |
 | ------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `channel_grants: ChannelGrant+`       | section | Who may use it, under `## Channel grants`, each a `###` item, e.g. the Roles that use an app, or the ExternalSystems that call an API; written, not derived from the use cases, which are checked against them, see [ChannelGrant](ChannelGrant.md) and [UseCase-BR-16](UseCase.md#usecase-br-16-its-actors-and-its-channels) |
+| `channel_grants: ChannelGrant+`       | section | Who may use it, under `## Channel grants`, each a `###` item, e.g. the Roles that use an app, or the ExternalSystems that call an API; written, not derived from the use cases, which are checked against them, see [ChannelGrant](ChannelGrant.md) and [UseCase-BR-16](UseCase.md#usecase-br-16-its-actors-are-granted-its-channels) |
 
 ## Rules
 
-### Channel-BR-1: A noun for the medium
+### Channel-BR-1: Its ID is a noun for the medium
 
 Its ID is a noun for the medium, e.g. `Kiosk`, `PickupScreen`, `PaymentWebhook`.
 
@@ -20,7 +20,7 @@ Its ID is a noun for the medium, e.g. `Kiosk`, `PickupScreen`, `PaymentWebhook`.
 - violation: `OrderOnline`
 - fix: `PickupQR`, the medium the guest orders through
 
-### Channel-BR-2: Owned by the product
+### Channel-BR-2: It is owned by the product
 
 The product owns a channel: a device, an app, or an interface of an ExternalSystem, such as the kitchen screen or the API of a POS, is never a channel, and a use case does not list it.
 

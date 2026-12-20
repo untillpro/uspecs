@@ -13,15 +13,18 @@ A link from an item to a TraceableItem upstream of it, written in the `upstreams
 
 ## Rules
 
-### Upstream-BR-1: A part only of an ExternalSpec
+### Upstream-BR-1: Only an upstream that is an ExternalSpec has a `part`
 
-An upstream has a `part` only when it names an ExternalSpec.
+```datalog
+error("Upstream-BR-1", X) :- upstream_part(X, U), type(U, "TraceableItem"), not type(U, "ExternalSpec").
+why("Upstream-BR-1", X, "its upstream {} has a `part`, which only an ExternalSpec has", U) :- upstream_part(X, U), type(U, "TraceableItem"), not type(U, "ExternalSpec").
+```
 
 - checked_by: tool
 - violation: `- [G-1]` with `- part: 2`
 - fix: remove the `part`; a part numbers a document, not a goal
 
-### Upstream-BR-2: How upstreams are written
+### Upstream-BR-2: Upstreams are links separated by commas, or sub-bullets with their fields
 
 Upstreams are links separated by commas; an upstream with a `part`, a `description`, or a `contradicts` is a sub-bullet, its link, with only these three below it, each once.
 
@@ -29,9 +32,9 @@ Upstreams are links separated by commas; an upstream with a `part`, a `descripti
 - violation: `- upstreams: G-1 and BR-3`; `- [PRD] part: R-POS-4` on one line
 - fix: `- upstreams: [G-1], [BR-3]`; `- [PRD]` with `- part: R-POS-4` below it
 
-### Upstream-BR-3: What it rests on
+### Upstream-BR-3: An item names as upstreams the sources it rests on
 
-An item names as upstreams the sources it rests on: the first, in the order that the _index.md of `origins/` gives, that states it, and another one only where that corrects or makes precise what the first says, or where the item departs from it and says so in `contradicts` ([Upstream-BR-4](#upstream-br-4-a-contradiction-with-a-source-is-stated)); never a source it was only checked against, see [Sources](../guides/sources.md).
+An item names as upstreams the sources it rests on: the first, in the order that the _index.md of `origins/` gives, that states it, and another one only where that corrects or makes precise what the first says, or where the item departs from it and says so in `contradicts` ([Upstream-BR-4](#upstream-br-4-a-contradiction-with-a-source-is-stated)); never a source it was only checked against, see [Sources](../guides/sources.md). The rule is about its Origins: a ProductGoal that the item names so as to reach one ([TraceableItem-BR-4](TraceableItem.md#traceableitem-br-4-every-item-of-productnormative-reaches-a-goal)) stands beside the source it rests on, and is no second source.
 
 - checked_by: agent
 - violation: a rule taken from the help, with the help, the design, and the codebase as its upstreams, the codebase since the rule was checked against it

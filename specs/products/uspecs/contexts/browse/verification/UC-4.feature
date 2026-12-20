@@ -254,3 +254,13 @@ Feature: Open an item
     When the analyst clicks the tab of UC-3
     Then the page of UC-3 shows, and the tree still shows UC-1 alone, under what holds it
     And once the analyst turns Starred only off, the tree is open down to the row of UC-3, which is selected and in view
+
+  @SC-91 @approved @implemented @UC-4-R15
+  Scenario: An item that no Scenario verifies shows the progress that it writes
+    Given the requirement shop:R-ARCH-1, approved, which no Scenario names, with - progress: verified among its fields
+    And the use case shop:UC-5, approved, with no Scenario, with - progress: implemented, the only use case of the goal shop:G-2
+    When the analyst opens shop:R-ARCH-1
+    Then its head says, after its status, verified, with a filled check, and its fields show no Progress
+    And the row of R-ARCH-1 in the tree has the same sign, and so has its row in a table of links
+    And the head of shop:UC-5 says implemented, no Scenarios, with a check in a ring, and its page has no section Scenarios
+    And Goals of the Product page shows G-2, a check in a ring, with 1 of 1 use case

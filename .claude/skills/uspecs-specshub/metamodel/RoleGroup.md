@@ -8,11 +8,11 @@ A named set of Roles that perform the same use cases, e.g. `FrontOfHouse`, with 
 
 | Field            | Written | Meaning                                                                            |
 | ---------------- | ------- | ---------------------------------------------------------------------------------- |
-| `members: Role+` | bullet  | Its Roles, two or more, see [RoleGroup-BR-1](#rolegroup-br-1-two-or-more-roles) |
+| `members: Role+` | bullet  | Its Roles, two or more, see [RoleGroup-BR-1](#rolegroup-br-1-its-members-are-two-or-more-roles) |
 
 ## Rules
 
-### RoleGroup-BR-1: Two or more Roles
+### RoleGroup-BR-1: Its members are two or more Roles
 
 Its members are two or more Roles, each named once.
 
@@ -20,7 +20,7 @@ Its members are two or more Roles, each named once.
 - violation: `- members: [`Waiter`]`; `- members: [`Waiter`], [`Waiter`]`
 - fix: `- members: [`Waiter`], [`Host`]`
 
-### RoleGroup-BR-2: Named for its members
+### RoleGroup-BR-2: Its name is a plural or collective noun for its members
 
 Its name is a plural or collective noun for its members, with no prefix or suffix, e.g. `FrontOfHouse` or `Cashiers`, never `WaiterGroup`.
 

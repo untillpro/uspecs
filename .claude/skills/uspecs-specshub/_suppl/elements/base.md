@@ -103,7 +103,3 @@ The elements that the others extend, and the enum types of the MetaModel. See th
 - **What they type**
   - Ours: the fields of the MetaModel itself, such as the ending of a path. The values of the product's own data, such as the states of an order, are ModelElements
   - Larman: the terms of the product's own domain
-
-### Caveats
-
-1. `fail` is a value of both `Ending` and `Verdict`, with two meanings: a path that ends in failure, and a VerificationCase that does not pass

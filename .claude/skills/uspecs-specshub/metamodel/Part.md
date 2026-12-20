@@ -13,7 +13,7 @@ A component placed in an [HTMLInteractionContext](HTMLInteractionContext.md), an
 
 ## Rules
 
-### Part-BR-1: Its form
+### Part-BR-1: It is a bullet: its component, what it does, and the fields it shows
 
 A part is a bullet of `## Parts`: the link to its component, then `: ` and what it does, its steps, and, if it shows fields, `; shows ` and the elements with their fields, separated by commas.
 
@@ -21,7 +21,7 @@ A part is a bullet of `## Parts`: the link to its component, then `: ` and what 
 - violation: `` - BillLines shows the lines ``; `` - [`TableQR/BillLines`]: the lines; shows the article ``
 - fix: `` - [`TableQR/BillLines`]: the lines of the bill; shows [`BillLine`].(article, quantity) ``
 
-### Part-BR-2: Steps of its interaction context
+### Part-BR-2: Its steps are among those that its interaction context supports
 
 The steps that a part links are among the `supports` of its interaction context.
 
@@ -29,7 +29,7 @@ The steps that a part links are among the `supports` of its interaction context.
 - violation: `[UC-TAB-3-4]` in a part of `TableQR/Bill`, whose `supports` does not hold it
 - fix: `UC-TAB-3-4` in the `supports` of `TableQR/Bill`, or the step out of the part
 
-### Part-BR-3: Fields of the model
+### Part-BR-3: Each field it shows is a field of its element
 
 Each field that a part shows is a field of the Entity or the ValueObject that it follows.
 

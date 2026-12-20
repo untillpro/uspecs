@@ -1,6 +1,6 @@
 # ProductGoal
 
-An outcome that the product commits to, e.g. "Guests order and pay without waiting for staff". It is a statement, sourced by an Origin, and derives ProductRequirements and use cases, see [Tracing](TraceableItem.md#traceableitem-br-2-links-follow-tracing).
+An outcome that the product commits to, e.g. "Guests order and pay without waiting for staff". It is a statement, sourced by an Origin, and derives the use cases and the Normative items that serve it, see [Tracing](TraceableItem.md#tracing): a use case names one, an item of [ProductNormative](ProductNormative.md) reaches one, and a BusinessRule may name one.
 
 - extends: [Goal](Goal.md)
 

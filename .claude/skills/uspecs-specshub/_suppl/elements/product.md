@@ -106,7 +106,7 @@ The product, its actors, channels, variations, and contexts, its requirements, a
 
 ### Caveats
 
-1. The only variation so far is the market. A plan or an edition, which the client chooses rather than where the product is sold, would loosen [Variation-BR-3](../../metamodel/Variation.md#variation-br-3-decided-outside-the-venue), and may need a type of its own
+1. The only variation so far is the market. A plan or an edition, which the client chooses rather than where the product is sold, would loosen [Variation-BR-3](../../metamodel/Variation.md#variation-br-3-a-variant-is-decided-by-law-or-by-market-never-by-a-venue), and may need a type of its own
 2. "Variant" means a whole configured product in some product lines, e.g. "the Austrian variant of the product"; ours is one value of a Variation, as in the orthogonal variability model
 3. An item that holds everywhere but in some variants has no form of its own. Mitigation: the general behaviour is written for everywhere, and the items scoped to those variants, or the extensions that name them, restrict it
 
@@ -149,13 +149,13 @@ The product, its actors, channels, variations, and contexts, its requirements, a
 ### Differences with our approach
 
 - **The means**
-  - Ours: a VerificationCase, a Scenario or a Review
+  - Ours: a VerificationCase, a Scenario; an item that no Scenario verifies writes how far it is itself
   - SysML 2.0: a verification case. SysML 1.7: a test case or another model element
 - **Methods**
-  - Ours: two types. A Scenario is the method test; a Review is one of the three others, its `method`, inspection, analysis, or demonstration, as the three leave the same record, the reviewer, the verdict, the date, and the version
+  - Ours: one type of item, a Scenario, the method test; the three others leave no item, only the `progress` that the item checked writes, with who checked, when, and how in the commit that writes it
   - SysML, ISO 29148, and Wiegers: four methods, inspection, analysis, demonstration, and test, each of its own
 - **Subject**
-  - Ours: fixed by the type, not written per case: a Context or the Product for a Scenario, the Product for a Review
+  - Ours: not written per case: a Context or the Product for a Scenario
   - SysML 2.0: an explicit parameter of every verification case
 
 ## Requirements on the architecture and the UI and UX
@@ -178,7 +178,7 @@ The product, its actors, channels, variations, and contexts, its requirements, a
   - Ours: what the product does or is, and a restriction only where its source states one, Requirement-BR-4
   - Wiegers and arc42: a restriction on the choices of the developer
 - **Verification**
-  - Ours: mostly a Review, by its method, inspection, analysis, or demonstration; what can be measured has an NFR Scenario
+  - Ours: mostly a check by inspection, analysis, or demonstration, after which the requirement writes `progress: verified`; what can be measured has an NFR Scenario
   - Adzic: examples and prototypes
 
 ### Caveats

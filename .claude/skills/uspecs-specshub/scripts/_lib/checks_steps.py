@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 from .checks_tables import TableChecks
@@ -324,6 +325,25 @@ class StepChecks(TableChecks):
                 ):
                     self.item_error(grant, "EntityGrant-BR-3", f"{other.grant.qid} covers {grant.qid} already; leave its scope out of {other.grant.qid}, by `except`")
                     break
+        for step, members, asked, mine in self.requests(masks):
+            cited: set[str] = {upstream.id for upstream in step.upstreams}
+            for mask in mine:
+                if mask.broad and mask.grant.qid in cited:
+                    self.item_error(step, "EntityGrant-BR-2", f"{mask.grant.qid} is a default grant, over `all` or contexts, and is cited nowhere")
+                elif not mask.broad and mask.grant.qid not in cited and any(self.enables(mask, entity, fields, operation) for entity, fields, operation in asked):
+                    self.item_error(step, "EntityGrant-BR-2", f"this request is enabled by {mask.grant.qid}, a narrow grant; it cites it, `([{mask.grant.qid}])`")
+            reported: set[tuple[str, str]] = set()
+            for entity, fields, operation in asked:
+                if (entity.qid, operation) in reported:
+                    continue
+                if all(self.grants_of(masks, member) and not self.granted(self.grants_of(masks, member), entity, fields, operation) for member in members):
+                    reported.add((entity.qid, operation))
+                    what: str = f"{entity.qid}.({', '.join(fields)})" if fields else entity.qid
+                    self.item_error(step, "EntityGrant-BR-2", f"no grant of {', '.join(member.qid for member in members)} covers {operation} on {what}; grant it, or the use case refuses it")
+
+    def requests(self, masks: list[Mask]) -> Iterator[tuple[Item, list[Item], list[tuple[Item, list[str] | None, str]], list[Mask]]]:
+        """Each request of an actor, an ActionStep of one, with the Roles it stands for, what it asks for, and the grants of those Roles; none
+        with no grant."""
         if not masks:
             return
         for use_case in self.of_kind("UC"):
@@ -337,22 +357,8 @@ class StepChecks(TableChecks):
                     members: list[Item] = self.roles_of(actor) if actor.kind in ROLES else [actor]
                     following: Item | None = path.steps[index + 1] if index + 1 < len(path.steps) else None
                     answer: Item | None = following if following is not None and following.kind == "ActionStep" and following.actor == "System" else None
-                    asked: list[tuple[Item, list[str] | None, str]] = self.requested(step, answer)
-                    cited: set[str] = {upstream.id for upstream in step.upstreams}
                     mine: list[Mask] = [mask for mask in masks if any(mask in self.grants_of(masks, member) for member in members)]
-                    for mask in mine:
-                        if mask.broad and mask.grant.qid in cited:
-                            self.item_error(step, "EntityGrant-BR-2", f"{mask.grant.qid} is a default grant, over `all` or contexts, and is cited nowhere")
-                        elif not mask.broad and mask.grant.qid not in cited and any(self.enables(mask, entity, fields, operation) for entity, fields, operation in asked):
-                            self.item_error(step, "EntityGrant-BR-2", f"this request is enabled by {mask.grant.qid}, a narrow grant; it cites it, `([{mask.grant.qid}])`")
-                    reported: set[tuple[str, str]] = set()
-                    for entity, fields, operation in asked:
-                        if (entity.qid, operation) in reported:
-                            continue
-                        if all(self.grants_of(masks, member) and not self.granted(self.grants_of(masks, member), entity, fields, operation) for member in members):
-                            reported.add((entity.qid, operation))
-                            what: str = f"{entity.qid}.({', '.join(fields)})" if fields else entity.qid
-                            self.item_error(step, "EntityGrant-BR-2", f"no grant of {', '.join(member.qid for member in members)} covers {operation} on {what}; grant it, or the use case refuses it")
+                    yield step, members, self.requested(step, answer), mine
 
     def check_states(self, use_case: Item) -> None:
         for key in STATE_FIELDS:

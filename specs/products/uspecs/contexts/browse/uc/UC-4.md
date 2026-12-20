@@ -97,7 +97,7 @@ The fields of a model element are a table of Field, Type, and Note: the identity
 
 ### UC-4-R2: What it links, and what links it
 
-The page of an item lists what it and its parts link, and what links them, in four sections, each shown only when it has a row, so that what an item rests on is apart from what it only names: Upstream, the items that they name as their upstreams; Downstream, the items that name them as an upstream; Names, the other items that they link; and Named by, the other items that link them; an item linked both ways is in Upstream, or in Downstream, alone. Each is a table of context, ID, and name, sorted by context, the items of the product first, then by ID; Downstream and Named by name the steps that link, too. A goal, a use case, or a Scenario among them has, after its ID, the sign of how far it is implemented, and the use cases of a goal and the Scenarios of a use case have a section of their own in place of their rows ([UC-4-R15]).
+The page of an item lists what it and its parts link, and what links them, in four sections, each shown only when it has a row, so that what an item rests on is apart from what it only names: Upstream, the items that they name as their upstreams; Downstream, the items that name them as an upstream; Names, the other items that they link; and Named by, the other items that link them; an item linked both ways is in Upstream, or in Downstream, alone. Each is a table of context, ID, and name, sorted by context, the items of the product first, then by ID; Downstream and Named by name the steps that link, too. A goal, a use case, a Scenario, or an item that writes it among them has, after its ID, the sign of how far it is implemented, and the use cases of a goal and the Scenarios of a use case have a section of their own in place of their rows ([UC-4-R15]).
 
 - upstreams:
   - [USPECSUI]
@@ -128,7 +128,7 @@ Each crumb of the breadcrumbs opens a menu of its siblings, as the breadcrumbs o
 
 - upstreams:
   - [Maxim]
-- status: proposed
+- status: deferred
 
 Each crumb opens its page now, as a link does; the menus come later.
 
@@ -219,7 +219,7 @@ Mermaid ships inside the app, a release pinned, and is loaded when a page first 
 
 ### UC-4-R15: How far it is implemented
 
-The window shows how far each goal, use case, and Scenario is implemented, worked out from the flags of the Scenarios ([Item-BR-2]), so that the analyst sees what is built at once, on the Product page, with no read of the code: by one sign, green, the same everywhere, a filled check, verified, a check in a ring, implemented, a half-filled ring, partly implemented, and an empty ring, grey, not implemented, its word its tooltip, and none for what has no Scenarios, as nobody has said how far it is. The sign is on the row of the item in the tree, before the dot of its status; on the head of its page, after its status, with its count, e.g. `2 of 3 Scenarios implemented`; on the head of each path of a use case, its tooltip the Scenarios that check it; on a Scenario on the page of its Feature; and after its ID in a table of links.
+The window shows how far each goal, use case, and Scenario is implemented, worked out from the flags of the Scenarios, and each item that writes it itself, such as a requirement that no Scenario verifies ([Item-BR-2]), so that the analyst sees what is built at once, on the Product page, with no read of the code: by one sign, green, the same everywhere, a filled check, verified, a check in a ring, implemented, a half-filled ring, partly implemented, and an empty ring, grey, not implemented, its word its tooltip, and none for what has no Scenarios and writes none, as nobody has said how far it is. The sign is on the row of the item in the tree, before the dot of its status; on the head of its page, after its status, with its count, e.g. `2 of 3 Scenarios implemented`, or its word, for an item that writes it, which its fields then leave out; on the head of each path of a use case, its tooltip the Scenarios that check it; on a Scenario on the page of its Feature; and after its ID in a table of links.
 
 - upstreams:
   - [Maxim]

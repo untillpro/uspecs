@@ -1,5 +1,6 @@
 """`uspecs.py stale <path>`: the flagged Scenarios, `@implemented` or `@verified`, that changed since they were flagged, or whose path, requirement,
-or use case did, by the history of git, so that they are checked again, Scenario-BR-8; a flag that is not committed yet is of the specification as it is."""
+or use case did, and the items that write their `progress` themselves, whose words changed since, by the history of git, so that they are checked
+again, Scenario-BR-8 and TraceableItem-BR-5; a flag that is not committed yet is of the specification as it is."""
 
 from __future__ import annotations
 
@@ -8,7 +9,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .format import DECIDED, FLAGS, STATUS
-from .items import Item
+from .items import Item, field_value
 from .md import prose
 from .prd import Prd
 from .run import git
@@ -21,6 +22,8 @@ EXAMPLES: re.Pattern[str] = re.compile(r"(?:Examples|Scenarios):")
 DOC_STRING: tuple[str, str] = ('"""', "```")
 HEADING: re.Pattern[str] = re.compile(r"(#+)\s+(.*?)\s*$")
 DEFINITION: re.Pattern[str] = re.compile(r"\[[^\]]+\]:\s")
+# The field `progress` of an item that no Scenario verifies, in its file
+PROGRESS: re.Pattern[str] = re.compile(r"- progress:\s*(\w+)")
 # What a use case says of its paths together, which every Scenario of it checks
 CONDITION: re.Pattern[str] = re.compile(r"- (precondition|success_guarantee|minimal_guarantee|applies_in|applies_when):")
 
@@ -163,6 +166,27 @@ class History:
             since = (commit, date, then)
         return since
 
+    def progressed(self, path: str, item: Item, progress: str) -> tuple[str, str, str] | None:
+        """The commit that gave an item the `progress` it writes, as `flagged` gives it for a Scenario; None when it is not committed yet."""
+        since: tuple[str, str, str] | None = None
+        for commit, date, then in self.versions(path):
+            written: Written | None = written_of(self.text(commit, then) or "", item)
+            if written is None or written.flag != progress:
+                break
+            since = (commit, date, then)
+        return since
+
+
+def written_of(text: str, item: Item) -> Written | None:
+    """An item that writes its `progress` itself, as a version of its file writes it: its progress, if any, and its words, the rest of its section.
+    Its progress is that of its own lines, before the first heading under it: a section under it, a UCRequirement or a grant, writes its own."""
+    words: list[str] | None = section(text, names_of(item))
+    if words is None:
+        return None
+    under: int = next((index for index, word in enumerate(words) if index and HEADING.match(word) is not None), len(words))
+    flags: list[str] = [found.group(1) for word in words[1:under] if (found := PROGRESS.fullmatch(word)) is not None]
+    return Written(flags[0] if flags else None, [word for word in words if PROGRESS.fullmatch(word) is None])
+
 
 def names_of(item: Item) -> tuple[str, ...]:
     """What the heading of an item starts with in its file: the label of a path, or its ID."""
@@ -202,9 +226,10 @@ def changes(prd: Prd, scenario: Item, history: History, since: tuple[str, str, s
     return found
 
 
-def stale(prd: Prd) -> tuple[list[str], int] | None:
-    """The flagged Scenarios of a product to check again, a line each, with the commit that flagged it and what changed since, and how many are
-    flagged; None when its folder is in no repository of git."""
+def stale(prd: Prd) -> tuple[list[str], int, int] | None:
+    """The flagged Scenarios of a product to check again, and the items that write their `progress` themselves, a line each, with the commit that
+    flagged it and what changed since; then how many Scenarios are flagged, and how many items write their progress; None when its folder is in no
+    repository of git."""
     top: str | None = git(prd.root, "rev-parse", "--show-toplevel")
     if top is None:
         return None
@@ -215,4 +240,14 @@ def stale(prd: Prd) -> tuple[list[str], int] | None:
         since = history.flagged(scenario.file.relative_to(history.top).as_posix(), scenario.id, scenario.flag or "")
         if since is not None and (found := changes(prd, scenario, history, since)):
             lines.append(f"{prd.rel(scenario.file)}:{scenario.line}: {scenario.id}, {scenario.flag} since {since[0][:7]} of {since[1]}; changed since: {', '.join(found)}")
-    return lines, len(flagged)
+    # An item that writes its progress itself is checked again once its own words change
+    progressed: list[tuple[Item, str]] = [(item, progress) for item in prd.items if item.kind != "Scenario" and (progress := field_value(item, "progress")) is not None]
+    for item, progress in progressed:
+        since = history.progressed(item.file.relative_to(history.top).as_posix(), item, progress.strip())
+        if since is None:
+            continue
+        before: Written | None = written_of(history.text(since[0], since[2]) or "", item)
+        now: Written | None = written_of(item.file.read_text(encoding="utf-8"), item)
+        if before is None or now is None or before.words != now.words:
+            lines.append(f"{prd.rel(item.file)}:{item.line}: {item.id}, {progress.strip()} since {since[0][:7]} of {since[1]}; changed since: itself")
+    return lines, len(flagged), len(progressed)

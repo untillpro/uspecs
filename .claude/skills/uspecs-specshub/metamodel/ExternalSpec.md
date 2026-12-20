@@ -9,7 +9,7 @@ A source that items rest on, outside the specification, see [Sources](../guides/
 | Field                    | Written | Meaning                                                                       |
 | ------------------------ | ------- | ----------------------------------------------------------------------------- |
 | `kind: ExternalSpecKind` | bullet  | `regulation`, `standard`, `document`, or `other`                              |
-| `version` (optional)     | bullet  | The edition that the specification relies on, e.g. `1169/2011`, `2.1`, `1.0`; of a repository, its short commit, see [ExternalSpec-BR-3](#externalspec-br-3-a-repository-at-its-commit) |
+| `version` (optional)     | bullet  | The edition that the specification relies on, e.g. `1169/2011`, `2.1`, `1.0`; of a repository, its short commit, see [ExternalSpec-BR-3](#externalspec-br-3-a-repository-is-an-externalspec-at-its-commit) |
 | `issuer` (optional)      | bullet  | Who publishes it, e.g. "European Union", "W3C", "a payment provider"                       |
 | `url` (optional)         | bullet  | Where to read it; of a repository, its tree at the full commit; of a source in the same repository, a relative path from the root of the specification, e.g. `../../../.claude/skills/uspecs-specshub` |
 
@@ -23,7 +23,7 @@ R-38  Allergen information is shown for every article
 
 ## Rules
 
-### ExternalSpec-BR-1: An ID without the version
+### ExternalSpec-BR-1: Its ID has no version
 
 Its ID is a short uppercase name without the version, e.g. `GDPR`, `EU-FIC`, `WCAG`, `PRD`; a new edition changes `version`, not the ID.
 
@@ -31,7 +31,7 @@ Its ID is a short uppercase name without the version, e.g. `GDPR`, `EU-FIC`, `WC
 - violation: `PRD-1-0`
 - fix: `PRD`, with `- version: 1.0`
 
-### ExternalSpec-BR-2: Cited by an item
+### ExternalSpec-BR-2: An item names it as an upstream
 
 An ExternalSpec is an Origin once an item rests on it, and names it as an upstream; a source that was read, but that no item cites, is listed under Sources of `.coverage.md`, with its version or commit, and becomes an ExternalSpec with the first item that rests on it, see [Sources](../guides/sources.md).
 
@@ -39,7 +39,7 @@ An ExternalSpec is an Origin once an item rests on it, and names it as an upstre
 - violation: `origins/BACKEND.md`, an ExternalSpec that no item names as an upstream
 - fix: remove it, and list the repository with its commit under Sources of `.coverage.md`; or give the item that rests on it its upstream
 
-### ExternalSpec-BR-3: A repository at its commit
+### ExternalSpec-BR-3: A repository is an ExternalSpec at its commit
 
 A codebase, or documentation kept as code, is an ExternalSpec per repository: its `version` is the short commit that the specification relies on, its `url` the tree of the repository at the full commit, and the `part` of an upstream a path at that commit; moving to a newer commit changes `version` and `url`, not the ID.
 

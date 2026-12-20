@@ -16,7 +16,7 @@ A term of the language of a context, or of the [Model](Model.md) of the product:
 | Field                  | Written | Meaning                                                                                                                                             |
 | ---------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `type`                 | bullet  | `Lookup`, `EntityGroup`, `Entity`, `Enum`, `SimpleType`, or `ValueObject`: which of the six it is, and so which fields it has, see [BR-24](../rules/BR-24.md) |
-| `rules: BusinessRule*` | section | Its own rules, each about it alone, under `## Rules`, see [BusinessRule-BR-1](BusinessRule.md#businessrule-br-1-at-product-level-or-in-its-element) |
+| `rules: BusinessRule*` | section | Its own rules, each about it alone, under `## Rules`, see [BusinessRule-BR-1](BusinessRule.md#businessrule-br-1-a-rule-about-one-element-alone-is-in-its-file-any-other-at-product-level) |
 
 ## Rules
 
@@ -30,7 +30,7 @@ A value or a state is not an item: it is written in backticks and never linked, 
 
 ### ModelElement-BR-2: No rule in the model but its own
 
-A ModelElement states no requirement, and no business rule but its own rules, each about it alone, under `## Rules` ([BusinessRule-BR-1](BusinessRule.md#businessrule-br-1-at-product-level-or-in-its-element)); the requirements, and the rules that name other elements or say who does what or when, name it from where they are.
+A ModelElement states no requirement, and no business rule but its own rules, each about it alone, under `## Rules` ([BusinessRule-BR-1](BusinessRule.md#businessrule-br-1-a-rule-about-one-element-alone-is-in-its-file-any-other-at-product-level)); the requirements, and the rules that name other elements or say who does what or when, name it from where they are.
 
 - checked_by: agent
 - violation: a field `outstanding` of `Bill` with "must never be negative"

@@ -1,6 +1,5 @@
-"""What the agent reads, in one call: the MetaModel and the format for the kinds of item it writes, the index of a specification, its folders of items
-and their groups, and their rows a part at a time, the items that a search matches, and items
-with what they link and what links them."""
+"""What the agent reads of a specification, in one call: its index, its folders of items and their groups, and their rows a part at a time, the
+items that a search matches, and items with what they link and what links them."""
 
 from __future__ import annotations
 
@@ -9,205 +8,18 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .fix import Fixer
-from .format import COMPONENT_KINDS, GENERATED, index_name, LEGACY, MODEL_COMMON, MODEL_MAP, STATUS, TYPE_WORDS, WHEN
+from .format import COMPONENT_KINDS, GENERATED, index_name, LEGACY, STATUS, TYPE_WORDS, WHEN
 from .items import Group, Index, Item, field_value, group_path
-from .md import HEADING, Doc, feature_title, natural, table_cells
-from .model import SKILL_DIR
+from .md import Doc, feature_title, natural
 
-EXTENDS: re.Pattern[str] = re.compile(r"- extends: \[(\w+)\]\(\w+\.md\)")
 # The rows of an index that `uspecs.py index <path>` prints at a time; `--page` turns the pages
 PAGE_ROWS: int = 100
 # The path of the items of a folder in no group, for `uspecs.py index <folder>/ungrouped`
 UNGROUPED_PATH: str = "ungrouped"
-RULE_HEADING: re.Pattern[str] = re.compile(r"### (\S+): (.*)")
-MARK: re.Pattern[str] = re.compile(r"- (checked_by|when|violation|fix): (.*)")
-INLINE: re.Pattern[str] = re.compile(r"\[([^\]]+)\]\([^)\s]+\)")
 # A label in the text of an item, e.g. [`POSUser`] or [BR-1], printed as its ID in a name
 LINKED: re.Pattern[str] = re.compile(r"\[`?([^`\]]+)`?\]")
-DASHES: re.Pattern[str] = re.compile(r":?-+:?")
-# A line that a paragraph of a rule does not continue: a list, a table, a heading, or a fence
-NOT_PARAGRAPH: re.Pattern[str] = re.compile(r"\s*(?:[-*]|\d+\.) |\||#|```")
 # The longest name that a line of uspecs.py find or uspecs.py show prints, the text of a step being its name
 NAME_WIDTH: int = 80
-
-
-# --- the MetaModel and the format, for uspecs.py metamodel
-
-
-def compact(line: str) -> str:
-    """A line of the MetaModel or the format as uspecs.py metamodel prints it: its links as their text, and a row of a table without the padding of its columns."""
-    line = INLINE.sub(r"\1", line)
-    if not line.lstrip().startswith("|"):
-        return line
-    cells: list[str] = table_cells(line)
-    if all(DASHES.fullmatch(cell) for cell in cells):
-        return "| " + " | ".join("---" for _ in cells) + " |"
-    return "| " + " | ".join(cell.replace("|", "\\|") for cell in cells) + " |"
-
-
-def outside_fences(lines: list[str]) -> list[bool]:
-    """For each line, whether it is outside a fenced code block; a fence line counts as inside."""
-    result: list[bool] = []
-    in_fence: bool = False
-    for line in lines:
-        if line.lstrip().startswith("```"):
-            in_fence = not in_fence
-            result.append(False)
-        else:
-            result.append(not in_fence)
-    return result
-
-
-def model_lines(element: str) -> list[str]:
-    path: Path = SKILL_DIR / "metamodel" / f"{element}.md"
-    return path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
-
-
-def parent_of(element: str) -> str | None:
-    """The element that an element of the MetaModel extends, if any."""
-    return next((match.group(1) for line in model_lines(element) if (match := EXTENDS.fullmatch(line))), None)
-
-
-def with_parents(element: str) -> list[str]:
-    """An element of the MetaModel, after the elements it extends, the most general first."""
-    chain: list[str] = [element]
-    while (parent := parent_of(chain[0])) is not None and parent not in chain:
-        chain.insert(0, parent)
-    return chain
-
-
-def rules_text(lines: list[str]) -> list[str]:
-    """The rules of an element, each on one line with its statement, and the violation and the fix of a rule that the agent checks."""
-    out: list[str] = []
-    blocks: list[list[str]] = []
-    for line in lines:
-        if RULE_HEADING.fullmatch(line):
-            blocks.append([line])
-        elif blocks:
-            blocks[-1].append(line)
-    for block in blocks:
-        heading: re.Match[str] | None = RULE_HEADING.fullmatch(block[0])
-        if heading is None:
-            continue
-        marks: dict[str, str] = {}
-        body: list[str] = []
-        for line in block[1:]:
-            if mark := MARK.fullmatch(line):
-                marks[mark.group(1)] = mark.group(2)
-            else:
-                body.append(compact(line))
-        while body and not body[0].strip():
-            body.pop(0)
-        while body and not body[-1].strip():
-            body.pop()
-        who: str = marks.get("checked_by", "?")
-        head: str = f"- {heading.group(1)}: {heading.group(2)} ({who})"
-        if "when" in marks:
-            head += f", when {marks['when']}"
-        if body and not any(not line.strip() or NOT_PARAGRAPH.match(line) for line in body):
-            out.append(f"{head} -- {' '.join(line.strip() for line in body)}")
-        else:
-            out.append(head)
-            out += [f"  {line}" if line.strip() else "" for line in body]
-        if who != "tool":
-            out += [f"  - {key}: {marks[key]}" for key in ("violation", "fix") if key in marks]
-    return out
-
-
-def element_text(element: str) -> list[str]:
-    """An element of the MetaModel as uspecs.py metamodel prints it: its definition, its fields, and its rules, compact."""
-    lines: list[str] = model_lines(element)
-    rules_at: int = next((index for index, line in enumerate(lines) if line.strip() == "## Rules"), len(lines))
-    out: list[str] = [f"## {element}", ""]
-    outside: list[bool] = outside_fences(lines)
-    for index in range(1, rules_at):
-        line: str = lines[index]
-        if outside[index] and (parent := EXTENDS.fullmatch(line)):
-            out.append(f"Extends {parent.group(1)}.")
-        elif outside[index] and line.startswith("## "):
-            out.append(f"### {line[3:]}")
-        else:
-            out.append(compact(line) if outside[index] else line)
-    rules: list[str] = rules_text(lines[rules_at + 1 :])
-    if rules:
-        out += ["", "### Rules", "", *rules]
-    return out
-
-
-def format_lines() -> list[str]:
-    """The lines of format.md, then those of each of its parts, the files of `format/`."""
-    lines: list[str] = (SKILL_DIR / "format.md").read_text(encoding="utf-8").splitlines()
-    for part in sorted((SKILL_DIR / "format").glob("*.md")):
-        lines += part.read_text(encoding="utf-8").splitlines()
-    return lines
-
-
-def format_headings() -> list[tuple[int, int, str]]:
-    """The headings of format.md and of its parts outside their code blocks: the index of each line, its level, and its title."""
-    lines: list[str] = format_lines()
-    outside: list[bool] = outside_fences(lines)
-    return [(index, len(heading.group(1)), heading.group(2)) for index, line in enumerate(lines) if outside[index] and (heading := HEADING.fullmatch(line))]
-
-
-def format_part(title: str) -> list[str]:
-    """A part of format.md, by its heading, up to the next heading of its level or above, as uspecs.py metamodel prints it."""
-    lines: list[str] = format_lines()
-    headings: list[tuple[int, int, str]] = format_headings()
-    found: tuple[int, int, str] | None = next((heading for heading in headings if heading[2] == title), None)
-    if found is None:
-        return []
-    start, level, _ = found
-    end: int = next((index for index, other, _ in headings if index > start and other <= level), len(lines))
-    outside: list[bool] = outside_fences(lines)
-    body: list[str] = [compact(lines[index]) if outside[index] else lines[index] for index in range(start + 1, end)]
-    return [f"## format.md: {title}", *body]
-
-
-def rules_index() -> list[str]:
-    """The rules across the elements, one line each, from the index that `uspecs.py skill --fix` writes in rules/README.md."""
-    path: Path = SKILL_DIR / "rules" / "README.md"
-    out: list[str] = []
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if not line.startswith("| ["):
-            continue
-        cells: list[str] = [INLINE.sub(r"\1", cell) for cell in table_cells(line)]
-        if len(cells) >= 4:
-            out.append(f"- {cells[0]}: {cells[1]} ({cells[2]}) -- {cells[3]}")
-    return out
-
-
-def model_text(kinds: list[str]) -> tuple[str, list[str]]:
-    """What uspecs.py metamodel prints for kinds of item, and the kinds it does not know."""
-    unknown: list[str] = [kind for kind in kinds if kind not in MODEL_MAP]
-    elements: list[str] = []
-    parts: list[str] = []
-    for names, titles in [MODEL_COMMON, *(MODEL_MAP[kind] for kind in kinds if kind in MODEL_MAP)]:
-        for name in names:
-            elements += [element for element in with_parents(name) if element not in elements]
-        parts += [title for title in titles if title not in parts]
-    out: list[str] = [f"# The model for {', '.join(kind for kind in kinds if kind in MODEL_MAP)}", ""]
-    out += [f"Elements: {', '.join(elements)}; format.md: {', '.join(parts)}; then the rules across the elements.", ""]
-    for element in elements:
-        out += [*element_text(element), ""]
-    for title in parts:
-        out += [*format_part(title), ""]
-    out += ["## Rules across the elements", "", "Open a rule, in rules/ of the skill, when it applies:", "", *rules_index()]
-    text: str = re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip() + "\n"
-    return text, unknown
-
-
-def map_problems(skill: Path) -> list[tuple[str, int, str]]:
-    """The elements and the parts of format.md that the map of uspecs.py metamodel names, and that do not exist."""
-    problems: list[tuple[str, int, str]] = []
-    titles: set[str] = {title for _, _, title in format_headings()}
-    for kind, (names, parts) in [("every kind", MODEL_COMMON), *MODEL_MAP.items()]:
-        for name in names:
-            if not (skill / "metamodel" / f"{name}.md").is_file():
-                problems.append(("scripts/_lib/format.py", 0, f"MODEL_MAP gives {kind} the element {name}, which has no file in model/"))
-        for title in parts:
-            if title not in titles:
-                problems.append(("scripts/_lib/format.py", 0, f"MODEL_MAP gives {kind} the part {title}, which is no heading of format.md"))
-    return problems
 
 
 # --- the items of a specification, for uspecs.py find and uspecs.py show

@@ -97,7 +97,6 @@ PREFIXES: dict[str, str] = {
     "ProductNonGoal": "NG",
     "Knowledge": "KB",
     "Scenario": "SC",
-    "Review": "RV",
 }
 ORIGINS: frozenset[str] = frozenset({"Stakeholder", "ExternalSpec"})
 # An actor or an origin whose `type` is missing or wrong keeps the abstract kind, so that the links to it still resolve
@@ -119,8 +118,6 @@ COMPONENT_KINDS: frozenset[str] = frozenset(MODEL.concrete("InteractionDesignCom
 DESIGN: frozenset[str] = IC_KINDS | COMPONENT_KINDS
 # The kinds whose items are linked in backticks
 NAMED: frozenset[str] = LANGUAGE | DESIGN
-# The kinds that an approved item of needs a VerificationCase, BR-5; a ChannelGrant too, when it has a `when`
-VERIFIED: frozenset[str] = frozenset({"ProductRequirement", "UCRequirement", "EntityGrant"})
 # The operations of a request, which the lines of an AccessRule govern, read from the outcomes of the step of the System that answers it
 OPERATIONS: dict[str | None, str] = {None: "change", "new": "create", "deleted": "delete"}
 
@@ -130,13 +127,13 @@ TYPE: str = "type"
 TYPED: dict[str, tuple[str, tuple[str, ...]]] = {"origins": ("Origin", ("Stakeholder", "ExternalSpec")), "actors": ("Actor", ("Role", "RoleGroup", "ExternalSystem"))}
 # The types of a ModelElement, whose fields are those of the element of its type
 ELEMENT_TYPES: tuple[str, ...] = ("Lookup", "EntityGroup", "Entity", "Enum", "SimpleType", "ValueObject")
-# The folders of the root whose items are told by the prefixes of their IDs, of several kinds, or of one, `knowledge/`; `verification/` also holds
-# `.feature` files
+# The folders of the root whose items are told by the prefixes of their IDs, of several kinds, or of one, `knowledge/`; `verification/` holds
+# `.feature` files alone
 PREFIXED: dict[str, dict[str, str]] = {
     "goals": {"G": "ProductGoal", "NG": "ProductNonGoal"},
     "knowledge": {"KB": "Knowledge"},
     "normative": {"BR": "BusinessRule", "R": "ProductRequirement", "AR": "AccessRule"},
-    "verification": {"RV": "Review"},
+    "verification": {},
 }
 # The heading of a group of a Grouped folder in its index, `## Name: description`, a `###` within one, or a `####` within a `###` (Group-BR-2)
 # The deepest level of the header of a group (Group-BR-1)
@@ -155,7 +152,6 @@ TYPE_WORDS: dict[str, str] = {
     "ProductRequirement": "Requirement",
     "AccessRule": "Access rule",
     "Knowledge": "Knowledge",
-    "Review": "Review",
     "Feature": "Feature",
 }
 # Past this many items, a folder holds more files than the page of a folder of GitHub lists; the checker notes it, and the folder can grow on (Grouped)
@@ -254,7 +250,6 @@ SECTIONS: dict[str, str] = {
     "ProductRequirement": "Requirements",
     "AccessRule": "Access rules",
     "Knowledge": "Knowledge",
-    "Review": "Reviews",
 }
 # The sections of a index that the checker writes
 GENERATED: frozenset[str] = frozenset({CONTENTS, ITEMS, UNGROUPED, *SECTIONS.values()})
@@ -277,7 +272,7 @@ DESCRIPTIONS: dict[str, str] = {
     "normative": "A business rule is a rule of the business that the product enforces, and a requirement is what the product must do.",
     "journeys": "A journey is a use case whose steps reach more than one context, each step a use case of its own.",
     "contexts": "A context is an area of the business with its own language, in which each term has one meaning; it owns its model and its use cases.",
-    "verification": "The Scenarios of the requirements of the product, and the Reviews of what no Scenario tests.",
+    "verification": "The Scenarios of the requirements of the product.",
     "context model": "The terms of the language of this context, which its use cases act on.",
     "context uc": "The use cases of this context, each with what can go wrong.",
     "context verification": "The Scenarios of the use cases of this context.",
@@ -420,7 +415,6 @@ MODEL_MAP: dict[str, tuple[list[str], list[str]]] = {
     "Knowledge": (["Knowledge", "Upstream"], ["Items"]),
     "Scenario": (["Scenario", "Feature", "Upstream"], ["Scenarios"]),
     "Feature": (["Feature", "Scenario"], ["Scenarios"]),
-    "Review": (["Review", "Upstream"], ["Reviews"]),
     "Coverage": ([], ["Coverage"]),
     "Glossary": (["Glossary", "Term"], ["Glossary"]),
     "Term": (["Term", "Glossary"], ["Glossary"]),

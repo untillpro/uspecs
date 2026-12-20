@@ -1,6 +1,6 @@
 # Feature
 
-A Gherkin `.feature` file: its `Feature:` line, and its [Scenarios](Scenario.md). It is an item of a `verification/` folder, a `Grouped<Feature>` of a [Context](Context.md), or a `Grouped<Feature | Review>` of the [ProductSpecification](ProductSpecification.md), so that the Features are grouped as the other items are; it is neither a SpecificationItem nor traced, and its Scenarios are.
+A Gherkin `.feature` file: its `Feature:` line, and its [Scenarios](Scenario.md). It is an item of a `verification/` folder, a `Grouped<Feature>` of a [Context](Context.md), or a `Grouped<Feature>` of the [ProductSpecification](ProductSpecification.md), so that the Features are grouped as the other items are; it is neither a SpecificationItem nor traced, and its Scenarios are.
 
 ## Fields
 

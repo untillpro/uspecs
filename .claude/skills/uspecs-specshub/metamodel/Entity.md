@@ -19,7 +19,7 @@ The lifecycle of an entity is a field: its states are the values of an [Enum](En
 
 ## Rules
 
-### Entity-BR-1: Its owner
+### Entity-BR-1: Its owner is an entity of its context
 
 An owner is an entity of the same context.
 
@@ -27,7 +27,7 @@ An owner is an entity of the same context.
 - violation: `BillLine` of `payments` owned by `ordering/Order`
 - fix: owned by `Bill` of `payments`
 
-### Entity-BR-2: Held by its owner
+### Entity-BR-2: An owned entity is held by a field of its owner
 
 An owned entity is held by a field of its owner, so that the aggregate reads from its root too.
 

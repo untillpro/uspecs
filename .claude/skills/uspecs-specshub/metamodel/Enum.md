@@ -12,7 +12,7 @@ A [ModelElement](ModelElement.md) that is exactly one of a fixed list of named v
 
 ## Rules
 
-### Enum-BR-1: Its values
+### Enum-BR-1: Its values are PascalCase names, each once
 
 The `values` of an enum are PascalCase names separated by commas, each once.
 

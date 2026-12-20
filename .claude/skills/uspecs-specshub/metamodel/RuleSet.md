@@ -13,7 +13,7 @@ A folder of rules of one kind, a ProductSpecRuleSet of [ProductSpecRules](Produc
 
 ## Rules
 
-### RuleSet-BR-1: Its files
+### RuleSet-BR-1: It holds its index and a file per topic, each with its rules
 
 A rule set has its index, titled `# <Kind>: <name>` with its description and, last, `## Rules` as the checker writes it; and a file per topic, `<topic>.md` in kebab-case, titled, its one `##` section `## Rules`, with one rule at least, each a `###` heading under it.
 

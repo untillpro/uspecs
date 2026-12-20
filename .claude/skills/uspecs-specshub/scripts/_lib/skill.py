@@ -11,9 +11,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import NotRequired, TypedDict
 
+from .checks_logic import error_rules, read_logic
+from .datalog import DatalogError, Program
 from .md import DEFINITION, INLINE_LINK, Doc, Section, description, natural, parse_doc, prose, table, table_cells
 from .model import ENUM_TYPES, KIND_OF_ELEMENT, STRUCTURES, TRACING_RULE, Tracing, load_tracing, tracing_graph
-from .query import map_problems
+from .query_model import map_problems
 
 # The ID of a rule of the skill: `BR-n` across elements, `<Element>-BR-n` in the file of an element
 RULE_ID: re.Pattern[str] = re.compile(r"(?:([A-Z][A-Za-z]*)-)?BR-(\d+)")
@@ -73,9 +75,14 @@ class Rule:
         return self.file.stem if self.file.parent.name == "metamodel" else None
 
 
-def registered_rules() -> set[str]:
-    """The IDs of the rules that uspecs.py checks: those that the calls of `error`, `item_error`, and `item_todo` in the modules of its package name."""
+def registered_rules(skill: Path) -> set[str]:
+    """The IDs of the rules that uspecs.py checks: those that the calls of `error`, `item_error`, and `item_todo` in the modules of its package name,
+    and those whose `error` the Datalog of the skill derives."""
     result: set[str] = set()
+    try:
+        result |= error_rules(read_logic(skill)[0])
+    except DatalogError:
+        pass
     for path in sorted(Path(__file__).parent.glob("*.py")):
         tree: ast.Module = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
@@ -171,7 +178,6 @@ def suppl_model(skill: Path) -> str:
                 parts.setdefault(element, []).append((held.group(1), many, held.group(2)))
     graph: str = tracing_graph(model / TRACING_RULE.name)
     tracing: Tracing = load_tracing(model / TRACING_RULE.name)
-    rule: Section = next(section for section in parse_doc(model / TRACING_RULE.name).sections if section.title.startswith("TraceableItem-BR-2:"))
     element_of: dict[str, str] = {kind: element for element, kind in KIND_OF_ELEMENT.items()}
     # A group of Tracing that no element extends is an interface, also when an element of that name groups its items in a folder, e.g. Normative
     interfaces: list[str] = sorted({parent for parent in tracing.parents.values() if element_of.get(parent, parent) not in parents.values()})
@@ -258,7 +264,7 @@ def suppl_model(skill: Path) -> str:
         "",
         "## Tracing",
         "",
-        f"A copy of the graph of [{rule.title.partition(':')[0]}](../metamodel/{TRACING_RULE.name}#{rule.anchor}), the links allowed: an arrow joins the type of an upstream to the type of its item, and its label is the type of the link.",
+        f"A copy of the graph of [Tracing](../metamodel/{TRACING_RULE.name}#tracing), the links allowed: an arrow joins the type of an upstream to the type of its item, and its label is the type of the link.",
         "",
         "```mermaid",
         *graph.rstrip("\n").splitlines(),
@@ -314,14 +320,22 @@ def suppl_model(skill: Path) -> str:
         drawn |= classes
         listed: set[str] = {root}
         items: list[str] = []
+
+        def members(group: str, depth: int, root: str, listed: set[str]) -> list[str]:
+            """The members of a group of Tracing, and under one that is a group that no element extends, e.g. ProductNormative, its own."""
+            found: list[str] = []
+            for member in [element_of.get(kind, kind) for kind, parent in tracing.parents.items() if element_of.get(parent, parent) == group]:
+                found += nested(member, depth, root, listed, grouped)
+                found += members(member, depth + 1, root, listed) if member in interfaces else []
+            return found
+
         if root == "TraceableItem":
             for group in groups:
                 if group in files:
                     items += nested(group, 0, root, listed, grouped)
                 else:
                     items.append(f"- {group}")
-                for member in [element_of.get(kind, kind) for kind, parent in tracing.parents.items() if element_of.get(parent, parent) == group]:
-                    items += nested(member, 1, root, listed, grouped)
+                items += members(group, 1, root, listed)
         else:
             kinds: list[str] = sorted(child for child, parent in parents.items() if parent == root)
             for element in kinds:
@@ -460,7 +474,11 @@ def check_skill(skill: Path, fix: bool) -> tuple[list[Rule], list[tuple[str, int
             if number != expected_number:
                 problem(rule, f"the rules of a file are numbered from 1 with no gap; expected {expected_number}")
                 break
-    registered: set[str] = registered_rules()
+    registered: set[str] = registered_rules(skill)
+    try:
+        Program(read_logic(skill)[0])
+    except DatalogError as refused:
+        problems.append((refused.source, refused.line, f"Datalog: {refused.message}"))
     for rule in rules:
         checked_by: str | None = rule.fields.get("checked_by")
         if checked_by in ("tool", "tool, partly") and rule.id not in registered:

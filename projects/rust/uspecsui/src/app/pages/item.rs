@@ -117,10 +117,13 @@ pub(in crate::app) fn item_page(model: &Model, state: State, index: usize) -> El
     // a use case in its section Conditions
     let table = item.kind == Kind::ModelElement && item.field("fields").is_some();
     let use_case = item.kind == Kind::UseCase;
+    // How far it is, when its head shows what it writes itself, after its status
+    let told = model.writes_progress(index);
     let fields: Vec<_> = item
         .fields
         .iter()
         .filter(|field| field.key != "status" && field.key != "type" && !(table && (field.key == "identity" || field.key == "fields")))
+        .filter(|field| !(told && field.key == "progress"))
         .filter(|field| !(use_case && CONDITIONS.contains(&field.key.as_str())))
         .cloned()
         .collect();
@@ -384,20 +387,16 @@ pub(in crate::app) fn fields_with(model: &Model, state: State, from: usize, fiel
 }
 
 /// A field, its key in sentence case and its value; the `url` of an origin, a URL whole, a link to its page, which opens in the browser
-/// of the system; the verdict of a review, `pass` or `fail`, a badge in its colour, as a status.
+/// of the system.
 pub(in crate::app) fn field_row(model: &Model, state: State, from: usize, field: &uspecs_model::Field) -> Element {
     let key = field.key.clone();
     let term = spell_key(&key);
     let url = bare_url(&field.value).filter(|_| key == "url").map(str::to_string);
-    let verdict = (key == "verdict").then(|| field.value.clone());
-    let verdict_tone = tone(&field.value);
     rsx! {
         dt { key: "{key}-term", "{term}" }
         dd {
             if let Some(url) = url {
                 span { {web_link(0, rsx! { "{url}" }, url.clone())} }
-            } else if let Some(verdict) = verdict {
-                span { class: "sh-badge {verdict_tone}", "{verdict}" }
             } else {
                 span { {rich(model, state, from, &field.value)} }
             }

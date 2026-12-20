@@ -25,10 +25,10 @@ The terms are in [metamodel/README.md](../metamodel/README.md) and [glossary.md]
 #### Differences with our approach
 
 - **Names of the links**
-  - Ours: sources, requests, derives, refined by, applies at, verified by
+  - Ours: sources, derives, refined by, applies at, verified by
   - SysML: derive, refine, satisfy, verify, trace. Its property names read from the requirement, like ours: `/refinedBy`, `/verifiedBy`
 - **Derives**
-  - Ours: a ProductGoal derives requirements and use cases; a BusinessRule derives requirements
+  - Ours: a ProductGoal derives use cases and Normative items; a BusinessRule derives the Normative items that the product decides, a requirement, an AccessRule, or a grant
   - SysML: derive links two requirements only. SysML 1.7 has no element for a goal
 - **Refined by**
   - Ours: a requirement refined by a narrower requirement
@@ -107,7 +107,7 @@ The terms are in [metamodel/README.md](../metamodel/README.md) and [glossary.md]
 #### Differences with our approach
 
 - **Result**
-  - Ours: pass or fail, and an item is verified when every VerificationCase directly downstream of it passes
+  - Ours: a Scenario passes or does not, and an item is verified when every Scenario directly downstream of it passes, or, with none, when it writes `progress: verified`
   - SysML 2.0: four verdicts, pass, fail, inconclusive, and error
 - **What is verified**
   - Ours: requirements, those on the architecture and the UI and UX included, and the paths of use cases

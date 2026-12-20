@@ -14,7 +14,7 @@ Each concrete class says in the MetaModel the class of the interaction contexts 
 
 ## Rules
 
-### InteractionDesignSystem-BR-1: One of the Library links no product
+### InteractionDesignSystem-BR-1: A design system of the Library links no item of a product
 
 A design system of the [Library](LibrarySpecification.md), `design-systems/<name>/`, which several products may take, links no item of a product, from its `_index.md` or its components: no upstream, no channel, no use case; a component says what it is read from by the origins of the Library alone, `[library/<ID>]` ([LibrarySpecification-BR-5](LibrarySpecification.md#libraryspecification-br-5-its-origins-are-sources-and-owners)); what a product needs of it is in the channel design of the product, or in its extension.
 

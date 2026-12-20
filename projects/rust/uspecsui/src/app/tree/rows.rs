@@ -392,12 +392,11 @@ pub(in crate::app) fn star_button(state: State, star: Star, name: &str, starred:
 }
 
 /// The colour of a status, in the design system's words: approved and verified a success, proposed an information, deferred muted, as
-/// the item waits and is no warning, rejected a danger; the verdict of a review and the ending of a path likewise, pass and success a
-/// success, fail a danger; anything else, such as the ending back, neutral; a status is always shown with its word, in a badge or the
-/// title of a dot.
+/// the item waits and is no warning, rejected a danger; the ending of a path likewise, success a success, fail a danger; anything else,
+/// such as the ending back, neutral; a status is always shown with its word, in a badge or the title of a dot.
 pub(in crate::app) fn tone(status: &str) -> &'static str {
     match status {
-        "approved" | "verified" | "pass" | "success" => "success",
+        "approved" | "verified" | "success" => "success",
         "proposed" => "info",
         "deferred" => "muted",
         "rejected" | "fail" => "danger",
@@ -432,7 +431,6 @@ pub(in crate::app) fn kind_code(model: &Model, index: usize) -> String {
         Kind::Path => "PTH",
         Kind::ActionStep | Kind::ReferenceStep => "STP",
         Kind::Context => "CTX",
-        Kind::Review => "RV",
         Kind::Scenario => "SC",
         Kind::InteractionContext => "IC",
         Kind::Component => "CMP",
@@ -496,13 +494,12 @@ mod tests {
         assert_eq!(element_code(None), "ME");
     }
 
-    /// The statuses of the format, the verdicts of a review, and the endings of a path, each in its colour; deferred muted, and no
+    /// The statuses of the format and the endings of a path, each in its colour; deferred muted, and no
     /// status of an older format, such as in review, coloured
     #[test]
     fn tones() {
         let tones: Vec<&str> = ["approved", "proposed", "deferred", "rejected"].into_iter().map(tone).collect();
         assert_eq!(tones, ["success", "info", "muted", "danger"]);
-        assert_eq!(["pass", "fail"].map(tone), ["success", "danger"]);
         assert_eq!(["success", "fail", "back"].map(tone), ["success", "danger", ""]);
         assert_eq!(tone("verified"), "success");
         assert_eq!(["in progress", "in review", ""].map(tone), ["", "", ""]);

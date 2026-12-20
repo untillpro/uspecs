@@ -10,7 +10,7 @@ A user class: people who use the product in one way, e.g. `KioskGuest`; a person
 | ------------------------------ | ------- | ------------------------------------------------------------------------------------------------------ |
 | `specializes: Role` (optional) | bullet  | The Role it specializes, and does all that one does, e.g. `Guest` for `KioskGuest`; one, never several |
 | `needs`                        | bullet  | What it needs from the product, e.g. "Fast, obvious, large-target ordering"                            |
-| `kept_as: ModelElement*` (optional) | bullet | The Entities that keep its people as records, when the product keeps them, at most one per context, each with the data its context needs, e.g. `staff/Waiter`, see [Role-BR-3](#role-br-3-kept-as-an-entity) |
+| `kept_as: ModelElement*` (optional) | bullet | The Entities that keep its people as records, when the product keeps them, at most one per context, each with the data its context needs, e.g. `staff/Waiter`, see [Role-BR-3](#role-br-3-its-data-is-held-by-the-entity-it-is-kept-as) |
 
 ## Rules
 
@@ -30,7 +30,7 @@ A Role specializes one Role at most; a person who plays two Roles, such as an ow
 - violation: a Role `OwnerOnShift`, for the owner who also works the counter
 - fix: no such Role; the steps name the `ClientAdmin` or the `VenueStaff`
 
-### Role-BR-3: Kept as an Entity
+### Role-BR-3: Its data is held by the Entity it is kept as
 
 A Role has no fields of data: when the product keeps its people as records, such as staff with a name, a code, and permissions, an Entity of the context that keeps them holds that data, the Role names it in `kept_as`, and a field that refers to one of them links the Entity, never the Role. The Role is who acts in the use cases, and the Entity what the product keeps of them. Each context that keeps them has an Entity of its own, with the data it needs, see [Context-BR-3](Context.md#context-br-3-a-term-belongs-to-one-context); `kept_as` names at most one per context.
 

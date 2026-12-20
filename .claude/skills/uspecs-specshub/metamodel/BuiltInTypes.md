@@ -1,6 +1,6 @@
 # Built-in types
 
-The types that the type of an [Attribute](Attribute.md), or the `format` of a simple type, starts with ([Attribute-BR-2](Attribute.md#attribute-br-2-its-type-first), [SimpleType-BR-1](SimpleType.md#simpletype-br-1-its-format-starts-with-its-built-in-type)). Each says what the product sees, with its limit, so that no value is unbounded; how a value is stored is technical design. A limit or a unit that is not in the type follows in words.
+The types that the type of an [Attribute](Attribute.md), or the `format` of a simple type, starts with ([Attribute-BR-2](Attribute.md#attribute-br-2-its-type-starts-with-what-it-holds), [SimpleType-BR-1](SimpleType.md#simpletype-br-1-its-format-starts-with-its-built-in-type)). Each says what the product sees, with its limit, so that no value is unbounded; how a value is stored is technical design. A limit or a unit that is not in the type follows in words.
 
 - `string(n)`: one line, at most n characters, e.g. `name: string(40)`; a single-line input, and on screen it is cut or must fit
 - `text(n)`: several lines, at most n characters, e.g. `comment?: text(500)`; a text area, and on screen it wraps

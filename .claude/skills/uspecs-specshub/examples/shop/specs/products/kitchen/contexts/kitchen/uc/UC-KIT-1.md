@@ -1,6 +1,7 @@
 # UC-KIT-1: Prepare a ticket
 
 - upstreams:
+  - [G-1]
   - [ProductManagement]
 - status: approved
 - primary_actor: [`Cook`]
@@ -37,6 +38,7 @@ The queue shows the tickets in the order their orders were placed, so that no ta
 
 [UC-KIT-1.feature](../verification/UC-KIT-1.feature) tests it with two orders placed one after the other.
 
+[G-1]: ../../../goals/G-1.md
 [ProductManagement]: ../../../origins/ProductManagement.md
 [`Cook`]: ../../../actors/Cook.md
 [`KitchenScreen`]: ../../../channels/KitchenScreen.md

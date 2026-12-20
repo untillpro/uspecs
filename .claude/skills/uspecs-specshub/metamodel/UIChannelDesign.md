@@ -15,7 +15,7 @@ The design of a channel with a user interface, such as an app or a web page: the
 
 ## Rules
 
-### UIChannelDesign-BR-1: The anatomy written from the files
+### UIChannelDesign-BR-1: Its anatomy is written by the checker from the files
 
 The anatomy of each interaction context, `ic/<ID>.html`, and the navigation map, `index.html`, are written by the checker from the files of the design, and the viewer that they link, `.anatomy/` of the design system that holds the tokens, from the skill, never by hand, and are up to date; the page of an interaction context that is gone is removed.
 

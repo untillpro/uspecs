@@ -2,7 +2,7 @@
 
 What can be zoomed is zoomed in one way, wherever it is: a window whole as a browser zooms a page, by its keys and by the wheel with Ctrl; and a diagram or a drawing by its Zoom out, Zoom in, and Fit, in this order and with the same icons, or by the wheel with Ctrl over it.
 
-- upstreams: [Maxim]
+- upstreams: [G-5], [Maxim]
 - status: approved
 - channels: [`Window`]
 
@@ -19,6 +19,7 @@ A right-click menu, and its submenu, stay whole in the window at any zoom: at th
 
 No click on a diagram zooms it, and none but a click on a button that says so opens a window, so that the pointer over a diagram is a hand, as a drag moves it, and never a lens.
 
+[G-5]: ../goals/G-5.md
 [Maxim]: ../origins/Maxim.md
 [`Window`]: ../channels/Window.md
 [`Settings`]: ../contexts/manage/model/Settings.md

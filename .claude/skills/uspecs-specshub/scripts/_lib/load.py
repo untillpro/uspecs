@@ -248,8 +248,8 @@ class Loader(DesignLoader):
         if reference := REFERENCE_STEP.fullmatch(text):
             step = Item("ReferenceStep", step_id, doc.path, line, reference.group(2))
             step.target = reference.group(1)
-            if TRAILING_LINKS.fullmatch(text):
-                self.error(doc.path, line, "ReferenceStep-BR-3", "a ReferenceStep has no upstreams")
+            if trailing_links := TRAILING_LINKS.fullmatch(text):
+                step.cites = LABEL.findall(trailing_links.group(2))
         else:
             body: str = text
             if trailing := TRAILING_LINKS.fullmatch(text):

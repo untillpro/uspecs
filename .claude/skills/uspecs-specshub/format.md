@@ -6,5 +6,5 @@ How a SpecsHub specification is written in files. The elements and their fields 
 - [Hub](format/hub.md): the specifications hub that holds the products: its root, its deliverables, the specifications of its software projects, and the Library.
 - [Items](format/items.md): how the index of a folder, the groups of a folder of items, and an item are written, with its fields and upstreams, and how items link each other.
 - [Model and variations](format/model.md): the model of a context or of the product, its elements a file each, the variations where the product runs, and the settings that its owners choose.
-- [Use cases and verification](format/use-cases.md): the use cases, the scenarios and the reviews that verify the items, and the open questions.
+- [Use cases and verification](format/use-cases.md): the use cases, the scenarios that verify the items, and the open questions.
 - [Design](format/design.md): the design of the channels: the design systems they draw with, and the design of each channel, with its interaction contexts.

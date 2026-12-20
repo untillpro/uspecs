@@ -24,7 +24,7 @@ The header of its table names its fields, in the order of `fields`, and its key 
 - violation: a column `price` that no field names; `- key: zone, weight`, with no field `weight`
 - fix: a field `price`; `weight` among its fields, or out of `key`
 
-### Lookup-BR-2: One row per key
+### Lookup-BR-2: It has one row per key
 
 No two of its rows have the same values of its key fields.
 
@@ -32,7 +32,7 @@ No two of its rows have the same values of its key fields.
 - violation: two rows `City`, `Large`
 - fix: one of them, or another key value
 
-### Lookup-BR-3: A value of its field
+### Lookup-BR-3: Each cell is a value of its field
 
 Each cell is a value of its field: one of its values, in backticks, for a field typed by `one of`, an Enum, or a Variation, or a value of its built-in type; `-` only in an optional field.
 
@@ -40,7 +40,7 @@ Each cell is a value of its field: one of its values, in backticks, for a field 
 - violation: `Citty` in `zone`; `3,00` in a `decimal, 2 decimal places`
 - fix: `City`; `3.00`
 
-### Lookup-BR-4: `Other` for the rest
+### Lookup-BR-4: A row with the key `Other` holds for every value that no row names
 
 A key field may have the value `Other`: its rows hold for every value of that field that no row with the same other key values names.
 

@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from .design import Designer
+from .checks_logic import LogicChecks
 from .format import CONDITION, FOUNDATION, MUTUAL_STYLE
 from .items import Item, field_value, groups_of, variants_of
 from .md import LABEL, natural, table
 
 
-class Sections(Designer):
+class Sections(LogicChecks):
     """The sections of the overview on the contexts, the variations, the settings, the journeys, and the state flow."""
 
     def contexts(self) -> list[str]:

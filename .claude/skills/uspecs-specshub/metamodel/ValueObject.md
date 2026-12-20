@@ -14,7 +14,7 @@ A ValueObject that only one element holds, and that no other item names, may be 
 
 ## Rules
 
-### ValueObject-BR-1: Two or more fields
+### ValueObject-BR-1: It has two or more fields
 
 A value object has two or more fields.
 

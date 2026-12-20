@@ -13,7 +13,7 @@ A component of an [HTMLDesignSystem](HTMLDesignSystem.md), drawn by a custom ele
 
 ## Rules
 
-### HTMLComponent-BR-1: Its tag
+### HTMLComponent-BR-1: Its tag is the name of a custom element, and unique
 
 Its tag is the name of a custom element in backticks: lowercase letters and digits, joined by `-`, with one `-` at least, starting with a letter; no two components have the same tag.
 
@@ -21,7 +21,7 @@ Its tag is the name of a custom element in backticks: lowercase letters and digi
 - violation: `- tag: BillLines`; `- tag: lines`; two components with `- tag: tqr-bill-lines`
 - fix: `` - tag: `tqr-bill-lines` ``
 
-### HTMLComponent-BR-2: Its tag names its channel
+### HTMLComponent-BR-2: The tag of a component of an extension starts with the short name of its channel
 
 The tag of a component of the extension of a channel starts with a short name of that channel, the same for all its components, e.g. `pos-` or `tqr-`; the tag of a component of a design system starts with none of these names.
 
@@ -29,7 +29,7 @@ The tag of a component of the extension of a channel starts with a short name of
 - violation: `article-tile` beside `tqr-bill-lines` in `TableQR/ds/`; `tqr-primary-button` in `design/ds/web/`
 - fix: `tqr-article-tile`; `primary-button`
 
-### HTMLComponent-BR-3: The components it draws
+### HTMLComponent-BR-3: `uses` names the components that its script draws
 
 `uses` names the components that its script draws inside it, each once, of its design system or, for a component of an extension, of the design system it extends too, and not itself; a tag of another component that its script part, `<Name>.js`, writes is in its `uses`, and so is a component that it draws through a helper of the script, such as a function that draws an icon.
 

@@ -52,7 +52,7 @@ Each node of the diagrams of a file is a component or a subsystem of the file, o
 - violation: a node `Cache` that the file does not list; a component `Audit` with no node; a node `Kitchen` with no edge; two arrows from the Window to the Hub, `the folder` and `the text searched`; an edge `onOrderPlaced, onBillClosed, onShiftReport, onRefund`
 - fix: `Cache` listed under `## Components`, or the node removed; a node for `Audit`; an edge of what `Kitchen` sends or receives; one arrow, `the folder, the text searched`; `onOrderPlaced, onBillClosed, onShiftReport, ...`
 
-### Subsystem-BR-3: Only what a search would not find
+### Subsystem-BR-3: Its index says only what a search would not find
 
 The index is for whoever develops the project, an agent first, and each line of it can drift, so a line earns its place only when one search of the code would not give it: how the parts are wired, where a part is, a command or a rule that is not obvious, a trap. No list that a search or a folder reproduces, no line numbers, no counts, no versions but in the files that hold them; a component whose name and folder say what it does is listed all the same, as the components cover the scope ([ProjectSpecification-BR-6](ProjectSpecification.md#projectspecification-br-6-its-components-cover-its-scope)), in a short line.
 

@@ -18,7 +18,7 @@ A library used as source by another project, e.g. a shared folder that a web app
 
 ## Rules
 
-### Deliverable-BR-1: Its file
+### Deliverable-BR-1: Its file is `<ID>.md`, with its fields alone
 
 Its file is `<ID>.md`, titled `# <ID>`, in kebab-case, with its description and its bullets `kind`, `delivered`, and `built_from`, and `built_by` and `builds` at most, and nothing after them; each project of `built_from` and `built_by` is linked, and is a project of the hub; `built_by` names one project.
 

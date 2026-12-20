@@ -213,7 +213,7 @@ Neither gives a use case a structure. Adzic works with specifications with examp
   - Ours: `channels: Channel+`, a required field: the channels of the product that the use case runs on, for all its actors, where they act or where it shows its outcome. A channel is a medium the product provides, and a version of an API is a part of it, not a channel of its own. See [Channel](product.md#channel)
   - Cockburn: "Channel to primary actor" and "Channels to Secondary Actors", kept apart, as related information in his examples, where a channel is the medium, such as a browser or a mail system, whoever owns it. No other source has it
 - **Parts we do not have**
-  - Stakeholders and interests (Cockburn, Larman): the list that "suggests and bounds what the system must do". Ours has the Stakeholder as an Origin that requests a use case, not as a part of it
+  - Stakeholders and interests (Cockburn, Larman): the list that "suggests and bounds what the system must do". Ours has the Stakeholder as an Origin that sources a use case, not as a part of it
   - Scope (Cockburn): replaced by the context
   - Brief description (RUP, Wiegers, the first level of detail in Use-Case 2.0)
   - Technology and data variations list (Cockburn, Larman)

@@ -22,7 +22,7 @@ A diagram is a Mermaid `flowchart TD`, `LR` only for a chain of four nodes at mo
 
 ## Rules
 
-### ProductDeliverables-BR-1: Its nodes are known
+### ProductDeliverables-BR-1: Each node of a flow diagram is a deliverable, an actor, an external system, or a technology
 
 Each node of a flow diagram is a deliverable of `## Deliverables`, by its ID, or an actor or an external system of the product, by its ID, or a node of the class `technology`; a library is in no diagram, as no flow reaches it at run time; each deliverable of `## Deliverables` that is not a library is a node of a diagram at least; a label of an edge names three items at most, then `...`.
 

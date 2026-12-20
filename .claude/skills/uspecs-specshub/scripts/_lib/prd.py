@@ -57,9 +57,9 @@ class Prd(Overview):
                         check_item(item)
         for check in (
             self.check_variations, self.check_settings, self.check_context_scopes, self.check_actor_scopes,
-            self.check_coverage, self.check_cited, self.check_lifecycles, self.check_computed,
+            self.check_cited, self.check_lifecycles, self.check_computed,
             self.check_reached, self.check_grants, self.check_channel_grants, self.check_product_model,
-            self.check_exposes, self.check_references, self.check_cycles, self.check_design,
+            self.check_exposes, self.check_logic, self.check_design,
             self.check_glossary, self.check_overview, self.check_marked,
         ):
             with self.crashes.at(root):

@@ -12,7 +12,7 @@ A reusable part of what the channels of a design system show or offer, e.g. the 
 
 ## Rules
 
-### InteractionDesignComponent-BR-1: In the design system it belongs to
+### InteractionDesignComponent-BR-1: A component of one channel is in its extension, a shared one in the design system
 
 A component that the interaction contexts of one channel alone draw is in the extension of that channel; a component of a role that two or more channels have, such as a button, an icon, or a card, is in the design system they draw with, styled by the profile of each channel.
 

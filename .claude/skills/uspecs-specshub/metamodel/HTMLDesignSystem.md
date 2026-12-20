@@ -18,7 +18,7 @@ A UI design system whose components are custom elements of HTML, with their styl
 
 ## Rules
 
-### HTMLDesignSystem-BR-1: Styles from the tokens
+### HTMLDesignSystem-BR-1: A style selects its component by its tag, and takes every colour and size from the tokens
 
 The style part of a component, `<Name>.css` beside its file, selects its component by its tag, after the profile, the theme, or the layout of the page, if any, e.g. `[data-layout="phone"] pos-frame`, and a component of the design system that it extends only inside it, e.g. `tqr-cart-lines primary-button`; `_shared.css` selects the components of its design system alike, for what several of them share, such as a rule for the icons of all; each takes every colour and size from the tokens, `var(--…)`, with none of its own, but `0`.
 
@@ -26,7 +26,7 @@ The style part of a component, `<Name>.css` beside its file, selects its compone
 - violation: `tqr-bill-lines { color: #a4461e; padding: 12px }`; `.card { … }`; `primary-button { … }` in `TableQR/ds/components/_shared.css`; `tqr-cart-lines .total { … }` in `TableQR/ds/components/BillLines.css`
 - fix: `tqr-bill-lines { color: var(--color-accent); padding: var(--space-3) }`; `primary-button` in `PrimaryButton.css` of the design system that the channel names, or `tqr-cart-lines primary-button` in `CartLines.css`; `tqr-cart-lines .total` in `CartLines.css`
 
-### HTMLDesignSystem-BR-2: A custom element per component
+### HTMLDesignSystem-BR-2: Each component defines its custom element, once
 
 Each component of a design system has its script part, `<Name>.js` beside its file, which defines its custom element by its tag, `customElements.define('<tag>', …)`, once, and no other; `_shared.js` defines none, and holds what the parts share, such as the helpers that draw an icon. A part is a piece of the one function of `components.js`, with no wrapper of its own and no `import` or `export`, so that the bundle is a classic script.
 
@@ -34,7 +34,7 @@ Each component of a design system has its script part, `<Name>.js` beside its fi
 - violation: `BillLines.md` with no `BillLines.js` beside it; `customElements.define('tqr-cart-lines', …)` in `BillLines.js`; `customElements.define('tqr-bill-lines', …)` with no component of that tag in its design system; `export class BillLines`
 - fix: `BillLines.js` with `customElements.define('tqr-bill-lines', …)`; each custom element in the part of its component; `TableQR/ds/components/BillLines.md` with `` - tag: `tqr-bill-lines` ``; no `export`
 
-### HTMLDesignSystem-BR-3: tokens.css written from the tokens
+### HTMLDesignSystem-BR-3: `tokens.css` is written from the tokens
 
 `tokens.css` is written by the checker from `tokens.resolver.json`, never by hand, and is up to date.
 
@@ -42,7 +42,7 @@ Each component of a design system has its script part, `<Name>.js` beside its fi
 - violation: `tokens.css` edited by hand, or older than a change of the tokens
 - fix: `tokens.css` as the checker writes it
 
-### HTMLDesignSystem-BR-4: Icons by their names
+### HTMLDesignSystem-BR-4: An icon is drawn by a name of its assets
 
 Each `--icon-<name>` of `assets.css` is the code point of a glyph in hexadecimal; an icon is drawn by its name, and each name in an attribute `icon`, in a drawing or in a script, is an `--icon-` of the assets of the design system of its channel or of its extension; a component that takes the name of an icon in another attribute, such as the actions of a header, names one of them too.
 
@@ -50,7 +50,7 @@ Each `--icon-<name>` of `assets.css` is the code point of a glyph in hexadecimal
 - violation: `--icon-plus: "\e938";`; `<tqr-tip-chooser icon="heart">`, and no `--icon-heart`; a code point in a drawing, `glyphs="e938"`
 - fix: `--icon-plus: e938;`; `--icon-heart` in `TableQR/ds/assets.css`, or an icon that it has; `icon="plus"`
 
-### HTMLDesignSystem-BR-5: The bundles written from the parts
+### HTMLDesignSystem-BR-5: The bundles are written from the parts
 
 `components.css` and `components.js` of a design system, or of an extension, with components are written by the checker from its parts, never by hand, and are up to date: `_shared` first, then the part of each component in the order of their names, which is the order of its index, the scripts in one function; each opens with a line that says so. A part is beside the file of its component and named as it, `<Name>.css` or `<Name>.js`, or is `_shared.css` or `_shared.js` in `components/` itself; a design system with no components has no bundles and no parts. As the script parts share one function, no two declare the same name at their top level, by `function`, `var`, `let`, `const`, or `class`, as one would replace the other, or stop the script.
 

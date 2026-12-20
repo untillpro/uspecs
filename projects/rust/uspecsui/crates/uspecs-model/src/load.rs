@@ -53,12 +53,12 @@ fn hub_index(folder: &Path) -> &'static str {
 /// The files of a design system, beside its index and `components/`; the extension of a channel has them but the tokens.
 const DS_FILES: [&str; 5] = ["assets.css", "tokens.resolver.json", "tokens.css", "components.css", "components.js"];
 const CHANNEL_DS_FILES: [&str; 3] = ["assets.css", "components.css", "components.js"];
-/// The folders of the root whose items are told by the prefixes of their IDs, of several kinds, or of one, `knowledge/`.
-const PREFIXED: [(&str, &[(&str, Kind)]); 4] = [
+/// The folders of the root whose items are told by the prefixes of their IDs, of several kinds, or of one, `knowledge/`; `verification/`
+/// holds `.feature` files alone.
+const PREFIXED: [(&str, &[(&str, Kind)]); 3] = [
     ("goals", &[("G", Kind::ProductGoal), ("NG", Kind::ProductNonGoal)]),
     ("knowledge", &[("KB", Kind::Knowledge)]),
     ("normative", &[("BR", Kind::BusinessRule), ("R", Kind::ProductRequirement), ("AR", Kind::AccessRule)]),
-    ("verification", &[("RV", Kind::Review)]),
 ];
 /// The folders of the root whose items say their kind in `- type:`.
 const TYPED: [(&str, Kind, &[Kind]); 2] =
@@ -301,8 +301,8 @@ impl Walk {
         self.grouped_index(folder);
     }
 
-    /// A folder of several kinds, a Grouped: a file per item, whose kind the prefix of its ID tells, or its `type`, and in `verification/`
-    /// the `.feature` files of Scenarios.
+    /// A folder of several kinds, a Grouped: a file per item, whose kind the prefix of its ID tells, or its `type`, or in `verification/`
+    /// the `.feature` files of Scenarios alone.
     fn kinds_folder(&mut self, folder: &Path, name: &str) {
         let prefixes: &[(&str, Kind)] = PREFIXED.iter().find(|(folder, _)| *folder == name).map_or(&[], |(_, prefixes)| prefixes);
         let typed = TYPED.iter().find(|(folder, _, _)| *folder == name);
