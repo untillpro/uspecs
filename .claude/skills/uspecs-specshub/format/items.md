@@ -71,7 +71,7 @@ An item is a heading, an optional description, its fields, and an optional body;
   - An enum value is written bare, e.g. `- status: approved`
   - `applies_in` follows `status`, and on an actor or a context, their other fields: the variation, linked, then its variants or groups in backticks, e.g. ``- applies_in: [`Market`] `Germany`, `Austria` ``, see [Variations](model.md#variations)
   - `applies_when` follows `status` and `applies_in`, on a requirement, a business rule, a use case, or an extension: a condition on a field, or a sub-bullet each, which all hold, e.g. ``- applies_when: [`QRCode`].tips is `true` ``, see [Settings](model.md#settings)
-- **Body**: free text after the fields, such as the reasons, the details, an example, or `// TODO` marks
+- **Body**: free text after the fields, such as the reasons, the details, an example, or [open questions](../glossary.md#open-question) and decisions
 
 The file of an item, `normative/BR-3.md`, and the index of its folder, `normative/_index.md`:
 

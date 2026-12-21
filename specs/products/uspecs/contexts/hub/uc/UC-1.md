@@ -47,7 +47,7 @@ The analyst opens a specification, one product or a hub of them, in the window.
 
 ## 2c. A path of `hub.yml` of a specifications hub names no specification
 
-1. System reads the rest of the [`Hub`], and shows a [`Problem`] for the path, as `uspecs.py` reports it; the Library, when its folder does not exist, is shown with its kinds and their defaults, empty ([Library-BR-1])
+1. System reads the rest of the [`Hub`], and shows a [`FormatError`] for the path, as `uspecs.py` reports it; the Library, when its folder does not exist, is shown with its kinds and their defaults, empty ([Library-BR-1])
 
 - ending: back
 - back_to: 3
@@ -70,5 +70,5 @@ The analyst opens a specification, one product or a hub of them, in the window.
 [R-2]: ../../../normative/R-2.md
 [R-5]: ../../../normative/R-5.md
 [Hub-BR-2]: ../model/Hub.md#hub-br-2-a-specifications-hub
-[`Problem`]: ../model/Problem.md
+[`FormatError`]: ../model/FormatError.md
 [Library-BR-1]: ../model/Library.md#library-br-1-its-kinds-and-their-defaults-always

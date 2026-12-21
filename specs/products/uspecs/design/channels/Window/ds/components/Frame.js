@@ -11,7 +11,8 @@ customElements.define('win-frame', component(function (element) {
     }
     element.innerHTML =
       '<div class="header"><span class="nav">' + icon('back') + '</span><span class="nav">' + icon('forward') + '</span><b>' + escape(attribute(element, 'hub')) + '</b>' +
-      button('Open questions', attribute(element, 'questions')) + button('Problems', attribute(element, 'problems', '0')) + button('Output', '') +
+      button('Open questions', attribute(element, 'questions')) + button('Format errors', attribute(element, 'problems', '0')) +
+      button('Code issues', attribute(element, 'issues', '0')) + button('Output', '') +
       '<span class="stats">' + escape(attribute(element, 'stats')) + '</span></div>' +
       '<div class="body"><nav class="activity"><span class="view">' + icon('spec-hub') + '</span><span class="manage">' + icon('gear') + '</span></nav>' +
       '<aside class="side"></aside><div class="sash"></div><main class="editor"><div class="page"></div></main></div>';

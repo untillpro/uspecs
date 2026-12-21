@@ -103,8 +103,30 @@ Scenario: A declined payment can be retried
 
 ## Open questions
 
-- A question that is not answered yet is a `// TODO` mark in the text of the item it concerns, e.g. `// TODO([ProductManagement]): gap: which order type does a pickup order get for VAT?` ([BR-1](../rules/BR-1.md))
-- The mark names the Stakeholder who answers it, in parentheses after `TODO`, linked as any Stakeholder is, then the kind of the [semantic problem](../glossary.md#semantic-problem) it asks about, `contradiction`, `ambiguity`, `vagueness`, or `gap`, which a mark of before 0.32 may still lack; a question for someone outside, such as a vendor, is asked through a Stakeholder, e.g. `// TODO([ProductManagement]): gap: ask the payment provider: can a payment be retried after a timeout?` ([BR-23](../rules/BR-23.md))
-- A contradiction quotes both statements, each with its item, and names the situation in which both hold, after its question and before its proposed answer ([BR-23](../rules/BR-23.md))
-- A proposed answer follows the question in the same mark, after `Proposed:`, e.g. `// TODO([ProductManagement]): gap: does kitchen close also stop ordering in pickup mode? Proposed: yes, it stops pickup ordering too` ([BR-2](../rules/BR-2.md))
-- Once the question is decided, the answer is written into the specification, see [BR-3](../rules/BR-3.md) and [the skill](../guides/open-questions.md)
+- A question that is not answered yet is an [open question](../glossary.md#open-question), a GitHub alert at the top level of the item whose text its answer would change, after the section it is about, as GitHub draws no alert in a list; its ID, of the series `Q` of the product, reserved by `uspecs.py reserve <product> Q`, and the question on its first line ([BR-1](../rules/BR-1.md)):
+
+  ```markdown
+  > [!WARNING]
+  > **Q-2**: how is the tip of a table split between its waiters?
+  > - owner: [ProductManagement]
+  > - kind: ambiguity
+  > - severity: medium
+  > - quote: "The tip of a table is split between the waiters who served it"
+  > - problem: it can be read in several ways:
+  >   - evenly, each waiter gets the same share
+  >   - by the lines that each waiter served
+  >   - …
+  > - proposed: by the lines, as the POS knows who served each line
+  ```
+
+- Its fields: `owner`, the Stakeholder who answers it, linked as any Stakeholder is; `kind`, the kind of the [semantic problem](../glossary.md#semantic-problem), `contradiction`, `ambiguity`, `vagueness`, or `gap`; `severity`, `high`, `medium`, or `low`, with `[!CAUTION]` for `high` and `[!WARNING]` for the others; `quote`, what the specification says, verbatim, two statements for a contradiction, each with its item, `[BR-4]: "…"`, and a step or a field named first, `step 4a1, "…"`; `problem`, what is wrong with it, the readings of an ambiguity a sub-list of two or more, its last item `…` when more are possible; and `proposed`, the proposed answer, if any ([BR-2](../rules/BR-2.md), [BR-23](../rules/BR-23.md))
+- A question for someone outside, such as a vendor, is asked through a Stakeholder, `**Q-9**: ask the payment provider: can a payment be retried after a timeout?` ([BR-23](../rules/BR-23.md))
+- Once the question is decided, the answer is written into the text of the item, and the question becomes a decision, `[!NOTE]`, under the same ID, with `decided_by`, `decided_on`, and `decision` in place of its other fields, see [BR-3](../rules/BR-3.md) and [the skill](../guides/open-questions.md):
+
+  ```markdown
+  > [!NOTE]
+  > **Q-5**: is a payment declined written back to the bill in the POS?
+  > - decided_by: [ProductManagement]
+  > - decided_on: 2026-12-20
+  > - decision: no, only a payment that succeeds, so that the POS holds no payment that failed
+  ```

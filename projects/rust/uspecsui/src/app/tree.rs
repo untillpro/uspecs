@@ -83,13 +83,22 @@ impl Filter {
         self.text.is_empty() && (self.starred.is_none() || within.starred) && (self.workset.is_none() || within.workset)
     }
 
-    /// Whether an item of a product shows: it holds the text, and, with Starred only, it is starred, and, with a workset shown, it is in
-    /// it; or it is `within` a group starred, or in the workset.
+    /// Whether an item of a product shows: it holds the text, by Names in its ID, its name, or the ID of an open question or a decision of
+    /// it or of its parts, e.g. `Q-12`, and, with Starred only, it is starred, and, with a workset shown, it is in it; or it is `within` a
+    /// group starred, or in the workset.
     pub(super) fn matches(&self, model: &Model, product: &str, index: usize, within: Within) -> bool {
         let item = &model.items[index];
         let text = self.text.is_empty()
             || match self.by {
-                SearchBy::Names => item.qid.to_lowercase().contains(&self.text) || item.name.as_deref().is_some_and(|name| name.to_lowercase().contains(&self.text)),
+                SearchBy::Names => {
+                    item.qid.to_lowercase().contains(&self.text)
+                        || item.name.as_deref().is_some_and(|name| name.to_lowercase().contains(&self.text))
+                        // Its parts follow it in the model, as the parser reads them from its file
+                        || (index..model.items.len())
+                            .take_while(|&part| part == index || model.top(part) == index)
+                            .flat_map(|part| model.items[part].questions.iter())
+                            .any(|question| question.id.as_deref().is_some_and(|id| id.to_lowercase().contains(&self.text)))
+                }
                 SearchBy::Contents => self.found.get(product).is_some_and(|found| found.contains_key(&index)),
             };
         if !text {
@@ -151,7 +160,7 @@ pub(super) fn search_contents(model: &Model, text: &str) -> HashMap<usize, Found
             lines.push(format!("{}: {}", spell_key(&field.key), plain(model, &field.value)));
             bullet_lines(model, &field.children, &mut lines);
         }
-        lines.extend(item.todos.iter().map(|todo| format!("TODO {}", plain(model, &todo.text))));
+        lines.extend(item.questions.iter().map(|question| question_words(model, question)));
         lines.extend(item.steps.iter().cloned());
         lines.retain(|line| occurrences(line, text) > 0);
         if in_row > 0 || !lines.is_empty() {
@@ -161,6 +170,21 @@ pub(super) fn search_contents(model: &Model, text: &str) -> HashMap<usize, Found
         }
     }
     found
+}
+
+/// An open question or a decision as one line of text, for Contents: its ID, or `TODO` for a mark of before 0.35, its severity, its kind,
+/// who answers it, its question, its quotes, its problem and its readings, its proposed answer, and the decision.
+pub(super) fn question_words(model: &Model, question: &uspecs_model::Question) -> String {
+    let mut words: Vec<String> = vec![question.id.clone().unwrap_or_else(|| "TODO".to_string())];
+    words.extend(question.severity().map(|severity| severity.word().to_string()));
+    words.extend(question.kind().map(str::to_string));
+    words.extend(question.owner().map(|owner| format!("{owner}:")));
+    words.push(plain(model, &question.text));
+    words.extend(question.quotes().iter().chain(question.problem().map(str::to_string).iter()).map(|text| plain(model, text)));
+    words.extend(question.readings().iter().map(|text| plain(model, text)));
+    words.extend(question.proposed().map(|text| format!("Proposed: {}", plain(model, text))));
+    words.extend(question.field("decision").map(|text| format!("Decided: {}", plain(model, text))));
+    words.join(" ")
 }
 
 pub(super) fn bullet_lines(model: &Model, bullets: &[Bullet], lines: &mut Vec<String>) {
@@ -285,7 +309,7 @@ pub(super) fn badges(model: &Model) -> Badges {
     }
     let mut todos = vec![0; model.items.len()];
     for (index, item) in model.items.iter().enumerate() {
-        todos[model.top(index)] += item.todos.len();
+        todos[model.top(index)] += item.questions.iter().filter(|question| !question.decided()).count();
     }
     Badges { problems, todos }
 }

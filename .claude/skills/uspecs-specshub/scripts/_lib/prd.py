@@ -43,7 +43,7 @@ class Prd(Overview):
                 (self.check_fields, True),
                 (self.check_upstreams, True),
                 (self.check_approved_todos, True),
-                (self.check_todo_who, True),
+                (self.check_questions, True),
                 (self.check_deferred, True),
                 (self.check_model_element, kind == "ModelElement"),
                 (self.check_element_rule, item.element is not None),
@@ -60,7 +60,7 @@ class Prd(Overview):
             self.check_cited, self.check_lifecycles, self.check_computed,
             self.check_reached, self.check_grants, self.check_channel_grants, self.check_product_model,
             self.check_exposes, self.check_logic, self.check_design,
-            self.check_glossary, self.check_overview, self.check_marked,
+            self.check_glossary, self.check_question_ids, self.check_overview, self.check_marked,
         ):
             with self.crashes.at(root):
                 check()

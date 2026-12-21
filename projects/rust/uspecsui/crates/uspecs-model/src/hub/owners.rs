@@ -1,21 +1,17 @@
-//! The owners of a project: its `owner`, the `part_owners` of some of its components and subsystems, its `// TODO` marks, which name one of
-//! them, and the link definitions of its files.
+//! The owners of a project: its `owner`, the `part_owners` of some of its components and subsystems, its open questions and its `// TODO`
+//! marks of before 0.35, which name one of them, and the link definitions of its files.
 
 use super::project::Project;
+use crate::question::questions_in;
 use super::*;
 
 const ORIGINS: &str = "origins";
 const RULE: &str = "ProjectSpecification-BR-10";
-/// `ProblemKind` of the format, by their names.
-const PROBLEM_KINDS: [&str; 4] = ["ambiguity", "contradiction", "gap", "vagueness"];
 
 pattern!(OWNER_LINK, r"^\[library/([^\]/]+)\]$");
 pattern!(PARTS, r"^\[[^\]\[`]+\](?:, \[[^\]\[`]+\])*$");
 pattern!(MARK, r"// TODO(?:\(([^)]*)\))?");
 pattern!(CODE_SPAN, r"`[^`]*`");
-pattern!(WHO, r"^\s*(?:\([^)]*\))?:?\s*");
-pattern!(KIND, r"^([A-Za-z_-]+):\s*");
-pattern!(PROPOSED, r"\s*\bProposed:\s*");
 
 /// The Stakeholders of the Library, the files of its `origins/` with `- type: Stakeholder`, by their IDs, in the order of their paths.
 pub(super) type People = Vec<(String, PathBuf)>;
@@ -202,8 +198,8 @@ impl Owners<'_> {
         }
     }
 
-    /// Each `// TODO` of the file of the project and of those of its subsystems names an owner of it; that of an issue says who fixes the
-    /// code.
+    /// Each open question of the file of the project and of those of its subsystems names an owner of it, and has its kind and severity; a
+    /// `// TODO` of before 0.35 is an error; the owner of an issue, who fixes it, is a Stakeholder of the Library.
     fn check_marks(&self, report: &mut Report) {
         let mut owners: Vec<&str> = self.part_owners.iter().filter_map(|entry| entry.id.as_deref()).chain(self.owner.as_deref()).collect();
         owners.sort_unstable();
@@ -214,18 +210,33 @@ impl Owners<'_> {
                 if at == 0 && Some(index + 1) == written {
                     continue;
                 }
-                let text = CODE_SPAN.replace_all(line, "…");
-                for mark in MARK.captures_iter(&text) {
-                    let name = mark.get(1).map_or("", |name| name.as_str());
-                    if !OWNER_LINK.captures(name).is_some_and(|caps| owners.contains(&&caps[1])) {
-                        let whom = if owners.is_empty() { "none yet".to_string() } else { list(owners.iter().map(|owner| format!("[library/{owner}]"))) };
-                        let name = if name.is_empty() { "nobody" } else { name };
-                        report.error(&part.page.path, index + 1, "ProjectSpecification-BR-11", format!("a `// TODO` of a project names an owner of it, `// TODO([library/<ID>]): <kind>: <question>`, and this one {name}; its owners: {whom}"));
-                    }
-                    if let Some(fault) = kind_fault(&text[mark.get(0).map_or(0, |whole| whole.end())..]) {
-                        report.error(&part.page.path, index + 1, "BR-23", format!("a `// TODO` has the kind of its semantic problem, `// TODO([library/<ID>]): <kind>: <question>`, and {fault}"));
+                if MARK.is_match(&CODE_SPAN.replace_all(line, "…")) {
+                    report.error(&part.page.path, index + 1, "BR-23", "since 0.35 an open question of a project is a GitHub alert, `> [!WARNING]`, then `> **Q-<n>**: question?` and its fields, `- owner: [library/<ID>]` first; `uspecs.py fix` migrates a `// TODO` of before");
+                }
+            }
+            // The open questions of the project, since 0.35, name an owner of it, and have their kind and severity
+            for question in questions_in(&part.page.doc.lines, 1).iter().filter(|question| !question.decided()) {
+                let id = question.id_or_empty();
+                if !question.owner().and_then(|owner| OWNER_LINK.captures(&format!("[{owner}]")).map(|caps| caps[1].to_string())).is_some_and(|owner| owners.contains(&owner.as_str())) {
+                    let whom = if owners.is_empty() { "none yet".to_string() } else { list(owners.iter().map(|owner| format!("[library/{owner}]"))) };
+                    let named = question.field("owner").unwrap_or("nobody");
+                    report.error(&part.page.path, question.line, "ProjectSpecification-BR-11", format!("an open question of a project names an owner of it, `- owner: [library/<ID>]`, and {id} names {named}; its owners are {whom}"));
+                }
+                for name in ["kind", "severity"] {
+                    if question.field(name).is_none() {
+                        report.error(&part.page.path, question.line, "BR-23", format!("{id} of the project has no `{name}`"));
                     }
                 }
+            }
+        }
+        for issue in &self.project.issues {
+            let (Some(named), Some(line)) = (issue.head.field("owner"), issue.head.line_of("owner")) else {
+                continue;
+            };
+            let known = OWNER_LINK.captures(named).is_some_and(|caps| self.people.iter().any(|(id, _)| id == &caps[1]));
+            if !known {
+                let named = if named.is_empty() { "nobody" } else { named };
+                report.error(&issue.page.path, line, "Issue-BR-1", format!("the owner of an issue, who fixes it, is a Stakeholder of the Library by their link, `[library/<ID>]`, and {named} is none"));
             }
         }
     }
@@ -252,21 +263,4 @@ impl Owners<'_> {
             }
         }
     }
-}
-
-/// What is wrong with the kind of a `// TODO` mark, by the text after `// TODO`, or none when it has one, and a question after it, before
-/// its proposed answer; a mark with no kind has no fault, as `uspecs.py` accepts those of before 0.32, its `KIND_REQUIRED` off.
-fn kind_fault(text: &str) -> Option<String> {
-    let text = WHO.replace(text, "");
-    let whole = text.trim();
-    if PROBLEM_KINDS.contains(&whole) {
-        return Some(format!("no question follows `{whole}`"));
-    }
-    let found = KIND.captures(&text)?;
-    let kind = &found[1];
-    if !PROBLEM_KINDS.contains(&kind) {
-        return Some(format!("`{kind}` is none; the kinds are {}", list(PROBLEM_KINDS.map(|kind| format!("`{kind}`")))));
-    }
-    let rest = &text[found.get(0).map_or(0, |whole| whole.end())..];
-    PROPOSED.split(rest).next().unwrap_or_default().trim().is_empty().then(|| format!("no question follows `{kind}`"))
 }

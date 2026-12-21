@@ -13,7 +13,7 @@ Feature: Open an item
     Given the active tab shows shop:UC-3
     And the goal shop:G-1 has the use cases UC-1, its two Scenarios flagged @implemented and each of its paths with one, and UC-2, one of its two Scenarios flagged
     When the analyst Ctrl+clicks the first crumb of the breadcrumbs, the product shop
-    Then a new regular tab after it shows the Product page of shop, with SpecsHub 0.14, then the bar of its sections, Goals, Problems, and Open questions
+    Then a new regular tab after it shows the Product page of shop, with SpecsHub 0.14, then the bar of its sections, Goals, Format errors, and Open questions
     And Goals says that 1 of 2 use cases is implemented, and shows G-1, a half-filled ring, partly implemented, folded, with 1 of 2 use cases
     And a click on G-1 opens it to UC-1, a check in a ring, implemented, and UC-2, a half-filled ring, with 1 of 2 Scenarios
     And a click on UC-2 opens it to its Scenarios, each with the path that it checks, one implemented and one not implemented
@@ -264,3 +264,11 @@ Feature: Open an item
     And the row of R-ARCH-1 in the tree has the same sign, and so has its row in a table of links
     And the head of shop:UC-5 says implemented, no Scenarios, with a check in a ring, and its page has no section Scenarios
     And Goals of the Product page shows G-2, a check in a ring, with 1 of 1 use case
+
+  @SC-93 @approved @implemented @UC-4-main @UC-4-R1 @UC-4-R21
+  Scenario: An open question and a decision in the body of an item
+    Given the rule shop:BR-4, whose body holds Q-4, an ambiguity of the severity high, its owner [JaneDoe], with a quote, its problem, two readings and `…`, and a proposed answer, then Q-5, a decision of [Maxim] on 2026-12-01
+    When the analyst picks BR-4
+    Then its body shows Q-4 as a box in the colour of a caution, red, Q-4, high, ambiguity, and JaneDoe in its head, then its question, its quote set off as a quote, its problem, its readings as a list, `…` last, and its proposed answer
+    And Q-5 as a quieter box, its question, Decided by Maxim on 2026-12-01, and the decision
+    And the section Open questions lists Q-4 alone, with its severity

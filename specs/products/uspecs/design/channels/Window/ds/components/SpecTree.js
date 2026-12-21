@@ -123,7 +123,7 @@ customElements.define('win-spec-tree', component(function (element) {
           marks += '<span class="mark q" data-scope="' + escape(id) + '" data-tab="Open questions" title="The open questions of ' + escape(id) + ' in the panel">?' + escape(counts[0]) + '</span>';
         }
         if (counts[1] && counts[1] !== '0') {
-          marks += '<span class="mark p" data-scope="' + escape(id) + '" data-tab="Problems" title="The problems of ' + escape(id) + ' in the panel">!' + escape(counts[1]) + '</span>';
+          marks += '<span class="mark p" data-scope="' + escape(id) + '" data-tab="Format errors" title="The format errors of ' + escape(id) + ' in the panel">!' + escape(counts[1]) + '</span>';
         }
         tail = marks + tail;
         html += '<div class="row item' + (id === selected || kind + ' ' + id === selected ? ' selected' : '') + '" data-depth="' + depth + '" data-key="' + escape(kind + ' ' + id) + '"' + (opens ? ' data-open="' + (open === 'v') + '"' : '') + '>' + pad +
@@ -274,20 +274,22 @@ customElements.define('win-spec-tree', component(function (element) {
   }
 
   // The panel of the hub, whatever the tree shows: its lines of each tab kept whole in `data-problems` and `data-questions`, each starting
-  // with its specification, `uspecs › ...`; the filter of each tab, `data-filter-problems` and `data-filter-questions`, a text that the
+  // with its specification, `uspecs › ...` for a format error, or in its first cell, Where, `uspecs | Q-1 | ...` for an open question; the filter of each tab, `data-filter-problems` and `data-filter-questions`, a text that the
   // analyst types, or that a count of a row of the tree writes, `uspecs › `: a name and `›` take the lines of that specification alone, as
   // they start, and the text after it, or a text with no `›`, the lines that hold it, case aside
   function panelOf(frame) {
     return frame ? frame.querySelector('win-panel[data-problems]') : null;
   }
   function key(tab) {
-    return tab === 'Problems' ? 'problems' : 'questions';
+    return tab === 'Format errors' ? 'problems' : tab === 'Code issues' ? 'issues' : 'questions';
   }
-  function matches(line, filter) {
+  // A line by its cells: its specification its first cell, Where, or before `›` in it, as a format error has it
+  function matches(row, filter) {
+    var line = row.join(' ');
     var at = filter.indexOf('›');
     var spec = at < 0 ? '' : filter.slice(0, at).trim();
     var rest = (at < 0 ? filter : filter.slice(at + 1)).trim().toLowerCase();
-    return (!spec || line.indexOf(spec + ' › ') === 0) && (!rest || line.toLowerCase().indexOf(rest) >= 0);
+    return (!spec || String(row[0]).trim() === spec || line.indexOf(spec + ' › ') === 0) && (!rest || line.toLowerCase().indexOf(rest) >= 0);
   }
   function apply(panel) {
     var tab = panel.getAttribute('tab');
@@ -295,7 +297,7 @@ customElements.define('win-spec-tree', component(function (element) {
     var filter = panel.getAttribute('data-filter-' + key(tab)) || '';
     var shown = 0;
     Array.prototype.forEach.call(panel.querySelectorAll('.lines .line'), function (line, index) {
-      var hit = matches((all[index] || []).join(' '), filter);
+      var hit = matches(all[index] || [], filter);
       line.hidden = !hit;
       shown += hit ? 1 : 0;
     });
@@ -341,11 +343,11 @@ customElements.define('win-spec-tree', component(function (element) {
   }
   function panels() {
     Array.prototype.forEach.call(document.querySelectorAll('win-panel[data-problems]'), function (panel) {
-      render(panel, panel.getAttribute('tab') || 'Problems');
+      render(panel, panel.getAttribute('tab') || 'Format errors');
       panel.addEventListener('click', function (event) {
         var tab = event.target.closest('.head .tab');
         if (tab && tab.textContent.indexOf('Output') < 0) {
-          render(panel, tab.textContent.indexOf('Problems') === 0 ? 'Problems' : 'Open questions');
+          render(panel, ['Format errors', 'Code issues', 'Open questions'].filter(function (name) { return tab.textContent.indexOf(name) === 0; })[0] || 'Open questions');
         }
       });
     });

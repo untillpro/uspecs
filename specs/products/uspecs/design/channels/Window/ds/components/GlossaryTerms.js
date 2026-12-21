@@ -1,6 +1,8 @@
 // The glossary on a page, a table per section: its search, live, which starts with the text of `search`, and its terms,
 // `section | name | entry`, by section, Product or a context, each section under its heading, collapsed when `collapsed` names it, and its
-// table, Term and Definition, a term a row; in an entry, `{Refund}` is a link, and `// TODO(Maxim):` at its start a mark of its own. The
+// table, Term and Definition, a term a row; in an entry, `{Refund}` is a link, and `// TODO(Maxim):` at its start the mark of an open
+// question of before 0.35; `questions`, the open questions and the decisions of the terms, `name | question | …` or `name | decision | …`,
+// as an item body has them, a box each under the entry of its term, that of the term `focus` names marked as picked in the panel. The
 // name on a heading is a link to the page of its context, or to the Product page, which a drawing opens not; a click elsewhere on the
 // heading, or Enter or Space on its twisty, collapses or expands its section, and one icon does it to every section, Collapse all while a
 // section shown is open, and Expand all while every one is collapsed. As one types, the search narrows the rows to those whose name or
@@ -10,6 +12,14 @@ customElements.define('win-glossary', component(function (element) {
   var terms = rows(attribute(element, 'terms')).map(function (cells) {
     return { section: cells[0] || '', name: cells[1] || '', entry: cells[2] || '' };
   });
+  var questions = rows(attribute(element, 'questions'));
+  var focus = attribute(element, 'focus');
+  // The boxes of the open questions and the decisions of a term
+  function boxes(name) {
+    return questions.filter(function (cells) { return cells[0] === name; }).map(function (cells) {
+      return cells[1] === 'decision' ? openDecision(cells.slice(2)) : openQuestion(cells.slice(2), name === focus);
+    }).join('');
+  }
   element.innerHTML = '<div class="search"><span class="box">' + icon('filter') +
     '<input type="text" spellcheck="false" placeholder="Find a term by its name or a word of its definition" aria-label="Find a term">' +
     '<span class="clear" role="button" aria-label="Clear the search">' + icon('close') + '</span></span><span class="count"></span>' +
@@ -86,7 +96,7 @@ customElements.define('win-glossary', component(function (element) {
         '<span class="count">' + under.length + '</span></h2>' +
         (open ? '<table><colgroup><col class="name-col"><col></colgroup><thead><tr><th>Term</th><th>Definition</th></tr></thead><tbody>' +
           under.map(function (term) {
-            return '<tr><td class="term">' + marked(term.name, query) + '</td><td class="def">' + entry(term.entry, query) + '</td></tr>';
+            return '<tr><td class="term">' + marked(term.name, query) + '</td><td class="def">' + entry(term.entry, query) + boxes(term.name) + '</td></tr>';
           }).join('') + '</tbody></table>' : '') + '</section>';
     }).join('') : '<p class="none">None.</p>';
   }

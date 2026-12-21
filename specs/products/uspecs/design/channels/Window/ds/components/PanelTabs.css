@@ -65,6 +65,19 @@ win-panel .box {
   border: var(--size-line) solid var(--line-strong);
   border-radius: var(--radius-sm);
 }
+win-panel .btn.on {
+  border-color: var(--accent);
+  background: var(--accent-weak);
+  color: var(--accent);
+}
+/* The severity of an open question, in the colour of its alert: high a danger, medium and low a warning */
+win-panel .severity {
+  font-weight: 500;
+  color: var(--warning);
+}
+win-panel .severity.high {
+  color: var(--danger);
+}
 win-panel .hint {
   color: var(--text-faint);
 }

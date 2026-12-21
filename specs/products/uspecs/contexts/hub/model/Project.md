@@ -24,6 +24,7 @@ A software project of the hub, its specification read into three parts: its Arch
     - subsystems*: [`Subsystem`]
   - rule_sets*: [`RuleSet`], those of the Library that hold for it, `default` of each kind first, then those it names
   - own_rules?: [`RuleSet`], its own, the folder `code-rules/` of its specification
+  - issues*: [`Issue`], the known problems of its code, the files of its `issues/`, in the order of their IDs
 
 ## Rules
 
@@ -42,5 +43,6 @@ A rule is in one place in the tree, its rule set: a link of the page opens the r
 [`Subsystem`]: Subsystem.md
 [`Item`]: Item.md
 [`RuleSet`]: RuleSet.md
+[`Issue`]: Issue.md
 [Library-BR-2]: Library.md#library-br-2-what-is-taken-from-the-library-is-a-link-of-the-page-that-takes-it
 [Maxim]: ../../../origins/Maxim.md

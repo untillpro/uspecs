@@ -7,7 +7,7 @@ An important term of a specification that its model does not define, in its [Glo
 | Field   | Written     | Meaning                                                                                                                                                                                                                                  |
 | ------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `name`  | heading     | The term as the product, its sources, or its people write it, e.g. `Tap to Pay`                                                                                                                                                         |
-| `entry` | description | One of: its definition, in a sentence or two, with where it comes from, e.g. "(PRD 1.0)", or the items it is drawn from, e.g. "([R-ARCH-1])"; the link of the item that the term names otherwise, alone, e.g. `` [`Bill`] `` under `### Open bill`; the link of its heading in the glossary of an ExternalSpec, alone, e.g. `[Deliverable](../../../.claude/skills/uspecs-specshub/glossary.md#deliverable)` ([Term-BR-4](#term-br-4-a-term-of-an-external-glossary-links-its-heading-there-alone)); or a `// TODO([Stakeholder])` while the sources do not say what it means ([BR-23](../rules/BR-23.md)) |
+| `entry` | description | One of: its definition, in a sentence or two, with where it comes from, e.g. "(PRD 1.0)", or the items it is drawn from, e.g. "([R-ARCH-1])"; the link of the item that the term names otherwise, alone, e.g. `` [`Bill`] `` under `### Open bill`; the link of its heading in the glossary of an ExternalSpec, alone, e.g. `[Deliverable](../../../.claude/skills/uspecs-specshub/glossary.md#deliverable)` ([Term-BR-4](#term-br-4-a-term-of-an-external-glossary-links-its-heading-there-alone)); or an open question, after the heading, while the sources do not say what it means ([BR-23](../rules/BR-23.md)) |
 
 ## Rules
 
@@ -17,7 +17,7 @@ A term has an entry, and is once in its section; the same word may be a term in 
 
 - checked_by: tool
 - violation: `### Tap to Pay` with nothing under it; `### Open bill` twice under `## payment`
-- fix: its definition, the link of its item, or `// TODO([ProductManagement]): gap: what does the guest tap, and on which device?`; one `### Open bill`
+- fix: its definition, the link of its item, or an open question of the kind `gap`, "what does the guest tap, and on which device?"; one `### Open bill`
 
 ### Term-BR-2: It is not the name of an item of the model
 

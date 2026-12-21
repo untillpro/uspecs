@@ -160,8 +160,8 @@ fn totals(hub: &Hub, problems: usize, todos: usize) -> String {
         parts.push(counted(workspace.deliverables.len(), "deliverable"));
         parts.push(counted(workspace.projects.len(), "project"));
     }
-    parts.push(counted(problems, "problem"));
-    parts.push(format!("{todos} TODO"));
+    parts.push(counted(problems, "format error"));
+    parts.push(format!("{todos} open {}", if todos == 1 { "question" } else { "questions" }));
     let (files, parsed): (usize, usize) = hub.products.iter().fold((0, 0), |(files, parsed), model| (files + model.stats.files, parsed + model.stats.parsed));
     let millis = hub.products.iter().map(|model| model.stats.millis).fold(0.0, |sum, millis| sum + millis);
     parts.push(format!("{}, {parsed} read in {millis:.0} ms", counted(files, "file")));
@@ -182,6 +182,8 @@ pub(super) fn Header() -> Element {
     let problems_class = if open == Some(Tab::Problems) { "sh-btn sm on" } else { "sh-btn sm" };
     let todo_count = if todos > 0 { "sh-count warning" } else { "sh-count" };
     let problem_count = if problems > 0 { "sh-count danger" } else { "sh-count" };
+    let issues = hub.as_ref().and_then(|hub| hub.workspace.as_ref()).map_or(0, |workspace| workspace.issues.len());
+    let issue_count = if issues > 0 { "sh-count warning" } else { "sh-count" };
     rsx! {
         header {
             HistoryButton { direction: Direction::Back }
@@ -189,7 +191,7 @@ pub(super) fn Header() -> Element {
             span { class: "product", title: "The hub: the folder of its repository", "{name}" }
             button {
                 class: "{todo_class}",
-                title: "The open questions, the // TODO marks, in the panel at the bottom",
+                title: "The open questions, but the decisions, in the panel at the bottom",
                 onclick: move |_| {
                     let current = *panel.peek();
                     panel.set(if current == Some(Tab::Todo) { None } else { Some(Tab::Todo) });
@@ -199,13 +201,23 @@ pub(super) fn Header() -> Element {
             }
             button {
                 class: "{problems_class}",
-                title: "The problems in the files, in the panel at the bottom",
+                title: "The format errors, what uspecs.py reports wrong in the files, in the panel at the bottom",
                 onclick: move |_| {
                     let current = *panel.peek();
                     panel.set(if current == Some(Tab::Problems) { None } else { Some(Tab::Problems) });
                 },
-                "Problems"
+                "Format errors"
                 span { class: "{problem_count}", "{problems}" }
+            }
+            button {
+                class: if open == Some(Tab::Issues) { "sh-btn sm on" } else { "sh-btn sm" },
+                title: "The code issues, the known problems of the code of the projects, in the panel at the bottom",
+                onclick: move |_| {
+                    let current = *panel.peek();
+                    panel.set(if current == Some(Tab::Issues) { None } else { Some(Tab::Issues) });
+                },
+                "Code issues"
+                span { class: "{issue_count}", "{issues}" }
             }
             button {
                 class: if open == Some(Tab::Output) { "sh-btn sm on" } else { "sh-btn sm" },

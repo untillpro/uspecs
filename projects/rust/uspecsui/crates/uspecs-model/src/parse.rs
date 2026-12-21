@@ -8,6 +8,7 @@ use regex::Regex;
 
 use crate::md::{self, Bullet, Doc, Section, FIELD_LINE, FIELD_TEXT, INLINE_LINK, TRAILING_LINKS};
 use crate::design::{Design, DesignOf};
+use crate::question::questions_of;
 use crate::model::{version_key, Container, Drawing, Field, Item, Kind, Outcome, Part, Product, TakenGlossary, Term, SPECSHUB};
 
 mod file;
@@ -177,7 +178,7 @@ pub(crate) fn parse(path: &Path, role: &Role) -> Parsed {
             taken = taken_glossary(&doc, path);
             terms = Some(match &taken {
                 // The terms of the glossary taken, which hold no open question of this specification
-                Some((_, external)) => glossary_terms(external).into_iter().map(|term| Term { todos: Vec::new(), ..term }).collect(),
+                Some((_, external)) => glossary_terms(external).into_iter().map(|term| Term { questions: Vec::new(), ..term }).collect(),
                 None => glossary_terms(&doc),
             });
         }
@@ -247,8 +248,8 @@ fn glossary_terms(doc: &Doc) -> Vec<Term> {
             section = Some(heading.title.clone());
         } else if heading.level == 3 {
             let entry = doc.lines[heading.start..heading.end].to_vec();
-            let todos = md::todo_marks(&entry, heading.start + 1);
-            terms.push(Term { name: heading.title.clone(), section: section.clone(), line: heading.line, anchor: heading.anchor.clone(), entry, todos });
+            let questions = questions_of(&entry, heading.start + 1);
+            terms.push(Term { name: heading.title.clone(), section: section.clone(), line: heading.line, anchor: heading.anchor.clone(), entry, questions });
         }
     }
     terms

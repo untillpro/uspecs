@@ -112,6 +112,7 @@ pub(super) fn use_saver(state: State, mut scroll: Signal<f64>) {
                 who: state.todo_who.read().clone(),
                 todo_text: state.todo_text.read().clone(),
                 problem_text: state.problem_text.read().clone(),
+                issue_text: state.issue_text.read().clone(),
             },
             worksets: state.worksets.read().clone(),
             stars: state.stars.read().iter().cloned().collect(),

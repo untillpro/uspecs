@@ -9,15 +9,15 @@ A contradiction or a gap often shows only once the items stand side by side, so 
 - When: after [Create](create.md), after [Transform](transform.md), and after the conversion of a part of a source, always, and after a [project](project.md) written anew; after a [change](change.md), when it wrote or changed items in more than one file
 - What: every item written or changed, and the items they link, those that link them, and those that `uspecs.py find` gives for their subjects, read by [BR-32](../rules/BR-32.md)
 - Who: an agent that did not write them, when one can be started, given the items and the rule, and not the reasons of the writer, who reads into an item what they meant
-- Each semantic problem found that the sources do not settle is marked in its item, or where it is in the file of a project, which has no status, `// TODO([Stakeholder]): <kind>: <question>`, with a proposed answer ([BR-2](../rules/BR-2.md)), and a new item that has one is `proposed`; an item that was approved before the work keeps its approval for now ([SpecificationItem-BR-12](../metamodel/SpecificationItem.md#specificationitem-br-12-an-approved-item-has-no-open-question))
-- A problem seen while writing is marked at once, and does not wait for the review
+- Each semantic problem found that the sources do not settle is an [open question](../glossary.md#open-question) in its item, or where it is in the file of a project, which has no status, with a proposed answer ([BR-2](../rules/BR-2.md)), and a new item that has one is `proposed`; an item that was approved before the work keeps its approval for now ([SpecificationItem-BR-12](../metamodel/SpecificationItem.md#specificationitem-br-12-an-approved-item-has-no-open-question))
+- A problem seen while writing is asked at once, and does not wait for the review
 
 Then report both, what was added, and what is still to be settled: how many problems the review found, of each kind, and who answers them, then those that block the most, numbered, each with its proposed answer. Never say "done" alone, nor "there are 7", but "the review found 7", as it may have missed some; when it found none, say that it was done and found none. E.g.:
 
 ```text
 Added from the PRD: 42 items, 6 use cases, 11 business rules, and 25 requirements, in the contexts ordering and payment. The checker finds no error.
 
-The specification is not ready to build from yet: the review found 7 semantic problems. Each is marked in its item, which stays proposed until it is settled.
+The specification is not ready to build from yet: the review found 7 semantic problems. Each is an open question of its item, which stays proposed until it is settled.
 
 - 2 contradictions, 1 ambiguity, 1 vagueness, 3 gaps
 - JaneDoe answers 5, ProductManagement 2

@@ -1,7 +1,9 @@
 // The body of an item, after its fields, under no heading: its blocks, each `kind | …`, a paragraph `p | text`, a list `ul | entry | entry` or
 // `ol | entry | entry`, a table `table | head / head | cell / cell`, its first row its header, a fenced block of code `code | info | line | line`,
-// and a quote `quote | text`; in a text, `{UC-4}` is a link, a word in backticks code, and `// TODO(Maxim):` the mark of an open question, and
-// `Proposed:` after it the mark of its proposed answer; an inline link, `[text](target)`, is a term when its target is in the glossary, a
+// a quote `quote | text`, an open question `question | qid | severity | kind | owner | question | quotes | problem | readings | proposed`,
+// and a decision `decision | qid | decided-by | decided-on | question | decision`, each a box of its own; in a text, `{UC-4}` is a link, a
+// word in backticks code, and `// TODO(Maxim):`, of a specification of before 0.35, the mark of an open question, and `Proposed:` after it the
+// mark of its proposed answer; an inline link, `[text](target)`, is a term when its target is in the glossary, a
 // page outside when it is a URL, with its icon, and else a link to a page of the specification, each with its target as its tooltip
 customElements.define('win-item-body', component(function (element) {
   function link(match, label, target) {
@@ -34,6 +36,12 @@ customElements.define('win-item-body', component(function (element) {
     }
     if (kind === 'code') {
       return '<pre>' + escape(rest.slice(1).join('\n')) + '</pre>';
+    }
+    if (kind === 'question') {
+      return openQuestion(rest);
+    }
+    if (kind === 'decision') {
+      return openDecision(rest);
     }
     if (kind === 'quote') {
       return '<blockquote>' + text(rest.join(' | ')) + '</blockquote>';

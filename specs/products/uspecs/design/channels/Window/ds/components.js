@@ -25,6 +25,8 @@ var ICONS = {
   folder: '<path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1Z"/>',
   file: '<path d="M4 2h5l3 3v8.5a.5.5 0 0 1-.5.5h-7a.5.5 0 0 1-.5-.5Z"/><path d="M9 2v3h3"/>',
   warning: '<path d="M8 2.5 14 13H2Z"/><path d="M8 6.5v3M8 11.2v.3"/>',
+  // A caution, as GitHub marks its alert: an octagon with `!`, for an open question of high severity
+  caution: '<path d="M5.5 2h5L14 5.5v5L10.5 14h-5L2 10.5v-5Z" style="stroke-linejoin:miter"/><path d="M8 5.2v3.6M8 10.9v.3"/>',
   popout: '<path d="M7 3.5H3.5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V9"/><path d="M9.5 2.5h4v4M13.5 2.5 8 8"/>',
   key: '<circle cx="5" cy="8" r="2.6"/><path d="M7.6 8h6.4"/><path d="M12 8v2.2"/><path d="M14 8v1.6"/>',
   info: '<circle cx="8" cy="8" r="6"/><path d="M8 7.3v4M8 4.8v.1"/>',
@@ -113,7 +115,7 @@ function segment(names, on) {
   }).join('') + '</span>';
 }
 
-// A text of a step: `{UC-4}` a link, a word in backticks code, and `// TODO(Maxim):` the mark of an open question
+// A text of a step: `{UC-4}` a link, a word in backticks code, and `// TODO(Maxim):` the mark of an open question of before 0.35
 function prose(text) {
   var at = text.indexOf('// TODO');
   var html = escape(at < 0 ? text : text.slice(0, at)).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\{([^}]+)\}/g, '<span class="ref">$1</span>');
@@ -122,6 +124,24 @@ function prose(text) {
   }
   var mark = /^(\/\/ TODO(?:\([^)]*\))?:?)\s*([\s\S]*)$/.exec(text.slice(at));
   return html + '<span class="todo">' + escape(mark[1]) + '</span> ' + prose(mark[2]);
+}
+
+// The HTML of an open question, `qid | severity | kind | owner | question | quotes | problem | readings | proposed`, its lists `/` between
+// their entries; or of a decision, `qid | decided-by | decided-on | question | decision`
+function openQuestion(cells, focus) {
+  var entries = function (value) { return (value || '').split('/').map(function (entry) { return entry.trim(); }).filter(Boolean).join('; '); };
+  var names = ['qid', 'severity', 'kind', 'owner', 'question', 'quotes', 'problem', 'readings', 'proposed'];
+  return '<win-open-question' + (focus ? ' focus' : '') + names.map(function (name, index) {
+    var value = name === 'quotes' || name === 'readings' ? entries(cells[index]) : cells[index];
+    return value ? ' ' + name + '="' + escape(value) + '"' : '';
+  }).join('') + '></win-open-question>';
+}
+
+function openDecision(cells) {
+  var names = ['qid', 'decided-by', 'decided-on', 'question', 'decision'];
+  return '<win-open-question decided' + names.map(function (name, index) {
+    return cells[index] ? ' ' + name + '="' + escape(cells[index]) + '"' : '';
+  }).join('') + '></win-open-question>';
 }
 
 // The page of the editor that holds an element, which scrolls, or the document, for an element drawn alone
@@ -676,7 +696,8 @@ customElements.define('win-frame', component(function (element) {
     }
     element.innerHTML =
       '<div class="header"><span class="nav">' + icon('back') + '</span><span class="nav">' + icon('forward') + '</span><b>' + escape(attribute(element, 'hub')) + '</b>' +
-      button('Open questions', attribute(element, 'questions')) + button('Problems', attribute(element, 'problems', '0')) + button('Output', '') +
+      button('Open questions', attribute(element, 'questions')) + button('Format errors', attribute(element, 'problems', '0')) +
+      button('Code issues', attribute(element, 'issues', '0')) + button('Output', '') +
       '<span class="stats">' + escape(attribute(element, 'stats')) + '</span></div>' +
       '<div class="body"><nav class="activity"><span class="view">' + icon('spec-hub') + '</span><span class="manage">' + icon('gear') + '</span></nav>' +
       '<aside class="side"></aside><div class="sash"></div><main class="editor"><div class="page"></div></main></div>';
@@ -706,7 +727,9 @@ customElements.define('win-frame', component(function (element) {
 // --- components/GlossaryTerms.js
 // The glossary on a page, a table per section: its search, live, which starts with the text of `search`, and its terms,
 // `section | name | entry`, by section, Product or a context, each section under its heading, collapsed when `collapsed` names it, and its
-// table, Term and Definition, a term a row; in an entry, `{Refund}` is a link, and `// TODO(Maxim):` at its start a mark of its own. The
+// table, Term and Definition, a term a row; in an entry, `{Refund}` is a link, and `// TODO(Maxim):` at its start the mark of an open
+// question of before 0.35; `questions`, the open questions and the decisions of the terms, `name | question | …` or `name | decision | …`,
+// as an item body has them, a box each under the entry of its term, that of the term `focus` names marked as picked in the panel. The
 // name on a heading is a link to the page of its context, or to the Product page, which a drawing opens not; a click elsewhere on the
 // heading, or Enter or Space on its twisty, collapses or expands its section, and one icon does it to every section, Collapse all while a
 // section shown is open, and Expand all while every one is collapsed. As one types, the search narrows the rows to those whose name or
@@ -716,6 +739,14 @@ customElements.define('win-glossary', component(function (element) {
   var terms = rows(attribute(element, 'terms')).map(function (cells) {
     return { section: cells[0] || '', name: cells[1] || '', entry: cells[2] || '' };
   });
+  var questions = rows(attribute(element, 'questions'));
+  var focus = attribute(element, 'focus');
+  // The boxes of the open questions and the decisions of a term
+  function boxes(name) {
+    return questions.filter(function (cells) { return cells[0] === name; }).map(function (cells) {
+      return cells[1] === 'decision' ? openDecision(cells.slice(2)) : openQuestion(cells.slice(2), name === focus);
+    }).join('');
+  }
   element.innerHTML = '<div class="search"><span class="box">' + icon('filter') +
     '<input type="text" spellcheck="false" placeholder="Find a term by its name or a word of its definition" aria-label="Find a term">' +
     '<span class="clear" role="button" aria-label="Clear the search">' + icon('close') + '</span></span><span class="count"></span>' +
@@ -792,7 +823,7 @@ customElements.define('win-glossary', component(function (element) {
         '<span class="count">' + under.length + '</span></h2>' +
         (open ? '<table><colgroup><col class="name-col"><col></colgroup><thead><tr><th>Term</th><th>Definition</th></tr></thead><tbody>' +
           under.map(function (term) {
-            return '<tr><td class="term">' + marked(term.name, query) + '</td><td class="def">' + entry(term.entry, query) + '</td></tr>';
+            return '<tr><td class="term">' + marked(term.name, query) + '</td><td class="def">' + entry(term.entry, query) + boxes(term.name) + '</td></tr>';
           }).join('') + '</tbody></table>' : '') + '</section>';
     }).join('') : '<p class="none">None.</p>';
   }
@@ -874,8 +905,10 @@ customElements.define('win-glossary', component(function (element) {
 // --- components/ItemBody.js
 // The body of an item, after its fields, under no heading: its blocks, each `kind | …`, a paragraph `p | text`, a list `ul | entry | entry` or
 // `ol | entry | entry`, a table `table | head / head | cell / cell`, its first row its header, a fenced block of code `code | info | line | line`,
-// and a quote `quote | text`; in a text, `{UC-4}` is a link, a word in backticks code, and `// TODO(Maxim):` the mark of an open question, and
-// `Proposed:` after it the mark of its proposed answer; an inline link, `[text](target)`, is a term when its target is in the glossary, a
+// a quote `quote | text`, an open question `question | qid | severity | kind | owner | question | quotes | problem | readings | proposed`,
+// and a decision `decision | qid | decided-by | decided-on | question | decision`, each a box of its own; in a text, `{UC-4}` is a link, a
+// word in backticks code, and `// TODO(Maxim):`, of a specification of before 0.35, the mark of an open question, and `Proposed:` after it the
+// mark of its proposed answer; an inline link, `[text](target)`, is a term when its target is in the glossary, a
 // page outside when it is a URL, with its icon, and else a link to a page of the specification, each with its target as its tooltip
 customElements.define('win-item-body', component(function (element) {
   function link(match, label, target) {
@@ -908,6 +941,12 @@ customElements.define('win-item-body', component(function (element) {
     }
     if (kind === 'code') {
       return '<pre>' + escape(rest.slice(1).join('\n')) + '</pre>';
+    }
+    if (kind === 'question') {
+      return openQuestion(rest);
+    }
+    if (kind === 'decision') {
+      return openDecision(rest);
     }
     if (kind === 'quote') {
       return '<blockquote>' + text(rest.join(' | ')) + '</blockquote>';
@@ -990,6 +1029,48 @@ customElements.define('win-notification', component(function (element) {
     (actions.length ? '<p class="actions">' + actions.map(function (name, at) {
       return '<span class="btn' + (at === actions.length - 1 ? '' : ' secondary') + '">' + escape(name) + '</span>';
     }).join('') + '</p>' : '') + '</div>' + icon('close');
+}));
+
+// --- components/OpenQuestion.js
+// An open question as a box: `qid`, e.g. `Q-4`, `severity`, high, medium, or low, `kind`, `owner`, `question`, `quotes`, a list, each
+// `where: "words"`, `problem`, `readings`, a list, `…` last when more are possible, and `proposed`; with `decided`, a decision: `decided-by`,
+// `decided-on`, and `decision`; `focus` marks the one picked in the panel. In a text, `{Maxim}` is a link and a word in backticks code
+customElements.define('win-open-question', component(function (element) {
+  function text(value) {
+    return escape(value).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\{([^}]+)\}/g, '<span class="ref">$1</span>');
+  }
+  var decided = element.hasAttribute('decided');
+  var head = icon(decided ? 'info' : attribute(element, 'severity') === 'high' ? 'caution' : 'warning') + '<span class="qid">' + escape(attribute(element, 'qid')) + '</span>';
+  if (decided) {
+    head += '<span class="word">Decided</span><span>by ' + text(attribute(element, 'decided-by')) + '</span><span class="on">on ' + escape(attribute(element, 'decided-on')) + '</span>';
+  } else {
+    head += '<span class="word">' + escape(attribute(element, 'severity')) + '</span>' +
+      (attribute(element, 'kind') ? '<span class="kind">' + escape(attribute(element, 'kind')) + '</span>' : '') +
+      (attribute(element, 'owner') ? '<span>' + text(attribute(element, 'owner')) + '</span>' : '');
+  }
+  var html = '<div class="head">' + head + '</div><p class="question">' + text(attribute(element, 'question')) + '</p>';
+  if (decided) {
+    html += '<p class="decision">' + text(attribute(element, 'decision')) + '</p>';
+  } else {
+    html += list(attribute(element, 'quotes')).map(function (quote) {
+      var at = quote.indexOf('"');
+      var where = at > 0 ? quote.slice(0, at).replace(/[,:]\s*$/, '') : '';
+      return '<blockquote>' + (where ? '<span class="where">' + text(where) + '</span>' : '') + text(at >= 0 ? quote.slice(at) : quote) + '</blockquote>';
+    }).join('');
+    var readings = list(attribute(element, 'readings'));
+    if (attribute(element, 'problem')) {
+      html += '<p class="problem">' + text(attribute(element, 'problem')) + '</p>';
+    }
+    if (readings.length) {
+      html += '<ul class="readings">' + readings.map(function (reading) {
+        return '<li' + (reading === '…' ? ' class="more"' : '') + '>' + text(reading) + '</li>';
+      }).join('') + '</ul>';
+    }
+    if (attribute(element, 'proposed')) {
+      html += '<p class="proposed"><span class="label">Proposed</span> ' + text(attribute(element, 'proposed')) + '</p>';
+    }
+  }
+  element.innerHTML = html;
 }));
 
 // --- components/PageSection.js
@@ -1140,22 +1221,27 @@ customElements.define('win-page-window', component(function (element) {
 }));
 
 // --- components/PanelTabs.js
-// The panel under the editor: its tabs, the bar of the one open, and its lines; the open questions, `item | kind | who | question`, the problems,
-// `place | rule | message`, or the log, `time | level | message`
+// The panel under the editor: its tabs, the bar of the one open, and its lines; the open questions, `where | ID | item | severity | kind |
+// who | question`, the severity in the colour of its alert, high first, the format errors, `place | rule | message`, the code issues,
+// `where | ID | severity | what is wrong | owner | consequence | fix`, high first, or the log, `time | level | message`
 customElements.define('win-panel', component(function (element) {
   var tab = attribute(element, 'tab', 'Open questions');
   var cells = rows(attribute(element, 'lines'));
   var bar = tab === 'Output'
     ? segment(['This run', 'Last hour', 'Today', '7 days'], 'This run') + '<span class="label">Levels</span>' + segment(['All', 'Warnings', 'Errors'], 'All') + '<span class="btn">Copy</span>'
     : tab === 'Open questions'
-      ? '<span class="label">Who</span>' + segment(['All', 'Maxim'], attribute(element, 'who', 'All')) + '<span class="box">' + icon('filter') + '<span class="hint">Filter</span></span>'
-      : '';
-  element.innerHTML = '<div class="head">' + ['Problems', 'Open questions', 'Output'].map(function (name) {
+      ? '<span class="label">Who</span>' + segment(['All', 'Maxim'], attribute(element, 'who', 'All')) +
+        '<span class="label">high first</span><span class="box">' + icon('filter') + '<span class="hint">Filter</span></span>'
+      : tab === 'Code issues'
+        ? '<span class="box">' + icon('filter') + '<span class="hint">Filter</span></span>'
+        : '';
+  element.innerHTML = '<div class="head">' + ['Open questions', 'Format errors', 'Code issues', 'Output'].map(function (name) {
     return '<span class="tab' + (name === tab ? ' on' : '') + '">' + escape(name) + (name !== 'Output' && name === tab ? ' <span class="count">' + cells.length + '</span>' : '') + '</span>';
   }).join('') + '<span class="bar">' + bar + '</span>' + icon('close') + '</div><div class="lines">' + cells.map(function (row) {
     var level = tab === 'Output' ? ' ' + escape(String(row[1]).toLowerCase()) : '';
     return '<div class="line' + level + '">' + row.map(function (cell, index) {
-      return '<span class="c' + index + '">' + rich(cell) + '</span>';
+      var severity = (tab === 'Open questions' || tab === 'Code issues') && /^(high|medium|low)$/.test(cell) ? ' severity ' + cell : '';
+      return '<span class="c' + index + severity + '">' + rich(cell) + '</span>';
     }).join('') + '</div>';
   }).join('') + '</div>';
 }));
@@ -1456,7 +1542,7 @@ customElements.define('win-spec-tree', component(function (element) {
           marks += '<span class="mark q" data-scope="' + escape(id) + '" data-tab="Open questions" title="The open questions of ' + escape(id) + ' in the panel">?' + escape(counts[0]) + '</span>';
         }
         if (counts[1] && counts[1] !== '0') {
-          marks += '<span class="mark p" data-scope="' + escape(id) + '" data-tab="Problems" title="The problems of ' + escape(id) + ' in the panel">!' + escape(counts[1]) + '</span>';
+          marks += '<span class="mark p" data-scope="' + escape(id) + '" data-tab="Format errors" title="The format errors of ' + escape(id) + ' in the panel">!' + escape(counts[1]) + '</span>';
         }
         tail = marks + tail;
         html += '<div class="row item' + (id === selected || kind + ' ' + id === selected ? ' selected' : '') + '" data-depth="' + depth + '" data-key="' + escape(kind + ' ' + id) + '"' + (opens ? ' data-open="' + (open === 'v') + '"' : '') + '>' + pad +
@@ -1607,20 +1693,22 @@ customElements.define('win-spec-tree', component(function (element) {
   }
 
   // The panel of the hub, whatever the tree shows: its lines of each tab kept whole in `data-problems` and `data-questions`, each starting
-  // with its specification, `uspecs › ...`; the filter of each tab, `data-filter-problems` and `data-filter-questions`, a text that the
+  // with its specification, `uspecs › ...` for a format error, or in its first cell, Where, `uspecs | Q-1 | ...` for an open question; the filter of each tab, `data-filter-problems` and `data-filter-questions`, a text that the
   // analyst types, or that a count of a row of the tree writes, `uspecs › `: a name and `›` take the lines of that specification alone, as
   // they start, and the text after it, or a text with no `›`, the lines that hold it, case aside
   function panelOf(frame) {
     return frame ? frame.querySelector('win-panel[data-problems]') : null;
   }
   function key(tab) {
-    return tab === 'Problems' ? 'problems' : 'questions';
+    return tab === 'Format errors' ? 'problems' : tab === 'Code issues' ? 'issues' : 'questions';
   }
-  function matches(line, filter) {
+  // A line by its cells: its specification its first cell, Where, or before `›` in it, as a format error has it
+  function matches(row, filter) {
+    var line = row.join(' ');
     var at = filter.indexOf('›');
     var spec = at < 0 ? '' : filter.slice(0, at).trim();
     var rest = (at < 0 ? filter : filter.slice(at + 1)).trim().toLowerCase();
-    return (!spec || line.indexOf(spec + ' › ') === 0) && (!rest || line.toLowerCase().indexOf(rest) >= 0);
+    return (!spec || String(row[0]).trim() === spec || line.indexOf(spec + ' › ') === 0) && (!rest || line.toLowerCase().indexOf(rest) >= 0);
   }
   function apply(panel) {
     var tab = panel.getAttribute('tab');
@@ -1628,7 +1716,7 @@ customElements.define('win-spec-tree', component(function (element) {
     var filter = panel.getAttribute('data-filter-' + key(tab)) || '';
     var shown = 0;
     Array.prototype.forEach.call(panel.querySelectorAll('.lines .line'), function (line, index) {
-      var hit = matches((all[index] || []).join(' '), filter);
+      var hit = matches(all[index] || [], filter);
       line.hidden = !hit;
       shown += hit ? 1 : 0;
     });
@@ -1674,11 +1762,11 @@ customElements.define('win-spec-tree', component(function (element) {
   }
   function panels() {
     Array.prototype.forEach.call(document.querySelectorAll('win-panel[data-problems]'), function (panel) {
-      render(panel, panel.getAttribute('tab') || 'Problems');
+      render(panel, panel.getAttribute('tab') || 'Format errors');
       panel.addEventListener('click', function (event) {
         var tab = event.target.closest('.head .tab');
         if (tab && tab.textContent.indexOf('Output') < 0) {
-          render(panel, tab.textContent.indexOf('Problems') === 0 ? 'Problems' : 'Open questions');
+          render(panel, ['Format errors', 'Code issues', 'Open questions'].filter(function (name) { return tab.textContent.indexOf(name) === 0; })[0] || 'Open questions');
         }
       });
     });
@@ -1722,7 +1810,8 @@ customElements.define('win-uc-conditions', component(function (element) {
 // --- components/UseCasePath.js
 // A path of a use case, as a card: `path`, its label, `main` for the main one, `condition`, `upstreams`, `at`, the step where it starts,
 // `*` for any step, `progress`, how far it is implemented, and `progress-tip`, the Scenarios that check it, `ending`, success, fail, or back, `back-to`, `applies-in`, `applies-when`, and its `steps`, `label | text | interaction contexts |
-// outcomes`, in whose text `// TODO(Maxim):` marks an open question; on the main path, `branches`, its extensions, `step | label | ending |
+// outcomes`, in whose text `// TODO(Maxim):` marks an open question of before 0.35; `questions`, its open questions and its decisions, after
+// its steps, `question | …` or `decision | …`, as an item body has them; on the main path, `branches`, its extensions, `step | label | ending |
 // back to | condition`, a chip each under the step where it starts, those of `*` in its head, coloured by how it ends. A click on a chip
 // goes to the card of its extension, unfolded, and one on the head of a path folds it, or unfolds it
 customElements.define('win-uc-path', component(function (element) {
@@ -1758,7 +1847,9 @@ customElements.define('win-uc-path', component(function (element) {
       var starting = from(cells[0]);
       return '<li data-step="' + escape(cells[0]) + '"><span class="n">' + escape(cells[0]) + '</span><span class="text">' + prose(cells[1] || '') + '</span>' +
         (meta ? '<span class="meta">' + meta + '</span>' : '') + (starting.length ? '<span class="branches">' + starting.map(chip).join('') + '</span>' : '') + '</li>';
-    }).join('') + '</ol>';
+    }).join('') + '</ol>' + rows(attribute(element, 'questions')).map(function (cells) {
+      return cells[0] === 'decision' ? openDecision(cells.slice(1)) : openQuestion(cells.slice(1));
+    }).join('');
   element.addEventListener('click', function (event) {
     var link = event.target.closest('.branch');
     if (link) {

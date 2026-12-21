@@ -6,11 +6,13 @@ mod build;
 mod contradictions;
 mod design;
 mod hub;
+pub mod issue;
 mod load;
 mod md;
 mod model;
 mod parse;
 mod progress;
+pub mod question;
 mod relations;
 pub mod text;
 
@@ -23,4 +25,5 @@ pub use model::{
     version_key, Container, Drawing, Feature, Field, Glossary, Group, Index, Item, Kind, Link, Model, Outcome, Part, Problem, Product, StateRow, Stats, TakenGlossary, Target, Term, SPECSHUB,
 };
 pub use progress::{Check, GoalProgress, Progress, UseCaseProgress};
+pub use question::{Question, Severity};
 pub use relations::Reference;

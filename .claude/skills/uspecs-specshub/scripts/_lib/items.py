@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .format import GROUP, GROUP_HEADING, KIND, KIND_REQUIRED, PROPOSED, TODO, VARIANT, WHO
+from .questions import Question
 from .md import Bullet, Doc
 from .model import MODEL
 
@@ -54,6 +55,8 @@ class Term:
     anchor: str
     body: list[str]
     todos: list[str]
+    # Its open questions and decisions
+    questions: list[Question] = field(default_factory=lambda: [])
 
 
 @dataclass
@@ -110,6 +113,8 @@ class Item:
     qid: str = ""
     description: str = ""
     todos: list[str] = field(default_factory=lambda: [])
+    # Its open questions and decisions, in its section; a `// TODO` of before 0.35 is in `todos`
+    questions: list[Question] = field(default_factory=lambda: [])
     home_context: str | None = None
     journey: bool = False
     uc: Item | None = None

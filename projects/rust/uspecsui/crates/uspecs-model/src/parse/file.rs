@@ -44,7 +44,7 @@ impl File<'_> {
         item.anchor = Some(section.anchor.clone());
         item.end = section.end;
         self.read_fields(section, &mut item);
-        item.todos = md::todo_marks(&self.lines()[section.line - 1..section.end], section.line);
+        item.questions = questions_of(&self.lines()[section.line - 1..section.end], section.line);
         self.items.push(item);
         self.items.len() - 1
     }
@@ -260,7 +260,7 @@ impl File<'_> {
         }
         let mut context = Item::new(Kind::Context, name, title.line);
         self.read_fields(&title, &mut context);
-        context.todos = md::todo_marks(&self.lines()[..title.end], 1);
+        context.questions = questions_of(&self.lines()[..title.end], 1);
         context.end = self.lines().len();
         self.items.push(context);
         let extra: Vec<usize> = self.doc.sections[1..].iter().filter(|section| !(section.level == 2 && section.title.eq_ignore_ascii_case("Contents"))).map(|section| section.line).collect();
@@ -309,7 +309,7 @@ impl File<'_> {
         use_case.container = context.map_or(Container::None, |name| Container::Context(name.to_string()));
         use_case.journey = context.is_none();
         self.read_fields(&title, &mut use_case);
-        use_case.todos = md::todo_marks(&self.lines()[..title.end], 1);
+        use_case.questions = questions_of(&self.lines()[..title.end], 1);
         use_case.end = title.end;
         if self.stem != use_case.id {
             self.problem(title.line, "BR-13", "a use case file is named by the ID of its use case");
@@ -354,7 +354,7 @@ impl File<'_> {
         path.parent = Some(use_case);
         path.end = section.end;
         path.upstreams = labels.into_iter().map(|label| (label, section.line)).collect();
-        path.todos = md::todo_marks(&self.lines()[section.line - 1..section.end], section.line);
+        path.questions = questions_of(&self.lines()[section.line - 1..section.end], section.line);
         path.label = label.clone();
         self.items.push(path);
         let path_index = self.items.len() - 1;

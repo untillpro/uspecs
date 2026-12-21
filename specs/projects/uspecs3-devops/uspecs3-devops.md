@@ -21,7 +21,7 @@ The release of uspecs 2 is [uspecs2-devops](../uspecs2-devops/uspecs2-devops.md)
 
 ## Flows
 
-Check and Alpha never call each other: GitHub starts each on its own events, and each runs the tools of the projects it uses; Check delivers nothing, and Alpha alone writes a release. // TODO([library/Maxim]): contradiction: who releases the npm package `uspecsui`, which the deliverable has as built and released by this project, while no workflow here does, and the README of uspecsui publishes it by hand? Proposed: a workflow of this project, started by hand
+Check and Alpha never call each other: GitHub starts each on its own events, and each runs the tools of the projects it uses; Check delivers nothing, and Alpha alone writes a release.
 
 ```mermaid
 flowchart TD
@@ -38,6 +38,15 @@ flowchart TD
   alpha -->|the prerelease uspecsui-alpha| github
   classDef technology fill:#C9E7B7,color:#333
 ```
+
+> [!WARNING]
+> **Q-1**: who releases the npm package `uspecsui`, which the deliverable has as built and released by this project, while no workflow here does, and the README of uspecsui publishes it by hand?
+> - owner: [library/Maxim]
+> - kind: contradiction
+> - severity: medium
+> - quote: "Check and Alpha never call each other: GitHub starts each on its own events, and each runs the tools of the projects it uses; Check delivers nothing, and Alpha alone writes a release."
+> - problem: the deliverable `uspecsui` has the npm package as built and released by this project, while Alpha writes the prerelease of GitHub alone, and the README of uspecsui publishes the package by hand
+> - proposed: a workflow of this project, started by hand
 
 ## Issues
 

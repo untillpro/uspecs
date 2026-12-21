@@ -194,7 +194,7 @@ def approve_rules(rule_sets: list[RuleSet], within: Path | None, ids: frozenset[
             if ids is not None and rule.id not in ids and rule_set.qualified(rule) not in ids:
                 continue
             if has_todo_mark(rule.lines):
-                kept[rule_set.qualified(rule)] = "it has a `// TODO`"
+                kept[rule_set.qualified(rule)] = "it has an open question"
                 continue
             at: int | None = next((number for number, line in enumerate(rule.lines) if is_status_proposed(line)), None)
             if at is None:
@@ -218,6 +218,10 @@ def is_status_proposed(line: str) -> bool:
     return found is not None and found.group(1) == "status" and found.group(2).strip() == "proposed"
 
 
+# The alert of an open question, not of a decision, which keeps its rule from approval as a mark does
+OPEN_ALERT: re.Pattern[str] = re.compile(r"> \[!(?:CAUTION|WARNING)\]\s*")
+
+
 def has_todo_mark(lines: list[str]) -> bool:
     """Whether the lines hold a `// TODO` mark, outside a code span and outside a fenced block, where one is quoted, as a rule about the marks does."""
     fenced: bool = False
@@ -225,7 +229,7 @@ def has_todo_mark(lines: list[str]) -> bool:
         if line.lstrip().startswith("```"):
             fenced = not fenced
             continue
-        if not fenced and "// TODO" in CODE_SPAN.sub("", line):
+        if not fenced and ("// TODO" in CODE_SPAN.sub("", line) or OPEN_ALERT.fullmatch(line)):
             return True
     return False
 

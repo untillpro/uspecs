@@ -1,6 +1,6 @@
-# Problem
+# FormatError: Format error
 
-What uspecsui finds wrong in the files of a product, or in those of the hub beside its products, as `uspecs.py` reports it.
+What uspecsui finds wrong in the files of a product, or in those of the hub beside its products, as `uspecs.py` reports it: a link, a place of the format, an ID; never a problem of what the specification means, which is an [`OpenQuestion`], nor of the code, which is an [`Issue`].
 
 - status: approved
 - type: ValueObject
@@ -10,4 +10,6 @@ What uspecsui finds wrong in the files of a product, or in those of the hub besi
   - message: text(2000)
   - item?: [`Item`], the item that holds it, if any
 
+[`OpenQuestion`]: OpenQuestion.md
+[`Issue`]: Issue.md
 [`Item`]: Item.md

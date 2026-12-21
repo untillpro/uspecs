@@ -9,10 +9,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .format import FIX_COMMAND, LIBRARY_ORIGINS, LIBRARY_QUALIFIER, index_name
-from .items import kind_fault
 from .library import CODE_SPAN
 from .md import LABEL, Bullet, Doc, item_head, parse_doc, prose
 from .project import FIELD, Project
+from .questions import questions_in
 
 # A link to an origin of the Library, alone, as an owner is written
 OWNER_LINK: re.Pattern[str] = re.compile(rf"\[{LIBRARY_QUALIFIER}/([^\]/]+)\]")
@@ -168,22 +168,35 @@ class Owners:
                 taken.setdefault(label, line)
 
     def check_marks(self) -> None:
-        """Each `// TODO` of the file of the project and of those of its subsystems names an owner of it; that of an issue says who fixes the code."""
+        """Each open question of the file of the project and of those of its subsystems names an owner of it, and has its kind and severity; a
+        `// TODO` of before 0.35 is an error; the owner of an issue, who fixes it, is a Stakeholder of the Library."""
         owners: set[str] = {entry.id for entry in self.part_owners if entry.id} | ({self.owner} if self.owner else set())
         written: Bullet | None = self.project.main.bullets.get("owner")
         for part in self.project.parts:
             for index, line in prose(part.doc.lines):
                 if part is self.project.main and written is not None and index + 1 == written.line:
                     continue
-                written_text: str = CODE_SPAN.sub("…", line)
-                for mark in MARK.finditer(written_text):
-                    name: str = mark.group(1) or ""
-                    link = OWNER_LINK.fullmatch(name)
-                    if link is None or link.group(1) not in owners:
-                        whom: str = ", ".join(f"[{LIBRARY_QUALIFIER}/{owner}]" for owner in sorted(owners)) or "none yet"
-                        self.error(part.file, index + 1, "ProjectSpecification-BR-11", f"a `// TODO` of a project names an owner of it, `// TODO([{LIBRARY_QUALIFIER}/<ID>]): <kind>: <question>`, and this one {name or 'nobody'}; its owners: {whom}")
-                    if (fault := kind_fault(written_text[mark.end() :])) is not None:
-                        self.error(part.file, index + 1, "BR-23", f"a `// TODO` has the kind of its semantic problem, `// TODO([{LIBRARY_QUALIFIER}/<ID>]): <kind>: <question>`, and {fault}")
+                if MARK.search(CODE_SPAN.sub("…", line)):
+                    self.error(part.file, index + 1, "BR-23", "since 0.35 an open question of a project is a GitHub alert, `> [!WARNING]`, then `> **Q-<n>**: question?` and its fields, `- owner: [library/<ID>]` first; `uspecs.py fix` migrates a `// TODO` of before")
+            # The open questions of the project, since 0.35, name an owner of it, and have their kind and severity
+            for question in questions_in(part.doc.lines, 1):
+                if question.decided:
+                    continue
+                link = OWNER_LINK.fullmatch(f"[{question.owner}]" if question.owner else "")
+                if link is None or link.group(1) not in owners:
+                    whom = ", ".join(f"[{LIBRARY_QUALIFIER}/{owner}]" for owner in sorted(owners)) or "none yet"
+                    self.error(part.file, question.line, "ProjectSpecification-BR-11", f"an open question of a project names an owner of it, `- owner: [{LIBRARY_QUALIFIER}/<ID>]`, and {question.id} names {question.fields.get('owner') or 'nobody'}; its owners are {whom}")
+                for name in ("kind", "severity"):
+                    if not question.fields.get(name):
+                        self.error(part.file, question.line, "BR-23", f"{question.id} of the project has no `{name}`")
+        for issue in self.project.issues:
+            owner: Bullet | None = issue.bullets.get("owner")
+            if owner is None:
+                continue
+            named: str = owner.text.partition(":")[2].strip()
+            link = OWNER_LINK.fullmatch(named)
+            if link is None or link.group(1) not in self.people:
+                self.error(issue.file, owner.line, "Issue-BR-1", f"the owner of an issue, who fixes it, is a Stakeholder of the Library by their link, `[{LIBRARY_QUALIFIER}/<ID>]`, and {named or 'nobody'} is none")
 
     # --- the link definitions
 

@@ -75,7 +75,7 @@ flowchart TD
 
 ## Issues
 
-- [A refused charge is retried forever](issues/charge-no-dead-letter.md), [Payments](subsystems/payments.md)
+- [I-1: A refused charge is retried forever](issues/I-1.md), [Payments](subsystems/payments.md)
 
 ## Exposes
 

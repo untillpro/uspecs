@@ -49,7 +49,8 @@ ATTEMPTS: int = 20
 LOCAL_ATTEMPTS: int = 5
 # A series: a prefix of the MetaModel, then segments in uppercase kebab-case that start with a letter, e.g. `UC`, `R-POS`; a segment of digits would
 # read as the number of an ID
-SERIES: re.Pattern[str] = re.compile(rf"(?:{'|'.join(PREFIXES.values())})(?:-[A-Z][A-Z0-9]*)*")
+# The series of the items, and `Q`, of the open questions, which are no items
+SERIES: re.Pattern[str] = re.compile(rf"(?:{'|'.join(PREFIXES.values())}|Q|I)(?:-[A-Z][A-Z0-9]*)*")
 # A count of numbers to reserve, 1 or more
 COUNT: re.Pattern[str] = re.compile(r"[1-9][0-9]*")
 # The number of an ID, and the content of a counter

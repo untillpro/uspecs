@@ -10,6 +10,13 @@ from .generated import ATTRIBUTE, mark, unmarked
 from .items import Group, Index, Item, Mark, field_value, mark_of
 from .md import LABEL, Doc, natural, prose, readme_title, table
 from .overview_sections import Sections
+from .questions import Question
+
+
+def question_row(where: str, question: Question) -> list[str]:
+    """The row of an open question in the table of the overview, but its place: its item, ID, severity, kind, owner, question, and proposal."""
+    fields: dict[str, str] = question.fields
+    return [where, question.id, fields.get("severity", ""), fields.get("kind", ""), fields.get("owner", ""), question.text, fields.get("proposed", "")]
 
 
 class Overview(Sections):
@@ -71,6 +78,7 @@ class Overview(Sections):
         section("Knowledge", knowledge, ("knowledge", f"knowledge/{index_name()}"))
         section("Domain model", self.domain_model(), ("contexts", f"contexts/{index_name()}"))
         section("Open questions", self.open_questions())
+        section("Decisions", self.decisions())
         section("Risks", self.risks())
         for status in ("deferred", "rejected"):
             decided: list[Item] = [item for item in self.items if item.kind not in UC_PARTS and item.element is None and self.status_of(item) == status]
@@ -304,11 +312,11 @@ class Overview(Sections):
         return table(["Product or context" if self.model is not None else "Context", "Element", "Type", "Definition"], rows) if rows else []
 
     def open_questions(self) -> list[str]:
-        """The `// TODO` marks in a table, sorted by where their items live: the Product, the glossary, the model of the product, the Journeys, then each
-        context; with the kind of each, and who answers it (BR-23)."""
+        """The open questions in a table, sorted by where their items live: the Product, the glossary, the model of the product, the Journeys, then
+        each context; with the ID, the severity, and the kind of each, and who answers it (BR-23); a `// TODO` of before 0.35 with no ID."""
         groups: dict[str, list[list[str]]] = {}
         for item in self.items:
-            if not item.todos:
+            if not item.todos and not item.questions:
                 continue
             container: Item | None = self.container_of(item.file)
             if container is not None and container is self.model:
@@ -321,11 +329,15 @@ class Overview(Sections):
                 group = "Product"
             for text in item.todos:
                 mark: Mark = mark_of(text)
-                groups.setdefault(group, []).append([self.link(item), mark.kind or "", f"[{mark.who}]" if mark.who else "", mark.question, mark.proposed or ""])
+                groups.setdefault(group, []).append([self.link(item), "", "", mark.kind or "", f"[{mark.who}]" if mark.who else "", mark.question, mark.proposed or ""])
+            groups.setdefault(group, []).extend(question_row(self.link(item), question) for question in item.questions if not question.decided)
         for term in self.terms:
             for text in term.todos:
                 mark = mark_of(text)
-                groups.setdefault(GLOSSARY_TITLE, []).append([f"[{term.name}]({GLOSSARY}#{term.anchor})", mark.kind or "", f"[{mark.who}]" if mark.who else "", mark.question, mark.proposed or ""])
+                groups.setdefault(GLOSSARY_TITLE, []).append([f"[{term.name}]({GLOSSARY}#{term.anchor})", "", "", mark.kind or "", f"[{mark.who}]" if mark.who else "", mark.question, mark.proposed or ""])
+            groups.setdefault(GLOSSARY_TITLE, []).extend(
+                question_row(f"[{term.name}]({GLOSSARY}#{term.anchor})", question) for question in term.questions if not question.decided
+            )
         places: list[tuple[str, str]] = [
             ("Product", self.file_link("Product", index_name())),
             (GLOSSARY_TITLE, self.file_link(GLOSSARY_TITLE, GLOSSARY)),
@@ -334,7 +346,17 @@ class Overview(Sections):
         ]
         places += [(context.id, self.link(context)) for context in sorted(self.of_kind("Context"), key=lambda context: context.id)]
         rows: list[list[str]] = [[where, *row] for group, where in places for row in groups.get(group, [])]
-        return table(["Where", "Item", "Kind", "Who", "Question", "Proposed"], rows) if rows else []
+        return table(["Where", "Item", "ID", "Severity", "Kind", "Owner", "Question", "Proposed"], rows) if rows else []
+
+    def decisions(self) -> list[str]:
+        """The open questions answered, by the order of their IDs: the item, who decided, when, and what."""
+        found: list[tuple[str, Question]] = [(self.link(item), question) for item in self.items for question in item.questions if question.decided]
+        found += [(f"[{term.name}]({GLOSSARY}#{term.anchor})", question) for term in self.terms for question in term.questions if question.decided]
+        rows: list[list[str]] = [
+            [where, question.id, question.fields.get("decided_by", ""), question.fields.get("decided_on", ""), question.fields.get("decision", "")]
+            for where, question in sorted(found, key=lambda pair: natural(pair[1].id))
+        ]
+        return table(["Item", "ID", "Decided by", "On", "Decision"], rows) if rows else []
 
     def risks(self) -> list[str]:
         """The approved items that rely on Knowledge not confirmed yet."""

@@ -14,6 +14,7 @@ from .format import (
     TYPED,
 )
 from .items import Field, Item, OutcomeRef, Term, todo_texts
+from .questions import questions_in
 from .load_design import DesignLoader
 from .md import (
     FIELD_LINE, FIELD_TEXT, INLINE_LINK, LABEL, TRAILING_LINKS, Bullet, Doc, Section,
@@ -75,7 +76,7 @@ class Loader(DesignLoader):
                 section = heading.title
             elif heading.level == 3:
                 body: list[str] = self.glossary.lines[heading.start : heading.end]
-                self.terms.append(Term(heading.title, section, heading.line, heading.anchor, body, todo_texts(body)))
+                self.terms.append(Term(heading.title, section, heading.line, heading.anchor, body, todo_texts(body), questions_in(body, heading.start + 1)))
 
     def load_product(self, doc: Doc) -> None:
         title: Section | None = self.check_title(doc)
@@ -140,6 +141,7 @@ class Loader(DesignLoader):
         context = Item("Context", folder.name, doc.path, title.line)
         self.read_fields(doc, title, context)
         context.todos = todo_texts(doc.lines[: title.end])
+        context.questions = questions_in(doc.lines[: title.end], 1)
         self.items.append(context)
         for section in doc.sections[1:]:
             if not (section.level == 2 and section.title in (CONTENTS, CONTENTS.lower())):
@@ -166,6 +168,7 @@ class Loader(DesignLoader):
         use_case.journey = context is None
         self.read_fields(doc, title, use_case)
         use_case.todos = todo_texts(doc.lines[: title.end])
+        use_case.questions = questions_in(doc.lines[: title.end], 1)
         self.items.append(use_case)
         if doc.path.stem != uc_id:
             self.error(doc.path, title.line, "BR-13", "a use case file is named by the ID of its use case")
@@ -201,6 +204,7 @@ class Loader(DesignLoader):
         path.label = label
         path.upstreams = [self.upstream(doc, item_label, section.line) for item_label in labels]
         path.todos = todo_texts(doc.lines[section.start - 1 : section.end])
+        path.questions = questions_in(doc.lines[section.start - 1 : section.end], section.start)
         use_case.paths.append(path)
         self.items.append(path)
         expected: int = 1

@@ -1,16 +1,18 @@
-//! The panel under the page: the open questions, the problems, and Output, the log.
+//! The panel under the page: the open questions, the format errors, the code issues, and Output, the log.
 
 use super::*;
 
+mod issues;
 mod output;
 mod problems;
 mod questions;
 
 use output::OutputPanel;
+use issues::issues_panel;
 pub(super) use problems::*;
 pub(super) use questions::*;
 
-/// The panel under the page, the tree keeping the whole height, open on its tab: the open questions, or the problems.
+/// The panel under the page, the tree keeping the whole height, open on its tab: the open questions, the format errors, or the code issues.
 #[component]
 pub(super) fn Panel() -> Element {
     let state = use_context::<State>();
@@ -32,6 +34,7 @@ pub(super) fn Panel() -> Element {
     let content = match tab {
         Tab::Todo => todo_panel(&hub, state, controls),
         Tab::Problems => problems_panel(&hub, state),
+        Tab::Issues => issues_panel(&hub, state),
         Tab::Output => rsx! {},
     };
     rsx! {
@@ -48,6 +51,21 @@ pub(super) fn spec_matches(spec: &str, line: &str, filter: &str) -> bool {
         Some((named, rest)) => (named.trim().is_empty() || named.trim() == spec.to_lowercase()) && line.contains(rest.trim()),
         None => format!("{} › {line}", spec.to_lowercase()).contains(filter.trim()),
     }
+}
+
+/// The number of an ID of a series, `Q-12` or `I-4` 12 or 4, so that `Q-2` comes before `Q-10`; none, after every number.
+pub(super) fn id_number(id: &str) -> u32 {
+    id.rsplit('-').next().and_then(|number| number.parse().ok()).unwrap_or(u32::MAX)
+}
+
+/// The place of each specification of the lines of a tab in the order of the tree, as the lines come in it, by its name as they show it.
+pub(super) fn spec_order<'a>(specs: impl Iterator<Item = &'a str>) -> std::collections::HashMap<String, usize> {
+    let mut order = std::collections::HashMap::new();
+    for spec in specs {
+        let next = order.len();
+        order.entry(spec.to_string()).or_insert(next);
+    }
+    order
 }
 
 /// What the lines of the problems of `hub.yml` and of its paths start with.
@@ -109,7 +127,12 @@ pub(super) fn spec_counts<'a>(hub: &Hub, specs: impl IntoIterator<Item = &'a ws:
 /// Opens the panel on a tab, its filter naming a specification, as its lines start, as a click on a count of a row of the tree does.
 pub(super) fn show_in_panel(state: State, tab: Tab, spec: &str) {
     let filter = format!("{spec} › ");
-    let (mut text, mut panel) = (if tab == Tab::Todo { state.todo_text } else { state.problem_text }, state.panel);
+    let text = match tab {
+        Tab::Todo => state.todo_text,
+        Tab::Issues => state.issue_text,
+        _ => state.problem_text,
+    };
+    let (mut text, mut panel) = (text, state.panel);
     text.set(filter);
     if tab == Tab::Todo {
         let mut who = state.todo_who;

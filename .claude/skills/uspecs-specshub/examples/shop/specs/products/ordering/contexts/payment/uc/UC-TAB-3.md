@@ -45,10 +45,19 @@
 
 ## 4a. The bank declines the payment
 
-1. System sets the [`Payment`] to `Declined`, and shows that it failed // TODO([ProductManagement]): gap: can the guest retry at the table? PRD 1.0 defines it for the kiosk only
+1. System sets the [`Payment`] to `Declined`, and shows that it failed
    - outcomes: [`Payment`] `Declined`
 
 - ending: fail
+
+> [!CAUTION]
+> **Q-1**: can the guest retry at the table?
+> - owner: [ProductManagement]
+> - kind: gap
+> - severity: high
+> - quote: step 4a1, "System sets the [`Payment`] to `Declined`, and shows that it failed"
+> - problem: nothing says what follows when the bank declines the payment of a guest at the table; PRD 1.0 says it for the kiosk only
+> - proposed: yes, up to three times, as at the kiosk
 
 ## 4b. The guest cancels the payment
 

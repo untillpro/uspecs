@@ -6,15 +6,15 @@ import re
 from collections import Counter
 from pathlib import Path
 
-from .checks_glossary import GlossaryChecks
+from .checks_questions import QuestionChecks
 from .format import (
     FIX_COMMAND,
     ACTORS, ATTRIBUTE, CHANNEL_ACTORS, CHANNEL_GRANTS, CONTENTS, DECIDED, DESIGN, ELEMENT_TYPES,
     EXPOSES, GENERATED, ITEMS, LANGUAGE, LEGACY, LIBRARY_LABEL, LIBRARY_SYSTEMS, LIFECYCLE, LOWER_KEBAB,
     NAME_REQUIRED, ORIGINS, PASCAL, PLAIN_WORD, PREFIXES, RENAMED_FIELDS, STATED, STATUS,
-    TODO_IN_APPROVED, TRACEABLE, TRANSITION, TRANSITIONS_OF, TYPE, UC_PARTS, UPPER_KEBAB, UPSTREAMS, WHO,
+    TODO_IN_APPROVED, TRACEABLE, TRANSITION, TRANSITIONS_OF, TYPE, UC_PARTS, UPPER_KEBAB, UPSTREAMS,
 )
-from .items import Field, Item, field_value, kind_fault, mark_of
+from .items import Field, Item, field_value, mark_of
 from .md import LABEL, LINK_LIST, Doc, Section
 from .model import CHANGELOG, DERIVED, ENUMS, FIELDS, MODEL, REQUIRED, SPECSHUB, changes_since, version_key
 
@@ -49,7 +49,7 @@ def in_scope(item: Item, within: Path | None, ids: frozenset[str] | None) -> boo
     return under(item.file, within) and (ids is None or item.id in ids or item.qid in ids)
 
 
-class Checker(GlossaryChecks):
+class Checker(QuestionChecks):
     """The checks of a specification."""
 
     def check_version(self) -> bool:
@@ -243,9 +243,10 @@ class Checker(GlossaryChecks):
         if item.kind in UC_PARTS or self.status_of(item) != "approved":
             return
         texts: list[str] = [*item.todos, *(text for path in item.paths for text in path.todos)]
-        plain: int = sum(1 for text in texts if mark_of(text).kind is None)
+        texts += [question.id for question in self.open_questions_of(item)]
+        plain: int = sum(1 for text in texts if not text.startswith("Q-") and mark_of(text).kind is None)
         if texts and not TODO_IN_APPROVED:
-            self.item_error(item, "SpecificationItem-BR-12", f"an approved item has no `// TODO`; {item.qid} has {len(texts)}")
+            self.item_error(item, "SpecificationItem-BR-12", f"an approved item has no open question; {item.qid} has {len(texts)}")
             return
         if plain:
             self.item_error(
@@ -253,17 +254,8 @@ class Checker(GlossaryChecks):
             )
         if len(texts) > plain:
             self.item_todo(
-                item, "SpecificationItem-BR-12", f"{item.qid} is approved, and has {len(texts) - plain} `// TODO`; accepted for now, to be answered"
+                item, "SpecificationItem-BR-12", f"{item.qid} is approved, and has {len(texts) - plain} open question(s); accepted for now, to be answered"
             )
-
-    def check_todo_who(self, item: Item) -> None:
-        for text in item.todos:
-            who: re.Match[str] | None = WHO.match(text)
-            answers: Item | None = self.resolve(who.group(1)) if who is not None else None
-            if answers is None or answers.kind != "Stakeholder":
-                self.item_error(item, "BR-23", f"a `// TODO` names the Stakeholder who answers it, as `// TODO([Stakeholder]): <kind>: question?`; {item.qid} has `// TODO: {text[:50]}`")
-            if (fault := kind_fault(text)) is not None:
-                self.item_error(item, "BR-23", f"a `// TODO` has the kind of its semantic problem, `// TODO([Stakeholder]): <kind>: question?`, and {fault}; {item.qid} has `// TODO: {text[:50]}`")
 
     def check_deferred(self, item: Item) -> None:
         """Knowledge is never deferred."""
@@ -308,8 +300,8 @@ class Checker(GlossaryChecks):
         for item in self.items:
             if item.kind in UC_PARTS or self.status_of(item) != "proposed" or not in_scope(item, within, ids):
                 continue
-            if item.todos or any(path.todos for path in item.paths):
-                kept[item.qid] = "it has a `// TODO`"
+            if item.todos or any(path.todos for path in item.paths) or self.open_questions_of(item):
+                kept[item.qid] = "it has an open question"
             else:
                 chosen.add(item)
         references: list[tuple[Item, Item, Path, int]] = self.references()

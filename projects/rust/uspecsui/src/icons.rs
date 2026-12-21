@@ -26,6 +26,8 @@ fn draw(name: &str, class: &str) -> Element {
         "info" => r#"<circle cx="8" cy="8" r="6"/><path d="M8 7.3v4M8 4.8v.1"/>"#,
         // A file too large, or no text, on its page
         "warning" => r#"<path d="M8 2.5 14 13H2Z"/><path d="M8 6.5v3M8 11.2v.3"/>"#,
+        // A caution, as GitHub marks its alert: an octagon with `!`, for an open question of high severity
+        "caution" => r#"<path d="M5.5 2h5L14 5.5v5L10.5 14h-5L2 10.5v-5Z" style="stroke-linejoin:miter"/><path d="M8 5.2v3.6M8 10.9v.3"/>"#,
         "twisty" => r#"<path d="M6 4l4 4-4 4"/>"#,
         "twisty-open" => r#"<path d="M4 6l4 4 4-4"/>"#,
         // A star off is an outline; on, filled

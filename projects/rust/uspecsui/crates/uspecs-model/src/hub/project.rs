@@ -11,13 +11,10 @@ const SECTIONS: [&str; 10] = ["Scope", "Requires", "Commands", "Checks", "Compon
 const SUBSYSTEM_SECTIONS: [&str; 3] = ["Components", "Subsystems", "Flows"];
 const BULLETS: [&str; 8] = ["root", "read_at", "stack", "owner", "part_owners", "docs", "project_spec_rule_sets", "code_rule_sets"];
 const REQUIRED: [&str; 3] = ["root", "stack", "owner"];
-const ISSUE_BULLETS: [&str; 3] = ["path", "subsystem", "consequence"];
-const ISSUE_REQUIRED: [&str; 2] = ["path", "consequence"];
 
 pattern!(COMMIT, r"^[0-9a-f]{7,64}$");
 // A line of components, subsystems, or uses: its name, linked or not, its paths in backticks, `(external)`, then what it is
 pattern!(ENTRY, r"^(?P<head>\[[^\]]+\]\([^)\s]+\)|[^,:`\[\]]+?)(?P<paths>(?:, `[^`]+`)*)(?P<external> \(external\))?: (?P<what>.+)$");
-pattern!(TODO_MARK, r"^// TODO\([^)]+\): \S.*$");
 pattern!(TOOL, r"^(?P<name>[^,:`]+?)(?:, `(?P<command>[^`\s]+)`)?: (?P<what>.+)$");
 pattern!(CHECK, r"^`(?P<command>[^`]+)`: (?P<what>.+?)(?:; config `(?P<config>[^`]+)`)?(?:; on (?P<on>`[^`]+`(?:, `[^`]+`)*))?$");
 pattern!(LEADING_LINK, r"^\[([^\]]+)\]\(([^)\s]+)\)");
@@ -58,9 +55,11 @@ impl Part {
     }
 }
 
+/// A file of `issues/`, `I-<n>.md`, with the fields of its alert; its `path`, as a bullet, for the paths it gives.
 pub(super) struct Issue {
     pub(super) page: Page,
     pub(super) path: Option<md::Bullet>,
+    pub(super) head: crate::issue::Head,
 }
 
 pub(super) struct Project {
@@ -256,36 +255,26 @@ fn read_issue(report: &mut Report, file: &Path) -> Issue {
     const RULE: &str = "Issue-BR-1";
     let page = Page::read(file);
     let Some(title) = page.title().cloned() else {
-        report.error(file, 1, self::RULE, "an issue starts with its title, `# <what is wrong>`");
-        return Issue { page, path: None };
+        report.error(file, 1, self::RULE, "an issue starts with its title, `# I-<n>: <what is wrong>`");
+        return Issue { page, path: None, head: crate::issue::Head::default() };
     };
     let lines = &page.doc.lines;
-    let next = |from: usize| (from..title.end).find(|&index| !lines[index].trim().is_empty()).unwrap_or(title.end);
-    let mut index = next(title.start);
-    if index < title.end && TODO_MARK.is_match(lines[index].trim()) {
-        index += 1;
-    } else {
-        let line = if index < title.end { index + 1 } else { title.line };
-        report.error(file, line, RULE, "the body of an issue starts with `// TODO(<who>): <what would fix it>`");
+    match crate::issue::title_of(&lines[title.line - 1]) {
+        None => report.error(file, title.line, RULE, "an issue is titled by its ID and what is wrong, `# I-<n>: <what is wrong>`, its ID reserved by `uspecs.py reserve <project> I`"),
+        Some((id, _)) if name_of(file) != format!("{id}.md") => report.error(file, title.line, RULE, format!("the file of an issue is named by its ID, `{id}.md`")),
+        Some(_) => {}
     }
-    let marks: usize = md::prose(lines).iter().map(|(_, line)| line.matches(md::TODO).count()).sum();
-    if marks > 1 {
-        report.error(file, title.line, RULE, format!("an issue carries one `// TODO`, and this one {marks}"));
+    let head = crate::issue::read_head(lines, title.start, title.end);
+    for (line, message) in &head.faults {
+        report.error(file, *line, RULE, message.clone());
     }
-    index = next(index);
-    let mut found: BTreeMap<String, md::Bullet> = BTreeMap::new();
-    if index < title.end && lines[index].starts_with("- ") {
-        for bullet in md::parse_bullets(lines, index, title.end).0 {
-            match FIELD.captures(&bullet.text).map(|caps| caps[1].to_string()).filter(|name| ISSUE_BULLETS.contains(&name.as_str())) {
-                Some(name) => {
-                    found.insert(name, bullet);
-                }
-                None => report.error(file, bullet.line, RULE, format!("a bullet of an issue is one of {}: {}", list(ISSUE_BULLETS), bullet.text)),
+    if head.alert.is_some() {
+        for (index, line) in md::prose(lines) {
+            if line.contains(md::TODO) {
+                report.error(file, index + 1, RULE, "an issue has no `// TODO`: what would fix it is its field `fix`");
             }
         }
     }
-    for name in ISSUE_REQUIRED.into_iter().filter(|name| !found.contains_key(*name)) {
-        report.error(file, title.line, RULE, format!("no `- {name}:`"));
-    }
-    Issue { path: found.remove("path"), page }
+    let path = head.line_of("path").zip(head.field("path")).map(|(line, value)| md::Bullet { text: format!("path: {value}"), line, children: Vec::new() });
+    Issue { page, path, head }
 }

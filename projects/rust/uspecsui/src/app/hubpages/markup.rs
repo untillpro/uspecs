@@ -3,7 +3,8 @@
 use super::*;
 use uspecs_model::{blocks, Block, ListItem};
 
-/// Lines of Markdown, as blocks: paragraphs, lists, tables, code, and quotes, each text with its links; a `### ` heading in them, such
+/// Lines of Markdown, as blocks: paragraphs, lists, tables, code, quotes, and open questions and decisions, each a box of its own, each
+/// text with its links; a `### ` heading in them, such
 /// as the diagram of a foundation part under `## Flows`, heads the blocks after it.
 pub(super) fn markdown(draw: &Draw, from: &str, lines: &[String]) -> Element {
     if lines.is_empty() {
@@ -98,6 +99,7 @@ fn block_of(draw: &Draw, from: &str, position: usize, block: &Block) -> Element 
                 }
             }
         },
+        Block::Question(question) => question_box(question, &position.to_string(), false, &|line: &str| text(draw, from, line)),
     }
 }
 

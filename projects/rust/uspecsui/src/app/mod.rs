@@ -46,6 +46,7 @@ mod menus;
 mod pages;
 mod panel;
 mod progress;
+mod question;
 mod saved;
 mod sections;
 mod session;
@@ -74,6 +75,7 @@ use menus::*;
 use pages::*;
 use panel::*;
 use progress::*;
+use question::*;
 use saved::*;
 use sections::*;
 use session::*;
@@ -99,6 +101,7 @@ pub const CSS: &str = concat!(
     include_str!("../style/glossary.css"),
     include_str!("../style/workspace.css"),
     include_str!("../style/er.css"),
+    include_str!("../style/question.css"),
 );
 
 /// What the right side shows: the Product page of a product, by its name, the first for an empty name; an item by its key, `shop:UC-3`;
@@ -180,7 +183,10 @@ fn feature_key(model: &Model, feature: usize) -> String {
 #[serde(rename_all = "lowercase")]
 pub enum Tab {
     Todo,
+    /// Format errors: what `uspecs.py` reports wrong in the files
     Problems,
+    /// Code issues: the issues of the projects
+    Issues,
     Output,
 }
 

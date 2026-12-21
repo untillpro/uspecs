@@ -12,7 +12,7 @@ The page of the model of a Context, or of the product, where the analyst reads w
 ### A model
 
 ```html
-<win-frame hub="shop" questions="1" problems="0" stats="1 product · 42 items · 1 deliverable · 2 projects · 2 rules · 0 problems · 1 TODO">
+<win-frame hub="shop" questions="1" problems="0" stats="1 product · 42 items · 1 deliverable · 2 projects · 2 rules · 0 problems · 1 open question">
   <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
   <win-spec-tree hub="shop" selected="Model" closed="Library; Deliverables; Projects" rows="0 | section | Products | | 1; 1 | PRD | shop | | 42 | v; 2 | > | Goals and non-goals | |; 2 | v | Contexts | |; 3 | v | sales | |; 4 | v | Model | | 8; 5 | E | Cart | | approved | v; 6 | E | CartLine | | approved | -; 5 | VO | Money | | approved | -; 5 | E | Order | | approved | v; 6 | E | OrderLine | | approved | v; 7 | VO | OrderOption | | approved | -; 5 | EN | OrderStatus | | approved | -; 5 | E | Table | | approved | -; 4 | > | Use cases | |; 3 | > | guests | |; 3 | > | menu | |; 3 | > | payment | |; 2 | > | Design | |; 0 | section | Library | | 2; 0 | section | Deliverables | | 1; 0 | section | Projects | | 2"></win-spec-tree>
@@ -28,7 +28,7 @@ The page of the model of a Context, or of the product, where the analyst reads w
 ### Filtered
 
 ```html
-<win-frame hub="shop" questions="1" problems="0" stats="1 product · 42 items · 1 deliverable · 2 projects · 2 rules · 0 problems · 1 TODO">
+<win-frame hub="shop" questions="1" problems="0" stats="1 product · 42 items · 1 deliverable · 2 projects · 2 rules · 0 problems · 1 open question">
   <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
   <win-spec-tree hub="shop" selected="Model" closed="Library; Deliverables; Projects" rows="0 | section | Products | | 1; 1 | PRD | shop | | 42 | v; 2 | > | Goals and non-goals | |; 2 | v | Contexts | |; 3 | v | sales | |; 4 | v | Model | | 8; 5 | E | Cart | | approved | v; 6 | E | CartLine | | approved | -; 5 | VO | Money | | approved | -; 5 | E | Order | | approved | v; 6 | E | OrderLine | | approved | v; 7 | VO | OrderOption | | approved | -; 5 | EN | OrderStatus | | approved | -; 5 | E | Table | | approved | -; 4 | > | Use cases | |; 3 | > | guests | |; 3 | > | menu | |; 3 | > | payment | |; 2 | > | Design | |; 0 | section | Library | | 2; 0 | section | Deliverables | | 1; 0 | section | Projects | | 2"></win-spec-tree>
@@ -44,7 +44,7 @@ The page of the model of a Context, or of the product, where the analyst reads w
 ### In its window
 
 ```html
-<win-frame hub="shop" questions="1" problems="0" stats="1 product · 42 items · 1 deliverable · 2 projects · 2 rules · 0 problems · 1 TODO">
+<win-frame hub="shop" questions="1" problems="0" stats="1 product · 42 items · 1 deliverable · 2 projects · 2 rules · 0 problems · 1 open question">
   <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
   <win-spec-tree hub="shop" selected="Model" closed="Library; Deliverables; Projects" rows="0 | section | Products | | 1; 1 | PRD | shop | | 42 | v; 2 | > | Goals and non-goals | |; 2 | v | Contexts | |; 3 | v | sales | |; 4 | v | Model | | 8; 5 | E | Cart | | approved | v; 6 | E | CartLine | | approved | -; 5 | VO | Money | | approved | -; 5 | E | Order | | approved | v; 6 | E | OrderLine | | approved | v; 7 | VO | OrderOption | | approved | -; 5 | EN | OrderStatus | | approved | -; 5 | E | Table | | approved | -; 4 | > | Use cases | |; 3 | > | guests | |; 3 | > | menu | |; 3 | > | payment | |; 2 | > | Design | |; 0 | section | Library | | 2; 0 | section | Deliverables | | 1; 0 | section | Projects | | 2"></win-spec-tree>

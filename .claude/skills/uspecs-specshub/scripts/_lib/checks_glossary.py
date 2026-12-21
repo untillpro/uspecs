@@ -7,8 +7,8 @@ from functools import cached_property
 from pathlib import Path
 
 from .checks_scopes import ScopeChecks
-from .format import GLOSSARY, GLOSSARY_PRODUCT, GLOSSARY_TITLE, LANGUAGE, WHO
-from .items import Item, field_value, kind_fault
+from .format import GLOSSARY, GLOSSARY_PRODUCT, GLOSSARY_TITLE, LANGUAGE
+from .items import Item, field_value
 from .md import Doc, parse_doc
 
 
@@ -79,13 +79,6 @@ class GlossaryChecks(ScopeChecks):
             item: Item | None = defined.get(key) or defined.get(key.removesuffix("s"))
             if item is not None:
                 self.error(doc.path, term.line, "Term-BR-2", f"the term {term.name} names [`{item.qid}`], which the model defines; the glossary holds the terms that the model does not define")
-            for text in term.todos:
-                who: re.Match[str] | None = WHO.match(text)
-                answers: Item | None = self.resolve(who.group(1)) if who is not None else None
-                if answers is None or answers.kind != "Stakeholder":
-                    self.error(doc.path, term.line, "BR-23", f"a `// TODO` names the Stakeholder who answers it, as `// TODO([Stakeholder]): <kind>: question?`; the term {term.name} has `// TODO: {text[:50]}`")
-                if (fault := kind_fault(text)) is not None:
-                    self.error(doc.path, term.line, "BR-23", f"a `// TODO` has the kind of its semantic problem, `// TODO([Stakeholder]): <kind>: question?`, and {fault}; the term {term.name} has `// TODO: {text[:50]}`")
 
     def check_taken_glossary(self, doc: Doc, line: int, target: str) -> None:
         """A glossary that takes the glossary of an ExternalSpec whole: its title, its description, and the link of that `glossary.md` alone,

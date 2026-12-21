@@ -255,13 +255,13 @@ pub(super) fn item_sections(model: &Model, state: State, index: usize) -> Elemen
     if !named_by.is_empty() {
         sections.push(Section::plain("sec-named-by", "Named by", named_by.len(), linked_by_table(model, state, named_by)));
     }
-    // The marks of the item and of its parts, the one last clicked in the panel marked
+    // The open questions of the item and of its parts, not their decisions, the one last clicked in the panel marked
     let focus = state.todo_focus.read().clone();
-    let mut todos: Vec<(usize, String, bool)> = Vec::new();
+    let mut todos: Vec<(usize, usize, bool)> = Vec::new();
     for &part in &own {
-        for (n, todo) in model.items[part].todos.iter().enumerate() {
+        for (n, _) in model.items[part].questions.iter().enumerate().filter(|(_, question)| !question.decided()) {
             let focused = focus.as_ref().is_some_and(|(key, m)| *key == key_of(model, part) && *m == n);
-            todos.push((part, todo.text.clone(), focused));
+            todos.push((part, n, focused));
         }
     }
     if !todos.is_empty() {
@@ -270,7 +270,7 @@ pub(super) fn item_sections(model: &Model, state: State, index: usize) -> Elemen
     let problems: Vec<usize> = (0..model.problems.len()).filter(|&position| model.problem_items[position].is_some_and(|owner| own.contains(&owner))).collect();
     if !problems.is_empty() {
         // `problems`, as a problem picked in the panel scrolls to it
-        sections.push(Section::plain("problems", "Problems", problems.len(), problems_list(model, state, &problems)));
+        sections.push(Section::plain("problems", "Format errors", problems.len(), problems_list(model, state, &problems)));
     }
     sections_view(state, &page, sections)
 }

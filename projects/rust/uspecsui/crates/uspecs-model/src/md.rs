@@ -4,13 +4,16 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
+use crate::question::{opens_question, questions_in, Question};
+
 fn re(pattern: &str) -> Regex {
     Regex::new(pattern).expect("a valid pattern")
 }
 
 pub static HEADING: LazyLock<Regex> = LazyLock::new(|| re(r"^(#{1,6})\s+(.*?)\s*$"));
 pub static DEFINITION: LazyLock<Regex> = LazyLock::new(|| re(r"^\[([^\]]+)\]:\s+(\S+)$"));
-// A label, then a check that no `(`, `[`, or `:` follows it, which the regex crate cannot look ahead for; see `labels`
+// A label, then a check that it does not start with `!`, as the alert of an open question, `[!WARNING]`, and that no `(`, `[`, or `:`
+// follows it, which the regex crate cannot look ahead for; see `labels`
 static LABEL: LazyLock<Regex> = LazyLock::new(|| re(r"\[(`[^`\]]+`|[^\]\[`]+)\]"));
 pub static INLINE_LINK: LazyLock<Regex> = LazyLock::new(|| re(r"\[([^\]]*)\]\(([^)\s]+)\)"));
 pub static TRAILING_LINKS: LazyLock<Regex> = LazyLock::new(|| re(r"^(.*?) \((\[[^\]]+\](?:, \[[^\]]+\])*)\)$"));
@@ -64,7 +67,7 @@ pub struct Bullet {
     pub children: Vec<Bullet>,
 }
 
-/// The labels of the links in a text, e.g. `G-1` and `` `Bill` ``, as `\[(...)\](?![(\[:])` finds them.
+/// The labels of the links in a text, e.g. `G-1` and `` `Bill` ``, as `\[(?!!)(...)\](?![(\[:])` finds them.
 pub fn labels(text: &str) -> Vec<&str> {
     label_spans(text).into_iter().map(|(_, _, label)| label).collect()
 }
@@ -75,10 +78,11 @@ pub fn label_spans(text: &str) -> Vec<(usize, usize, &str)> {
     let mut pos = 0;
     while let Some(caps) = LABEL.captures_at(text, pos) {
         let whole = caps.get(0).expect("group 0");
-        if matches!(text[whole.end()..].chars().next(), Some('(' | '[' | ':')) {
+        let label = caps.get(1).expect("group 1").as_str();
+        if label.starts_with('!') || matches!(text[whole.end()..].chars().next(), Some('(' | '[' | ':')) {
             pos = whole.start() + 1;
         } else {
-            found.push((whole.start(), whole.end(), caps.get(1).expect("group 1").as_str()));
+            found.push((whole.start(), whole.end(), label));
             pos = whole.end();
         }
     }
@@ -256,7 +260,8 @@ pub fn item_head(lines: &[String], section: &Section) -> (String, Vec<Bullet>, u
 
 /// A block of the body of an item, its text as written, which the page draws by `segments`: a paragraph, on one line; a list, of bullets
 /// or numbered; a table, its header row, if it has one, and its rows, a text per cell; a fenced block of code, with the words after its
-/// opening fence, and its lines; or a quote, with the blocks within it.
+/// opening fence, and its lines; a quote, with the blocks within it; or an open question or a decision, an alert at the top level, as
+/// `uspecs.py` reads it, its line counted from the first line of the blocks.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Block {
     Paragraph(String),
@@ -264,6 +269,7 @@ pub enum Block {
     Table { head: Vec<String>, rows: Vec<Vec<String>> },
     Code { info: String, lines: Vec<String> },
     Quote(Vec<Block>),
+    Question(Question),
 }
 
 /// An entry of a list: its text, on one line, and what is indented under it, such as a list within it.
@@ -290,6 +296,11 @@ fn opens_block(line: &str) -> bool {
 /// The blocks of the lines of a body, as GitHub draws them, but its link definitions, which it does not draw, and its fences: only
 /// those of three backticks, as `prose` knows them.
 pub fn blocks(lines: &[String]) -> Vec<Block> {
+    blocks_at(lines, true)
+}
+
+/// The blocks of lines, at the top level of a body, where an alert is an open question, or within a list or a quote, where it is a quote.
+fn blocks_at(lines: &[String], top: bool) -> Vec<Block> {
     let mut found = Vec::new();
     let mut index = 0;
     while index < lines.len() {
@@ -305,10 +316,15 @@ pub fn blocks(lines: &[String]) -> Vec<Block> {
             let end = lines[index..].iter().position(|line| !line.trim_start().starts_with('|')).map_or(lines.len(), |at| index + at);
             found.push(table(&lines[index..end]));
             index = end;
+        } else if top && opens_question(&lines[index..]) {
+            // An open question or a decision, its lines while they start with `>`, as `uspecs.py` reads them
+            let end = lines[index..].iter().position(|line| !line.starts_with('>')).map_or(lines.len(), |at| index + at);
+            found.extend(questions_in(&lines[index..end], index + 1).into_iter().map(Block::Question));
+            index = end;
         } else if trimmed.starts_with('>') {
             let end = lines[index..].iter().position(|line| !line.trim_start().starts_with('>')).map_or(lines.len(), |at| index + at);
             let inner: Vec<String> = lines[index..end].iter().map(|line| unquote(line).to_string()).collect();
-            found.push(Block::Quote(blocks(&inner)));
+            found.push(Block::Quote(blocks_at(&inner, false)));
             index = end;
         } else if LIST_ITEM.is_match(line) {
             let (list, end) = list(lines, index);
@@ -409,7 +425,7 @@ fn list(lines: &[String], start: usize) -> (Block, usize) {
         }
         let cut = under.iter().filter(|line| !line.trim().is_empty()).map(|line| indent(line)).min().unwrap_or(0);
         let dedented: Vec<String> = under.iter().map(|line| dedent(line, cut)).collect();
-        items.push(ListItem { text, children: blocks(&dedented) });
+        items.push(ListItem { text, children: blocks_at(&dedented, false) });
         // A blank line between two entries of the list keeps it open
         if index < lines.len() && lines[index].trim().is_empty() {
             let next = lines[index..].iter().position(|line| !line.trim().is_empty()).map(|at| index + at);
@@ -456,6 +472,7 @@ mod tests {
     #[test]
     fn labels_skip_inline_links_and_definitions() {
         assert_eq!(labels("[G-1], [`Bill`] and [text](x.md) [a][b] [UC-7]: x"), vec!["G-1", "`Bill`", "b"]);
+        assert_eq!(labels("> [!WARNING] [Maxim]"), vec!["Maxim"]);
     }
 
     #[test]

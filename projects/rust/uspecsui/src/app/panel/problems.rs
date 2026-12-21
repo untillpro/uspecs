@@ -1,4 +1,5 @@
-//! The tab of the problems of the panel: those of `hub.yml`, then of every product, then of the Library, the deliverables, and the projects.
+//! The tab Format errors of the panel, the problems that `uspecs.py` reports in the files: those of `hub.yml`, then of every product, then of
+//! the Library, the deliverables, and the projects.
 
 use super::*;
 
@@ -19,7 +20,7 @@ pub(in crate::app) fn problem_count(state: State, count: usize, spec: &str) -> E
     rsx! {
         span {
             class: "sh-count danger mark",
-            title: "{count} problems: a click lists them in the panel",
+            title: "{count} format errors: a click lists them in the panel",
             onclick: move |event| {
                 event.stop_propagation();
                 show_in_panel(state, Tab::Problems, &spec);
@@ -91,7 +92,7 @@ pub(super) fn problems_panel(hub: &Hub, state: State) -> Element {
     let mut text_signal = state.problem_text;
     rsx! {
         div { class: "panel-bar",
-            span { class: "panel-title", "Problems" }
+            span { class: "panel-title", "Format errors" }
             span { class: "sh-count", title: "of all of the hub", "{shown_count} of {total}" }
             span { class: "panel-label", "what is wrong in the files, as uspecs.py reports it: links, the places of the format, unique IDs" }
             input {

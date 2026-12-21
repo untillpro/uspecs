@@ -202,8 +202,9 @@ pub fn read_workspace(root: &Path) -> Option<Workspace> {
     }
     projects.sort_by(|a, b| a.name.cmp(&b.name));
     let name = root.file_name().map_or_else(String::new, |name| name.to_string_lossy().into_owned());
-    let mut workspace = Workspace { root: root.to_path_buf(), name, config, library, deliverables, projects, marks: Vec::new(), problems: Vec::new() };
+    let mut workspace = Workspace { root: root.to_path_buf(), name, config, library, deliverables, projects, marks: Vec::new(), issues: Vec::new(), problems: Vec::new() };
     workspace.marks = marks(&workspace);
+    workspace.issues = code_issues(&workspace);
     Some(workspace)
 }
 

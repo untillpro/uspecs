@@ -237,7 +237,8 @@ impl Worksets {
     }
 }
 
-/// The panel at the bottom: the tab it is open on, if any, and its filters.
+/// The panel at the bottom: the tab it is open on, if any, and its filters; a `by_severity` of an older state is ignored, as the open
+/// questions are always listed by their severity.
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
 #[serde(default)]
 pub struct Panel {
@@ -245,6 +246,7 @@ pub struct Panel {
     pub who: Option<String>,
     pub todo_text: String,
     pub problem_text: String,
+    pub issue_text: String,
 }
 
 impl Saved {

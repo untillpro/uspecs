@@ -12,16 +12,18 @@ import re
 import subprocess
 from pathlib import Path
 
-from .format import ANATOMY_FOLDER, COVERAGE, INDEX_NAMES, PROPOSALS_FOLDER, VIEWER_CSS, VIEWER_JS, index_name
+from .format import ANATOMY_FOLDER, COVERAGE, INDEX_NAMES, LIBRARY_ORIGINS, PROPOSALS_FOLDER, VIEWER_CSS, VIEWER_JS, index_name
 from .generated import GITATTRIBUTES, MARK, repository_of
 from .library import RULES_SECTION, rule_set_at
 from .migrate_design import NOTES, migrate_design, move, remove
+from .issues import migrate_issues
+from .questions import migrate_folder
 from .workspace import HUB_FOLDER, HUB_YML, OLD_HUB_FOLDER, OLD_HUB_YML, library_of
 
 # A link of Markdown, inline, `[label](target)`, or a definition, `[label]: target`
 LINK_TARGET: re.Pattern[str] = re.compile(r"(\]\(|\]: )([^)\s]+)")
 # The versions that the migration raises, and the line that names it, in `.specshub/hub.yml` and in the frontmatter of a product
-FROM_VERSIONS: tuple[str, ...] = ("0.20", "0.21", "0.22", "0.23", "0.24", "0.25", "0.26", "0.27", "0.28", "0.29", "0.30", "0.31", "0.32", "0.33")
+FROM_VERSIONS: tuple[str, ...] = ("0.20", "0.21", "0.22", "0.23", "0.24", "0.25", "0.26", "0.27", "0.28", "0.29", "0.30", "0.31", "0.32", "0.33", "0.34")
 VERSION_LINE: re.Pattern[str] = re.compile(rf'^(specshub:\s*)"?(?:{"|".join(re.escape(version) for version in FROM_VERSIONS)})"?\s*$', re.MULTILINE)
 # A line of `.gitattributes` that marks a copy of the viewer in its folder before 0.24, `<name>/.specshub/anatomy.js`, as generated (BR-31)
 OLD_VIEWER_LINE: re.Pattern[str] = re.compile(rf'^("?)(/.*/){re.escape(HUB_FOLDER)}/({re.escape(VIEWER_CSS)}|{re.escape(VIEWER_JS)})("? {re.escape(MARK)})$')
@@ -331,6 +333,47 @@ def ignored_hub_note(root: Path) -> None:
         NOTES.append(f".gitignore names {OLD_HUB_FOLDER}/, the folder of a hub before 0.24: name {HUB_FOLDER}/ in its place, and {ANATOMY_FOLDER}/, the folder of the viewer of the anatomy, where it names {HUB_FOLDER}/ for it")
 
 
+def before_questions(file: Path) -> bool:
+    """Whether a file names a version of before 0.35 in its `specshub:` line, whose `// TODO` marks are not migrated yet."""
+    found: re.Match[str] | None = re.search(r'^specshub:\s*"?0\.(\d+)"?\s*$', file.read_text(encoding="utf-8"), re.MULTILINE) if file.is_file() else None
+    return found is not None and int(found.group(1)) < 35
+
+
+def migrate_marks(root: Path, folders: list[Path], indexes: list[Path], config: Path | None) -> int:
+    """The `// TODO` marks of each product of before 0.35, by the frontmatter of its root index, and of each project of a hub of before 0.35,
+    written as open questions, numbered in each; the marks of an issue, which are no open questions, stay; how many marks."""
+    marks: int = 0
+    for index in indexes:
+        if before_questions(index):
+            marks += migrate_folder(index.parent, {"issues"})[1]
+    if config is not None and before_questions(config):
+        for top in folders:
+            for spec in sorted(top.glob("*/*.md")):
+                if spec.stem == spec.parent.name and not is_product_index(spec.parent / index_name()):
+                    marks += migrate_folder(spec.parent, {"issues"})[1]
+    return marks
+
+
+def migrate_project_issues(root: Path, folders: list[Path], skip: set[Path]) -> int:
+    """The issues of before 0.35 of every project, whose body starts with `// TODO(<who>):`, written in the form of 0.35 and renamed
+    `I-<n>.md`, with the links of the hub that name them; how many issues."""
+    people: set[str] = {path.stem for top in folders for path in (top / LIBRARY_ORIGINS).glob("*.md") if not path.name.startswith("_")}
+    renamed: dict[Path, Path] = {}
+    for top in folders:
+        for spec in sorted(top.glob("*/*.md")):
+            if spec.stem == spec.parent.name and not is_product_index(spec.parent / index_name()):
+                renamed |= migrate_issues(spec.parent, people)
+    if renamed:
+        rewrite_links(root, skip, renamed)
+        NOTES.append(f"{len(renamed)} issue(s) written as `I-<n>.md` of each project, the fields in an alert of severity `medium`, which their owners set, and the owner a Stakeholder of the Library where the mark named one; the links of the hub to them rewritten, those from outside it are not")
+    return len(renamed)
+
+
+def is_product_index(index: Path) -> bool:
+    """Whether an index is the root of a product specification: its frontmatter names the version."""
+    return index.is_file() and re.search(r"^specshub:", index.read_text(encoding="utf-8"), re.MULTILINE) is not None
+
+
 def migrate(root: Path, folders: list[Path], skip: set[Path], config: Path | None, version: str) -> tuple[int, int, int, int, int, int, int]:
     """Rename the indexes of the folders of the specifications, rewrite the links under the root that name them, raise the version in the
     indexes renamed and in `hub.yml`, put the rules of the files of rule sets under `## Rules`, move the `ds` of the shells into `design/_index.md`,
@@ -344,6 +387,11 @@ def migrate(root: Path, folders: list[Path], skip: set[Path], config: Path | Non
         Path(current) / index_name() for top in folders if top.is_dir() for current, _, files in os.walk(top)
         if index_name() in files and not any(part.startswith(".") for part in Path(current).relative_to(top).parts)
     ]
+    # The marks of before 0.35, read while the versions are not raised yet
+    questions: int = migrate_marks(root, folders, indexes, config)
+    if questions:
+        NOTES.append(f"{questions} `// TODO` mark(s) written as open questions, `Q-<n>` of each product and project, of severity `medium`, which their owners set; a quote and a problem where the mark gave them, a `todo:` for each missing")
+    migrate_project_issues(root, folders, skip)
     versions: int = raise_version([*([config] if config else []), *indexes], version)
     rules: int = add_rules_sections(folders)
     systems: int = move_design_systems(folders)

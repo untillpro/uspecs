@@ -220,11 +220,11 @@ fn print_list(model: &Model) {
         println!("problem: {}:{}: {}: {}", problem.file, problem.line, problem.rule, problem.message);
     }
     println!(
-        "{} items, {} links, {} problems, {} // TODO; {} files read in {:.0} ms",
+        "{} items, {} links, {} problems, {} open questions; {} files read in {:.0} ms",
         model.items.len(),
         model.links.len(),
         model.problems.len(),
-        model.todo_count(),
+        model.open_questions(),
         model.stats.files,
         model.stats.millis
     );

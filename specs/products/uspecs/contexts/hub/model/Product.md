@@ -11,9 +11,9 @@ A specification in a folder of a hub, read into its model: a folder whose `_inde
   - specshub?: string(20), the version of SpecsHub that it is written in, as the frontmatter of its `README.md` names it, e.g. `0.14`
   - items*: [`Item`]
   - groups*: [`Group`], its collections, its topics, and its Contexts
-  - problems*: [`Problem`]
+  - problems*: [`FormatError`]
 
 [`Hub`]: Hub.md
 [`Item`]: Item.md
 [`Group`]: Group.md
-[`Problem`]: Problem.md
+[`FormatError`]: FormatError.md

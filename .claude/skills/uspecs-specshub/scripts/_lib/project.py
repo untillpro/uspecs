@@ -11,6 +11,7 @@ from pathlib import Path
 from .crash import Crashes
 from .flows import MAX_LABEL_ITEMS, arrows, flowchart, foundations, label_items
 from .format import FOUNDATION
+from .issues import ISSUE_FILE, ISSUE_TITLE, RULE as ISSUE_RULE, read_head
 from .md import Bullet, Doc, Section, first_paragraph, parse_bullets, parse_doc, prose
 
 KEBAB: re.Pattern[str] = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -21,13 +22,10 @@ PROJECT_BULLETS: list[str] = ["root", "read_at", "stack", "owner", "part_owners"
 # The commit that a project was read at, `read_at`, short or full, transitional, see drift.py
 COMMIT: re.Pattern[str] = re.compile(r"[0-9a-f]{7,64}")
 PROJECT_REQUIRED: frozenset[str] = frozenset({"root", "stack", "owner"})
-ISSUE_BULLETS: list[str] = ["path", "subsystem", "consequence"]
-ISSUE_REQUIRED: frozenset[str] = frozenset({"path", "consequence"})
 # A line of components, subsystems, or uses: its name, linked or not, its paths in backticks, `(external)`, then what it is
 ENTRY: re.Pattern[str] = re.compile(r"(?P<head>\[[^\]]+\]\([^)\s]+\)|[^,:`\[\]]+?)(?P<paths>(?:, `[^`]+`)*)(?P<external> \(external\))?: (?P<what>.+)")
 LINK: re.Pattern[str] = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
 FIELD: re.Pattern[str] = re.compile(r"([a-z_]+): ?(.*)")
-TODO_MARK: re.Pattern[str] = re.compile(r"// TODO\([^)]+\): \S.*")
 GLOB_CHARS: re.Pattern[str] = re.compile(r"[*?\[]")
 # A node of a flowchart: its ID, then its shape and label, then its class
 # A line of `## Requires`: the tool, the command that `uspecs.py run` looks for, then what it is for
@@ -109,11 +107,12 @@ class Check:
 
 @dataclass
 class Issue:
-    """A file of `issues/`, with its bullets."""
+    """A file of `issues/`, `I-<n>.md`, with the fields of its alert, and its ID, empty when its title has none."""
 
     file: Path
     doc: Doc
     bullets: dict[str, Bullet]
+    id: str = ""
 
 
 def backticked(text: str) -> list[str]:
@@ -386,32 +385,22 @@ class Project:
         doc: Doc = parse_doc(file)
         title: Section | None = doc.sections[0] if doc.sections and doc.sections[0].level == 1 else None
         if title is None:
-            self.error(file, 1, "ProjectSpecification-BR-1", "an issue starts with its title, `# <what is wrong>`")
+            self.error(file, 1, "ProjectSpecification-BR-1", "an issue starts with its title, `# I-<n>: <what is wrong>`")
             return Issue(file, doc, {})
-        index: int = title.start
-        while index < title.end and not doc.lines[index].strip():
-            index += 1
-        if index >= title.end or not TODO_MARK.fullmatch(doc.lines[index].strip()):
-            self.error(file, index + 1 if index < title.end else title.line, "Issue-BR-1", "the body of an issue starts with `// TODO(<who>): <what would fix it>`")
-        else:
-            index += 1
-        marks: int = sum(line.count("// TODO") for _, line in prose(doc.lines))
-        if marks > 1:
-            self.error(file, title.line, "Issue-BR-1", f"an issue carries one `// TODO`, and this one {marks}")
-        while index < title.end and not doc.lines[index].strip():
-            index += 1
-        found: dict[str, Bullet] = {}
-        if index < title.end and doc.lines[index].startswith("- "):
-            listed, _ = parse_bullets(doc.lines, index, title.end)
-            for bullet in listed:
-                match = FIELD.fullmatch(bullet.text)
-                if match is None or match.group(1) not in ISSUE_BULLETS:
-                    self.error(file, bullet.line, "Issue-BR-1", f"a bullet of an issue is one of {', '.join(ISSUE_BULLETS)}: {bullet.text}")
-                else:
-                    found[match.group(1)] = bullet
-        for name in [name for name in ISSUE_BULLETS if name in ISSUE_REQUIRED and name not in found]:
-            self.error(file, title.line, "Issue-BR-1", f"no `- {name}:`")
-        return Issue(file, doc, found)
+        heading: re.Match[str] | None = ISSUE_TITLE.fullmatch(doc.lines[title.line - 1].strip())
+        issue_id: str = heading.group(1) if heading is not None else ""
+        if heading is None:
+            self.error(file, title.line, ISSUE_RULE, "an issue is titled by its ID and what is wrong, `# I-<n>: <what is wrong>`, its ID reserved by `uspecs.py reserve <project> I`")
+        elif file.name != f"{issue_id}.md":
+            self.error(file, title.line, ISSUE_RULE, f"the file of an issue is named by its ID, `{issue_id}.md`")
+        head = read_head(doc.lines, title.start, title.end)
+        for line, message in head.faults:
+            self.error(file, line, ISSUE_RULE, message)
+        if head.alert is not None:
+            for index, line in prose(doc.lines):
+                if "// TODO" in line:
+                    self.error(file, index + 1, ISSUE_RULE, "an issue has no `// TODO`: what would fix it is its field `fix`")
+        return Issue(file, doc, head.fields, issue_id)
 
     # --- checks
 
@@ -436,7 +425,9 @@ class Project:
                 continue
             if path.is_dir() and path.name in ("subsystems", "issues"):
                 for inner in sorted(path.iterdir()):
-                    if inner.suffix != ".md" or not KEBAB.fullmatch(inner.stem):
+                    if path.name == "issues" and not ISSUE_FILE.fullmatch(inner.name):
+                        self.error(inner, 1, "ProjectSpecification-BR-1", "`issues/` holds files `I-<n>.md`, an issue each, by its ID")
+                    elif path.name == "subsystems" and (inner.suffix != ".md" or not KEBAB.fullmatch(inner.stem)):
                         self.error(inner, 1, "ProjectSpecification-BR-1", f"`{path.name}/` holds files `<ID>.md`, the ID in kebab-case")
                     elif inner.resolve() not in linked:
                         whose: str = "the `## Subsystems` of its parent" if path.name == "subsystems" else "`## Issues` of the project"

@@ -134,6 +134,11 @@ table.panel-table tr {
   cursor: pointer;
 }
 
+/* Where, the specification of a line, kept on one line, as its ID is, the two its key */
+table.panel-table td.where {
+  white-space: nowrap;
+}
+
 table.panel-table tr:hover td {
   background: var(--hover);
 }

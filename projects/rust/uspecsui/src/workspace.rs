@@ -10,12 +10,14 @@ use std::sync::Arc;
 
 use uspecs_model::hub_config;
 
+mod issues;
 mod marks;
 mod owners;
 mod problems;
 mod reader;
 mod scope;
 
+pub use issues::*;
 pub use marks::*;
 pub use owners::*;
 pub use problems::*;
@@ -397,6 +399,8 @@ pub struct Workspace {
     pub projects: Vec<Project>,
     /// The open questions of all of it.
     pub marks: Vec<Mark>,
+    /// The issues of its projects, which are no open questions.
+    pub issues: Vec<CodeIssue>,
     /// Its problems, but those of its products, once it is checked.
     pub problems: Vec<HubProblem>,
 }

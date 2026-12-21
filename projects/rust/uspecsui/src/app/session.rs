@@ -75,11 +75,12 @@ pub(super) struct State {
     pub(super) expanded: Signal<HashSet<String>>,
     /// The panel at the bottom, open on a tab, or closed.
     pub(super) panel: Signal<Option<Tab>>,
-    /// The filters of the panel: who answers the open questions, an empty name for none, and the texts of its two tabs.
+    /// The filters of the panel: who answers the open questions, an empty name for none, and the texts of its tabs of lines.
     pub(super) todo_who: Signal<Option<String>>,
     pub(super) todo_text: Signal<String>,
     pub(super) problem_text: Signal<String>,
-    /// The `// TODO` mark last clicked in the panel: the qualified ID of the item that holds it, and its place among its marks.
+    pub(super) issue_text: Signal<String>,
+    /// The open question last clicked in the panel: the key of the item, or of the term, that holds it, and its place among its questions.
     pub(super) todo_focus: Signal<Option<(String, usize)>>,
     /// The place of the glossary that an inline link opened last: the glossary of its product, then the anchor of a term or of a section,
     /// e.g. `shop:glossary#course`.

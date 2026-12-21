@@ -10,7 +10,7 @@ The page of a Feature, a file of Scenarios, where the analyst reads them in the 
 ## Drawing
 
 ```html
-<win-frame hub="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 TODO · 31 files, 31 read in 12 ms">
+<win-frame hub="shop" questions="1" problems="0" stats="42 items · 0 problems · 1 open question · 31 files, 31 read in 12 ms">
   <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
   <win-spec-tree hub="shop" selected="Place an order" closed="Library; Deliverables; Projects" rows="0 | section | Products | | 1; 1 | PRD | shop | | 42 | v | 1/0; 2 | > | Goals and non-goals | | 2; 2 | v | Contexts | | 24; 3 | CTX | sales | | 14 | v; 4 | > | Model | | 6; 4 | > | Use cases | | 2; 4 | v | Verification | | 6; 5 | FT | Place an order | | 4 | v; 6 | SC | SC-1 | A guest places an order | approved implemented; 6 | SC | SC-2 | An article sells out while the guest orders | approved verified; 6 | SC | SC-3 | The guest changes the order | approved implemented; 6 | SC | SC-4 | The kitchen does not take the order | approved open; 5 | FT | Pay the order | | 2 | >; 3 | CTX | payment | | 10 | >; 2 | > | Design | | 6; 0 | section | Library | | 0; 0 | section | Deliverables | | 1; 0 | section | Projects | | 1"></win-spec-tree>

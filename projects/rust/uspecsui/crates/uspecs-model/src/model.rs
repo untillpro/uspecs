@@ -4,7 +4,8 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 use crate::design::Design;
-use crate::md::{folder_of, joined, Block, Bullet, TodoMark};
+use crate::md::{folder_of, joined, Block, Bullet};
+use crate::question::Question;
 use crate::progress::{GoalProgress, UseCaseProgress};
 use crate::relations::Reference;
 
@@ -189,7 +190,8 @@ pub struct Item {
     pub fields: Vec<Field>,
     /// The labels it names as its upstreams, each with its line.
     pub upstreams: Vec<(String, usize)>,
-    pub todos: Vec<TodoMark>,
+    /// Its open questions and decisions, in its lines, and its `// TODO` marks of before 0.35, in the order of their lines.
+    pub questions: Vec<Question>,
     pub outcomes: Vec<Outcome>,
     /// The label of a path, e.g. `main` or `3a`, or of a step, e.g. `3` or `3a1`.
     pub label: String,
@@ -231,7 +233,7 @@ impl Item {
             path: None,
             fields: Vec::new(),
             upstreams: Vec::new(),
-            todos: Vec::new(),
+            questions: Vec::new(),
             outcomes: Vec::new(),
             label: String::new(),
             actor: None,
@@ -283,7 +285,7 @@ pub struct Product {
 }
 
 /// The version of the specification format that this parser reads, `specshub`, as the uspecs-specshub skill writes it.
-pub const SPECSHUB: &str = "0.34";
+pub const SPECSHUB: &str = "0.35";
 
 /// The index of every folder of a specification since 0.21, and before it, which the checker renames; both are read.
 pub const INDEX: &str = "_index.md";
@@ -340,7 +342,7 @@ pub struct Feature {
 }
 
 /// A term of the glossary, which is no item: its `###` heading, the `##` section it is under, the line and the anchor of its heading,
-/// the lines of its entry, and each `// TODO` mark in them.
+/// the lines of its entry, and its open questions and decisions in them, a `// TODO` mark of before 0.35 among them.
 #[derive(Clone, Debug)]
 pub struct Term {
     pub name: String,
@@ -348,7 +350,7 @@ pub struct Term {
     pub line: usize,
     pub anchor: String,
     pub entry: Vec<String>,
-    pub todos: Vec<TodoMark>,
+    pub questions: Vec<Question>,
 }
 
 /// The glossary, `glossary.md` beside the root `README.md`: the index of its file in `Model::files`, its terms, and its sections, each
@@ -583,9 +585,10 @@ impl Model {
         self.problems.iter().filter(move |problem| &problem.file == file && problem.line >= it.line && problem.line <= it.end)
     }
 
-    /// The open questions, the `// TODO` marks of the items and of the terms of the glossary, as `uspecs.py` counts them.
-    pub fn todo_count(&self) -> usize {
-        let terms: usize = self.glossary.as_ref().map_or(0, |glossary| glossary.terms.iter().map(|term| term.todos.len()).sum());
-        self.items.iter().map(|item| item.todos.len()).sum::<usize>() + terms
+    /// The open questions of the items and of the terms of the glossary, but the decisions, as `uspecs.py` counts them.
+    pub fn open_questions(&self) -> usize {
+        let open = |questions: &[Question]| questions.iter().filter(|question| !question.decided()).count();
+        let terms: usize = self.glossary.as_ref().map_or(0, |glossary| glossary.terms.iter().map(|term| open(&term.questions)).sum());
+        self.items.iter().map(|item| open(&item.questions)).sum::<usize>() + terms
     }
 }

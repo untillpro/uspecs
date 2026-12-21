@@ -1,11 +1,12 @@
 //! The body of an item on a small specification written by the test: the lines after its fields, up to the next item or `##` of its file,
 //! without its link definitions, as blocks; in a file of its own, in a rule of an element, in a UCRequirement, in a use case before its
-//! paths, and the rows of a Lookup; its `// TODO` marks are open questions of the item, as `uspecs.py` counts them.
+//! paths, and the rows of a Lookup; its open questions, alerts at the top level, are blocks of their own, and they and its `// TODO` marks of
+//! before 0.35 are open questions of the item, but its decisions, as `uspecs.py` counts them.
 
 use std::fs;
 use std::path::PathBuf;
 
-use uspecs_model::{Block, ListItem, Loader};
+use uspecs_model::{Block, ListItem, Loader, Severity};
 
 const FILES: [(&str, &str); 13] = [
     ("README.md", "---\nspecshub: 0.17\n---\n\n# Shop\n\nA small shop.\n\n- status: proposed\n"),
@@ -16,7 +17,7 @@ const FILES: [(&str, &str); 13] = [
     ),
     ("normative/R-1.md", "# R-1: Shared tips\n\nA tip is shared.\n\n- status: deferred\n\nLater. // TODO: evenly? Proposed: yes\n"),
     ("knowledge/README.md", "# Knowledge\n\nWhat the shop knows.\n"),
-    ("knowledge/KB-1.md", "# KB-1: Stock API\n\nThe stock is read live.\n\n- status: proposed\n\n> The stock comes from the store\n\n```json\n{ \"stock\": 3 }\n```\n"),
+    ("knowledge/KB-1.md", "# KB-1: Stock API\n\nThe stock is read live.\n\n- status: proposed\n\n> The stock comes from the store\n\n```json\n{ \"stock\": 3 }\n```\n\n> [!NOTE]\n> **Q-1**: is the stock live?\n> - decided_by: Maxim\n> - decided_on: 2026-12-01\n> - decision: yes\n"),
     ("contexts/README.md", "# Contexts\n\nThe areas of the shop.\n"),
     ("contexts/shop/README.md", "# shop\n\nSelling.\n\n- status: proposed\n"),
     ("contexts/shop/model/README.md", "# Model\n\nThe terms of selling.\n"),
@@ -31,7 +32,7 @@ const FILES: [(&str, &str); 13] = [
     ),
     (
         "contexts/shop/uc/UC-1.md",
-        "# UC-1: Pay an order\n\nThe customer pays.\n\n- status: proposed\n- precondition: The [`Order`] is open\n\nPaid by card only.\n\n## main\n\n1. System takes the payment\n\n- ending: success\n\n## Requirements\n\n### UC-1-R1: A receipt\n\nThe customer gets a receipt.\n\n- status: proposed\n\n- On screen: right away\n- Email: if asked\n\n[`Order`]: ../model/Order.md\n",
+        "# UC-1: Pay an order\n\nThe customer pays.\n\n- status: proposed\n- precondition: The [`Order`] is open\n\nPaid by card only.\n\n## main\n\n1. System takes the payment\n\n- ending: success\n\n> [!CAUTION]\n> **Q-2**: which cards?\n> - owner: Maxim\n> - kind: ambiguity\n> - severity: high\n> - problem: two readings:\n>   - every card\n>   - Visa alone\n>   - …\n\n## Requirements\n\n### UC-1-R1: A receipt\n\nThe customer gets a receipt.\n\n- status: proposed\n\n- On screen: right away\n- Email: if asked\n\n[`Order`]: ../model/Order.md\n",
     ),
 ];
 
@@ -72,11 +73,18 @@ fn bodies_of_items() {
 
     // A `// TODO` in a body is an open question of the item, and stays in its text, which the page marks
     assert_eq!(body("R-1"), [paragraph("Later. // TODO: evenly? Proposed: yes")]);
-    let todos: Vec<&str> = model.items[model.by_qid["R-1"]].todos.iter().map(|mark| mark.text.as_str()).collect();
-    assert_eq!(todos, ["evenly? Proposed: yes"]);
-    assert_eq!(model.todo_count(), 1);
+    let marks: Vec<(&str, Option<&str>)> = model.items[model.by_qid["R-1"]].questions.iter().map(|mark| (mark.text.as_str(), mark.proposed())).collect();
+    assert_eq!(marks, [("evenly?", Some("yes"))]);
 
-    assert_eq!(body("KB-1"), [Block::Quote(vec![paragraph("The stock comes from the store")]), Block::Code { info: "json".to_string(), lines: row(&["{ \"stock\": 3 }"]) }]);
+    // A quote stays a quote, and a decision is a block of its own, which no count of the open questions takes
+    let kb = body("KB-1");
+    assert_eq!(kb[..2], [Block::Quote(vec![paragraph("The stock comes from the store")]), Block::Code { info: "json".to_string(), lines: row(&["{ \"stock\": 3 }"]) }]);
+    assert!(matches!(&kb[2], Block::Question(decision) if decision.decided() && decision.id.as_deref() == Some("Q-1") && decision.field("decision") == Some("yes")));
+    // An open question after the steps of a path is of the path, with the readings of its ambiguity
+    let path = &model.items[model.by_qid["UC-1-main"]].questions;
+    assert_eq!(path.len(), 1);
+    assert_eq!((path[0].id.as_deref(), path[0].severity(), path[0].readings().len()), (Some("Q-2"), Some(Severity::High), 3));
+    assert_eq!(model.open_questions(), 2);
 
     // The body of an element ends at its `## Rules`, and that of a rule at the next rule
     assert_eq!(body("Order"), [paragraph("The body of the order.")]);

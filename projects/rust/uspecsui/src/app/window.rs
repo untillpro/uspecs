@@ -98,6 +98,7 @@ pub fn App() -> Element {
     let todo_who = use_signal(|| saved.panel.who.clone());
     let todo_text = use_signal(|| saved.panel.todo_text.clone());
     let problem_text = use_signal(|| saved.panel.problem_text.clone());
+    let issue_text = use_signal(|| saved.panel.issue_text.clone());
     let todo_focus = use_signal(|| None::<(String, usize)>);
     let glossary_at = use_signal(|| None::<String>);
     let er_filters = use_signal(HashMap::<String, String>::new);
@@ -155,6 +156,7 @@ pub fn App() -> Element {
         todo_who,
         todo_text,
         problem_text,
+        issue_text,
         todo_focus,
         glossary_at,
         er_filters,

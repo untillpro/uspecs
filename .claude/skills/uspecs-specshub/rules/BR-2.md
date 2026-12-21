@@ -1,8 +1,8 @@
-# BR-2: A proposed answer is in the mark
+# BR-2: A proposed answer is in the question
 
-A proposed answer follows the question in the same mark, after `Proposed:`, since a mark can end a step or a field.
+A proposed answer is the field `proposed` of its open question, its last, one answer, which whoever answers can take as it is.
 
 - checked_by: agent
 - when: proposing answers to open questions
-- violation: the proposal in a second mark, or in the body under the mark
-- fix: `// TODO([ProductManagement]): gap: does kitchen close also stop ordering in pickup mode? Proposed: yes, it stops pickup ordering too`
+- violation: the proposal in a second alert, in the text of the item, or in `problem`
+- fix: `> - proposed: yes, it stops pickup ordering too`, the last field of the question

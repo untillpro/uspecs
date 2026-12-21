@@ -142,9 +142,9 @@ An item is verified when every Scenario directly downstream of it passes, flagge
 
 A semantic problem is a problem with the meaning of a specification, not with its form: what it says is contradictory, unclear, or missing.
 
-SpecsHub handles four kinds, told apart by the statements at fault: two, a [contradiction](#contradiction); one, an [ambiguity](#ambiguity) or a [vagueness](#vagueness); none, a [gap](#gap). Each has its evidence, and what has no evidence is none of them. One that the sources do not settle is an open question that starts with its kind, `// TODO([JaneDoe]): gap: …` ([BR-32](rules/BR-32.md)).
+SpecsHub handles four kinds, told apart by the statements at fault: two, a [contradiction](#contradiction); one, an [ambiguity](#ambiguity) or a [vagueness](#vagueness); none, a [gap](#gap). Each has its evidence, and what has no evidence is none of them. One that the sources do not settle is an [open question](#open-question) of its kind ([BR-32](rules/BR-32.md)).
 
-SpecsHub does not handle two more, which take checking of facts, outside the specification: an [uncertainty](#uncertainty), and a [contradiction with a source](#contradiction-with-a-source) that the item does not state. They are semantic problems all the same: no check and no review looks for them, as neither reads the sources, no `// TODO` has them as its kind, and a specification that passes its check may hold them. Whoever writes a Normative item from a source states what it departs from ([Upstream-BR-4](metamodel/Upstream.md#upstream-br-4-a-contradiction-with-a-source-is-stated)), which is what keeps the second one out.
+SpecsHub does not handle two more, which take checking of facts, outside the specification: an [uncertainty](#uncertainty), and a [contradiction with a source](#contradiction-with-a-source) that the item does not state. They are semantic problems all the same: no check and no review looks for them, as neither reads the sources, no open question has them as its kind, and a specification that passes its check may hold them. Whoever writes a Normative item from a source states what it departs from ([Upstream-BR-4](metamodel/Upstream.md#upstream-br-4-a-contradiction-with-a-source-is-stated)), which is what keeps the second one out.
 
 Not a semantic problem: a behaviour stated twice in the same sense, which is removed ([BR-7](rules/BR-7.md)); a clear statement that the code does not do, which is not [implemented](#implemented); and what the MetaModel cannot express, a [gap of the model](#gap-of-the-model).
 
@@ -197,3 +197,20 @@ A statement of the specification and the source it names, which cannot both hold
 ### Gap of the model
 
 What the [MetaModel](#metamodel) cannot express, though the source says it: a fault of SpecsHub, not of the specification, noted in `.coverage.md`, see [Gaps of the model](guides/gaps.md). Always called by its full name.
+
+## Open questions
+
+### Open question
+
+A [semantic problem](#semantic-problem) that the sources do not settle, asked of whoever answers it: a GitHub alert in the item whose text its answer would change, its ID and the question on the first line, then its owner, kind, [severity](#severity), the quote of the specification it is about, the problem, and a proposed answer, if any ([BR-1](rules/BR-1.md), [BR-23](rules/BR-23.md)). It is named by an ID of the series `Q` of its product, e.g. `Q-12`, reserved as the IDs of items are, though it is no item: it has no file, no status, and no upstreams.
+
+- Example: `> [!WARNING]`, then `> **Q-2**: how is the tip of a table split between its waiters?`, then its fields
+- Not one: an [issue](metamodel/Issue.md) of a project, a problem of the code, which says what would fix it
+
+### Severity
+
+How much an open question holds back its item, or an [issue](metamodel/Issue.md) of a project harms, a `Severity` of the [enum types](metamodel/EnumTypes.md); of an open question: `high`, the item cannot be built until it is answered; `medium`, it can be built on a guess that may have to be redone; `low`, a detail that costs little to change. Its alert shows it: `[!CAUTION]` for `high`, `[!WARNING]` for the others.
+
+### Decision
+
+An open question answered: the text of its item is changed to the answer, and the question becomes a `[!NOTE]` under the same ID, with who decided it, when, and the decision, as the record of them ([BR-3](rules/BR-3.md)). A decision with no question before it gets no record, as the text of the item says it.

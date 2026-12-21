@@ -5,6 +5,7 @@
 //! with where they come from under its description, its sections with plain headings, as they name no context (Glossary-BR-3).
 
 use super::*;
+use uspecs_model::question::opens_question;
 use uspecs_model::{Glossary, Term};
 
 /// What `## Contents` of the root says of the glossary, as the checker writes it.
@@ -492,13 +493,16 @@ fn lowered(text: &str) -> String {
     chars.next().map_or_else(String::new, |first| first.to_lowercase().chain(chars).collect())
 }
 
-/// The lines of the entry of a term, a paragraph each, without the link definitions that end the file, which the last term would hold.
+/// The lines of the entry of a term, a paragraph each, without the link definitions that end the file, which the last term would hold,
+/// and without its open questions and decisions, the alerts that `term_view` draws as boxes.
 fn entry_lines(term: &Term) -> Vec<String> {
     let mut paragraphs: Vec<String> = Vec::new();
     let mut open = false;
-    for line in &term.entry {
+    let mut alert = false;
+    for (at, line) in term.entry.iter().enumerate() {
         let trimmed = line.trim();
-        if trimmed.is_empty() {
+        alert = if alert { trimmed.starts_with('>') } else { opens_question(&term.entry[at..]) };
+        if alert || trimmed.is_empty() {
             open = false;
         } else if !(trimmed.starts_with('[') && trimmed.contains("]: ")) {
             match paragraphs.last_mut() {

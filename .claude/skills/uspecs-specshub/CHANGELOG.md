@@ -2,6 +2,18 @@
 
 The versions of the specification format, `specshub`, that the skill writes, the newest first, each with what a specification has to do. The minor is raised for a new form that no specification breaks, the major for a change that makes specifications fail, once the format is at 1.0; before it, `0.x` raises the minor for both, and makes no promise.
 
+## 0.35
+
+- An open question is a GitHub alert in its item, no longer a `// TODO` mark, BR-1: `> [!CAUTION]` or `> [!WARNING]`, then `> **Q-12**: question?`, then its fields, a list, `owner`, `kind`, `severity`, `quote`, `problem`, and `proposed`, optional, BR-23, checked by the tool, partly; it stands at the top level of the file, after the section it is about, as GitHub draws no alert in a list
+- Its ID is of the new series `Q` of each product and project, reserved by `uspecs.py reserve <folder> Q`, which takes the folder of a project now, so that it can be linked and answered by its number, though it is no item
+- Its severity, of the new enum type `Severity`, says how much it holds back its item: `high`, its item cannot be built until it is answered, `[!CAUTION]`; `medium`, it can be built on a guess that may have to be redone, and `low`, a detail that costs little to change, `[!WARNING]`
+- `quote` gives the words of the specification that it is about, verbatim, two statements for a contradiction, each with its item, and the checker finds each in the item it names; `problem` says what is wrong with them, the readings of an ambiguity a sub-list of two or more, with a last item `…` when more are possible. A question with no quote or no problem is a `todo:` for now, until a later version requires them
+- A question answered becomes a decision under the same ID, BR-3: the item states the answer, and the question a `[!NOTE]` with `decided_by`, `decided_on`, and `decision`, the record of who decided and when, where there was none before
+- The overview lists the open questions with their IDs and severities, and the decisions in a section of their own; the glossary defines Open question, Severity, and Decision
+- An issue of a project is numbered, `I-<n>.md`, titled `# I-<n>: <what is wrong>`, its ID of the new series `I` of the project, reserved by `uspecs.py reserve <project> I`, and its fields are in an alert under its title, coloured by its severity: `owner`, who fixes it, a Stakeholder of the Library, `severity`, `path`, `subsystem`, `consequence`, and `fix`, what its `// TODO(<who>):` said, Issue-BR-1
+- A `// TODO` mark is an error wherever it is
+- Run `uspecs.py fix` on the root of the hub: it raises the version, and turns every `// TODO` mark into an open question, numbered after the highest `Q` of its product or project, with the severity `medium`, its text before the mark as its quote, a mark inside a section moved after it, and the statements of a contradiction as its quote; and every issue into `I-<n>.md`, numbered in the order of `## Issues`, with the severity `medium` and its owner the Stakeholder of the Library that its mark named, the links of the hub to it rewritten; then set the severity of each, write the quotes and the problems that the checker lists as `todo:`; the first reservation of `Q` starts after the highest in the files
+
 ## 0.34
 
 - Every use case names a ProductGoal as an upstream, a Journey included, UseCase-BR-20, checked by the tool, so that nothing is specified that no goal asks for

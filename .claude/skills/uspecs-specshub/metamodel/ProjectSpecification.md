@@ -113,10 +113,10 @@ An owner of `part_owners` is a Stakeholder of the Library, each once, and not th
 - violation: `- [library/JohnRoe]` with no `- responsibility:`; `- parts: [Bill]`, when Bill is a component of the subsystem Payments; `- responsibility: how a bill is paid` with `- parts: [Kitchen]`
 - fix: `- responsibility: how a bill is paid and closed`; `- parts: [payments/Bill]`; the responsibility, or the parts, brought to what JohnRoe answers for
 
-### ProjectSpecification-BR-11: A `// TODO` names an owner of it
+### ProjectSpecification-BR-11: An open question names an owner of it
 
-Each `// TODO` in the file of a project or of one of its subsystems, an open question of the specification, names an owner of the project by their link: the owner of the part it is about, else the owner of the project; then its kind, as in a product ([BR-23](../rules/BR-23.md)). The `// TODO(<who>):` of an issue says who would fix the code, not who answers a question ([Issue-BR-1](Issue.md#issue-br-1-an-issue-carries-one-todo)).
+Each [open question](../glossary.md#open-question) in the file of a project or of one of its subsystems names in `owner` an owner of the project by their link: the owner of the part it is about, else the owner of the project; its other fields are those of a product ([BR-23](../rules/BR-23.md)). Its ID is of the series `Q` of the project, reserved by `uspecs.py reserve <project> Q`, its issues having the series `I`. The `// TODO(<who>):` of an issue says who would fix the code, not who answers a question ([Issue-BR-1](Issue.md#issue-br-1-an-issue-is-titled-by-its-id-with-its-fields-in-an-alert)).
 
 - checked_by: tool, partly
-- violation: `// TODO(Ordering team): gap: does a tip go to the POS?`; `// TODO([library/JohnRoe]):` on the Kitchen, which JaneDoe owns
-- fix: `// TODO([library/JaneDoe]): gap: does a tip go to the POS?`
+- violation: `- owner: Ordering team`; `- owner: [library/JohnRoe]` on the Kitchen, which JaneDoe owns
+- fix: `- owner: [library/JaneDoe]`

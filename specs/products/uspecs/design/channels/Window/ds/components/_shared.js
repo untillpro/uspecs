@@ -22,6 +22,8 @@ var ICONS = {
   folder: '<path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1Z"/>',
   file: '<path d="M4 2h5l3 3v8.5a.5.5 0 0 1-.5.5h-7a.5.5 0 0 1-.5-.5Z"/><path d="M9 2v3h3"/>',
   warning: '<path d="M8 2.5 14 13H2Z"/><path d="M8 6.5v3M8 11.2v.3"/>',
+  // A caution, as GitHub marks its alert: an octagon with `!`, for an open question of high severity
+  caution: '<path d="M5.5 2h5L14 5.5v5L10.5 14h-5L2 10.5v-5Z" style="stroke-linejoin:miter"/><path d="M8 5.2v3.6M8 10.9v.3"/>',
   popout: '<path d="M7 3.5H3.5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V9"/><path d="M9.5 2.5h4v4M13.5 2.5 8 8"/>',
   key: '<circle cx="5" cy="8" r="2.6"/><path d="M7.6 8h6.4"/><path d="M12 8v2.2"/><path d="M14 8v1.6"/>',
   info: '<circle cx="8" cy="8" r="6"/><path d="M8 7.3v4M8 4.8v.1"/>',
@@ -110,7 +112,7 @@ function segment(names, on) {
   }).join('') + '</span>';
 }
 
-// A text of a step: `{UC-4}` a link, a word in backticks code, and `// TODO(Maxim):` the mark of an open question
+// A text of a step: `{UC-4}` a link, a word in backticks code, and `// TODO(Maxim):` the mark of an open question of before 0.35
 function prose(text) {
   var at = text.indexOf('// TODO');
   var html = escape(at < 0 ? text : text.slice(0, at)).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\{([^}]+)\}/g, '<span class="ref">$1</span>');
@@ -119,6 +121,24 @@ function prose(text) {
   }
   var mark = /^(\/\/ TODO(?:\([^)]*\))?:?)\s*([\s\S]*)$/.exec(text.slice(at));
   return html + '<span class="todo">' + escape(mark[1]) + '</span> ' + prose(mark[2]);
+}
+
+// The HTML of an open question, `qid | severity | kind | owner | question | quotes | problem | readings | proposed`, its lists `/` between
+// their entries; or of a decision, `qid | decided-by | decided-on | question | decision`
+function openQuestion(cells, focus) {
+  var entries = function (value) { return (value || '').split('/').map(function (entry) { return entry.trim(); }).filter(Boolean).join('; '); };
+  var names = ['qid', 'severity', 'kind', 'owner', 'question', 'quotes', 'problem', 'readings', 'proposed'];
+  return '<win-open-question' + (focus ? ' focus' : '') + names.map(function (name, index) {
+    var value = name === 'quotes' || name === 'readings' ? entries(cells[index]) : cells[index];
+    return value ? ' ' + name + '="' + escape(value) + '"' : '';
+  }).join('') + '></win-open-question>';
+}
+
+function openDecision(cells) {
+  var names = ['qid', 'decided-by', 'decided-on', 'question', 'decision'];
+  return '<win-open-question decided' + names.map(function (name, index) {
+    return cells[index] ? ' ' + name + '="' + escape(cells[index]) + '"' : '';
+  }).join('') + '></win-open-question>';
 }
 
 // The page of the editor that holds an element, which scrolls, or the document, for an element drawn alone

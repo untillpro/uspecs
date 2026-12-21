@@ -1,6 +1,7 @@
 // A path of a use case, as a card: `path`, its label, `main` for the main one, `condition`, `upstreams`, `at`, the step where it starts,
 // `*` for any step, `progress`, how far it is implemented, and `progress-tip`, the Scenarios that check it, `ending`, success, fail, or back, `back-to`, `applies-in`, `applies-when`, and its `steps`, `label | text | interaction contexts |
-// outcomes`, in whose text `// TODO(Maxim):` marks an open question; on the main path, `branches`, its extensions, `step | label | ending |
+// outcomes`, in whose text `// TODO(Maxim):` marks an open question of before 0.35; `questions`, its open questions and its decisions, after
+// its steps, `question | …` or `decision | …`, as an item body has them; on the main path, `branches`, its extensions, `step | label | ending |
 // back to | condition`, a chip each under the step where it starts, those of `*` in its head, coloured by how it ends. A click on a chip
 // goes to the card of its extension, unfolded, and one on the head of a path folds it, or unfolds it
 customElements.define('win-uc-path', component(function (element) {
@@ -36,7 +37,9 @@ customElements.define('win-uc-path', component(function (element) {
       var starting = from(cells[0]);
       return '<li data-step="' + escape(cells[0]) + '"><span class="n">' + escape(cells[0]) + '</span><span class="text">' + prose(cells[1] || '') + '</span>' +
         (meta ? '<span class="meta">' + meta + '</span>' : '') + (starting.length ? '<span class="branches">' + starting.map(chip).join('') + '</span>' : '') + '</li>';
-    }).join('') + '</ol>';
+    }).join('') + '</ol>' + rows(attribute(element, 'questions')).map(function (cells) {
+      return cells[0] === 'decision' ? openDecision(cells.slice(1)) : openQuestion(cells.slice(1));
+    }).join('');
   element.addEventListener('click', function (event) {
     var link = event.target.closest('.branch');
     if (link) {

@@ -40,3 +40,10 @@ Feature: Search the hub
     Given the search by Contents for opentab, which found the line 12 of tabs/tabs.go
     When the analyst picks the line 12 under tabs.go
     Then the preview tab shows the page of tabs/tabs.go, scrolled to its line 12, OpenTab on it selected
+
+  @SC-94 @approved @UC-5-main
+  Scenario: Names finds an item by the ID of its open question
+    Given the tree shows the product shop, whose UC-2 has the open question Q-12, and whose BR-4 has the decision Q-1
+    When the analyst types Q-12 in the search, by Names
+    Then the tree shows UC-2 alone, under the groups that lead to it
+    And Q-1 in the search shows BR-4, for its decision, and UC-2, as Q-12 holds it

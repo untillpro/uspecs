@@ -90,7 +90,7 @@ pub(in crate::app) fn question_count(state: State, count: usize, spec: &str) -> 
 pub(in crate::app) fn glossary_row(model: &Model, state: State, page: &Page) -> Option<Element> {
     let glossary = model.glossary.as_ref()?;
     let count = glossary.terms.len();
-    let todos: usize = glossary.terms.iter().map(|term| term.todos.len()).sum();
+    let todos: usize = glossary.terms.iter().map(|term| term.questions.iter().filter(|question| !question.decided()).count()).sum();
     let target = collection_page_of(model, GLOSSARY);
     let selected = if *page == target { " sel" } else { "" };
     let controls = consume_context::<Controls>();
@@ -107,7 +107,7 @@ pub(in crate::app) fn glossary_row(model: &Model, state: State, page: &Page) -> 
                 {glossary_tile()}
                 span { class: "nm pri", "Glossary" }
                 span { class: "end",
-                    if todos > 0 { span { class: "sh-count warning", title: "open questions, the // TODO marks", "{todos}" } }
+                    if todos > 0 { span { class: "sh-count warning", title: "open questions, but the decisions", "{todos}" } }
                     span { class: "sh-count", "{count}" }
                 }
             }
@@ -302,8 +302,8 @@ pub(in crate::app) fn row(view: &View, index: usize, depth: usize, under: Under,
             span { class: "end",
                 if let Some(collapse) = collapse { {collapse} }
                 if matches > 0 { span { class: "sh-count", title: "matches", "{matches}" } }
-                if problems > 0 { span { class: "sh-count danger", title: "problems", "{problems}" } }
-                if todos > 0 { span { class: "sh-count warning", title: "open questions, the // TODO marks", "{todos}" } }
+                if problems > 0 { span { class: "sh-count danger", title: "format errors", "{problems}" } }
+                if todos > 0 { span { class: "sh-count warning", title: "open questions, but the decisions", "{todos}" } }
                 {contradicts_sign(view.model, index)}
                 {item_sign(view.model, index)}
                 if !status.is_empty() { span { class: "sh-dot {tone}", title: "{status}" } }

@@ -15,7 +15,7 @@ The analyst opens the page of an item, of a group, or of a product, or of the Li
 
 ## main
 
-1. [`Analyst`] picks an [`Item`], a [`Group`], or a [`Product`], or the [`Library`], a [`RuleSet`], a rule of it, a [`Deliverable`], a [`Project`], or its Architecture, its Scope, or its Rules, a [`Component`] of it, or a file of it: a row of the tree, a link of a page, a box of an ER diagram, a crumb of the breadcrumbs, a line that the search found, or an [`OpenQuestion`] or a [`Problem`] in the panel
+1. [`Analyst`] picks an [`Item`], a [`Group`], or a [`Product`], or the [`Library`], a [`RuleSet`], a rule of it, a [`Deliverable`], a [`Project`], or its Architecture, its Scope, or its Rules, a [`Component`] of it, or a file of it: a row of the tree, a link of a page, a box of an ER diagram, a crumb of the breadcrumbs, a line that the search found, or an [`OpenQuestion`] or a [`FormatError`] in the panel
 2. System shows its page in the [`Tab`] that has it, or in the preview tab, which the next pick reuses, at its top, or at the mark or the match picked, makes a preview tab whose page is picked again a regular tab, and opens the [`Tree`] down to it ([Tab-BR-1], [UC-4-R1], [UC-4-R2], [UC-4-R3], [UC-4-R4], [UC-4-R7], [UC-4-R8], [UC-4-R9], [UC-4-R10], [UC-4-R13], [UC-4-R11], [UC-4-R14], [UC-4-R15], [UC-4-R16], [UC-4-R17], [UC-4-R18], [UC-4-R19], [UC-4-R20])
    - outcomes: [`Tab`], [`Tree`].open
 
@@ -82,16 +82,16 @@ The analyst opens the page of an item, of a group, or of a product, or of the Li
 
 ### UC-4-R1: The page of an item
 
-The page of an item shows its kind, its ID, its name, its status, its fields, and its body, with every link clickable; then its sections, each under a rule, its heading in capitals and its count, and folded by a click on its head: what its kind holds, such as the paths and the requirements of a use case, or the fields and the rules of an element, then its links, what links it, its open questions, and its problems; and, on a page of two sections or more, a bar of them over them, which stays over the page as it scrolls, with the icon Collapse all at its end. Its status, the verdict of a review, and how a path ends are each a word in a colour: approved, pass, and success green, proposed blue, deferred grey, as the item waits and is no warning, and rejected and fail red.
+The page of an item shows its kind, its ID, its name, its status, its fields, and its body, with every link clickable; then its sections, each under a rule, its heading in capitals and its count, and folded by a click on its head: what its kind holds, such as the paths and the requirements of a use case, or the fields and the rules of an element, then its links, what links it, its open questions, and its format errors; and, on a page of two sections or more, a bar of them over them, which stays over the page as it scrolls, with the icon Collapse all at its end. Its status, the verdict of a review, and how a path ends are each a word in a colour: approved, pass, and success green, proposed blue, deferred grey, as the item waits and is no warning, and rejected and fail red.
 
 - upstreams:
   - [USPECSUI]
     - part: README.md, The page of an item
 - status: approved
 
-The body of an item, what its file writes after its fields, up to its next item or `##`, shows right after its fields, under no heading of its own: its paragraphs, its lists, of bullets or numbered, its tables, its fenced code, as written, but a block of Mermaid drawn as its diagram ([UC-4-R14]), and its quotes, which the parser reads as it reads the rest of the file, with no Markdown renderer; its link definitions are not shown, as its links open their items, as everywhere on the page; its words in backticks are code; and each [`OpenQuestion`] in it is marked, with who answers it and the kind of its semantic problem, an open question of the item, as `uspecs.py` counts those in the lines of the item. The body of a lookup is its rows, the section Rows, after the section Fields.
+The body of an item, what its file writes after its fields, up to its next item or `##`, shows right after its fields, under no heading of its own: its paragraphs, its lists, of bullets or numbered, its tables, its fenced code, as written, but a block of Mermaid drawn as its diagram ([UC-4-R14]), and its quotes, which the parser reads as it reads the rest of the file, with no Markdown renderer; its link definitions are not shown, as its links open their items, as everywhere on the page; its words in backticks are code; and each [`OpenQuestion`] in it is a box of its own, or, a mark of before 0.35, marked in its text ([UC-4-R21]), an open question of the item, as `uspecs.py` counts those in the lines of the item, but a decision. The body of a lookup is its rows, the section Rows, after the section Fields.
 
-The sections of a page are those of these that it has, in this order: Fields, the fields of a model element; Rows, the rows of a lookup; Drawing, the drawing of an interaction context or of a component, its switches over it, and Parts, the parts of an interaction context; States, the states of an Entity, the values of the Enum of each of its lifecycles, each with the use cases whose steps set it, or the rule that computes the lifecycle, and those whose precondition needs it; Steps, the steps of a Scenario; Requirements, the requirements of a use case, Rules, the rules of an element, Entity grants, the entity grants of an access rule, or Channel grants, the channel grants of a channel; Use cases, the use cases of a goal, or Scenarios, those of a use case ([UC-4-R15]); Contradictions, what the item departs from in its sources ([UC-4-R20]); then Upstream, Downstream, Names, and Named by ([UC-4-R2]), Open questions, and Problems; a use case has its conditions and its paths first ([UC-4-R8]). The bar of a page of two sections or more comes after its body, a pill per section with its count, the section in view marked, and a click going to its section, unfolded, under the bar; and at its right end one toggle, an icon, its name its tooltip: Collapse all sections, which folds every section to its head, so that the page is a list of their heads, and Expand all sections, while every section is folded, which unfolds them all, what is folded inside a section as it was. A page of one section has no bar, as a bar of one goes nowhere. What is folded on a page stays folded while the window is open, and a pick of an open question or a problem in the panel, or of a line that the search found, unfolds the page it opens, so that what it opens at shows.
+The sections of a page are those of these that it has, in this order: Fields, the fields of a model element; Rows, the rows of a lookup; Drawing, the drawing of an interaction context or of a component, its switches over it, and Parts, the parts of an interaction context; States, the states of an Entity, the values of the Enum of each of its lifecycles, each with the use cases whose steps set it, or the rule that computes the lifecycle, and those whose precondition needs it; Steps, the steps of a Scenario; Requirements, the requirements of a use case, Rules, the rules of an element, Entity grants, the entity grants of an access rule, or Channel grants, the channel grants of a channel; Use cases, the use cases of a goal, or Scenarios, those of a use case ([UC-4-R15]); Contradictions, what the item departs from in its sources ([UC-4-R20]); then Upstream, Downstream, Names, and Named by ([UC-4-R2]), Open questions, and Format errors; a use case has its conditions and its paths first ([UC-4-R8]). The bar of a page of two sections or more comes after its body, a pill per section with its count, the section in view marked, and a click going to its section, unfolded, under the bar; and at its right end one toggle, an icon, its name its tooltip: Collapse all sections, which folds every section to its head, so that the page is a list of their heads, and Expand all sections, while every section is folded, which unfolds them all, what is folded inside a section as it was. A page of one section has no bar, as a bar of one goes nowhere. What is folded on a page stays folded while the window is open, and a pick of an open question or a problem in the panel, or of a line that the search found, unfolds the page it opens, so that what it opens at shows.
 
 The fields of a model element are a table of Field, Type, and Note: the identity of an Entity first, after a key, or `a generated ID; none stated` when its file states none; then each field, with how many values it holds after its type, and the inner fields of an inline ValueObject under it. The states of an Entity show each with the use cases that set it and those that need it. The requirements of a use case, the rules of an element, and the grants of an access rule are each a card in their section, on the page of what holds them: its ID, its name, its status, and, for a requirement of a use case, the steps and the paths of the use case that cite it, where it applies; its statement; its fields, its upstreams with their parts, where it holds, `applies_in`, and the actors, the scope, what it leaves out, and the operations of a grant; and its body, as the body of an item, from the file of what holds it.
 
@@ -106,7 +106,7 @@ The page of an item lists what it and its parts link, and what links them, in fo
 
 ### UC-4-R3: The Product page
 
-The Product page shows the fields of the product, the rule sets of the Library it takes among them, those with rules, each a link ([Library-BR-2]), its star, and the version of the format it is written in, `SpecsHub 0.14`, marked when it is newer than uspecsui reads; then its sections, under a bar of them, as the page of an item has it ([UC-4-R1]): Goals, its goals and how far each is implemented ([UC-4-R15]), every problem, and every open question; not its other items, which the tree shows.
+The Product page shows the fields of the product, the rule sets of the Library it takes among them, those with rules, each a link ([Library-BR-2]), its star, and the version of the format it is written in, `SpecsHub 0.14`, marked when it is newer than uspecsui reads; then its sections, under a bar of them, as the page of an item has it ([UC-4-R1]): Goals, its goals and how far each is implemented ([UC-4-R15]), every problem, and every open question, each by its ID and its severity ([UC-4-R21]); not its other items, which the tree shows.
 
 - upstreams:
   - [USPECSUI]
@@ -159,7 +159,7 @@ The page of a use case has its paths first among its sections, before those of e
 - upstreams: [Maxim]
 - status: approved
 
-How a path ends is a word and a colour, as a status is: success green, fail red, and back grey, with the step it goes back to. A step of a path shows its number, its text, the interaction contexts that support it, and its outcomes, and its open questions are marked, as in the body of an item. A link to a step, as the card of a requirement shows the steps that cite it, goes to the step on the page of the use case, its path and Paths unfolded, under the bar, and marks it for a moment; with Ctrl, it opens the page of the step in a new regular [`Tab`]. A folded extension stays folded while the window is open, as a section does, and Collapse all sections and Expand all sections leave it as it is. The page of a path draws the path as its use case does, a card after its fields, a chip of an extension opening its page.
+How a path ends is a word and a colour, as a status is: success green, fail red, and back grey, with the step it goes back to. A step of a path shows its number, its text, the interaction contexts that support it, and its outcomes, and its open questions are marked, as in the body of an item; the open questions and the decisions of a path, which stand after its steps, are boxes after them ([UC-4-R21]). A link to a step, as the card of a requirement shows the steps that cite it, goes to the step on the page of the use case, its path and Paths unfolded, under the bar, and marks it for a moment; with Ctrl, it opens the page of the step in a new regular [`Tab`]. A folded extension stays folded while the window is open, as a section does, and Collapse all sections and Expand all sections leave it as it is. The page of a path draws the path as its use case does, a card after its fields, a chip of an extension opening its page.
 
 ### UC-4-R9: The pages of the Library, a rule set, and a rule
 
@@ -295,6 +295,15 @@ The page of an item that states a contradiction with a source, in `contradicts` 
 
 So whoever compares the product with its source sees at once that the difference is a decision, and not a fault. The sign is in the colour of a note, no warning. A contradiction that no item states is not shown, as uspecsui reads no source. The upstreams of the item, among its fields, show it too, as its file writes it.
 
+### UC-4-R21: An open question, and a decision, as a box of its own
+
+An [`OpenQuestion`] in the body of an item, after the steps of a path, or in the entry of a term of the glossary, shows as a box of its own, as GitHub draws its alert, its rail and its head in the colour of its severity: high red, as a caution, medium and low amber, as a warning; its head its ID, in mono, its severity, its kind, and who answers it, a link; then its question, its quotes, each set off as a quote, with where it is, its problem, the readings of an ambiguity a list under it, `…` last when more are possible, and its proposed answer, after Proposed. A decision is a quieter box, in a neutral colour, as GitHub draws a note: its ID, Decided, who decided it, a link, and when; its question, and the decision.
+
+- upstreams: [Maxim]
+- status: approved
+
+The box of the open question picked in the panel is marked, and the page scrolls to it. The mark of an open question of a specification of before 0.35, which has no ID, stays marked in the text that it ends, with who answers it and the kind of its semantic problem, in the colour of a warning. An alert that is no open question, one with no ID in bold on its second line, or one in a list, which GitHub draws as a quote, is a quote of the body. The section Open questions of a page lists its open questions, each by its ID and its severity, with who answers it and its question, and not its decisions, which its body shows.
+
 [G-1]: ../../../goals/G-1.md
 [USPECSUI]: ../../../origins/USPECSUI.md
 [`Analyst`]: ../../../actors/Analyst.md
@@ -310,7 +319,7 @@ So whoever compares the product with its source sees at once that the difference
 [`Project`]: ../../hub/model/Project.md
 [`Component`]: ../../hub/model/Component.md
 [`OpenQuestion`]: ../../hub/model/OpenQuestion.md
-[`Problem`]: ../../hub/model/Problem.md
+[`FormatError`]: ../../hub/model/FormatError.md
 [Tab-BR-1]: ../model/Tab.md#tab-br-1-one-tab-per-page
 [UC-4-R1]: #uc-4-r1-the-page-of-an-item
 [UC-4-R2]: #uc-4-r2-what-it-links-and-what-links-it
@@ -333,6 +342,7 @@ So whoever compares the product with its source sees at once that the difference
 [Project-BR-1]: ../../hub/model/Project.md#project-br-1-a-link-names-the-rule-set-by-its-path
 [UC-4-R12]: #uc-4-r12-the-pages-of-a-component-and-a-file
 [Library-BR-1]: ../../hub/model/Library.md#library-br-1-its-kinds-and-their-defaults-always
+[UC-4-R21]: #uc-4-r21-an-open-question-and-a-decision-as-a-box-of-its-own
 [Maxim]: ../../../origins/Maxim.md
 [R-UX-3]: ../../../normative/R-UX-3.md
 [R-5]: ../../../normative/R-5.md

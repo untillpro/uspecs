@@ -103,7 +103,8 @@ fn conditions_view(model: &Model, state: State, from: usize, conditions: &[&uspe
 /// A path of a use case as a card, its rail in the colour of how it ends: its head, its label, the main one a dark pill, its condition,
 /// its upstreams, the extensions of any step for the main path, how far it is implemented, where it starts, or the number of steps of the
 /// main path, and how it ends, back to a step, fail, or success; where it applies, its variants and its settings; and its steps, each its
-/// number, its text, the interaction contexts that support it, its outcomes, and the extensions that start at it, a chip each. On the page
+/// number, its text, the interaction contexts that support it, its outcomes, and the extensions that start at it, a chip each; then its
+/// open questions and decisions, a box each. On the page
 /// of its use case, `page`, a click on its head folds it, and a chip goes to its extension; elsewhere, on the page of the path, a chip
 /// opens the page of its extension.
 pub(super) fn path_card(model: &Model, state: State, path: usize, extensions: &[usize], page: Option<&str>) -> Element {
@@ -134,6 +135,8 @@ pub(super) fn path_card(model: &Model, state: State, path: usize, extensions: &[
     };
     let any: Vec<usize> = if main { extensions.iter().copied().filter(|&extension| anchor_of(&model.items[extension].label) == "*").collect() } else { Vec::new() };
     let from = item.file;
+    // Its open questions and decisions, alerts after its steps, the one picked in the panel marked; its marks are in the text of its steps
+    let focus = focused_question(model, state, path);
     let class = format!("sh-ucpath {tone}{}{}", if main { " main" } else { "" }, if folded { " folded" } else { "" });
     let foldable = fold.is_some();
     let data_fold = fold.clone().unwrap_or_default();
@@ -168,6 +171,9 @@ pub(super) fn path_card(model: &Model, state: State, path: usize, extensions: &[
                 if !when.is_empty() { div { class: "applies", "applies when " {rich(model, state, from, &when)} } }
                 ol { class: "steps",
                     for step in steps { {step_card(model, state, step, &label, extensions, page)} }
+                }
+                for (n, question) in item.questions.iter().enumerate().filter(|(_, question)| !question.is_mark()) {
+                    {question_box(question, &format!("q-{n}"), focus == Some(n), &|text: &str| rich(model, state, from, text))}
                 }
             }
         }

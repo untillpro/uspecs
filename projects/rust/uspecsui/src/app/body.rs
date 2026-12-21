@@ -1,6 +1,7 @@
-//! The body of an item on its page, after its fields, under no heading of its own: its paragraphs, lists, tables, fenced code, and quotes,
-//! as the parser keeps them, each text drawn by `segments`, as the rest of the page, its links opening their items, its inline links what
-//! they name, from the file of the item, and each `// TODO` mark in it marked as an open question.
+//! The body of an item on its page, after its fields, under no heading of its own: its paragraphs, lists, tables, fenced code, quotes, and
+//! open questions and decisions, each a box of its own, as the parser keeps them, each text drawn by `segments`, as the rest of the page, its
+//! links opening their items, its inline links what they name, from the file of the item, and each `// TODO` mark of before 0.35 in it
+//! marked as an open question.
 
 use super::*;
 use uspecs_model::{Block, ListItem};
@@ -26,8 +27,8 @@ pub(super) fn body_rows(blocks: &[Block]) -> usize {
 
 /// A block: a paragraph, as the description of the item; a list, of bullets or numbered, its entries each with what is indented under
 /// it; a table, as the tables of the page, its header row as its header; a fenced block of code, as written, but one of `mermaid`
-/// drawn as its diagram; or a quote, its blocks
-/// within it.
+/// drawn as its diagram; a quote, its blocks within it; or an open question or a decision, a box of its own, marked when the panel picked
+/// it.
 fn block_view(model: &Model, state: State, from: usize, position: usize, block: &Block) -> Element {
     match block {
         Block::Paragraph(text) => rsx! {
@@ -85,7 +86,22 @@ fn block_view(model: &Model, state: State, from: usize, position: usize, block: 
                 }
             }
         },
+        Block::Question(question) => {
+            let focused = question.id.is_some() && focused_id(model, state) == question.id;
+            question_box(question, &position.to_string(), focused, &|text: &str| rich(model, state, from, text))
+        }
     }
+}
+
+/// The ID of the open question that the panel picked last, when it is one of this product, as the item that holds it keeps it.
+fn focused_id(model: &Model, state: State) -> Option<String> {
+    let (holder, n) = state.todo_focus.read().clone()?;
+    let (product, qid) = hub::split(&holder);
+    if product != name_of(model) {
+        return None;
+    }
+    let index = *model.by_qid.get(qid)?;
+    model.items[index].questions.get(n)?.id.clone()
 }
 
 /// An entry of a list, and the blocks indented under it, such as a list within it.

@@ -131,12 +131,12 @@ The terms are in [metamodel/README.md](../metamodel/README.md) and [glossary.md]
 #### Differences with our approach
 
 - **Where they are written**
-  - Ours: a `// TODO` mark in the item the point concerns
+  - Ours: an open question, a GitHub alert in the item the point concerns, numbered, with its owner, kind, severity, quote, and problem
   - Wiegers: TBD marks in the text, the same idea. Cockburn and Larman: a field of the use case
 
 #### Caveats
 
-1. A `// TODO` mark has no ID and no answer of its own. Once the point is decided, the mark is replaced by the decision, and only the history of the file keeps it
+1. An open question once answered stays in its item as a decision, with who decided and when, beside the text that states the answer; the item grows by a few lines for each, which it keeps
 
 ### Non-goals
 

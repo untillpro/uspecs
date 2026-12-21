@@ -92,7 +92,7 @@ The hub that holds products: the hub itself, the deliverables, the projects with
 ### Differences with our approach
 
 - **Its form**
-  - Ours: a file of `issues/` each, with one `// TODO(<who>):`, who decides it, its path, its subsystem, and its consequence
+  - Ours: a file of `issues/` each, numbered, `I-4.md`, with its fields in an alert coloured by its severity: who fixes it, its path, its subsystem, its consequence, and its fix
   - arc42: one list for the system, with measures
 - **Order**
   - Ours: none

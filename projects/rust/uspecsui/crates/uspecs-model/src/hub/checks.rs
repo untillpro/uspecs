@@ -38,7 +38,9 @@ impl Project {
             }
             if folder && (name == "subsystems" || name == "issues") {
                 for inner in entries(&path) {
-                    if !is_markdown(&inner) || !KEBAB.is_match(&stem_of(&inner)) {
+                    if name == "issues" && !crate::issue::is_issue_file(&name_of(&inner)) {
+                        report.error(&inner, 1, RULE, "`issues/` holds files `I-<n>.md`, an issue each, by its ID");
+                    } else if name == "subsystems" && (!is_markdown(&inner) || !KEBAB.is_match(&stem_of(&inner))) {
                         report.error(&inner, 1, RULE, format!("`{name}/` holds files `<ID>.md`, the ID in kebab-case"));
                     } else if !self.pages().any(|page| page.path == inner) {
                         let whose = if name == "subsystems" { "the `## Subsystems` of its parent" } else { "`## Issues` of the project" };

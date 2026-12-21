@@ -103,7 +103,7 @@ It holds the sections below. Each item is linked, the heading of each section li
 - The use cases of each context, as a table of their context, primary actors, channels, goals, and status
 - The business rules at product level, as a table of their sources, the items they apply at, and their status, without the rules of the elements; and the Knowledge, each fact assumed, confirmed, or refuted
 - The domain model, as a table of the ModelElements, those of the product first, by subfolder and group, then those of each context, then by ID, with their type and definition
-- The open questions: a table of every `// TODO` mark, sorted by where its item lives, the Product, the model of the product, the Journeys, then each context, then in the order of the items; with the item, the kind of its semantic problem, the Stakeholder who answers, the question, and its proposed answer, if any
+- The open questions: a table of every open question, sorted by where its item lives, the Product, the model of the product, the Journeys, then each context, then in the order of the items; with the item, its ID, its severity, the kind of its semantic problem, the Stakeholder who answers, the question, and its proposed answer, if any; then the decisions, with their item, ID, who decided, when, and the decision
 - The approved items that rely on proposed Knowledge, as risks; then the deferred items, and the rejected items, without the rules of the elements
 
 ## Coverage
@@ -244,9 +244,15 @@ Ordering before the guest is at the venue, to pick the order up when it is ready
 
 ### Tap to Pay
 
-// TODO([ProductManagement]): gap: what does the guest tap, and on which device?
+> [!WARNING]
+> **Q-8**: what does the guest tap, and on which device?
+> - owner: [ProductManagement]
+> - kind: gap
+> - severity: medium
+> - quote: "Tap to Pay"
+> - problem: no item says what the guest taps, a card or a phone, nor on which device, the terminal or the phone of the waiter
 ```
 
-- An entry is the definition of the term, in a sentence or two, with where it comes from; the link of the item that the term names otherwise, alone; or a `// TODO` while the sources do not say
+- An entry is the definition of the term, in a sentence or two, with where it comes from; the link of the item that the term names otherwise, alone; or an open question while the sources do not say
 - An action is defined in a sentence with the link of its use case, never its steps
 - Prose writes a term plainly, and may link its heading, `[order ahead](glossary.md#order-ahead)`; the checker checks that the heading exists, in the glossary taken when the glossary takes one whole

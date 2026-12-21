@@ -1,7 +1,8 @@
-//! The open questions of a specifications hub beside those of its products, the `// TODO` marks of the files of its Library, of its
-//! deliverables, and of its projects, each with what it is of and the page that shows it.
+//! The open questions of a specifications hub beside those of its products, in the files of its Library, of its deliverables, and of its
+//! projects, alerts since 0.35, and `// TODO` marks before, but the decisions, each with what it is of and the page that shows it.
 
-use uspecs_model::text::{todo, Todo};
+use uspecs_model::question::questions_in;
+use uspecs_model::Question;
 
 use super::*;
 
@@ -31,7 +32,7 @@ pub struct Mark {
     /// Its file, from the root of the hub, and its line.
     pub file: String,
     pub line: usize,
-    pub todo: Todo,
+    pub question: Question,
 }
 
 const MARK: &str = "// TODO";
@@ -54,9 +55,12 @@ struct Source<'a> {
     ruled: bool,
 }
 
-/// Adds the marks of a file, outside its fenced blocks.
+/// Adds the open questions of a file, outside its fenced blocks, its alerts and its marks, in the order of their lines, but its decisions.
 fn read_marks(root: &Path, source: &Source, found: &mut Vec<Mark>) {
     let Ok(text) = std::fs::read_to_string(root.join(source.file)) else { return };
+    let lines: Vec<String> = text.lines().map(str::to_string).collect();
+    let mut alerts: Vec<Question> = questions_in(&lines, 1).into_iter().filter(|question| !question.decided()).collect();
+    alerts.reverse();
     let (mut fenced, mut rule, mut section) = (false, None::<String>, None::<String>);
     for (at, line) in text.lines().enumerate() {
         if line.trim_start().starts_with("```") {
@@ -72,7 +76,11 @@ fn read_marks(root: &Path, source: &Source, found: &mut Vec<Mark>) {
         } else if let Some(title) = line.strip_prefix("### ").filter(|_| source.ruled) {
             rule = Some(title.split(':').next().unwrap_or_default().trim().to_string());
         }
-        for text in marks_of(line) {
+        let mut questions: Vec<Question> = marks_of(line).into_iter().map(|text| Question::mark(if text.is_empty() { "open" } else { text }, at + 1)).collect();
+        if alerts.last().is_some_and(|alert| alert.line == at + 1) {
+            questions.extend(alerts.pop());
+        }
+        for question in questions {
             let page = rule.as_ref().map_or_else(|| source.page.to_string(), |rule| format!("{}#{rule}", source.page));
             let n = found.iter().filter(|mark| mark.page == page).count();
             found.push(Mark {
@@ -83,7 +91,7 @@ fn read_marks(root: &Path, source: &Source, found: &mut Vec<Mark>) {
                 n,
                 file: source.file.to_string(),
                 line: at + 1,
-                todo: todo(if text.is_empty() { "open" } else { text }),
+                question,
             });
         }
     }
@@ -131,9 +139,6 @@ pub fn marks(workspace: &Workspace) -> Vec<Mark> {
             if let Some(doc) = &part.doc {
                 add(Source { spec, place: "", item: &part.name, page: &format!("{page}/architecture/{}", part.name), file: &doc.path, ruled: false });
             }
-        }
-        for issue in &project.issues {
-            add(Source { spec, place: "Issues", item: &issue.title, page, file: &issue.path, ruled: false });
         }
         for set in &project.own {
             if let Some(index) = &set.index {

@@ -15,6 +15,7 @@ from .format import (
     GROUP_LEVELS, IC, LANGUAGE, LEGACY, LIBRARY_QUALIFIER, LOWER_KEBAB, MANY_ITEMS, PREFIXED, ENTITY_GRANTS, CHANNEL_GRANTS, OLD_GRANTS, RULES, TYPE, TYPED, UPSTREAMS,
 )
 from .items import Drawing, Field, Group, Index, Item, Term, Upstream, group_path, mark_of, todo_texts
+from .questions import questions_in
 from .md import (
     FIELD_TEXT, INLINE_LINK, LABEL, LINK_LIST, Bullet, Doc, Section, first_paragraph, item_head, natural, parse_bullets, parse_doc, table_cells,
 )
@@ -102,11 +103,14 @@ class ItemLoader:
             if plain
             else []
         )
+        def asked(holder: Item | Term) -> int:
+            return len(holder.todos) + sum(1 for question in holder.questions if not question.decided)
+
         return [
-            f"todo: {self.rel(item.file)}:{item.line}: {item.qid}: {len(item.todos)} // TODO"
+            f"todo: {self.rel(item.file)}:{item.line}: {item.qid}: {asked(item)} open question(s)"
             for item in self.items
-            if item.todos
-        ] + [f"todo: {GLOSSARY}:{term.line}: the term {term.name}: {len(term.todos)} // TODO" for term in self.terms if term.todos] + [
+            if asked(item)
+        ] + [f"todo: {GLOSSARY}:{term.line}: the term {term.name}: {asked(term)} open question(s)" for term in self.terms if asked(term)] + [
             f"todo: {file}:{line}: uspecs-specshub/{rule}: {message}" for file, line, rule, message in self.pending
         ] + no_kind
 
@@ -144,6 +148,7 @@ class ItemLoader:
         item = Item(kind, item_id, doc.path, section.line, name, section.anchor, container)
         self.read_fields(doc, section, item)
         item.todos = todo_texts(doc.lines[section.start - 1 : section.end])
+        item.questions = questions_in(doc.lines[section.start - 1 : section.end], section.start)
         self.items.append(item)
         return item
 

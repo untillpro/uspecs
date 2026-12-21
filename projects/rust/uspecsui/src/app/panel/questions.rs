@@ -1,6 +1,8 @@
-//! The tab of the open questions of the panel: those of every product, then those of the specifications hub itself.
+//! The tab of the open questions of the panel: those of every product, then those of the specifications hub itself, high first, then by
+//! their specification in the order of the tree, then by the number of their ID; never the decisions.
 
 use super::*;
+use uspecs_model::{Question as Asked, Severity};
 
 /// What holds the mark of an open question: an item, with the item whose page shows it, or a term of the glossary, by its place among
 /// the terms, which is no item.
@@ -20,14 +22,14 @@ impl Holder {
     }
 }
 
-/// An open question: what holds its mark, its place among the marks of that holder, where it lives, the line of the mark in its file,
-/// and the parts of the mark.
+/// An open question: what holds it, its place among the questions of that holder, where it lives, the line of its alert or its mark in
+/// its file, and the question.
 pub(super) struct TodoRow {
     pub(super) holder: Holder,
     pub(super) n: usize,
     pub(super) place: (u8, String),
     pub(super) line: usize,
-    pub(super) todo: Todo,
+    pub(super) question: Asked,
 }
 
 /// Where an item lives, in the order in which the panel lists the open questions: the Product, the model of the product, the Journeys,
@@ -50,14 +52,15 @@ fn glossary_place() -> (u8, String) {
     (5, "Glossary".to_string())
 }
 
-/// Whether an item is an origin of the Library, which the model of every product of a hub holds, and whose marks are of the Library.
+/// Whether an item is an origin of the Library, which the model of every product of a hub holds, and whose questions are of the Library.
 fn of_library(item: &Item) -> bool {
     item.qid.starts_with("library/")
 }
 
-/// The open questions of a product, of its items and of the terms of its glossary.
+/// The open questions of a product, of its items and of the terms of its glossary, but the decisions.
 pub(in crate::app) fn product_todos(model: &Model) -> usize {
-    model.todo_count() - model.items.iter().filter(|item| of_library(item)).map(|item| item.todos.len()).sum::<usize>()
+    let library: usize = model.items.iter().filter(|item| of_library(item)).map(|item| item.questions.iter().filter(|question| !question.decided()).count()).sum();
+    model.open_questions() - library
 }
 
 /// The open questions of the hub: of its products, then of its Library, its deliverables, and its projects.
@@ -66,39 +69,58 @@ pub(in crate::app) fn hub_todos(hub: &Hub) -> usize {
 }
 
 /// Who answers, one name across the hub: `library/JaneDoe`, as what is shared names a Stakeholder of the Library, is JaneDoe.
-fn who_of(todo: &Todo) -> &str {
-    let who = todo.who.as_deref().unwrap_or_default();
+fn who_of(question: &Asked) -> &str {
+    let who = question.owner().unwrap_or_default();
     who.strip_prefix("library/").unwrap_or(who)
 }
 
-/// Every `// TODO` mark of a product, of its items and of the terms of its glossary, in the order of the tree: by where it lives, then in
-/// the order of the items, or of the terms.
+/// Every open question of a product, of its items and of the terms of its glossary, but the decisions, in the order of the tree: by where
+/// it lives, then in the order of the items, or of the terms.
 pub(super) fn todo_rows(model: &Model) -> Vec<TodoRow> {
     let mut rows = Vec::new();
     for (item, held) in model.items.iter().enumerate().filter(|(_, item)| !of_library(item)) {
-        for (n, mark) in held.todos.iter().enumerate() {
+        for (n, question) in held.questions.iter().enumerate().filter(|(_, question)| !question.decided()) {
             let top = model.top(item);
-            rows.push(TodoRow { holder: Holder::Item { item, top }, n, place: place_of(model, top), line: mark.line, todo: parse_todo(&mark.text) });
+            rows.push(TodoRow { holder: Holder::Item { item, top }, n, place: place_of(model, top), line: question.line, question: question.clone() });
         }
     }
     for (term, held) in model.glossary.iter().flat_map(|glossary| glossary.terms.iter().enumerate()) {
-        for (n, mark) in held.todos.iter().enumerate() {
-            rows.push(TodoRow { holder: Holder::Term(term), n, place: glossary_place(), line: mark.line, todo: parse_todo(&mark.text) });
+        for (n, question) in held.questions.iter().enumerate().filter(|(_, question)| !question.decided()) {
+            rows.push(TodoRow { holder: Holder::Term(term), n, place: glossary_place(), line: question.line, question: question.clone() });
         }
     }
     rows.sort_by(|a, b| (a.place.0, &a.place.1, a.holder.order(), a.n).cmp(&(b.place.0, &b.place.1, b.holder.order(), b.n)));
     rows
 }
 
-/// The columns of an open question that its mark gives, for the text filter.
-fn words_of(todo: &Todo) -> String {
-    format!("{} {} {} {}", todo.kind.as_deref().unwrap_or_default(), who_of(todo), todo.question, todo.proposed.as_deref().unwrap_or_default())
+/// The rank of a question by its severity, high first, then a mark of before 0.35, which has none.
+fn severity_rank(question: &Asked) -> u8 {
+    match question.severity() {
+        Some(Severity::High) => 0,
+        Some(Severity::Medium) => 1,
+        Some(Severity::Low) => 2,
+        None => 3,
+    }
+}
+
+/// The columns of an open question, for the text filter: its ID, its severity, its kind, who answers it, its question, and its proposed
+/// answer.
+fn words_of(question: &Asked) -> String {
+    format!(
+        "{} {} {} {} {} {}",
+        question.id_or_empty(),
+        question.severity().map_or("", Severity::word),
+        question.kind().unwrap_or_default(),
+        who_of(question),
+        question.text,
+        question.proposed().unwrap_or_default()
+    )
 }
 
 /// What the text filter of the open questions looks in: where it is, the kind of the problem, who answers it, the question, the proposed
 /// answer, and the IDs and names of the items, or the name of the term.
 pub(super) fn todo_haystack(model: &Model, row: &TodoRow) -> String {
-    let mut text = format!("{} {}", row.place.1, words_of(&row.todo));
+    let mut text = format!("{} {}", row.place.1, words_of(&row.question));
     match row.holder {
         Holder::Item { item, top } => {
             for index in [item, top] {
@@ -152,21 +174,42 @@ fn file_in_repo(path: &Path) -> String {
     repository.and_then(|repository| path.strip_prefix(repository).ok()).unwrap_or(path).display().to_string().replace('\\', "/")
 }
 
-/// An open question as its menu copies it, to paste to an agent: what it is, its specification named as its line starts, and the columns
-/// of its line, with the file and the line of its mark; nothing of what the mark lacks.
-fn copied(place: &str, item: &str, (file, line): (String, usize), todo: &Todo, plain: impl Fn(&str) -> String) -> String {
-    let item = if item.is_empty() { String::new() } else { format!(", {item}") };
-    let mut text = format!("Open question: {place}{item}");
+/// An open question as its menu copies it, to paste to an agent: what it is, its specification named as its line starts, its item and its
+/// ID, and the columns of its line, with the file and the line of its alert or its mark, then its evidence, its quotes, two a list, and
+/// its problem, with the readings of an ambiguity a list under it; nothing of what it lacks.
+fn copied(place: &str, item: &str, (file, line): (String, usize), question: &Asked, plain: impl Fn(&str) -> String) -> String {
+    let named: String = [item, question.id_or_empty()].iter().filter(|part| !part.is_empty()).map(|part| format!(", {part}")).collect();
+    let mut text = format!("Open question: {place}{named}");
     text.push_str(&format!("\n- File: {file}:{line}"));
+    let quotes: Vec<String> = question.quotes().iter().map(|quote| plain(quote)).collect();
+    let lists = |label: &str, value: Option<String>, entries: Vec<String>| -> String {
+        let mut written = match value.filter(|value| !value.is_empty()) {
+            Some(value) => format!("\n- {label}: {value}"),
+            None if entries.is_empty() => String::new(),
+            None => format!("\n- {label}:"),
+        };
+        for entry in entries {
+            written.push_str(&format!("\n  - {entry}"));
+        }
+        written
+    };
     for (label, value) in [
-        ("Kind", todo.kind.clone()),
-        ("Who", Some(who_of(todo).to_string())),
-        ("Question", Some(plain(&todo.question))),
-        ("Proposed", todo.proposed.as_deref().map(&plain)),
+        ("Severity", question.severity().map(|severity| severity.word().to_string())),
+        ("Kind", question.kind().map(str::to_string)),
+        ("Who", Some(who_of(question).to_string())),
+        ("Question", Some(plain(&question.text))),
     ] {
         if let Some(value) = value.filter(|value| !value.is_empty()) {
             text.push_str(&format!("\n- {label}: {value}"));
         }
+    }
+    match quotes.as_slice() {
+        [one] => text.push_str(&format!("\n- Quote: {one}")),
+        _ => text.push_str(&lists("Quote", None, quotes)),
+    }
+    text.push_str(&lists("Problem", question.problem().map(&plain), question.readings().iter().map(|reading| plain(reading)).collect()));
+    if let Some(proposed) = question.proposed().map(&plain).filter(|value| !value.is_empty()) {
+        text.push_str(&format!("\n- Proposed: {proposed}"));
     }
     text.push('\n');
     text
@@ -174,7 +217,7 @@ fn copied(place: &str, item: &str, (file, line): (String, usize), todo: &Todo, p
 
 fn question_text(spec: &str, model: &Model, row: &TodoRow) -> String {
     let item = holder_name(model, row.holder).unwrap_or_default();
-    copied(&format!("{spec} › {}", row.place.1), &item, (file_of(model, row.holder), row.line), &row.todo, |text| plain(model, text))
+    copied(&format!("{spec} › {}", row.place.1), &item, (file_of(model, row.holder), row.line), &row.question, |text| plain(model, text))
 }
 
 /// An open question that the panel lists, and what its line starts with.
@@ -190,10 +233,10 @@ enum Of {
 }
 
 impl Question {
-    fn todo(&self) -> &Todo {
+    fn question(&self) -> &Asked {
         match &self.of {
-            Of::Product(_, row) => &row.todo,
-            Of::Hub(workspace, at) => &workspace.marks[*at].todo,
+            Of::Product(_, row) => &row.question,
+            Of::Hub(workspace, at) => &workspace.marks[*at].question,
         }
     }
 
@@ -203,7 +246,7 @@ impl Question {
             Of::Product(model, row) => todo_haystack(model, row),
             Of::Hub(workspace, at) => {
                 let mark = &workspace.marks[*at];
-                format!("{} {} {}", mark.place, mark.item, words_of(&mark.todo))
+                format!("{} {} {}", mark.place, mark.item, words_of(&mark.question))
             }
         }
     }
@@ -215,7 +258,7 @@ impl Question {
             Of::Hub(workspace, at) => {
                 let mark = &workspace.marks[*at];
                 let file = file_in_repo(&workspace.root.join(&mark.file));
-                copied(&format!("{} › {}", self.spec, mark.place), &mark.item, (file, mark.line), &mark.todo, hub_plain)
+                copied(&format!("{} › {}", self.spec, mark.place), &mark.item, (file, mark.line), &mark.question, hub_plain)
             }
         }
     }
@@ -224,8 +267,10 @@ impl Question {
 /// The open questions that the panel shows, in its order.
 type ShownTodos = Arc<Vec<Question>>;
 
-/// The open questions of the hub whole, in the order of the tree: of every product, then of the Library, the deliverables, and the projects;
-/// filtered by who answers them and by a text; its count says how many of all it shows.
+/// The open questions of the hub whole, but the decisions: by their severity, high first, then the marks of before 0.35, which have none;
+/// within a severity by their specification, in the order of the tree, of every product, then of the Library, the deliverables, and the
+/// projects; then by the number of their ID, the series of their specification, those with none in the order of the tree; filtered by who
+/// answers them and by a text; its count says how many of all it shows.
 pub(super) fn todo_panel(hub: &Hub, state: State, controls: Controls) -> Element {
     let mut rows: Vec<Question> = Vec::new();
     for model in &hub.products {
@@ -236,15 +281,18 @@ pub(super) fn todo_panel(hub: &Hub, state: State, controls: Controls) -> Element
         rows.extend(workspace.marks.iter().enumerate().map(|(at, mark)| Question { spec: of_spec(hub, &mark.spec), of: Of::Hub(workspace.clone(), at) }));
     }
     let total = rows.len();
+    let order = spec_order(rows.iter().map(|row| row.spec.as_str()));
+    // A stable sort, which keeps the order of the tree among the marks with no ID
+    rows.sort_by_key(|row| (severity_rank(row.question()), order[&row.spec], id_number(row.question().id_or_empty())));
     let mut whos: BTreeMap<String, usize> = BTreeMap::new();
     for row in &rows {
-        *whos.entry(who_of(row.todo()).to_string()).or_default() += 1;
+        *whos.entry(who_of(row.question()).to_string()).or_default() += 1;
     }
     let whos: Vec<(String, usize)> = whos.into_iter().collect();
     let who = state.todo_who.read().clone();
     let text = state.todo_text.read().clone();
     let needle = text.to_lowercase();
-    rows.retain(|row| who.as_deref().is_none_or(|who| who_of(row.todo()) == who) && spec_matches(&row.spec, &row.line(), &needle));
+    rows.retain(|row| who.as_deref().is_none_or(|who| who_of(row.question()) == who) && spec_matches(&row.spec, &row.line(), &needle));
     let shown: ShownTodos = Arc::new(rows);
     let shown_count = shown.len();
     let all_class = if who.is_none() { "toggle on" } else { "toggle" };
@@ -259,6 +307,7 @@ pub(super) fn todo_panel(hub: &Hub, state: State, controls: Controls) -> Element
             for (name, count) in whos {
                 {who_button(state, name, count, who.as_deref())}
             }
+            span { class: "panel-label", "high first" }
             input {
                 class: "filter",
                 r#type: "search",
@@ -271,7 +320,9 @@ pub(super) fn todo_panel(hub: &Hub, state: State, controls: Controls) -> Element
             table { class: "links panel-table",
                 tr {
                     th { "Where" }
+                    th { "ID" }
                     th { "Item" }
+                    th { "Severity" }
                     th { "Kind" }
                     th { "Who" }
                     th { "Question" }
@@ -298,13 +349,14 @@ pub(super) fn who_button(state: State, name: String, count: usize, selected: Opt
     }
 }
 
-/// A row of the open questions; a click opens the page of its item, the tree down to it, and the page at its mark; or the glossary at
-/// the mark of its term, the section of the term open; or the page of the specifications hub that has it. A right click opens its menu, and
+/// A row of the open questions, its ID in mono, and its severity in the colour of its alert; a click opens the page of its item, the tree
+/// down to it, and the page at the question; or the glossary at the question of its term, the section of the term open; or the page of the
+/// specifications hub that has it. A right click opens its menu, and
 /// with Shift that of the browser, as on a page.
 fn todo_row(state: State, controls: Controls, shown: &ShownTodos, at: usize) -> Element {
     let row = &shown[at];
-    let todo = row.todo();
-    // What holds the mark, its place among the marks there, the page that shows it, and the columns of its line
+    let todo = row.question();
+    // What holds the question, its place among the questions there, the page that shows it, and the columns of its line
     let (holder, n, page, place, item, question, proposed) = match &row.of {
         Of::Product(model, held) => {
             let (holder, page) = match held.holder {
@@ -316,22 +368,23 @@ fn todo_row(state: State, controls: Controls, shown: &ShownTodos, at: usize) -> 
                     (term_holder(model, term), collection_page_of(model, GLOSSARY))
                 }
             };
-            let proposed = todo.proposed.as_deref().map(|text| plain(model, text));
-            (holder, held.n, page, held.place.1.clone(), holder_name(model, held.holder).unwrap_or_default(), plain(model, &todo.question), proposed)
+            let proposed = todo.proposed().map(|text| plain(model, text));
+            (holder, held.n, page, held.place.1.clone(), holder_name(model, held.holder).unwrap_or_default(), plain(model, &todo.text), proposed)
         }
         Of::Hub(workspace, at) => {
             let mark = &workspace.marks[*at];
             let page = page_of_mark(&mark.page, workspace.library.as_ref().and_then(|library| library.taker.as_deref()));
-            (mark.page.clone(), mark.n, page, mark.place.clone(), mark.item.clone(), hub_plain(&todo.question), todo.proposed.as_deref().map(hub_plain))
+            (mark.page.clone(), mark.n, page, mark.place.clone(), mark.item.clone(), hub_plain(&todo.text), todo.proposed().map(hub_plain))
         }
     };
     let of_hub = matches!(row.of, Of::Hub(..));
     // Its question up to its first code or link, which the page of the specifications hub draws as one text
-    let words = todo.question.split(['`', '[']).next().unwrap_or_default().trim().to_lowercase();
+    let words = todo.text.split(['`', '[']).next().unwrap_or_default().trim().to_lowercase();
     let term = matches!(&row.of, Of::Product(_, held) if matches!(held.holder, Holder::Term(_)));
     let item_class = if term { "" } else { "mono" };
     let place = format!("{} › {place}", row.spec);
-    let (who, kind, proposed) = (who_of(todo).to_string(), todo.kind.clone().unwrap_or_default(), proposed.unwrap_or_default());
+    let (who, kind, proposed) = (who_of(todo).to_string(), todo.kind().unwrap_or_default().to_string(), proposed.unwrap_or_default());
+    let (id, severity, tone) = (todo.id_or_empty().to_string(), todo.severity().map_or("", Severity::word), question_tone(todo));
     let focused = state.todo_focus.read().as_ref().is_some_and(|(focus, m)| *focus == holder && *m == n);
     let class = if focused { "selected" } else { "" };
     let mut focus = state.todo_focus;
@@ -360,8 +413,10 @@ fn todo_row(state: State, controls: Controls, shown: &ShownTodos, at: usize) -> 
                     scroll_to("todo-focus");
                 }
             },
-            td { "{place}" }
+            td { class: "where", title: "{place}", "{row.spec}" }
+            td { class: "mono", "{id}" }
             td { class: "{item_class}", "{item}" }
+            td { class: "q-severity {tone}", "{severity}" }
             td { "{kind}" }
             td { "{who}" }
             td { "{question}" }

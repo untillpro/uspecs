@@ -9,7 +9,7 @@ fix it, query it, and run the checks of its projects; a command each, `check` by
   every error names the rule of the skill it breaks
 - fix <path>: first rewrite the link definitions and the sections that the checker writes in every Markdown file, then check
 - approve <path> [id...]: first approve every proposed item under the path, a hub, a product, a folder of one, a project, the Library, or a rule
-  set, or those of the IDs alone, but one with a `// TODO` or that references an item that stays less decided, print those it kept and why,
+  set, or those of the IDs alone, but one with an open question or that references an item that stays less decided, print those it kept and why,
   then fix the hub or the product that holds the path
 - skill [--fix]: check the rules of the skill against its checks, the links of its Markdown files, and run Pyright on scripts/; with --fix, write
   the index of the rules across the elements and _suppl/metamodel.md
@@ -51,6 +51,9 @@ from _lib.model import SKILL_DIR, SPECSHUB, TRACING_RULE, Tracing, load_tracing
 from _lib.prd import Prd
 from _lib.query import Query
 from _lib.query_model import model_text
+from _lib.issues import ISSUE_SERIES, ISSUE_TITLE
+from _lib.md import parse_doc
+from _lib.questions import QUESTION_SERIES, Question, questions_in
 from _lib.reserve import COUNTERS, REMOTE, ReserveError, parse_requests, reserve
 from _lib.skill import check_skill
 from _lib.checks import under
@@ -66,7 +69,7 @@ HUB_HELP: str = "the root of a hub, the folder with .specshub/"
 COMMANDS: dict[str, str] = {
     "check": "check a specification, or a hub and every specification it names",
     "fix": "rewrite the link definitions and the sections that the checker writes, then check",
-    "approve": "approve every proposed item under the path, or those of the IDs alone, keeping proposed one with a // TODO or that references an item that stays less decided, and say why; then fix the hub or the product that holds the path",
+    "approve": "approve every proposed item under the path, or those of the IDs alone, keeping proposed one with an open question or that references an item that stays less decided, and say why; then fix the hub or the product that holds the path",
     "skill": "check the rules of the skill against its checks, and the links of its Markdown files, and run Pyright on scripts/",
     "metamodel": "print what the MetaModel and the format say of the kinds of item to write, compact, e.g. UseCase, and rules of the skill in full, e.g. TraceableItem-BR-4",
     "index": "print every folder of items with its groups and counts; with a folder, e.g. normative/pos, the rows of that folder or group, one line per item",
@@ -222,6 +225,10 @@ def main() -> int:
         if command in PRODUCT_ONLY:
             parser.error(f"{command} takes the folder of one product of the hub")
         return check_workspace(root, command == "fix", crashes)
+    if requests and is_project_folder(root):
+        return reserve_project(root, str(args.remote), requests)
+    if requests and any(series == ISSUE_SERIES for series, _ in requests):
+        parser.error(f"the series {ISSUE_SERIES} is of the issues of a project; reserve it in the folder of the project")
     if requests and not (root / index_name()).is_file():
         print(f"error: {root} has no {index_name()}, the one that holds the ProductSpecification of a specification", file=sys.stderr)
         return 2
@@ -231,7 +238,9 @@ def main() -> int:
     # The items loaded give the highest number of each series that the checkout holds already; it reserves, and checks nothing
     if requests:
         try:
-            ids: list[str] = reserve(root, prd.items, str(args.remote), requests, counter_key(root, None))
+            # The open questions and decisions count for the series Q, as the items for theirs
+            asked: list[Question] = [question for holder in [*prd.items, *prd.terms] for question in holder.questions]
+            ids: list[str] = reserve(root, [*prd.items, *asked], str(args.remote), requests, counter_key(root, None))
         except ReserveError as error:
             print(f"error: no ID reserved: {error}", file=sys.stderr)
             return 1
@@ -381,6 +390,49 @@ def counter_key(folder: Path, rule_set: tuple[str, str, bool] | None) -> str | N
     if not own:
         return f"{name}/library/{kind}/{folder.name}"
     return f"{name}/{owner}/{folder.name}" if is_product(folder.parent) else f"{name}/project/{owner}/{folder.name}"
+
+
+def is_project_folder(folder: Path) -> bool:
+    """Whether a folder is that of a project specification, `<ID>/<ID>.md`, and no product."""
+    return (folder / f"{folder.name}.md").is_file() and not (folder / index_name()).is_file()
+
+
+class Named:
+    """An issue, by its ID, among the IDs that the counters of a project start after."""
+
+    def __init__(self, name: str) -> None:
+        self.name: str = name
+
+    @property
+    def id(self) -> str:
+        return self.name
+
+
+def reserve_project(folder: Path, remote: str, requests: list[tuple[str, int]]) -> int:
+    """Reserve the next numbers of the open questions, `Q`, and of the issues, `I`, of a project, after the highest that its files hold; its
+    counters keyed `<hub>/project/<ID>`."""
+    wrong: list[str] = [series for series, _ in requests if series not in (QUESTION_SERIES, ISSUE_SERIES)]
+    if wrong:
+        print(f"error: a project numbers its open questions, {QUESTION_SERIES}, and its issues, {ISSUE_SERIES}, and no {', '.join(wrong)}", file=sys.stderr)
+        return 2
+    taken: list[Question | Named] = []
+    for path in sorted(folder.rglob("*.md")):
+        if any(part.startswith(".") for part in path.relative_to(folder).parts):
+            continue
+        doc = parse_doc(path)
+        taken += questions_in(doc.lines, 1)
+        heading = ISSUE_TITLE.fullmatch(doc.lines[0].strip()) if path.parent.name == "issues" and doc.lines else None
+        if heading is not None:
+            taken.append(Named(heading.group(1)))
+    hub: tuple[Path, str] | None = hub_of(folder)
+    key: str | None = f"{hub[1]}/project/{folder.name}" if hub is not None and hub[1] else None
+    try:
+        ids: list[str] = reserve(folder, taken, remote, requests, key)
+    except ReserveError as error:
+        print(f"error: no ID reserved: {error}", file=sys.stderr)
+        return 1
+    print("\n".join(ids))
+    return 0
 
 
 def reserve_rules(folder: Path, rule_set: tuple[str, str, bool], remote: str, requests: list[tuple[str, int]]) -> int:

@@ -4,4 +4,4 @@ A person who designs what a system does, and writes it as a specification, by ha
 
 - status: approved
 - type: Role
-- needs: The model of a specification, by type and relation, with its links both ways, its open questions, and its problems, live as it is written, and the items they work on at hand
+- needs: The model of a specification, by type and relation, with its links both ways, its open questions, and its format errors, live as it is written, and the items they work on at hand
