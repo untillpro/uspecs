@@ -452,31 +452,6 @@ fn reveal(state: State, product: &str, anchor: &str, mut find: Signal<String>, m
     }
 }
 
-/// A link to an open question of a term, by the place of the term in the glossary, as the chip of an item links its page: the tile of
-/// the glossary and the name of the term; a click opens the glossary at the `n`-th mark of the term, its section open.
-pub(super) fn term_chip(model: &Model, state: State, term: usize, n: usize) -> Element {
-    let Some(term) = model.glossary.as_ref().and_then(|glossary| glossary.terms.get(term)) else {
-        return rsx! {};
-    };
-    let holder = term_holder(model, term);
-    let page = collection_page_of(model, GLOSSARY);
-    let name = term.name.clone();
-    let mut focus = state.todo_focus;
-    rsx! {
-        a {
-            class: "chip",
-            title: "The term {name} of the glossary",
-            onclick: move |event| {
-                focus.set(Some((holder.clone(), n)));
-                state.click(&event, page.clone());
-                scroll_to("todo-focus");
-            },
-            {glossary_tile()}
-            span { class: "sh-ref", "{name}" }
-        }
-    }
-}
-
 /// The lines of the entry of a term as the page shows them: of a glossary taken whole, each link by its text alone, as its targets are
 /// relative to the file taken, not to the glossary of the product, and would open nothing right.
 fn shown_lines(glossary: &Glossary, term: &Term) -> Vec<String> {

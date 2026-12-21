@@ -30,6 +30,7 @@ class Prd(Overview):
         for doc in self.docs:
             with self.crashes.at(doc.path, 1):
                 self.check_links(doc)
+                self.check_identifiers(doc)
         for step in self.of_kind("ActionStep"):
             with self.crashes.at(step.file, step.line):
                 self.check_actors(step)

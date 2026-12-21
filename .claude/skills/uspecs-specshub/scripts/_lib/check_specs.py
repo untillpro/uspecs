@@ -13,6 +13,7 @@ from .format import OVERVIEW, index_name
 from .model import TRACING_RULE, Tracing, load_tracing
 from .prd import Prd
 from .project import Reporter
+from .questions import quote_lines
 from .workspace import Workspace
 
 
@@ -79,7 +80,8 @@ def check_workspace(root: Path, fix: bool, crashes: Crashes) -> int:
                     folder,
                     {item.id for item in prd.of_kind("Role", "RoleGroup")},
                     {item.id for item in prd.of_kind("ExternalSystem")},
-                    [(doc.path, line, target) for doc in prd.docs for target, line in doc.links],
+                    # The quote of an open question may link any item of the hub, as it goes once the question is decided
+                    [(doc.path, line, target) for doc in prd.docs for quoting in (quote_lines(doc.lines),) for target, line in doc.links if line not in quoting],
                     {item.id for item in prd.of_kind("Channel")},
                 ))
             # A file of the Library is reported from the hub, `specs/library/...`, once, though each product that names it reports it

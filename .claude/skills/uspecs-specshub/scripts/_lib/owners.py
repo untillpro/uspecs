@@ -12,7 +12,7 @@ from .format import FIX_COMMAND, LIBRARY_ORIGINS, LIBRARY_QUALIFIER, index_name
 from .library import CODE_SPAN
 from .md import LABEL, Bullet, Doc, item_head, parse_doc, prose
 from .project import FIELD, Project
-from .questions import questions_in
+from .questions import is_linked, questions_in
 
 # A link to an origin of the Library, alone, as an owner is written
 OWNER_LINK: re.Pattern[str] = re.compile(rf"\[{LIBRARY_QUALIFIER}/([^\]/]+)\]")
@@ -189,6 +189,9 @@ class Owners:
                 for name in ("kind", "severity"):
                     if not question.fields.get(name):
                         self.error(part.file, question.line, "BR-23", f"{question.id} of the project has no `{name}`")
+                quotes: list[str] = question.entries("quote")
+                if question.fields.get("kind") == "contradiction" and quotes and (len(quotes) != 2 or not all(is_linked(entry) for entry in quotes)):
+                    self.error(part.file, question.line, "BR-23", f"{question.id} of the project, a contradiction, quotes its two statements, a sub-list, each after the link of its part, `[<component>]: \"…\"`")
         for issue in self.project.issues:
             owner: Bullet | None = issue.bullets.get("owner")
             if owner is None:

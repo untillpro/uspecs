@@ -423,7 +423,9 @@ impl Hub {
         }
         sources.extend(self.deliverables.iter().map(|one| (&one.page, self.products.as_slice(), "a deliverable links no product")));
         for (page, levels, message) in sources {
-            for (target, line) in page.doc.links.iter().filter(|(target, _)| !is_outside(target)) {
+            // The quote of an open question may link any item of the hub, as it goes once the question is decided
+            let quoting = crate::question::quote_lines(&page.doc.lines);
+            for (target, line) in page.doc.links.iter().filter(|(target, line)| !is_outside(target) && !quoting.contains(line)) {
                 let resolved = target_of(&page.path, target);
                 if levels.iter().any(|level| resolved.starts_with(level)) {
                     report.error(&page.path, *line, "SpecificationsHub-BR-4", format!("{target}: {message}; the level above links it"));

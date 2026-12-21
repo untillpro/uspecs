@@ -8,12 +8,12 @@ from functools import cached_property
 from pathlib import Path
 
 from .checks_glossary import GlossaryChecks
-from .format import KIND_REQUIRED
+from .format import KIND_REQUIRED, ORIGINS
 from .items import Item
 from .model import MODEL
 from .questions import (
-    ALERT_OF, DATE, DECIDED, DECISION_FIELDS, EVIDENCE, EVIDENCE_REQUIRED, OPEN_REQUIRED, QUESTION_ID, Question, nested_questions, plain,
-    quote_parts, readings,
+    ALERT_OF, DATE, DECIDED, DECISION_FIELDS, EVIDENCE, EVIDENCE_REQUIRED, OPEN_REQUIRED, QUESTION_ID, Question, is_linked, nested_questions,
+    outside_alerts, plain, quote_file, quote_parts, readings,
 )
 
 # The rule of the form of an open question
@@ -29,8 +29,19 @@ class QuestionChecks(GlossaryChecks):
 
     @cached_property
     def plain_texts(self) -> dict[Path, str]:
-        """The text of each file of the specification as it reads, to find a quote in."""
-        return {doc.path: plain("\n".join(doc.lines)) for doc in self.docs}
+        """The text of each file of the specification as it reads, its open questions and decisions aside, to find a quote in."""
+        return {doc.path: plain("\n".join(outside_alerts(doc.lines))) for doc in self.docs}
+
+    def plain_text_of(self, path: Path) -> str | None:
+        """The text of a file as it reads, its open questions and decisions aside, that of the specification or another of the hub, such as a
+        deliverable; None when there is no such file."""
+        resolved: Path = path.resolve()
+        known: str | None = self.plain_texts.get(resolved, self.plain_texts.get(path))
+        if known is not None:
+            return known
+        if not resolved.is_file():
+            return None
+        return plain("\n".join(outside_alerts(resolved.read_text(encoding="utf-8").splitlines())))
 
     def owner_fault(self, label: str | None) -> bool:
         """Whether the owner of a question or who decided it is no Stakeholder of the specification."""
@@ -82,19 +93,42 @@ class QuestionChecks(GlossaryChecks):
         """The quote and the problem of an open question; what is missing is an error once EVIDENCE_REQUIRED is on, a `todo:` until then."""
         faults: list[str] = [f"{said} has no `{name}`" for name in EVIDENCE if not question.entries(name)]
         quotes: list[str] = question.entries("quote")
-        if kind == "contradiction" and quotes and len(quotes) < 2:
-            faults.append(f"{said}, a contradiction, quotes both its statements, each with its item")
         if kind == "ambiguity" and question.entries("problem") and len(readings(question)) < 2:
             faults.append(f"{said}, an ambiguity, lists its readings under `problem`, at least two, and `…` last when more are possible")
+        # What a quote that is written gets wrong is an error, as it is no question migrated that lacks it
+        wrong: list[str] = []
+        if kind == "contradiction" and quotes and (len(quotes) != 2 or not all(is_linked(entry) for entry in quotes)):
+            wrong.append(f"{said}, a contradiction, quotes its two statements, a sub-list, each after the link of its item, `[BR-4]: \"…\"`")
         for entry in quotes:
             parts: tuple[str | None, str] | None = quote_parts(entry)
             if parts is None:
                 faults.append(f"{said} quotes in double quotes what the specification says: {entry[:60]}")
                 continue
-            named: Item | None = self.resolve(parts[0]) if parts[0] is not None else None
-            text: str = self.plain_texts.get(named.file if named is not None else file, "")
+            where: str = "its file"
+            text: str | None
+            linked: str | None = quote_file(entry)
+            if linked is not None:
+                where = f"the file {linked}"
+                text = self.plain_text_of(file.parent / linked)
+                if text is None:
+                    wrong.append(f"{said} quotes the file {linked}, which is not there")
+                    continue
+            elif parts[0] is not None:
+                named: Item | None = self.resolve(parts[0])
+                if named is None:
+                    wrong.append(f"{said} quotes [{parts[0]}], which names no item of the specification")
+                    continue
+                if named.kind in ORIGINS:
+                    wrong.append(f"{said} quotes the origin [{parts[0]}], a source; it quotes what the specification says, and names the part of the source in its problem")
+                    continue
+                where = f"the file of [{parts[0]}]"
+                text = self.plain_texts.get(named.file, "")
+            else:
+                text = self.plain_texts.get(file, "")
             if plain(parts[1]) not in text:
-                faults.append(f"{said} quotes \"{parts[1][:60]}\", which {f'the file of {parts[0]}' if parts[0] else 'its file'} does not say, word for word")
+                faults.append(f"{said} quotes \"{parts[1][:60]}\", which {where} does not say, word for word")
+        for fault in wrong:
+            self.error(file, question.line, FORM, fault)
         for fault in faults:
             if EVIDENCE_REQUIRED:
                 self.error(file, question.line, FORM, fault)

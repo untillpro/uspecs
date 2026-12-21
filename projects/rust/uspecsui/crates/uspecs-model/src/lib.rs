@@ -6,6 +6,7 @@ mod build;
 mod contradictions;
 mod design;
 mod hub;
+mod identifiers;
 pub mod issue;
 mod load;
 mod md;

@@ -10,12 +10,13 @@ from pathlib import Path
 
 from .crash import Crashes
 from .format import INDEX_NAMES, index_name
-from .md import parse_doc
+from .md import Doc, parse_doc
 from .deliverables import Deliverable, ProductFacts, check_deliverable, check_prd_links, check_product_deliverables, read_deliverable
 from .model import CHANGELOG, ENUMS, SPECSHUB, changes_since, version_key
 from .library import RuleSet, Library, Taker, check_indexes, check_takers, read_taker
 from .owners import check_owners, stakeholders
 from .project import KEBAB, Project, Reporter, list_files
+from .questions import quote_lines
 
 # The folder that marks the root of a hub, and its files
 HUB_FOLDER: str = ".specshub"
@@ -499,18 +500,20 @@ class Workspace(Reporter):
     def check_levels(self, products: list[ProductFacts]) -> None:
         """Each level links the one under it alone: a project no deliverable and no product, a deliverable no product."""
         above_project: list[Path] = [facts.folder.resolve() for facts in products] + [deliverable.file.resolve() for deliverable in self.deliverables]
-        sources: list[tuple[Path, list[tuple[str, int]], list[Path], str]] = []
+        sources: list[tuple[Path, Doc, list[Path], str]] = []
         for project in self.read_projects():
             for part in project.parts:
-                sources.append((part.file, part.doc.links, above_project, "a project links no deliverable and no product"))
+                sources.append((part.file, part.doc, above_project, "a project links no deliverable and no product"))
             for issue in project.issues:
-                sources.append((issue.file, issue.doc.links, above_project, "a project links no deliverable and no product"))
+                sources.append((issue.file, issue.doc, above_project, "a project links no deliverable and no product"))
         for deliverable in self.deliverables:
             if deliverable.doc is not None:
-                sources.append((deliverable.file, deliverable.doc.links, [facts.folder.resolve() for facts in products], "a deliverable links no product"))
-        for file, links, above, message in sources:
-            for target, line in links:
-                if re.match(r"[a-z]+:", target) or target.startswith("#"):
+                sources.append((deliverable.file, deliverable.doc, [facts.folder.resolve() for facts in products], "a deliverable links no product"))
+        for file, doc, above, message in sources:
+            # The quote of an open question may link any item of the hub, as it goes once the question is decided
+            quoting: set[int] = quote_lines(doc.lines)
+            for target, line in doc.links:
+                if re.match(r"[a-z]+:", target) or target.startswith("#") or line in quoting:
                     continue
                 resolved: Path = (file.parent / target.split("#")[0]).resolve()
                 if any(resolved == level or level in resolved.parents for level in above):

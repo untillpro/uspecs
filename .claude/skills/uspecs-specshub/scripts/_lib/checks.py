@@ -7,7 +7,7 @@ from collections import Counter
 from functools import cached_property
 from pathlib import Path
 
-from .checks_questions import QuestionChecks
+from .checks_ids import IdentifierChecks
 from .format import (
     FIX_COMMAND,
     ACTORS, ATTRIBUTE, CHANNEL_ACTORS, CHANNEL_GRANTS, CONTENTS, DECIDED, DESIGN, ELEMENT_TYPES,
@@ -50,7 +50,7 @@ def in_scope(item: Item, within: Path | None, ids: frozenset[str] | None) -> boo
     return under(item.file, within) and (ids is None or item.id in ids or item.qid in ids)
 
 
-class Checker(QuestionChecks):
+class Checker(IdentifierChecks):
     """The checks of a specification."""
 
     def check_version(self) -> bool:

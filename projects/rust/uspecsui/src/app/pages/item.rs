@@ -1,10 +1,9 @@
-//! The Product page, and the page of an item: its fields, its channels, its bullets, its states, its open questions, and its
-//! problems.
+//! The Product page, and the page of an item: its fields, its channels, its bullets, its states, and its problems.
 
 use super::*;
 
-/// The page of the product: its fields, then its sections: its goals, which say how far it is implemented, its problems, and its open
-/// questions; its other items are in the tree, not listed here.
+/// The page of the product: its fields, then its sections: its goals, which say how far it is implemented, and its problems; its other
+/// items are in the tree, and its open questions in the panel, not listed here.
 pub(in crate::app) fn home(model: &Model, state: State, gone: Option<&str>) -> Element {
     let title = model.product.as_ref().map_or(String::new(), |product| product.title.clone());
     let description = model.product.as_ref().map_or(String::new(), |product| product.description.clone());
@@ -15,21 +14,9 @@ pub(in crate::app) fn home(model: &Model, state: State, gone: Option<&str>) -> E
         fields.retain(|field| field.key != PRODUCT_SETS);
     }
     let from = model.product.as_ref().map_or(0, |product| product.file);
-    let glossary_file = model.glossary.as_ref().map_or(0, |glossary| glossary.file);
     let root = model.root.display().to_string();
     let own_problems = product_problems(model);
     let problem_count = own_problems.len();
-    // The open questions of the items, not their decisions, each by its item and its place among the questions of the item
-    let todos: Vec<(usize, usize)> =
-        model.items.iter().enumerate().flat_map(|(index, item)| item.questions.iter().enumerate().filter(|(_, question)| !question.decided()).map(move |(n, _)| (index, n))).collect();
-    // Then those of the terms of the glossary, each by its term and its place among the questions of the term
-    let term_todos: Vec<(usize, usize)> = model
-        .glossary
-        .iter()
-        .flat_map(|glossary| glossary.terms.iter().enumerate())
-        .flat_map(|(term, held)| held.questions.iter().enumerate().filter(|(_, question)| !question.decided()).map(move |(n, _)| (term, n)))
-        .collect();
-    let todo_count = todos.len() + term_todos.len();
     // The star of the product, which has no row of its own in the tree
     let star = Star::Group(product_key(&name_of(model)));
     let starred = state.is_starred(&star);
@@ -43,22 +30,8 @@ pub(in crate::app) fn home(model: &Model, state: State, gone: Option<&str>) -> E
             for position in own_problems { {problem_line(model, state, position, true)} }
         }
     };
-    let questions = rsx! {
-        if todo_count == 0 { p { class: "status", "None." } }
-        ul { class: "plain",
-            for (position, (index, n)) in todos.iter().enumerate() {
-                li { key: "{position}", {chip(model, state, model.top(*index))} {question_line(model, state, model.items[*index].file, &model.items[*index].questions[*n])} }
-            }
-            for (term, n) in term_todos.iter() {
-                if let Some(question) = model.glossary.as_ref().and_then(|glossary| glossary.terms.get(*term)).and_then(|held| held.questions.get(*n)) {
-                    li { key: "term-{term}-{n}", {term_chip(model, state, *term, *n)} {question_line(model, state, glossary_file, question)} }
-                }
-            }
-        }
-    };
     let mut sections: Vec<Section> = goals_section(model, state, &page).into_iter().collect();
     sections.push(Section::plain("sec-problems", "Format errors", problem_count, problems));
-    sections.push(Section::plain("sec-questions", "Open questions", todo_count, questions));
     rsx! {
         article {
             if let Some(gone) = gone { p { class: "sh-note notice", "{gone} is no longer in the specification." } }
@@ -179,48 +152,6 @@ pub(in crate::app) fn item_page(model: &Model, state: State, index: usize) -> El
             if item.kind == Kind::Path { {path_page_card(model, state, index)} }
             // Its sections, each under a rule and folded by a click on its head, under a bar of them when it has two or more
             {item_sections(model, state, index)}
-        }
-    }
-}
-
-/// The open questions of an item and of its parts, by the part that holds each and its place among its questions, each with the chip of
-/// the part, but on the item itself, its ID, and its severity; the one that the panel picked last marked, `todo-focus`, which the panel
-/// scrolls to when the body, before it, has no box of it.
-pub(in crate::app) fn todos_list(model: &Model, state: State, index: usize, todos: &[(usize, usize, bool)]) -> Element {
-    rsx! {
-        ul { class: "plain",
-            for (position, (part, n, focused)) in todos.iter().enumerate() {
-                li { key: "{position}", class: if *focused { "focus" } else { "" }, id: if *focused { "todo-focus" } else { "" },
-                    if *part != index { {chip(model, state, *part)} }
-                    {question_line(model, state, model.items[*part].file, &model.items[*part].questions[*n])}
-                }
-            }
-        }
-    }
-}
-
-/// An open question on a line, as a section lists it: its ID, in mono, its severity, in the colour of its alert, its kind, who answers it,
-/// its question, and its proposed answer.
-pub(in crate::app) fn question_line(model: &Model, state: State, from: usize, question: &uspecs_model::Question) -> Element {
-    let id = question.id_or_empty().to_string();
-    let severity = question.severity().map_or("", uspecs_model::Severity::word);
-    let kind = question.kind().unwrap_or_default().to_string();
-    let owner = question.field("owner").unwrap_or_default();
-    let proposed = question.proposed().unwrap_or_default();
-    let tone = question_tone(question);
-    rsx! {
-        span { class: "sh-qline",
-            if !id.is_empty() { span { class: "q-id", "{id}" } }
-            if !severity.is_empty() { span { class: "q-severity {tone}", "{severity}" } }
-            if !kind.is_empty() { span { class: "q-kind", "{kind}" } }
-            span {
-                if !owner.is_empty() { {rich(model, state, from, owner)} ": " }
-                {rich(model, state, from, &question.text)}
-                if !proposed.is_empty() {
-                    span { class: "proposed", " Proposed: " }
-                    {rich(model, state, from, proposed)}
-                }
-            }
         }
     }
 }

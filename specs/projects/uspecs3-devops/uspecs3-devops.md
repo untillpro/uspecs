@@ -44,8 +44,10 @@ flowchart TD
 > - owner: [library/Maxim]
 > - kind: contradiction
 > - severity: medium
-> - quote: "Check and Alpha never call each other: GitHub starts each on its own events, and each runs the tools of the projects it uses; Check delivers nothing, and Alpha alone writes a release."
-> - problem: the deliverable `uspecsui` has the npm package as built and released by this project, while Alpha writes the prerelease of GitHub alone, and the README of uspecsui publishes the package by hand
+> - quote:
+>   - [uspecsui](../../deliverables/uspecsui.md): "delivered: the npm package `uspecsui`, for Windows on x64"
+>   - [uspecs3-devops](uspecs3-devops.md), Flows: "Check delivers nothing, and Alpha alone writes a release"
+> - problem: both hold when the npm package is released: the deliverable is built by this project, its `built_by`, and Alpha, the one workflow here that releases, writes the prerelease of GitHub alone; the README of uspecsui publishes the package by hand
 > - proposed: a workflow of this project, started by hand
 
 ## Issues

@@ -193,6 +193,35 @@ pub fn questions_in(lines: &[String], first: usize) -> Vec<Question> {
     found
 }
 
+/// The lines, from 1, of the `quote` of each open question and of the list under it, whose links may name any item of the hub, a
+/// deliverable, an item of another product, or of a project, as the quote goes once the question is decided, as `quote_lines` of
+/// `uspecs.py` finds them (ProductDeliverables-BR-2, SpecificationsHub-BR-4).
+pub fn quote_lines(lines: &[String]) -> std::collections::HashSet<usize> {
+    let outside: std::collections::HashSet<usize> = prose(lines).into_iter().map(|(index, _)| index).collect();
+    let mut found = std::collections::HashSet::new();
+    let mut index = 0;
+    while index < lines.len() {
+        let alert = if outside.contains(&index) { ALERT.captures(&lines[index]) } else { None };
+        let Some(alert) = alert.filter(|_| lines.get(index + 1).is_some_and(|next| HEAD.is_match(next))) else {
+            index += 1;
+            continue;
+        };
+        let open = &alert[1] != DECIDED;
+        index += 2;
+        let mut last: Option<String> = None;
+        while index < lines.len() && lines[index].starts_with('>') {
+            if let Some(entry) = FIELD.captures(&lines[index]) {
+                last = Some(entry[1].to_string());
+            }
+            if open && last.as_deref() == Some("quote") {
+                found.insert(index + 1);
+            }
+            index += 1;
+        }
+    }
+    found
+}
+
 /// The open questions of the lines of an item or of a term: its `// TODO` marks of before 0.35, then its alerts, in the order of their lines.
 pub fn questions_of(lines: &[String], first: usize) -> Vec<Question> {
     let mut found: Vec<Question> = todo_marks(lines, first).into_iter().map(|mark| Question::mark(&mark.text, mark.line)).collect();
@@ -254,5 +283,16 @@ mod tests {
         assert_eq!(found.iter().map(|question| (question.id_or_empty(), question.line)).collect::<Vec<_>>(), [("Q-2", 1), ("", 5)]);
         let mark = &found[1];
         assert_eq!((mark.owner(), mark.kind(), mark.text.as_str(), mark.proposed(), mark.is_mark()), (Some("Maxim"), Some("gap"), "when?", Some("soon"), true));
+    }
+
+    #[test]
+    fn the_lines_of_the_quote_of_an_open_question() {
+        let text = lines(
+            "> [!WARNING]\n> **Q-2**: which?\n> - quote:\n>   - [a](a.md): \"one\"\n>   - [b](b.md): \"two\"\n> - problem: [c](c.md)\n\n> [!NOTE]\n> **Q-1**: done?\n> - quote: [d](d.md): \"three\"\n",
+        );
+        let mut found: Vec<usize> = quote_lines(&text).into_iter().collect();
+        found.sort_unstable();
+        // Its field and its list, not its problem, and nothing of a decision
+        assert_eq!(found, [3, 4, 5]);
     }
 }

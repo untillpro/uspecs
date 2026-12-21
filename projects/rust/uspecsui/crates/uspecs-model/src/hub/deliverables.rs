@@ -192,9 +192,11 @@ impl<'a> Facts<'a> {
         let found: Vec<(PathBuf, usize, String)> = files
             .par_iter()
             .flat_map_iter(|file| {
-                let links = Page::read(file).doc.links;
+                let doc = Page::read(file).doc;
+                // The quote of an open question may link any item of the hub, as it goes once the question is decided
+                let quoting = crate::question::quote_lines(&doc.lines);
                 let own = &own;
-                links.into_iter().filter_map(move |(target, line)| {
+                doc.links.into_iter().filter(move |(_, line)| !quoting.contains(line)).filter_map(move |(target, line)| {
                     let resolved = target_of(file, &target);
                     let higher = !is_outside(&target) && (resolved == *own || levels.iter().any(|level| resolved.starts_with(level)));
                     higher.then(|| (file.clone(), line, target))

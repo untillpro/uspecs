@@ -46,7 +46,7 @@ The root of a project under the folder of `repos` names a repository of `repos.y
 
 ### SpecificationsHub-BR-4: Each level links the one under it alone
 
-A product links its deliverables, in its `deliverables.md`, and a deliverable its projects, in `built_from`, and the project that builds it, in `built_by`; a project links no deliverable and no product, and a deliverable no product; a product links them from `deliverables.md` alone, see [ProductDeliverables-BR-2](ProductDeliverables.md#productdeliverables-br-2-the-prd-links-none-of-it).
+A product links its deliverables, in its `deliverables.md`, and a deliverable its projects, in `built_from`, and the project that builds it, in `built_by`; a project links no deliverable and no product, and a deliverable no product; a product links them from `deliverables.md` alone, see [ProductDeliverables-BR-2](ProductDeliverables.md#productdeliverables-br-2-the-prd-links-none-of-it). The `quote` of an open question may link any of them, as the quote goes once the question is decided ([BR-23](../rules/BR-23.md), [BR-3](../rules/BR-3.md)).
 
 - checked_by: tool
 - violation: a project with a line `- implements: [ordering](../../products/ordering/_index.md)`

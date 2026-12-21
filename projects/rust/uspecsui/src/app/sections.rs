@@ -3,7 +3,7 @@
 //! of a use case, the fields of an element, the rows of a Lookup, the drawing and the parts of an interaction context, or the drawing of a
 //! component, the states of an Entity, the steps of a Scenario, and the requirements of a use case, the rules of an element, or the grants
 //! of an access rule; then how far it is implemented, the use cases of a goal, or the Scenarios of a use case; what it links, what links
-//! it, its open questions, and its problems. Over them, on a page of two sections or more, a bar of them, each with its count, which stays
+//! it, and its problems. Over them, on a page of two sections or more, a bar of them, each with its count, which stays
 //! over the page as it scrolls, the section in view marked, and a click going to it, and at its end the icon Collapse all, or Expand all; a
 //! page of one section has none, as a bar of one goes nowhere. What is folded is kept while the window is open, by the page, in
 //! `State::sections`.
@@ -254,18 +254,6 @@ pub(super) fn item_sections(model: &Model, state: State, index: usize) -> Elemen
     }
     if !named_by.is_empty() {
         sections.push(Section::plain("sec-named-by", "Named by", named_by.len(), linked_by_table(model, state, named_by)));
-    }
-    // The open questions of the item and of its parts, not their decisions, the one last clicked in the panel marked
-    let focus = state.todo_focus.read().clone();
-    let mut todos: Vec<(usize, usize, bool)> = Vec::new();
-    for &part in &own {
-        for (n, _) in model.items[part].questions.iter().enumerate().filter(|(_, question)| !question.decided()) {
-            let focused = focus.as_ref().is_some_and(|(key, m)| *key == key_of(model, part) && *m == n);
-            todos.push((part, n, focused));
-        }
-    }
-    if !todos.is_empty() {
-        sections.push(Section::plain("sec-questions", "Open questions", todos.len(), todos_list(model, state, index, &todos)));
     }
     let problems: Vec<usize> = (0..model.problems.len()).filter(|&position| model.problem_items[position].is_some_and(|owner| own.contains(&owner))).collect();
     if !problems.is_empty() {

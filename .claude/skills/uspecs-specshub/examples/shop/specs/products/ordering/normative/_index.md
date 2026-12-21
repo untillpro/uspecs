@@ -2,7 +2,7 @@
 
 A business rule is a rule of the business that the product enforces, and a requirement is what the product must do.
 
-The requirements are what the product needs from the POS and from the payment provider, and, in their groups, what it is built on, R-ARCH-1, and how its QR app looks and behaves, R-UX-1; the other requirements of PRD 1.0 in this example are each needed by one use case, so they are the text of its steps or its UCRequirements.
+The requirements are what the product needs from the POS and from the payment provider, and, in their groups, what it is built on, [R-ARCH-1], and how its QR app looks and behaves, [R-UX-1]; the other requirements of PRD 1.0 in this example are each needed by one use case, so they are the text of its steps or its UCRequirements.
 
 ## Ungrouped
 
@@ -34,6 +34,8 @@ The requirements are what the product needs from the POS and from the payment pr
 | -------- | ----------- | ----------------- | -------- |
 | [R-UX-1] | Requirement | Menu-first QR app | approved |
 
+[R-ARCH-1]: R-ARCH-1.md
+[R-UX-1]: R-UX-1.md
 [BR-2]: BR-2.md
 [BR-4]: BR-4.md
 [BR-10]: BR-10.md
@@ -47,5 +49,3 @@ The requirements are what the product needs from the POS and from the payment pr
 [R-POS-12]: R-POS-12.md
 [R-POS-13]: R-POS-13.md
 [R-POS-14]: R-POS-14.md
-[R-ARCH-1]: R-ARCH-1.md
-[R-UX-1]: R-UX-1.md

@@ -73,6 +73,8 @@ pub(crate) fn build(root: &Path, files: &[(String, Arc<Parsed>)], walk_problems:
     qualify(&mut model);
     groups(&mut model, files);
     link(&mut model, files, &offsets);
+    let identifiers = crate::identifiers::problems(&model, files);
+    model.problems.extend(identifiers);
     states(&mut model);
     model.relate();
     model.measure();

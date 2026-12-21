@@ -16,7 +16,7 @@
 <p class="anatomy-crumbs"><a href="../index.html">Window</a> · interaction context</p>
 <div class="anatomy-switches" id="anatomy-switches"></div>
 <h1>Product</h1>
-<p>The Product page, where the analyst starts on a product: its name, the version of SpecsHub that it is written in, its description, and its fields; then its sections, under a bar of them: Goals, the section that it is about, how far the product is implemented, its goals, each opening to its use cases, and a use case to its Scenarios; its format errors; and its open questions, of its items, then of the terms of its glossary.</p>
+<p>The Product page, where the analyst starts on a product: its name, the version of SpecsHub that it is written in, its description, and its fields; then its sections, under a bar of them: Goals, the section that it is about, how far the product is implemented, its goals, each opening to its use cases, and a use case to its Scenarios; and its format errors.</p>
 <p class="anatomy-meta">Supports: <b>UC-1-4</b> System shows the window as the last run left it for the specification, or the Product page of the first Product when nothing is kept, or, in a hub with no product, the page that says so; <b>UC-1-2a1</b> System opens the Product as far as it reads it, and says in a notification that uspecsui reads an older version, with the command that updates it to copy; <b>UC-4-2</b> System shows its page in the Tab that has it, or in the preview tab, which the next pick reuses, at its top, or at the mark or the match picked, makes a preview tab whose page is picked again a regular tab, and opens the Tree down to it; <b>UC-7-2</b> System shows the Tab last active in it; else the page that the Tree last left in it, at its scroll position, or its Product page, in the preview tab</p>
 <p class="anatomy-meta">Leads to: <a href="Item.html">Item</a>, <a href="Collection.html">Collection</a>, <a href="Glossary.html">Glossary</a></p>
 </header>
@@ -28,15 +28,12 @@
   <win-spec-tree product="shop" count="42" rows="0 | > | Origins | | 2; 0 | v | Goals and non-goals | | 2; 1 | G | G-1 | Sell online | approved partly; 1 | NG | NG-1 | No marketplace | approved; 0 | > | Actors | | 3; 0 | > | Channels | | 1; 0 | > | Knowledge | | 2; 0 | > | Rules and requirements | | 5; 0 | > | Contexts | | 24; 0 | > | Design | | 6; 0 | GL | Glossary | | 8"></win-spec-tree>
   <win-editor-tabs tabs="PRD | shop" active="shop" crumbs="shop"></win-editor-tabs>
   <win-item-header kind="PRD" large kind-name="Product" version="0.14" file="C:\work\shop\products\shop" name="shop" description="An online shop of a restaurant: guests order from the menu of a location, and pay by card." fields="purpose | Sell the menu of each location online; background | The locations take orders by phone today"></win-item-header>
-  <win-page-sections sections="Goals | 1; Format errors | 0; Open questions | 1" emphasis="Goals"></win-page-sections>
+  <win-page-sections sections="Goals | 1; Format errors | 0" emphasis="Goals"></win-page-sections>
   <win-page-section heading="Goals" count="1" emphasis>
     <win-progress-list summary="6 | 1 | 1 | 1 | 1 | 2" rows="0 | goal | partly | [G] G-1 | Sell online | | 2 of 5 use cases | partly, none, none, implemented, verified; 1 | use-case | partly | [UC] UC-1 | Place an order | 1 verified · 1 path without a Scenario | 3 of 4 Scenarios; 2 | check | implemented | [SC] SC-1 | A guest places an order | implemented | | main, R1; 2 | check | verified | [SC] SC-2 | An article sells out while the guest orders | verified | | 1a; 2 | check | implemented | [SC] SC-3 | The guest changes the order | implemented | | 2a; 2 | check | open | [SC] SC-4 | The kitchen does not take the order | not implemented | | 3a; 2 | check aside | none | | The guest leaves the page | no Scenario | | *a; 1 | use-case | none | [UC] UC-2 | Pay the order | proposed | no Scenarios; 1 | use-case | none | [UC] UC-3 | Change an order | proposed | no Scenarios; 1 | use-case | implemented | [UC] UC-4 | Refund an order | 1 verified | 2 of 2 Scenarios; 2 | check | verified | [SC] SC-5 | A manager refunds an order | verified | | main; 2 | check | implemented | [SC] SC-6 | The provider refuses the refund | implemented | | 2a; 1 | use-case | verified | [UC] UC-5 | Save a card | | 1 of 1 Scenario; 2 | check | verified | [SC] SC-7 | A guest saves a card while paying | verified | | main; 0 | goal | none | | Use cases of no goal | | 0 of 1 use case | open; 1 | use-case | open | [UC] UC-6 | Export the orders of a day | | 0 of 1 Scenario; 2 | check | open | [SC] SC-8 | The accountant exports a day | not implemented | | main; 1 | use-case aside | partly | [UC] UC-7 | From the menu to the meal | journey | 1 of 3 use cases"></win-progress-list>
   </win-page-section>
   <win-page-section heading="Format errors" count="0">
     <win-item-table heading="Format errors" rows=""></win-item-table>
-  </win-page-section>
-  <win-page-section heading="Open questions" count="1">
-    <win-item-table heading="Open questions" head="Item | ID | Severity | Question" rows="[UC] UC-2 | Q-3 | high | {Maxim}: which cards does the shop take?"></win-item-table>
   </win-page-section>
 </win-frame>
 </div>
@@ -47,15 +44,12 @@
   <win-spec-tree product="shop" count="42" rows="0 | > | Origins | | 2; 0 | v | Goals and non-goals | | 2; 1 | G | G-1 | Sell online | approved partly; 1 | NG | NG-1 | No marketplace | approved; 0 | > | Actors | | 3; 0 | > | Channels | | 1; 0 | > | Knowledge | | 2; 0 | > | Rules and requirements | | 5; 0 | > | Contexts | | 24; 0 | > | Design | | 6; 0 | GL | Glossary | | 8"></win-spec-tree>
   <win-editor-tabs tabs="PRD | shop" active="shop" crumbs="shop"></win-editor-tabs>
   <win-item-header kind="PRD" large kind-name="Product" version="0.14" file="C:\work\shop\products\shop" name="shop" description="An online shop of a restaurant: guests order from the menu of a location, and pay by card." fields="purpose | Sell the menu of each location online; background | The locations take orders by phone today"></win-item-header>
-  <win-page-sections sections="Goals | 1; Format errors | 0; Open questions | 1" emphasis="Goals"></win-page-sections>
+  <win-page-sections sections="Goals | 1; Format errors | 0" emphasis="Goals"></win-page-sections>
   <win-page-section heading="Goals" count="1" emphasis>
     <win-progress-list summary="6 | 1 | 1 | 1 | 1 | 2" rows="0 | goal | partly | [G] G-1 | Sell online | | 2 of 5 use cases | partly, none, none, implemented, verified; 1 | use-case | partly | [UC] UC-1 | Place an order | 1 verified · 1 path without a Scenario | 3 of 4 Scenarios; 2 | check | implemented | [SC] SC-1 | A guest places an order | implemented | | main, R1; 2 | check | verified | [SC] SC-2 | An article sells out while the guest orders | verified | | 1a; 2 | check | implemented | [SC] SC-3 | The guest changes the order | implemented | | 2a; 2 | check | open | [SC] SC-4 | The kitchen does not take the order | not implemented | | 3a; 2 | check aside | none | | The guest leaves the page | no Scenario | | *a; 1 | use-case | none | [UC] UC-2 | Pay the order | proposed | no Scenarios; 1 | use-case | none | [UC] UC-3 | Change an order | proposed | no Scenarios; 1 | use-case | implemented | [UC] UC-4 | Refund an order | 1 verified | 2 of 2 Scenarios; 2 | check | verified | [SC] SC-5 | A manager refunds an order | verified | | main; 2 | check | implemented | [SC] SC-6 | The provider refuses the refund | implemented | | 2a; 1 | use-case | verified | [UC] UC-5 | Save a card | | 1 of 1 Scenario; 2 | check | verified | [SC] SC-7 | A guest saves a card while paying | verified | | main; 0 | goal | none | | Use cases of no goal | | 0 of 1 use case | open; 1 | use-case | open | [UC] UC-6 | Export the orders of a day | | 0 of 1 Scenario; 2 | check | open | [SC] SC-8 | The accountant exports a day | not implemented | | main; 1 | use-case aside | partly | [UC] UC-7 | From the menu to the meal | journey | 1 of 3 use cases" open="G-1; UC-1"></win-progress-list>
   </win-page-section>
   <win-page-section heading="Format errors" count="0">
     <win-item-table heading="Format errors" rows=""></win-item-table>
-  </win-page-section>
-  <win-page-section heading="Open questions" count="1">
-    <win-item-table heading="Open questions" head="Item | ID | Severity | Question" rows="[UC] UC-2 | Q-3 | high | {Maxim}: which cards does the shop take?"></win-item-table>
   </win-page-section>
 </win-frame>
 </div>
@@ -120,7 +114,7 @@ const ANATOMY = {
   "win-page-sections": {
    "name": "Window/PageSections",
    "is": "The bar of the sections of a page: on a page of an item, or the Product page, that has two sections or more, after its head, its fields, and its body, as wide as the page, with a line under it, which stays over the page as it scrolls; a page of one section has none, as a bar of one goes nowhere: a pill each, its name, muted, and its count, faint, none for a section that lists nothing, the one of the section that the page is about, if any, such as Paths on the page of a use case or Goals on the Product page, in the colour of the text and bold; the section in view, the last whose top is under the bar, or the first at the top of the page, on the weak ground of the accent, in the accent; a click on a pill goes to its section, unfolded, under the bar, and keeps it marked while the page scrolls there. At its right end, after the pills, one toggle, an icon, as VS Code has it in the title of a view, its name its tooltip: Collapse all sections, two boxes stacked with a minus, which folds every section of the page to its head, so that the page is a list of their heads, and a pill opens the one, or Expand all sections, with a plus, while every section is folded, which unfolds them all; it folds the sections only, and what is inside them, such as the extensions in Paths, stays as it was.",
-   "does": "its sections, Goals, Format errors, and Open questions, each with its count, over the page as it scrolls, UC-4-2"
+   "does": "its sections, Goals and Format errors, each with its count, over the page as it scrolls, UC-4-2"
   },
   "win-page-section": {
    "name": "Window/PageSection",
@@ -135,7 +129,7 @@ const ANATOMY = {
   "win-item-table": {
    "name": "Window/ItemTable",
    "is": "A section of a page that lists items or groups: its heading with its count, then a row each, the chip of an item or a group, with the sign of how far a goal, a use case, a Scenario, or an item that writes it is implemented, and the sign of one that contradicts a source, its name or the first sentence of what it holds, its kind, and its status; None when it has none.",
-   "does": "its format errors, and its open questions, but the decisions: of its items, each by the chip of its item, its ID, and its severity, then of the terms of its glossary, each by the tile of the glossary and the name of its term, which opens the glossary at it, UC-1-4; shows Product.problems"
+   "does": "its format errors, UC-1-4; shows Product.problems"
   },
   "win-notification": {
    "name": "Window/Notification",

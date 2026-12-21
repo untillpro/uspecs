@@ -29,6 +29,8 @@ The plugin uspecs3 of Claude Code, with every skill it publishes: for now `uspec
 - `uv run projects/uspecs/tests/test_reserve.py`: `uspecs.py reserve` against bare remotes of its own; on `/.claude/skills/uspecs-specshub/scripts/`, `/projects/uspecs/tests/`
 - `uv run projects/uspecs/tests/test_datalog.py`: the Datalog engine of the checker, and the `datalog` blocks of the skill; on `/.claude/skills/uspecs-specshub/scripts/`, `/.claude/skills/uspecs-specshub/metamodel/`, `/.claude/skills/uspecs-specshub/rules/`, `/projects/uspecs/tests/`
 - `uv run projects/uspecs/tests/test_progress.py`: the `progress` that an item writes itself, on copies of the example: where it is taken and refused, that it counts as verified, and `uspecs.py stale`; on `/.claude/skills/uspecs-specshub/scripts/`, `/.claude/skills/uspecs-specshub/metamodel/`, `/.claude/skills/uspecs-specshub/rules/`, `/.claude/skills/uspecs-specshub/examples/`, `/projects/uspecs/tests/`
+- `uv run projects/uspecs/tests/test_questions.py`: the quotes of an open question, on copies of the example: the two statements of a contradiction, each after its link, a quote not found in its own question, a quote of an origin or of no item, a quote that links a deliverable, and a `// TODO` in `deliverables.md`; on `/.claude/skills/uspecs-specshub/scripts/`, `/.claude/skills/uspecs-specshub/examples/`, `/projects/uspecs/tests/`
+- `uv run projects/uspecs/tests/test_identifiers.py`: the identifiers in the text, on copies of the example: an item written bare, a part of a source with no source, and an ID that names no item; on `/.claude/skills/uspecs-specshub/scripts/`, `/.claude/skills/uspecs-specshub/examples/`, `/projects/uspecs/tests/`
 
 ## Components
 

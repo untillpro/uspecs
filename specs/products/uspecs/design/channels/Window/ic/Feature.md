@@ -32,9 +32,10 @@ The page of a Feature, a file of Scenarios, where the analyst reads them in the 
 - [`Window/EditorTabs`]: the tab of the Feature, by its name, and its breadcrumbs, [UC-4-2]
 - [`Window/ItemHeader`]: names the Feature, its Context, and its file, and stars it, [UC-4-2]
 - [`Window/ScenariosHeading`]: the heading of its Scenarios, with their count, [UC-4-2]
-- [`Window/Scenario`]: a Scenario of the Feature, its chip opening its page, with its status and how far it is implemented; what it verifies, a chip per path and requirement that its tags name, a click opening its page, and a tag that names no item as written, as UC-1-R9 of SC-4; and its steps, [UC-4-2]; shows [`Item`].(status, progress, links)
+- [`Window/Scenario`]: a Scenario of the Feature, its chip opening its page, with its status and how far it is implemented; what it verifies, a chip per path and requirement that its tags name, a click opening its page, and a tag that names no item as written, as `UC-1-R9` of [SC-4]; and its steps, [UC-4-2]; shows [`Item`].(status, progress, links)
 
 [Maxim]: ../../../../origins/Maxim.md
 [UC-4-2]: ../../../../contexts/browse/uc/UC-4.md
 [`Window/Item`]: Item.md
+[SC-4]: ../../../../contexts/hub/verification/UC-2.feature
 [`Item`]: ../../../../contexts/hub/model/Item.md

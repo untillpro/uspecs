@@ -35,6 +35,12 @@ MORE: str = "…"
 # A quote: where it is, an item linked, a step, or both, then its words in double quotes
 QUOTE: re.Pattern[str] = re.compile(r'(?P<where>[^"]*?)[,:]?\s*"(?P<words>.+)"\s*')
 QUOTE_ITEM: re.Pattern[str] = re.compile(r"\[`?([^`\]]+)`?\]")
+# The label of the item that a quote names, its backticks kept, as they tell a LanguageItem from a TraceableItem
+QUOTE_LABEL: re.Pattern[str] = re.compile(r"\[(`[^`\]]+`|[^`\]]+)\]")
+# A statement of the design, which no item outside `design/` links, named by its ID in backticks, e.g. `` `POS/TableInfo` ``
+QUOTE_DESIGN: re.Pattern[str] = re.compile(r"(`[^`]+`)")
+# A file outside the specification that a quote names by an inline link, e.g. a deliverable of the hub, `[my-app](../../deliverables/my-app.md)`
+QUOTE_FILE: re.Pattern[str] = re.compile(r"\[[^\]]+\]\((?P<path>[^)\s#]+)(?:#[^)\s]*)?\)")
 DATE: re.Pattern[str] = re.compile(r"\d{4}-\d{2}-\d{2}")
 # Whether an open question must have its evidence, a quote and its problem, and an ambiguity at least two readings: not yet, while the questions
 # migrated from the marks of before 0.35 lack some; each missing one is a `todo:` until then
@@ -101,6 +107,44 @@ def questions_in(lines: list[str], first: int) -> list[Question]:
     return found
 
 
+def outside_alerts(lines: list[str]) -> list[str]:
+    """The lines with those of each open question and decision blanked, so that a quote is looked for in what the specification says, not in the
+    question that quotes it."""
+    kept: list[str] = list(lines)
+    outside: dict[int, str] = dict(prose(lines))
+    index: int = 0
+    while index < len(lines):
+        if index in outside and ALERT.fullmatch(lines[index]) and index + 1 < len(lines) and HEAD.fullmatch(lines[index + 1]):
+            while index < len(lines) and lines[index].startswith(">"):
+                kept[index] = ""
+                index += 1
+            continue
+        index += 1
+    return kept
+
+
+def quote_lines(lines: list[str]) -> set[int]:
+    """The lines, from 1, of the `quote` of each open question and of the list under it, whose links may name any item of the hub, a deliverable,
+    an item of another product or of a project, as the quote goes once the question is decided (ProductDeliverables-BR-2, SpecificationsHub-BR-4)."""
+    found: set[int] = set()
+    outside: dict[int, str] = dict(prose(lines))
+    index: int = 0
+    while index < len(lines):
+        alert: re.Match[str] | None = ALERT.fullmatch(lines[index]) if index in outside else None
+        if alert is None or index + 1 >= len(lines) or not HEAD.fullmatch(lines[index + 1]):
+            index += 1
+            continue
+        index += 2
+        last: str | None = None
+        while index < len(lines) and lines[index].startswith(">"):
+            if (entry := FIELD.fullmatch(lines[index])) is not None:
+                last = entry.group(1)
+            if last == "quote" and alert.group(1) != DECIDED:
+                found.add(index + 1)
+            index += 1
+    return found
+
+
 def nested_questions(lines: list[str], first: int) -> list[int]:
     """The lines, from `first`, of the alerts of open questions that are indented, which GitHub does not draw as alerts."""
     outside: dict[int, str] = dict(prose(lines))
@@ -123,8 +167,22 @@ def quote_parts(entry: str) -> tuple[str | None, str] | None:
     found: re.Match[str] | None = QUOTE.fullmatch(entry.strip())
     if found is None:
         return None
-    item: re.Match[str] | None = QUOTE_ITEM.search(found.group("where"))
+    item: re.Match[str] | None = QUOTE_LABEL.search(found.group("where")) or QUOTE_DESIGN.match(found.group("where").strip())
     return (item.group(1) if item is not None else None), found.group("words")
+
+
+def is_linked(entry: str) -> bool:
+    """Whether a quote starts with the link of its item, or of a file of the hub, or with the ID of a statement of the design in backticks, as
+    a statement of a contradiction does."""
+    found: re.Match[str] | None = QUOTE.fullmatch(entry.strip())
+    return found is not None and found.group("where").strip().startswith(("[", "`"))
+
+
+def quote_file(entry: str) -> str | None:
+    """The path of the file that a quote names by an inline link, as written, if any."""
+    found: re.Match[str] | None = QUOTE.fullmatch(entry.strip())
+    linked: re.Match[str] | None = QUOTE_FILE.search(found.group("where")) if found is not None else None
+    return linked.group("path") if linked is not None else None
 
 
 def readings(question: Question) -> list[str]:

@@ -26,7 +26,7 @@ The products of a hub are the folder opened, when it is a product; else its subf
 
 ### Hub-BR-2: A specifications hub
 
-A folder with `.specshub/hub.yml` at its root, or `.uspecs/specshub.yml` of a hub before 0.24 until `uspecs.py fix` moves it, or a folder under one, is in a specifications hub, and its hub holds what `hub.yml` names: the products of `products:`, the deliverables of `deliverables:`, the projects of `projects:`, and the Library of `library:`, or of `specs/library` when it names none, as `uspecs.py` reads them, each read and checked, its format errors those that `uspecs.py` reports; Hub-BR-1 finds the products of a folder that is in no specifications hub, which has no Library, no deliverables, and no projects.
+A folder with `.specshub/hub.yml` at its root, or `.uspecs/specshub.yml` of a hub before 0.24 until `uspecs.py fix` moves it, or a folder under one, is in a specifications hub, and its hub holds what `hub.yml` names: the products of `products:`, the deliverables of `deliverables:`, the projects of `projects:`, and the Library of `library:`, or of `specs/library` when it names none, as `uspecs.py` reads them, each read and checked, its format errors those that `uspecs.py` reports; [Hub-BR-1] finds the products of a folder that is in no specifications hub, which has no Library, no deliverables, and no projects.
 
 - upstreams:
   - [Maxim]
@@ -41,3 +41,4 @@ The tree shows the Library of a specifications hub whatever its folder holds, so
 [UC-1]: ../uc/UC-1.md
 [USPECSUI]: ../../../origins/USPECSUI.md
 [Maxim]: ../../../origins/Maxim.md
+[Hub-BR-1]: #hub-br-1-its-products

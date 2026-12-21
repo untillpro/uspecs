@@ -6,7 +6,7 @@ A section of a page that lists items or groups: its heading with its count, then
   - [USPECSUI]
     - part: src/app.rs
 - status: approved
-- when: a page lists items, groups, format errors, or open questions that the thing of the page does not link itself, such as what links it
+- when: a page lists items, groups, or format errors that the thing of the page does not link itself, such as what links it
 - tag: `win-item-table`
 - uses: [`Window/KindTile`], [`Window/ProgressSign`], [`Window/StatusBadge`]
 

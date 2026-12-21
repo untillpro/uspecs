@@ -221,4 +221,5 @@ Every mention of an item is a link ([BR-8](../rules/BR-8.md)), written in the re
   - The target is the file of the item and, for an item inside a file, the anchor of its heading, as GitHub makes it: lowercase, spaces turned into `-`, other punctuation such as the colon dropped, and a number added to a repeated anchor, e.g. `#uc-12-r1-lines-with-their-tips` for `### UC-12-R1: Lines with their tips`
   - An item with a file of its own, such as a goal, a requirement, or a use case, a context, and a step are linked without an anchor, e.g. `[G-1]: ../goals/G-1.md`
 - A link is an upstream only in an `upstreams` field, or in the parentheses at the end of a step or of a path heading; anywhere else it is only for the reader. Naming a LanguageItem is never a link of the MetaModel
+- A part of a source, such as a requirement of a document, names its source by its link in its line, `[PAY-SPEC], AUTH-03` or `AUTH-03 of [PAY-SPEC]`, as `part` does in an upstream; an ID that is only an example is in backticks ([BR-8](../rules/BR-8.md))
 - A link to a page outside the specification, such as the `url` of an ExternalSpec, is written inline

@@ -8,6 +8,7 @@ from pathlib import Path
 
 from .md import Bullet, Doc, Section, first_paragraph, parse_bullets, parse_doc, prose
 from .flows import MAX_LABEL_ITEMS, flowchart, label_items
+from .format import TODO
 from .project import KEBAB, LINK, Reporter
 
 DELIVERABLE_BULLETS: list[str] = ["kind", "delivered", "built_from", "built_by", "builds"]
@@ -114,6 +115,11 @@ def check_product_deliverables(facts: ProductFacts, report: Reporter, deliverabl
     if not file.is_file():
         return
     doc: Doc = parse_doc(file)
+    # A `// TODO` mark is an error wherever it is, and `uspecs.py fix` migrates only those of items: what this file leaves open is an open question of
+    # the item that it is about, which quotes this file
+    for index, line in prose(doc.lines):
+        if TODO in line:
+            report.error(file, index + 1, "BR-23", f"a `// TODO` mark is an open question since 0.35, in the item that it is about, which may quote this file: {line.strip()[:60]}")
     if not doc.sections or doc.sections[0].level != 1 or doc.sections[0].title != DELIVERABLES_TITLE:
         report.error(file, 1, "ProductDeliverables-BR-1", f"`deliverables.md` is titled `# {DELIVERABLES_TITLE}`")
     sections: list[Section] = [section for section in doc.sections if section.level == 2]
