@@ -67,6 +67,8 @@ pub(super) fn use_saver(state: State, mut scroll: Signal<f64>) {
     });
     let pending = use_signal(|| None::<Task>);
     let saver = Saver { status, window, layout: state.layout, pending };
+    // For Update and Restart, which saves the window before it ends the run
+    use_context_provider(|| saver);
     // The page reports its scroll position as it scrolls, a moment after it stops
     use_hook(move || {
         spawn(async move {

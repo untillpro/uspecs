@@ -1,6 +1,6 @@
 # Notification: Notification
 
-A notification at the bottom right of the window, over the editor: its icon, its message, the command it gives to copy, with Copy, and its close button.
+A notification at the bottom right of the window, over the editor: its icon, of its tone, info, warning, or success; its message; a moving bar while it is busy; the step under way, or the last lines of what failed, in mono; the command it gives to copy, with Copy; its buttons, the last one the primary; and its close button.
 
 - upstreams:
   - [USPECSUI]

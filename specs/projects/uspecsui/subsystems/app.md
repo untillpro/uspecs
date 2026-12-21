@@ -11,7 +11,7 @@ The window of the app: its tree of the hub, its tabs and pages, the drawings of 
 - Pages, `src/app/pages.rs`, `src/app/pages/`, `src/app/hubpages.rs`, `src/app/hubpages/`, `src/app/body.rs`, `src/app/sections.rs`, `src/app/usecase.rs`, `src/app/progress.rs`, `src/app/contradictions.rs`, `src/app/glossary.rs`, `src/app/links.rs`, `src/app/files.rs`: the page of the active tab, a product's from its model, a hub's from its Markdown; the files of projects in `State::files`; inline links resolved as `uspecs.py` resolves them
 - Drawings, `src/app/drawing.rs`, `src/app/diagrams.rs`, `src/app/er.rs`, `src/app/er/`, `src/app/zoom.rs`, `src/anatomy.rs`, `src/vendor/`: the drawings of the design in a sandboxed frame; an anatomy page in a window of its own, under the protocol `anatomy`, as `dioxus` cancels its frame; Mermaid, vendored, its version in `diagrams.rs`; the ER diagram of a model, drawn by Mermaid, its preview on the page of the model, and a window of its own, with a DOM and signals of its own, which the main one tells of a change by a channel; `zoom.rs`, the one zoom of every diagram, and that of every window, by the zoom of its webview, with the bubble that shows it
 - Panel, `src/app/panel.rs`, `src/app/panel/`, `src/log.rs`: the open questions and the problems of the whole hub, whatever the tree shows, and Output, the lines read back of the log that `log.rs` writes, a file a day, for every part through `tracing`
-- Menus, `src/app/menus.rs`, `src/app/menus/`, `src/remote.rs`: the menu of a right click, with Open on Remote, which asks git for the remote `origin`; the Manage menu, its settings, and the check for updates
+- Menus, `src/app/menus.rs`, `src/app/menus/`, `src/remote.rs`, `src/update.rs`: the menu of a right click, with Open on Remote, which asks git for the remote `origin`; the Manage menu, its settings, and the check for updates; Update and Restart, which `update.rs` installs off the UI thread as `install/install.sh` does, [uspecsui/CR-2]
 - Worksets, `src/app/worksets.rs`: the sets of items and groups that the tree shows, in `State::worksets`, and the stars
 - Find, `src/app/find.rs`: Find in the page, a script outside the nodes that Dioxus draws, its marks by the CSS Custom Highlight API; Ctrl+Shift+F hands over to the search of the tree by contents
 
@@ -38,7 +38,7 @@ flowchart TD
   menus -->|Settings| state
   menus -->|remote get-url origin, rev-parse| git
   menus -->|the latest version asked| npm
-  menus -->|the commit of the tag uspecsui-alpha asked| github
+  menus -->|the commit of the tag uspecsui-alpha asked, its archive and SHA256SUMS| github
   classDef technology fill:#C9E7B7,color:#333
 ```
 

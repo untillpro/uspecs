@@ -1,7 +1,7 @@
 # Builds the alpha of uspecsui on every push to main that changes what it is built from, or when started by hand: the app for Windows and
 # the app for macOS on Apple Silicon, packed on the macOS runner, so that the app for macOS keeps its executable bit, into the prerelease
 # uspecsui-alpha, made again each time, with SHA256SUMS and install.sh, which installs it; see projects/rust/uspecsui/README.md. A push
-# that changes install.sh alone uploads it into the release as it is, and builds nothing.
+# that changes install.sh alone uploads it into the release as it is, once the tests of the update pass on macOS, and builds nothing.
 name: uspecsui
 
 on:
@@ -54,13 +54,16 @@ jobs:
           echo "build=$build" >>"$GITHUB_OUTPUT"
           echo "build: $build; $GITHUB_EVENT_NAME, the release built from ${base:-no tag}"
 
-  # install.sh alone, into the release as it is, in seconds
+  # install.sh alone, into the release as it is, once the tests of the update pass on macOS, as in the job macos, so that CR-2 of the
+  # project holds there too: install.sh and the update leave the same home
   script:
     needs: changes
     if: needs.changes.outputs.build == 'false'
-    runs-on: ubuntu-latest
+    runs-on: macos-latest # Apple Silicon
     steps:
       - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --bin uspecsui update::tests
       - env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload uspecsui-alpha install/install.sh --clobber
@@ -95,6 +98,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: llvm-tools
+      # The tests of the update, with CR-2 of the project, install_sh_alike: install.sh, run by the sh and tar of macOS, and the update
+      # leave the same home; the code of macOS, a symbolic link for current, is built and run only here, and a failure publishes nothing
+      - run: cargo test --bin uspecsui update::tests
       - run: cargo install dioxus-cli --version 0.7.10 --locked
       # The commit built, which the tag of the release names, and Check for Updates compares with it
       - run: dx build --release --platform desktop

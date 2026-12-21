@@ -35,7 +35,7 @@ The viewer of the specifications, a desktop app in Rust with Dioxus, and its npm
 
 ## Subsystems
 
-- [App](subsystems/app.md), `src/app/`, `src/main.rs`, `src/anatomy.rs`, `src/remote.rs`, `src/log.rs`, `src/icons.rs`, `src/style/`, `src/vendor/`, `src/uspecsui.css`: the window, its tree of the hub, tabs, pages, drawings, panel, menus, and worksets
+- [App](subsystems/app.md), `src/app/`, `src/main.rs`, `src/anatomy.rs`, `src/remote.rs`, `src/update.rs`, `src/log.rs`, `src/icons.rs`, `src/style/`, `src/vendor/`, `src/uspecsui.css`: the window, its tree of the hub, tabs, pages, drawings, panel, menus, and worksets
 
 ## Flows
 
@@ -72,7 +72,7 @@ flowchart TD
   packaging -->|assets.css, by icons/build.sh| specs
   app -->|remote get-url origin, rev-parse| git
   app -->|the latest version asked| npm
-  app -->|the commit of the tag uspecsui-alpha asked| github
+  app -->|the commit of the tag uspecsui-alpha asked, its archive and SHA256SUMS| github
   model -->|a specification, by uv run in the parity test| uspecs3
   classDef technology fill:#C9E7B7,color:#333
 ```
@@ -85,7 +85,7 @@ flowchart TD
 
 - [uspecs3](../uspecs3/uspecs3.md): `uspecs.py`, which the parity test runs
 - Npm (external): the latest version of the package
-- GitHub (external): the commit of the tag `uspecsui-alpha`, the newest alpha build, for an alpha build
+- GitHub (external): the commit of the tag `uspecsui-alpha`, the newest alpha build, for an alpha build, and its archive and `SHA256SUMS`, which Update and Restart installs
 - Git (external): the remote of a folder, for Open on Remote
 
 [library/Maxim]: ../../library/origins/Maxim.md

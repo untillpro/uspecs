@@ -133,6 +133,13 @@ pub(in crate::app) enum Notice {
     AlphaLatest(String),
     /// A newer alpha is out: the short commits of both.
     AlphaNewer { latest: String, current: String },
+    /// Update and Restart installs the alpha built from `latest`: the step it does now.
+    Updating { latest: String, current: String, step: String },
+    /// Update and Restart installed nothing: what it says, the lines of what failed, and whether it offers the alpha again, after a
+    /// cancel or a time out, or Try Again.
+    UpdateFailed { latest: String, current: String, said: String, lines: Vec<String>, offer: bool },
+    /// The alpha built from it is installed, and the app starts again.
+    Restarting(String),
     /// An alpha built on the machine, of no commit, with nothing to check: its version.
     Local(String),
     /// What could not be reached, npm or GitHub, and why.
@@ -311,10 +318,26 @@ pub(in crate::app) fn Notification() -> Element {
     // The notice whose command was copied, so that the next notice shows Copy command again
     let mut copied = use_signal(|| None::<Notice>);
     let mut notice = state.notice;
+    // A hook, so before the return of no notice
+    let saver = use_context::<Saver>();
     let Some(said) = notice.read().clone() else {
         return rsx! {};
     };
-    let (tone, shape) = if matches!(said, Notice::Failed { .. } | Notice::Refused { .. } | Notice::Format { .. } | Notice::Remote(_) | Notice::Unknown(_)) { ("ic warning", "error") } else { ("ic", "info") };
+    let (tone, shape) = match &said {
+        Notice::Failed { .. } | Notice::Refused { .. } | Notice::Format { .. } | Notice::Remote(_) | Notice::Unknown(_) => ("ic warning", "error"),
+        Notice::UpdateFailed { offer: false, .. } => ("ic warning", "error"),
+        Notice::Restarting(_) => ("ic success", "check"),
+        _ => ("ic", "info"),
+    };
+    // Update and Restart, and the page of the release, of a newer alpha
+    let update_actions = move |latest: String, current: String, primary: &'static str| {
+        rsx! {
+            div { class: "acts",
+                button { class: "sh-btn sm", onclick: move |_| open_url(ALPHA_PAGE), "Release page" }
+                button { class: "sh-btn sm primary", onclick: move |_| start_update(state, saver, latest.clone(), current.clone()), "{primary}" }
+            }
+        }
+    };
     // The command that updates this uspecsui, to copy, and the page it comes from
     let offer = update_offer();
     let (command, page, page_name) = (offer.0, offer.2, offer.3);
@@ -372,12 +395,45 @@ pub(in crate::app) fn Notification() -> Element {
                     },
                     Notice::AlphaNewer { latest, current } => rsx! {
                         div { "A newer alpha of uspecsui is out, built from {latest}; this one is built from {current}." }
-                        div { class: "sub",
-                            span { class: "sh-mono", "{ALPHA_COMMAND}" }
-                            " installs it."
-                        }
-                        {actions}
+                        {update_actions(latest.clone(), current.clone(), "Update and Restart")}
                     },
+                    Notice::Updating { latest, current, step } => rsx! {
+                        div { "Installing the alpha built from {latest}…" }
+                        div { class: "sh-busy-line" }
+                        div { class: "out", "{step}" }
+                        // Cancel stops nothing once current changes, UC-14-2b2a2b
+                        if !step.starts_with("Pointing") {
+                            div { class: "acts",
+                                button { class: "sh-btn sm", onclick: move |_| cancel_update(state, latest.clone(), current.clone()), "Cancel" }
+                            }
+                        }
+                    },
+                    Notice::UpdateFailed { latest, current, said, lines, offer } => rsx! {
+                        div { "{said}" }
+                        if !lines.is_empty() {
+                            div { class: "out",
+                                for line in lines.iter() {
+                                    div { "{line}" }
+                                }
+                            }
+                        }
+                        if offer {
+                            {update_actions(latest.clone(), current.clone(), "Update and Restart")}
+                        } else {
+                            div { class: "acts",
+                                button {
+                                    class: "sh-btn sm",
+                                    onclick: move |_| {
+                                        let mut panel = state.panel;
+                                        panel.set(Some(Tab::Output));
+                                    },
+                                    "Open Log"
+                                }
+                                button { class: "sh-btn sm primary", onclick: move |_| start_update(state, saver, latest.clone(), current.clone()), "Try Again" }
+                            }
+                        }
+                    },
+                    Notice::Restarting(latest) => rsx! { div { "Installed the alpha built from {latest}. Restarting…" } },
                 }
             }
             span {

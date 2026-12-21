@@ -11,6 +11,7 @@ mod remote;
 mod search;
 mod settings;
 mod state;
+mod update;
 mod watch;
 mod workspace;
 

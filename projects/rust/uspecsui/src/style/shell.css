@@ -114,6 +114,47 @@ header .summary {
   color: var(--warning);
 }
 
+.sh-notice > .ic.success {
+  color: var(--success);
+}
+
+/* What Update and Restart does now, or the lines of what failed, in mono; and a short stroke moving under the message while it runs */
+.sh-notice .out {
+  margin-top: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  font: 400 12px/1.5 var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.sh-notice .sh-busy-line {
+  position: relative;
+  height: 2px;
+  margin-top: var(--space-2);
+  overflow: hidden;
+}
+
+.sh-notice .sh-busy-line::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 30%;
+  border-radius: 1px;
+  background: var(--accent);
+  animation: sh-busy 1s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sh-notice .sh-busy-line::before {
+    left: 0;
+    width: 100%;
+    animation: none;
+    opacity: 0.5;
+  }
+}
+
 /* --- the body: the tree on the left, the whole height; on the right the page, with the panel under it; a sash between each two, and,
    in the warm look, the page and the panel two sheets on the ground */
 

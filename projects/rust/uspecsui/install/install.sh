@@ -3,11 +3,14 @@
 #   curl -fsSL https://github.com/untillpro/uspecs/releases/download/uspecsui-alpha/install.sh | sh
 # Each build is kept in a folder of its own, named by the hash of its archive; ~/.uspecsui/current points to the one installed, a symlink on
 # macOS and a junction on Windows, and ~/.uspecsui/current/bin is on PATH, through the startup file of the login shell, and on Windows
-# through the PATH of the user too. Run again, it installs the newest build, and removes the others.
+# through the PATH of the user too. Run again, it installs the newest build, and removes the others. Update and Restart of the app, src/update.rs,
+# installs as this script does, and a change of the one is made in the other, uspecsui/CR-2 of the specification of the project.
+# USPECSUI_RELEASE takes the release from elsewhere, e.g. a folder, file:///...; USPECSUI_HOME installs into a folder in place of ~/.uspecsui,
+# and leaves the PATH as it is: both for the test install_sh_alike of src/update.rs, which installs into two homes and compares them.
 set -eu
 
-release=https://github.com/untillpro/uspecs/releases/download/uspecsui-alpha
-root="$HOME/.uspecsui"
+release=${USPECSUI_RELEASE:-https://github.com/untillpro/uspecs/releases/download/uspecsui-alpha}
+root=${USPECSUI_HOME:-$HOME/.uspecsui}
 
 fail() {
   echo "uspecsui: $1" >&2
@@ -57,6 +60,12 @@ esac
 for old in "$root"/builds/*; do
   [ "$old" = "$build" ] || rm -rf "$old" || true # on Windows, a build that runs stays, until the next install
 done
+
+# A home of its own is installed, and nothing more: the PATH is that of ~/.uspecsui
+if [ -n "${USPECSUI_HOME:-}" ]; then
+  echo "Installed in $root/builds/$hash"
+  exit 0
+fi
 
 # PATH, in the startup file of the login shell, in a block of its own, as Homebrew does; new terminals see it. bash reads the first of
 # .bash_profile, .bash_login, and .profile it finds, and .bashrc only through it, so a new .bash_profile reads .bashrc

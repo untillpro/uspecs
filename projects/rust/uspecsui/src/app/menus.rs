@@ -4,8 +4,10 @@
 use super::*;
 
 mod manage;
+mod restart;
 
 pub(super) use manage::*;
+pub(super) use restart::*;
 
 /// Opens the menu of a right click at a point of the window, for a page.
 pub(super) fn open_context(controls: Controls, x: f64, y: f64, page: Page, on: MenuOn) {
