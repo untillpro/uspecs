@@ -42,3 +42,8 @@ win-page-sections .all:hover {
   background: var(--hover);
   color: var(--text);
 }
+/* a group of the section Components that the search leaves out, which has nothing to go to */
+win-page-sections a.dim {
+  color: var(--text-faint);
+  pointer-events: none;
+}

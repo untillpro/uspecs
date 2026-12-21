@@ -47,3 +47,16 @@ Feature: Search the hub
     When the analyst types Q-12 in the search, by Names
     Then the tree shows UC-2 alone, under the groups that lead to it
     And Q-1 in the search shows BR-4, for its decision, and UC-2, as Q-12 holds it
+
+  @SC-116 @approved @implemented @UC-5-main @R-5
+  Scenario: The search by Names finds a component of a design system of the Library
+    Given the design system brand of the Library of shop, closed in the tree, with the components Badge and Button
+    When the analyst types butt in the search, by Names
+    Then the tree shows Button under brand, which opens by itself, under Design systems of the Library, and not Badge
+    And once the search is cleared, brand is closed again, as it was
+
+  @SC-118 @approved @implemented @UC-5-1a
+  Scenario: The search by Contents finds a component of a design system of the Library by its tag
+    Given the design system brand of the Library of shop, with the components Badge and Button, whose tag is brand-button
+    When the analyst types brand-button in the search, by Contents
+    Then the tree shows Button under brand, with its line that holds brand-button under it, and not Badge

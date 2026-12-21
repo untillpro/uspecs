@@ -15,7 +15,7 @@ The analyst stars an item, or a group, to keep it at hand.
 
 ## main
 
-1. [`Analyst`] stars an [`Item`], a [`Group`], a [`Product`], a deliverable, a project, a rule set, or a rule, by the star of its row, of the head of its group, or of its page, or a section of the hub whole, Products, the Library, Deliverables, or Projects, by the star of its head; a placeholder of the Library has no star, and nor has a part of a project, its Architecture, a component, a subsystem, a folder, or a file, as the project alone has one
+1. [`Analyst`] stars an [`Item`], a [`Group`], a [`Product`], a deliverable, a project, a rule set, a rule, or a component of a design system of the Library, by the star of its row, of the head of its group, or of its page, or a section of the hub whole, Products, the Library, Deliverables, or Projects, by the star of its head; a placeholder of the Library has no star, and nor has a part of a project, its Architecture, a component of a project, a subsystem, a folder, or a file, as the project alone has one
 2. System adds it to [`Starred`], or takes it out when it is starred
    - outcomes: [`Starred`].(items, groups, others)
 

@@ -394,7 +394,7 @@ pub(super) fn product_group(model: &Model) -> Group {
 
 pub(super) fn collection_group(model: &Model, path: &str, rows: &HashMap<&str, Vec<usize>>) -> Option<Group> {
     let index = model.index_by_path.get(path).map(|&index| &model.indexes[index]);
-    let children: Vec<Group> = if path == "contexts" {
+    let mut children: Vec<Group> = if path == "contexts" {
         model
             .items
             .iter()
@@ -429,7 +429,18 @@ pub(super) fn collection_group(model: &Model, path: &str, rows: &HashMap<&str, V
         children.extend(feature_nodes(model, path));
         children
     };
-    let own = rows.get(path).cloned().unwrap_or_default();
+    let mut own = rows.get(path).cloned().unwrap_or_default();
+    // A design system of the product, or the extension of it of a channel, opens to its components, a row each, by name, case aside,
+    // with no row of its folder `components/`
+    if model.design_at(path).is_some_and(|design| matches!(design.of, DesignOf::System { .. } | DesignOf::Extension)) {
+        let components = format!("{path}/components");
+        if let Some(at) = children.iter().position(|child| child.key == components) {
+            let held = children.remove(at);
+            own.extend(held.rows);
+            own.sort_by_key(|&index| model.items[index].id.to_lowercase());
+            children.splice(at..at, held.children);
+        }
+    }
     if own.is_empty() && children.is_empty() && index.is_none() {
         return None;
     }
@@ -484,6 +495,14 @@ pub(super) fn feature_nodes(model: &Model, place: &str) -> Vec<Group> {
             Group { key, title, head: None, feature: Some(at), rows: feature.scenarios.clone(), children: Vec::new() }
         })
         .collect()
+}
+
+/// The folder whose page shows for a path: the folder `components/` of a design system, or of the extension of it of a channel, has no
+/// row in the tree, its components being rows of the design system, so its page, from a link or a tab kept, is that of the design system.
+pub(super) fn folder_shown<'a>(model: &Model, path: &'a str) -> &'a str {
+    path.strip_suffix("/components")
+        .filter(|system| model.design_at(system).is_some_and(|design| matches!(design.of, DesignOf::System { .. } | DesignOf::Extension)))
+        .unwrap_or(path)
 }
 
 pub(super) fn find_group<'a>(groups: &'a [Group], key: &str) -> Option<&'a Group> {

@@ -194,9 +194,9 @@ pub(in crate::app) fn chip(model: &Model, state: State, index: usize) -> Element
 /// A link to an item, as [`chip`] draws it, with a tooltip of its own.
 pub(in crate::app) fn chip_titled(model: &Model, state: State, index: usize, title: String) -> Element {
     let qid = model.items[index].qid.clone();
-    let open = key_of(model, index);
+    let open = page_of(model, index);
     rsx! {
-        a { class: "chip", title: "{title}", onclick: move |event| state.click(&event, Page::Item(open.clone())),
+        a { class: "chip", title: "{title}", onclick: move |event| state.click(&event, open.clone()),
             {kind_tile(model, index, false)}
             span { class: "sh-ref", "{qid}" }
         }

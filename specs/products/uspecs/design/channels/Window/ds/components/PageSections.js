@@ -10,8 +10,9 @@ customElements.define('win-page-sections', component(function (element) {
       ' title="Go to ' + escape(cells[0]) + '">' + escape(cells[0]) + (cells[1] ? ' <span class="count">' + escape(cells[1]) + '</span>' : '') + '</a>';
   }).join('') + '<span class="all" role="button" tabindex="0" title="Collapse all sections" aria-label="Collapse all sections">' + icon('collapse-all') + '</span>';
   var toggle = element.querySelector('.all');
+  // The sections of the page, a group of the section Components among them, but not one drawn in a thumbnail of a card
   function sections() {
-    return Array.prototype.slice.call(scroller(element).querySelectorAll('win-page-section'));
+    return Array.prototype.slice.call(scroller(element).querySelectorAll('win-page-section')).filter(function (section) { return !section.closest('.stage'); });
   }
   function folded() {
     var all = sections();
@@ -41,7 +42,7 @@ customElements.define('win-page-sections', component(function (element) {
     var shown = picked;
     if (!shown) {
       var limit = under(page) + 24;
-      page.querySelectorAll('win-page-section').forEach(function (section) {
+      sections().forEach(function (section) {
         if (within(page, section) <= limit) {
           shown = section;
         }
@@ -59,7 +60,7 @@ customElements.define('win-page-sections', component(function (element) {
   element.addEventListener('click', function (event) {
     var link = event.target.closest('a[data-section]');
     var target = null;
-    scroller(element).querySelectorAll('win-page-section').forEach(function (section) {
+    sections().forEach(function (section) {
       if (link && section.getAttribute('heading') === link.getAttribute('data-section')) {
         target = section;
       }

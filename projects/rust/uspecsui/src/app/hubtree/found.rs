@@ -1,5 +1,5 @@
 //! The search of the tree by contents in the files of a specifications hub itself: its deliverables, its projects, its rule sets, its
-//! rules, and its design systems, with their lines that match.
+//! rules, and its design systems and their components, with their lines that match.
 
 use super::*;
 use crate::workspace::Doc;
@@ -57,6 +57,9 @@ pub(in crate::app) fn search_hub(workspace: &Workspace, text: &str) -> HashMap<S
         for set in kind.sets.iter().filter(|set| !set.empty) {
             let key = format!("library/{}/{}", kind.folder, set.name);
             take_rules(&mut found, &key, set.rules(), text);
+            for component in &set.components {
+                take(&mut found, format!("{key}/{}", component.name), &format!("{}: {}", component.name, component.title), lines_of(&component.doc), text);
+            }
             take(&mut found, key, &set.name, set_lines(set), text);
         }
     }

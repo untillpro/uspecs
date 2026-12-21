@@ -22,7 +22,8 @@ win-er-preview .i,
 win-page-sections .i,
 win-page-section .i,
 win-progress-list .i,
-win-uc-path .i {
+win-uc-path .i,
+win-design-components .i {
   flex: none;
   width: var(--size-icon);
   height: var(--size-icon);
@@ -184,6 +185,180 @@ win-contradicts-sign svg {
   stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* --- components/DesignComponents.css */
+win-design-components {
+  display: block;
+}
+/* The search box, a pill, as that of the glossary */
+win-design-components .search {
+  display: flex;
+  align-items: center;
+  margin-bottom: var(--space-3);
+}
+win-design-components .box {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-1-5);
+  max-width: var(--size-menu-w);
+  height: var(--size-input);
+  padding: 0 var(--space-2);
+  border: var(--size-line) solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--raised);
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+}
+win-design-components .box.on {
+  border-color: var(--accent);
+  color: var(--text);
+}
+win-design-components input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+}
+win-design-components input::placeholder {
+  color: var(--text-faint);
+}
+win-design-components .grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--size-menu-w) - var(--space-4)), 1fr));
+  gap: var(--space-3);
+}
+win-design-components .card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: var(--size-line) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+  cursor: pointer;
+}
+win-design-components .card:hover {
+  border-color: var(--accent);
+}
+win-design-components [hidden] {
+  display: none;
+}
+/* The box of the thumbnail: the component drawn in it, shrunk by the script, and cut at its edges */
+win-design-components .thumb {
+  position: relative;
+  height: calc(var(--row-h) * 4 + var(--space-2));
+  padding: var(--space-2);
+  overflow: hidden;
+  border-bottom: var(--size-line) solid var(--line);
+  background: var(--surface);
+  contain: strict;
+}
+win-design-components .stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+/* What floats over the window, a menu, a notification, or a bubble, drawn in its place in the box, alone, as is the rest */
+win-design-components .stage > * {
+  position: static;
+  inset: auto;
+}
+win-design-components .none {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0 var(--space-3);
+  color: var(--text-faint);
+  font-size: var(--font-size-small);
+  text-align: center;
+}
+win-design-components .meta {
+  padding: var(--space-2) var(--space-3);
+}
+win-design-components .name {
+  display: flex;
+  flex-direction: column;
+}
+win-design-components .name b {
+  font-weight: 600;
+}
+win-design-components .name code {
+  color: var(--text-muted);
+  font: 400 var(--font-size-small)/var(--leading-small) var(--font-mono);
+}
+win-design-components .what {
+  display: -webkit-box;
+  margin: var(--space-0-5) 0 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+  line-height: var(--leading-small);
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+win-design-components .when {
+  display: -webkit-box;
+  margin: var(--space-1) 0 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+  line-height: var(--leading-small);
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+win-design-components .when b {
+  margin-right: var(--space-1);
+  color: var(--text-faint);
+  font: 600 var(--font-size-caps)/var(--leading-small) var(--font-sans);
+  letter-spacing: var(--size-caps-tracking);
+  text-transform: uppercase;
+}
+win-design-components .used {
+  margin-top: var(--space-1);
+  color: var(--text-faint);
+  font-size: var(--font-size-small);
+}
+win-design-components .gsub .n {
+  color: var(--text-faint);
+  font-weight: 400;
+  font-size: var(--font-size-small);
+}
+/* a group of the first level, a section within the section, under a lighter rule */
+win-design-components win-page-section {
+  border-top-color: var(--line);
+}
+win-design-components win-page-section + win-page-section {
+  margin-top: var(--space-4);
+}
+win-design-components win-page-section[hidden] {
+  display: none;
+}
+win-design-components .gsub {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 var(--space-2);
+  color: var(--text-muted);
+  font: 600 var(--font-size-small)/var(--leading-small) var(--font-sans);
+}
+win-design-components mark {
+  border-radius: var(--radius-xs);
+  background: var(--accent-weak);
+  color: var(--text);
+}
+win-design-components .empty {
+  margin: 0;
+  padding: var(--space-4) 0;
+  color: var(--text-muted);
 }
 
 /* --- components/Diagram.css */
@@ -1789,6 +1964,11 @@ win-page-sections .all {
 win-page-sections .all:hover {
   background: var(--hover);
   color: var(--text);
+}
+/* a group of the section Components that the search leaves out, which has nothing to go to */
+win-page-sections a.dim {
+  color: var(--text-faint);
+  pointer-events: none;
 }
 
 /* --- components/PageWindow.css */

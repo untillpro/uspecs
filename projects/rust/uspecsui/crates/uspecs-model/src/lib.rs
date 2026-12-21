@@ -21,6 +21,7 @@ pub use contradictions::Contradiction;
 pub use design::{Design, DesignOf, Layout};
 pub use hub::HubChecker;
 pub use load::{hub_config, Loader, HUB_CONFIG};
+pub use parse::GENERATED;
 pub use md::{blocks, natural, slug, Block, Bullet, ListItem};
 pub use model::{
     version_key, Container, Drawing, Feature, Field, Glossary, Group, Index, Item, Kind, Link, Model, Outcome, Part, Problem, Product, StateRow, Stats, TakenGlossary, Target, Term, SPECSHUB,

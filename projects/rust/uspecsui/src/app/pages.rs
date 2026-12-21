@@ -34,7 +34,7 @@ pub(super) fn PageView() -> Element {
         Page::Item(_) => match model.by_qid.get(local) {
             Some(&index) => item_page(&model, state, index),
             // --open takes the path of a folder, a group, or a Feature too, e.g. `shop:actors/guests` or `shop:normative/pos`
-            None if find_group(&groups(&model), local).is_some() => collection_page(&model, state, local),
+            None if find_group(&groups(&model), folder_shown(&model, local)).is_some() => collection_page(&model, state, local),
             None if local == GLOSSARY && model.glossary.is_some() => rsx! { GlossaryPage { product: name_of(&model) } },
             None => home(&model, state, Some(local)),
         },
@@ -66,9 +66,11 @@ fn no_product(hub: &Hub) -> Element {
 
 /// The page of a folder, a collection or a subfolder, or of a group of the items of a folder: its title; the text of the index of the
 /// folder before its first `##`, or what the group holds, from its header, and the paragraph before its table; its groups, its
-/// subfolders, or the Contexts of `contexts`; not its items and its Features, which the tree shows. A Feature has
+/// subfolders, or the Contexts of `contexts`; not its items and its Features, which the tree shows, but the components of a design system,
+/// a card each. A Feature has
 /// a page of its own. The page of a model shows the preview of its ER diagram too, before its groups.
 pub(super) fn collection_page(model: &Model, state: State, path: &str) -> Element {
+    let path = folder_shown(model, path);
     let groups = groups(model);
     let Some(group) = find_group(&groups, path) else {
         return home(model, state, Some(path));
@@ -133,6 +135,21 @@ pub(super) fn collection_page(model: &Model, state: State, path: &str) -> Elemen
         };
         sections_view(state, &page, vec![Section::plain("sec-er", "ER diagram", 0, preview).uncounted()])
     });
+    // A design system of the product, or the extension of it of a channel, shows its components as cards
+    let cards = design.filter(|design| matches!(design.of, DesignOf::System { .. } | DesignOf::Extension)).and_then(|_| {
+        let page = format!("{}:{path}", name_of(model));
+        let of = CardsOf::Product { product: name_of(model), path: path.to_string() };
+        let section = state.hub.read().as_ref().map(|hub| components_section(&page, hub, of))?;
+        Some(sections_view(state, &page, vec![section]))
+    });
+    // The groups of its components show in the section Components, as chips and headings, not as rows of Groups or of Subfolders too
+    let (grouped, subfolders) = if cards.is_some() {
+        let (components, under) = (format!("{path}/components"), format!("{path}/components/"));
+        let of_components = |child: &&Group| model.group(&child.key).is_some_and(|(index, _)| index.path == components);
+        (grouped.into_iter().filter(|child| !of_components(child)).collect(), subfolders.into_iter().filter(|child| !child.key.starts_with(&under)).collect())
+    } else {
+        (grouped, subfolders)
+    };
     rsx! {
         article {
             div { class: "sh-head",
@@ -168,6 +185,7 @@ pub(super) fn collection_page(model: &Model, state: State, path: &str) -> Elemen
                 None => rsx! { {text_view(model, state, from, &text)} },
             }
             if let Some(diagram) = diagram { {diagram} }
+            if let Some(cards) = cards { {cards} }
             {children_section(model, state, "Contexts", &contexts)}
             {children_section(model, state, "Groups", &grouped)}
             {children_section(model, state, "Subfolders", &subfolders)}

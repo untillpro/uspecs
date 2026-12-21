@@ -1,0 +1,46 @@
+/* --- the section Components of the page of a design system: its search, a pill, outlined in the accent while it holds a text, and the
+   frame of its cards, as tall as they are, which its script tells the page; the line that says that no card is left, or that there is
+   none --- */
+
+.sh-cards-bar {
+  display: flex;
+  align-items: center;
+  margin-bottom: var(--space-3);
+}
+
+.sh-cards-bar .sh-find {
+  flex: 1;
+  max-width: var(--size-menu-w);
+  height: var(--size-input);
+  border-radius: var(--radius-pill);
+}
+
+/* the frame of the cards, and beside it an anchor per group, where the frame says its heading is, which the bar of the page marks */
+.sh-cards-frame {
+  position: relative;
+}
+
+.sh-cards-frame .sh-anchor {
+  position: absolute;
+  left: 0;
+  width: 0;
+  height: 0;
+}
+
+.sh-cards-frame iframe {
+  display: block;
+  width: 100%;
+  height: 0;
+  border: 0;
+  background: transparent;
+}
+
+.sh-cards-frame.empty {
+  display: none;
+}
+
+.sh-cards-none {
+  margin: 0;
+  padding: var(--space-4) 0;
+  color: var(--text-muted);
+}

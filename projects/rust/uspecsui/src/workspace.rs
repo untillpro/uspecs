@@ -2,7 +2,8 @@
 //! with its design systems and its rule sets, its deliverables, and its projects, each read as the Markdown of its files, off the UI thread.
 //!
 //! The pages of the specifications hub are keyed by their place in it: `library`, `library/code-rules`, `library/code-rules/python`, a rule
-//! `library/code-rules/python#CR-2`, `deliverable/uspecsui`, `project/uspecs3`, its parts `project/uspecs3/scope`,
+//! `library/code-rules/python#CR-2`, a component of a design system
+//! `library/design-systems/brand/Button`, `deliverable/uspecsui`, `project/uspecs3`, its parts `project/uspecs3/scope`,
 //! `project/uspecs3/architecture`, `project/uspecs3/rules`, and a rule of its own `project/uspecsui#CR-1`.
 
 use std::path::{Path, PathBuf};
@@ -11,6 +12,7 @@ use std::sync::Arc;
 use uspecs_model::hub_config;
 
 mod issues;
+mod library;
 mod marks;
 mod owners;
 mod problems;
@@ -18,6 +20,7 @@ mod reader;
 mod scope;
 
 pub use issues::*;
+pub use library::*;
 pub use marks::*;
 pub use owners::*;
 pub use problems::*;
@@ -97,6 +100,8 @@ pub struct Doc {
     /// The lines after the fields and before the first section, such as the table of a Library.
     pub intro: Vec<String>,
     pub sections: Vec<Section>,
+    /// The link definitions at its end, each its label and its target, which no page shows.
+    pub refs: Vec<(String, String)>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -141,10 +146,13 @@ fn is_definition(line: &str) -> bool {
 pub fn parse_doc(path: &str, text: &str) -> Doc {
     let mut lines: Vec<String> = text.lines().map(|line| line.trim_end().to_string()).collect();
     trim_blank(&mut lines);
+    let mut refs = Vec::new();
     while lines.last().is_some_and(|line| is_definition(line)) {
-        lines.pop();
+        if let Some((label, target)) = lines.pop().as_deref().and_then(|line| line.strip_prefix('[')).and_then(|rest| rest.split_once("]: ")) {
+            refs.insert(0, (label.to_string(), target.trim().to_string()));
+        }
     }
-    let mut doc = Doc { path: path.to_string(), ..Doc::default() };
+    let mut doc = Doc { path: path.to_string(), refs, ..Doc::default() };
     let mut at = 0;
     while at < lines.len() && lines[at].trim().is_empty() {
         at += 1;
@@ -208,105 +216,6 @@ fn trim_blank(lines: &mut Vec<String>) {
     while lines.last().is_some_and(|line| line.trim().is_empty()) {
         lines.pop();
     }
-}
-
-/// A rule of a rule set: `### CR-2: All text is UTF-8, explicitly` under `## Rules` of a file of the set, with its status, and its text.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct Rule {
-    pub id: String,
-    pub name: String,
-    pub path: String,
-    pub line: usize,
-    pub status: Option<String>,
-    pub fields: Vec<(String, String)>,
-    /// Its text, its fields left out.
-    pub lines: Vec<String>,
-}
-
-/// A file of the rules of a rule set, a topic, e.g. `scripts.md`, titled `# Scripts`.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct Topic {
-    pub path: String,
-    pub title: String,
-    pub rules: Vec<Rule>,
-    /// Its file, its rules left out.
-    pub doc: Doc,
-}
-
-fn parse_topic(path: &str, text: &str) -> Topic {
-    let mut doc = parse_doc(path, text);
-    let mut rules = Vec::new();
-    if let Some(section) = doc.section("Rules") {
-        let mut current: Option<Rule> = None;
-        for (offset, line) in section.lines.iter().enumerate() {
-            if let Some(head) = line.strip_prefix("### ") {
-                rules.extend(current.take());
-                let (id, name) = head.split_once(':').map_or((head.trim(), ""), |(id, name)| (id.trim(), name.trim()));
-                current = Some(Rule { id: id.to_string(), name: name.to_string(), path: path.to_string(), line: section.first + offset, ..Rule::default() });
-            } else if let Some(rule) = current.as_mut() {
-                match field_of(line) {
-                    Some((key, value)) => {
-                        if key == "status" {
-                            rule.status = Some(value.clone());
-                        }
-                        rule.fields.push((key, value));
-                    }
-                    None => rule.lines.push(line.clone()),
-                }
-            }
-        }
-        rules.extend(current);
-    }
-    for rule in rules.iter_mut() {
-        trim_blank(&mut rule.lines);
-    }
-    doc.sections.retain(|section| section.title != "Rules");
-    Topic { path: path.to_string(), title: doc.title.clone(), rules, doc }
-}
-
-/// A rule set of the Library, or a design system: its name, its folder, its index, if it has one, and its topics; an empty default
-/// is a set of no folder, which holds for every product or project of its kind once its first rule makes it.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct RuleSet {
-    pub name: String,
-    pub folder: String,
-    pub index: Option<Doc>,
-    pub topics: Vec<Topic>,
-    pub empty: bool,
-}
-
-impl RuleSet {
-    pub fn rules(&self) -> impl Iterator<Item = &Rule> + '_ {
-        self.topics.iter().flat_map(|topic| topic.rules.iter())
-    }
-}
-
-/// The kinds of the Library, in the order of the tree: their folders, their titles, the code of their tiles, and what an empty
-/// default holds for.
-pub const LIBRARY_KINDS: [(&str, &str, &str, &str); 4] = [
-    ("design-systems", "Design systems", "DS", ""),
-    ("product-spec-rules", "Product specification rule sets", "RS", "all products"),
-    ("project-spec-rules", "Project specification rule sets", "RS", "all projects"),
-    ("code-rules", "Code rule sets", "RS", "all projects"),
-];
-
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct LibraryKind {
-    pub folder: String,
-    pub title: String,
-    pub code: String,
-    pub sets: Vec<RuleSet>,
-}
-
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct Library {
-    pub folder: String,
-    pub index: Option<Doc>,
-    pub kinds: Vec<LibraryKind>,
-    /// Its origins, `origins/`, a file each, which the components of its design systems, and the projects as their owners, link as `library/<ID>`.
-    pub origins: Vec<Doc>,
-    /// The first product of the hub, whose model holds its origins, as that of each does, to open them in.
-    pub taker: Option<String>,
 }
 
 /// A component or a subsystem of a project, a line of `## Components` or `## Subsystems`: its name, its paths from the root of the
@@ -411,6 +320,8 @@ pub enum Place<'a> {
     Kind(&'a LibraryKind),
     Set(&'a LibraryKind, &'a RuleSet),
     Rule(&'a RuleSet, &'a Rule),
+    /// A component of a design system of the Library, `library/design-systems/<system>/<Name>`.
+    DesignComponent(&'a RuleSet, &'a DesignComponent),
     Deliverable(&'a Doc),
     Project(&'a Project),
     Part(&'a Project, &'static str),
@@ -448,6 +359,10 @@ impl Workspace {
                     Some(id) => set.rules().find(|one| one.id == id).map(|one| Place::Rule(set, one)),
                     None => Some(Place::Set(kind, set)),
                 }
+            }
+            ["library", "design-systems", set, name] if rule.is_none() => {
+                let set = self.kind("design-systems")?.sets.iter().find(|one| one.name == *set)?;
+                set.component(name).map(|component| Place::DesignComponent(set, component))
             }
             ["deliverable", name] => self.deliverables.iter().find(|doc| doc_name(doc) == *name).map(Place::Deliverable),
             ["project", name] => {
@@ -522,6 +437,20 @@ mod tests {
         assert_eq!(topic.rules[0].line, 5);
         assert_eq!(topic.rules[0].status.as_deref(), Some("approved"));
         assert_eq!(topic.rules[0].lines, ["Its text."]);
+    }
+
+    #[test]
+    fn components_of_a_design_system() {
+        let doc = parse_doc(
+            "c/StatusBadge.md",
+            "# StatusBadge: Status badge\n\nThe badge of a status.\n\n- upstreams:\n  - [library/CANVAS]\n    - part: Pickup\n- status: proposed\n- tag: `status-badge`\n\nIts `status` is `ready`.\n\n[library/CANVAS]: ../../origins/CANVAS.md\n",
+        );
+        let component = DesignComponent::of(doc);
+        assert_eq!((component.name.as_str(), component.title.as_str(), component.tag.as_str(), component.status.as_str()), ("StatusBadge", "Status badge", "status-badge", "proposed"));
+        // Its link by a definition, written inline, to open what it names
+        assert_eq!(component.doc.field("upstreams"), Some("[library/CANVAS](../../origins/CANVAS.md), part: Pickup"));
+        assert_eq!(linked("[a](b) [c] [d]", &[("c".into(), "e.md".into())]), "[a](b) [c](e.md) [d]");
+        assert_eq!(component.doc.intro, ["Its `status` is `ready`."]);
     }
 
     #[test]

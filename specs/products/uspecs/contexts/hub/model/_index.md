@@ -8,6 +8,7 @@ The terms of the language of this context, which its use cases act on.
 | ---------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [`Component`]    | ValueObject | A component of the code of a project, as C4 has it, a line of `## Components` of its subsystem: its name, its paths, and what it does; never a file of the specification, but a page of its own in the window, with the folders and the files of its paths.                                                                                                                                                                                 |
 | [`Deliverable`]  | Entity      | What is delivered and runs, or is installed, such as a desktop app or a server, a file of the deliverables of the hub, built from its projects.                                                                                                                                                                                                                                                                                             |
+| [`DesignSystem`] | Entity      | A design system of the Library, a folder of `design-systems/`, which a product takes by `- ds:` of its design: its foundations, its tokens, and its components, each a file of its `components/`; not a design system of a product, which is a [`Group`] of its design, nor a [`Component`] of the code of a project.                                                                                                                       |
 | [`FormatError`]  | ValueObject | What uspecsui finds wrong in the files of a product, or in those of the hub beside its products, as `uspecs.py` reports it: a link, a place of the format, an ID; never a problem of what the specification means, which is an [`OpenQuestion`], nor of the code, which is an [`Issue`].                                                                                                                                                    |
 | [`Group`]        | Entity      | A group of the items of a product, as the tree shows it: a collection, such as `actors/`, a topic, such as `actors/guests/`, or a Context, with its collections.                                                                                                                                                                                                                                                                            |
 | [`Hub`]          | Entity      | The specifications that a window opens, shown whole: its products, its Library, its deliverables, and its projects, as `.specshub/hub.yml` of a specifications hub names them; or a folder of products, or one product, a hub of its products alone.                                                                                                                                                                                        |
@@ -24,10 +25,11 @@ The terms of the language of this context, which its use cases act on.
 
 [`Component`]: Component.md
 [`Deliverable`]: Deliverable.md
+[`DesignSystem`]: DesignSystem.md
+[`Group`]: Group.md
 [`FormatError`]: FormatError.md
 [`OpenQuestion`]: OpenQuestion.md
 [`Issue`]: Issue.md
-[`Group`]: Group.md
 [`Hub`]: Hub.md
 [`Project`]: Project.md
 [`Item`]: Item.md

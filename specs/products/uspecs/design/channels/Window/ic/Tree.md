@@ -1,13 +1,14 @@
 # Tree
 
-The tree of the side bar, where the analyst finds and picks what to read: the hub whole, its line with its name, the folder of its repository, and Collapse all; its sections, from what a product reads to what is technical, Products, Library, Deliverables, and Projects, each a head that folds; under Products a row per product, which opens to its collections, with no switch of a product shown; in a model, what an entity owns is under it, and opens and closes with it; the Library, always shown, with its design systems, then its rule sets by kind, of products, of projects, and of code, each kind with its `default`, which holds for all, shown empty while it does not exist; a search by names or by contents, Starred only, or a workset of the hub narrows every section, in place, the search finding the folders and the files of the Scope of each project too, each once, under the part that holds it, or under its Architecture, before its parts, when no part holds it, and, by contents, their lines that match, each opening its file at the line; a pick opens the page of an item, a group, a product, a deliverable, a project, a rule, or a design system.
+The tree of the side bar, where the analyst finds and picks what to read: the hub whole, its line with its name, the folder of its repository, and Collapse all; its sections, from what a product reads to what is technical, Products, Library, Deliverables, and Projects, each a head that folds; under Products a row per product, which opens to its collections, with no switch of a product shown; in a model, what an entity owns is under it, and opens and closes with it; the Library, always shown, with its design systems, each opening to its components, then its rule sets by kind, of products, of projects, and of code, each kind with its `default`, which holds for all, shown empty while it does not exist; a search by names or by contents, Starred only, or a workset of the hub narrows every section, in place, the search finding the folders and the files of the Scope of each project too, each once, under the part that holds it, or under its Architecture, before its parts, when no part holds it, and, by contents, their lines that match, each opening its file at the line; a pick opens the page of an item, a group, a product, a deliverable, a project, a rule, a design system, or a component of one.
 
 - upstreams:
   - [USPECSUI]
     - part: src/app.rs
+  - [Maxim]
 - status: approved
 - supports: [UC-4-1], [UC-4-2], [UC-4-1a1], [UC-4-1d1], [UC-4-1f1], [UC-5-1], [UC-5-2], [UC-5-1a1], [UC-5-1b1], [UC-9-1], [UC-9-2], [UC-9-1a1], [UC-10-1], [UC-10-2], [UC-10-1a1], [UC-10-1b1], [UC-10-1c1], [UC-10-1d1], [UC-20-1a1]
-- leads_to: [`Window/Item`], [`Window/Collection`], [`Window/Model`], [`Window/Product`], [`Window/File`]
+- leads_to: [`Window/Item`], [`Window/Collection`], [`Window/Model`], [`Window/Product`], [`Window/File`], [`Window/DesignSystem`]
 
 ## Drawing
 
@@ -59,6 +60,21 @@ The tree of the side bar, where the analyst finds and picks what to read: the hu
   <win-editor-tabs tabs="folder | Library; RS | product-spec-rules/default | preview" active="product-spec-rules/default" crumbs="uspecs; Library; Product specification rule sets; default"></win-editor-tabs>
   <win-item-header kind="RS" kind-name="Product specification rule set" product="Library" file="specs/library/product-spec-rules/default/, not yet" item="default" name="empty" description="The rules that hold for every product specification of the hub, with nothing named: none yet." fields="Applies to | all products; Rules | none"></win-item-header>
   <win-item-body blocks="p | Its first rule makes it: a file of a topic, `specs/library/product-spec-rules/default/&lt;topic&gt;.md`, titled `# &lt;topic&gt;`, then `## Rules` and `### PSR-1: &lt;statement&gt;` with its status, when, violation, and fix, then the checker, which writes its index. A rule that does not hold for every product goes in a rule set of its own name, which the products it holds for name."></win-item-body>
+</win-frame>
+```
+
+### A component of the Library
+
+```html
+<win-frame hub="shop" questions="0" problems="0" stats="1 product · 42 items · 2 rules · 0 format errors · 0 open questions">
+  <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
+  <win-spec-search></win-spec-search>
+  <win-spec-tree hub="shop" selected="Button" closed="Products; Deliverables; Projects" rows="0 | section | Products | | 1; 1 | PRD | shop | | 42 | >; 0 | section | Library | | 2; 1 | s | Design systems | | 1; 2 | DS | brand | the look of the shop | approved | v; 3 | CMP | Badge | Badge | approved; 3 | CMP | Button | Button | approved; 1 | s | Product specification rule sets | | 0; 2 | RS-psr | default | empty · all products |; 1 | s | Project specification rule sets | | 0; 2 | RS-pjsr | default | empty · all projects |; 1 | s | Code rule sets | | 1; 2 | RS | default | | 2 | >"></win-spec-tree>
+  <win-editor-tabs tabs="folder | Library; CMP | brand/Button | preview" active="brand/Button" crumbs="shop; Library; Design systems; brand; Button"></win-editor-tabs>
+  <win-item-header kind="CMP" kind-name="Component" place="DS | brand" product="Library" file="specs/library/design-systems/brand/components/Button.md:1" item="brand/Button" name="Button" status="approved" description="A button that does one thing, its label a verb." fields="tag | brand-button"></win-item-header>
+  <win-page-section heading="Drawing" count="2">
+    <win-drawing drawings="Checkout · Open; Menu" themes="light; dark" zoom="100" from="Checkout, Open, of shop places it, from design-systems/brand and design/channels/Web/ds, profile Web"></win-drawing>
+  </win-page-section>
 </win-frame>
 ```
 
@@ -286,16 +302,18 @@ The tree of the side bar, where the analyst finds and picks what to read: the hu
 
 - [`Window/Worksets`]: Starred only and the worksets of the hub, which may hold items of any product, the one shown in the accent, with their menu and a new one, [UC-9-1a1], [UC-10-1], [UC-10-1a1], [UC-10-1b1], [UC-10-1c1], [UC-10-1d1]; shows [`Workset`].name
 - [`Window/SpecSearch`]: the search of the tree, by names or by contents, of every section of the hub and of the files of the projects: a section with nothing found not shown, what it found at the end of its box, the files counted apart, `0 in 0 items · 5 in 3 files`, what the last search found kept while the next runs, every key typed kept, a bar moving along the bottom edge of its box while a search by contents runs or the files are listed, [UC-5-1], [UC-5-1a1], focused by Contents by Ctrl+Shift+F, [UC-20-1a1]; shows [`Tree`].search
-- [`Window/SpecTree`]: the hub whole: its line with its name and Collapse all, which closes every row but the sections and the kinds of the Library; Collapse on a row with an open row under it, shown under the pointer, which closes it and what is under it; Products, a row per product with its collections, Library, its kinds, then its Origins, Deliverables, and Projects, each a section that folds, with a star on its head that stars it whole; a project opens to Architecture, its count that of its parts, a click opening its page, then Rules; Architecture opens as a subsystem does, to the files at the root of its Scope, then its parts, its components and subsystems together, by name, each with its tile, CMP or SUB, with no row of Scope, of Components, or of Subsystems, Rules its own topics alone; a component opening to the folders and files of its paths, and a subsystem to its own, then its parts, by name, each folder read when first opened, and a file at the root marked with its component, `· Hub`, when one names it; the `?n` and `!n` of a row open the panel on it alone; what the search, Starred only, or the workset shows, in place, the folders and the files found, each once, under the part that holds it, inside its path, or under the Architecture of their project, before its parts, when no part holds it, Architecture, a subsystem, and a component opening by themselves to what matches, each under the folders over it, and, by contents, the lines of a file found under it, its number first, its match marked, a click opening the file at the line; a pick opens its page, with Ctrl in a new tab, [UC-5-1b1], [UC-4-1], [UC-4-1a1], [UC-4-1d1], [UC-4-1f1], [UC-5-2], [UC-9-1], [UC-9-2], [UC-10-2]; a goal, a use case, and a Scenario have the sign of how far each is implemented before the dot of its status, [UC-4-2]; shows [`Item`].(status, progress)
+- [`Window/SpecTree`]: the hub whole: its line with its name and Collapse all, which closes every row but the sections and the kinds of the Library; Collapse on a row with an open row under it, shown under the pointer, which closes it and what is under it; Products, a row per product with its collections, Library, its kinds, a design system opening to its components, each with its tile, CMP, then its Origins, Deliverables, and Projects, each a section that folds, with a star on its head that stars it whole; a project opens to Architecture, its count that of its parts, a click opening its page, then Rules; Architecture opens as a subsystem does, to the files at the root of its Scope, then its parts, its components and subsystems together, by name, each with its tile, CMP or SUB, with no row of Scope, of Components, or of Subsystems, Rules its own topics alone; a component opening to the folders and files of its paths, and a subsystem to its own, then its parts, by name, each folder read when first opened, and a file at the root marked with its component, `· Hub`, when one names it; the `?n` and `!n` of a row open the panel on it alone; what the search, Starred only, or the workset shows, in place, the folders and the files found, each once, under the part that holds it, inside its path, or under the Architecture of their project, before its parts, when no part holds it, Architecture, a subsystem, and a component opening by themselves to what matches, each under the folders over it, and, by contents, the lines of a file found under it, its number first, its match marked, a click opening the file at the line; a pick opens its page, with Ctrl in a new tab, [UC-5-1b1], [UC-4-1], [UC-4-1a1], [UC-4-1d1], [UC-4-1f1], [UC-5-2], [UC-9-1], [UC-9-2], [UC-10-2]; a goal, a use case, and a Scenario have the sign of how far each is implemented before the dot of its status, [UC-4-2]; shows [`Item`].(status, progress)
 - [`Window/EditorTabs`]: the preview tab of what was picked
 - [`Window/ItemHeader`]: the head of the page of what was picked: its kind, ID, name, status, description, and fields, such as what a rule applies to or the root of a project
 - [`Window/FileView`]: the text of a file found, read-only, scrolled to the line picked, its lines numbered from there, [UC-5-1b1]
 - [`Window/PageSections`]: the sections of the page of a project, Rules among them
-- [`Window/PageSection`]: a section of the page of a project; Rules: the links to the rule sets of the Library, then its own rules
+- [`Window/PageSection`]: a section of the page of a project, Rules: the links to the rule sets of the Library, then its own rules; or Drawing, on the page of a component of a design system of the Library
 - [`Window/ItemBody`]: the body of a page: the tables of the Library, the Violation and the Fix of a rule, or the sections of a project and its architecture
+- [`Window/Drawing`]: the drawing of a component of a design system of the Library, in each place that an interaction context of a product that takes it gives it, [UC-4-2]
 - [`Window/PanelTabs`]: the format errors and the open questions of the hub whole, each line naming its specification first, `uspecs › `, its filter narrowing it
 
 [USPECSUI]: ../../../../origins/USPECSUI.md
+[Maxim]: ../../../../origins/Maxim.md
 [UC-4-1]: ../../../../contexts/browse/uc/UC-4.md
 [UC-4-2]: ../../../../contexts/browse/uc/UC-4.md
 [UC-4-1a1]: ../../../../contexts/browse/uc/UC-4.md
@@ -320,6 +338,7 @@ The tree of the side bar, where the analyst finds and picks what to read: the hu
 [`Window/Model`]: Model.md
 [`Window/Product`]: Product.md
 [`Window/File`]: File.md
+[`Window/DesignSystem`]: DesignSystem.md
 [`Workset`]: ../../../../contexts/worksets/model/Workset.md
 [`Tree`]: ../../../../contexts/browse/model/Tree.md
 [`Item`]: ../../../../contexts/hub/model/Item.md

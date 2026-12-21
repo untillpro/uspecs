@@ -47,7 +47,7 @@ const GROUP_LEVELS: usize = 4;
 /// The sections of a README.md that the checker writes, `## Contents`, `## Items`, `## Ungrouped`, and a section per kind, as it wrote
 /// them before 0.16, then as it wrote them before that, in lowercase; any other `##` of a folder of items is a group, `## Architecture`
 /// and `## UI and UX` too since 0.17, which has no constraints.
-const GENERATED: [&str; 31] = [
+pub const GENERATED: [&str; 31] = [
     "Contents", "Items", "Ungrouped", "Goals", "Non-goals", "Stakeholders", "Specs", "Roles", "Role groups", "Systems", "Rules", "Requirements", "Access rules",
     "Knowledge", "Reviews", "Shell", "Interaction contexts", "contents", "items", "goals", "nongoals", "stakeholders", "specs", "roles", "systems", "rules",
     "requirements", "knowledge", "architecture", "ui_ux", "reviews",

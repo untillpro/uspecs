@@ -30,7 +30,10 @@ pub(super) const SECTIONS_SCRIPT: &str = r#"(function () {
     var shown = picked && bar.querySelector('a[data-section="' + picked + '"]') ? picked : null;
     if (!shown) {
       var limit = under(scroller, bar) + 24;
-      scroller.querySelectorAll('.sh-psec').forEach(function (section) { if (within(scroller, section) <= limit) shown = section.id; });
+      // A section, or a group of the section Components, by the anchor that its frame places beside it, which has a pill in the bar
+      scroller.querySelectorAll('.sh-psec, .sh-anchor').forEach(function (section) {
+        if (within(scroller, section) <= limit && bar.querySelector('a[data-section="' + section.id + '"]')) shown = section.id;
+      });
     }
     if (!shown && links.length) shown = links[0].getAttribute('data-section');
     links.forEach(function (link) {
@@ -142,12 +145,16 @@ pub(super) struct Section {
     pub(super) action: Option<Element>,
     pub(super) body: Element,
     pub(super) folded_first: bool,
+    /// What its head shows in place of its count, such as how many of its cards a search shows, `3 of 40`; the bar shows its count.
+    pub(super) tally: Option<Element>,
+    /// The groups that the bar shows in its place, each by its name and its count, as the groups of the section Components.
+    pub(super) groups: Vec<(String, usize)>,
 }
 
 impl Section {
     /// A section with no action, which the page is not about.
     pub(super) fn plain(id: impl Into<String>, heading: impl Into<String>, count: usize, body: Element) -> Self {
-        Section { id: id.into(), heading: heading.into(), count: Some(count), emphasis: false, action: None, body, folded_first: false }
+        Section { id: id.into(), heading: heading.into(), count: Some(count), emphasis: false, action: None, body, folded_first: false, tally: None, groups: Vec::new() }
     }
 
     /// The same section with no count, as it lists nothing.
@@ -158,6 +165,16 @@ impl Section {
     /// The same section, folded until it is opened.
     pub(super) fn folded_first(self) -> Self {
         Section { folded_first: true, ..self }
+    }
+
+    /// The same section, its head showing `tally` in place of its count.
+    pub(super) fn tallied(self, tally: Element) -> Self {
+        Section { tally: Some(tally), ..self }
+    }
+
+    /// The same section, the bar showing a pill per group in its place.
+    pub(super) fn grouped(self, groups: Vec<(String, usize)>) -> Self {
+        Section { groups, ..self }
     }
 
     /// Its key in `State::sections`, on the page `page`.
@@ -263,16 +280,39 @@ pub(super) fn item_sections(model: &Model, state: State, index: usize) -> Elemen
     sections_view(state, &page, sections)
 }
 
-/// Sections of a page, by the key of the page: the bar of them, on a page of two or more, then each.
+/// A pill of the bar: the id of what it goes to, its name, its count, whether in bold, the key of its section in `State::sections`, and
+/// the group of the section Components that it goes to, if it is one.
+struct Pill {
+    id: String,
+    heading: String,
+    count: Option<usize>,
+    emphasis: bool,
+    fold: String,
+    group: Option<String>,
+}
+
+/// Sections of a page, by the key of the page: the bar of them, on a page of two or more pills, or with a group, then each; a section
+/// with groups has a pill per group in the bar, in its place, and the bar shows for one group too, as a group row of the tree goes to it.
 pub(super) fn sections_view(state: State, page: &str, sections: Vec<Section>) -> Element {
-    let bar: Vec<(String, String, Option<usize>, bool, String)> =
-        sections.iter().map(|section| (section.id.clone(), section.heading.clone(), section.count, section.emphasis, section.fold(page))).collect();
+    let mut bar: Vec<Pill> = Vec::new();
+    for section in &sections {
+        let fold = section.fold(page);
+        if section.groups.is_empty() {
+            bar.push(Pill { id: section.id.clone(), heading: section.heading.clone(), count: section.count, emphasis: section.emphasis, fold, group: None });
+        } else {
+            for (at, (name, count)) in section.groups.iter().enumerate() {
+                let id = format!("{}-group-{at}", section.id);
+                bar.push(Pill { id, heading: name.clone(), count: Some(*count), emphasis: false, fold: fold.clone(), group: Some(name.clone()) });
+            }
+        }
+    }
     let keys: Vec<String> = sections.iter().map(|section| section.fold(page)).collect();
+    let shown = bar.len() > 1 || bar.iter().any(|pill| pill.group.is_some());
     rsx! {
-        if bar.len() > 1 {
+        if shown {
             nav { class: "sh-secbar", "aria-label": "Sections",
-                for (id, heading, count, emphasis, fold) in bar {
-                    {bar_link(state, fold, id, heading, count, emphasis)}
+                for pill in bar {
+                    {bar_link(state, page, pill)}
                 }
                 {sections_toggle(state, keys)}
             }
@@ -283,17 +323,25 @@ pub(super) fn sections_view(state: State, page: &str, sections: Vec<Section>) ->
     }
 }
 
-/// A section in the bar: its name and its count, the one that the page is about in bold; a click opens the section and goes to it.
-fn bar_link(state: State, fold: String, id: String, heading: String, count: Option<usize>, emphasis: bool) -> Element {
+/// A section in the bar, or a group of the section Components: its name and its count, the one that the page is about in bold; a click
+/// opens the section and goes to it, or opens the group and goes to it.
+fn bar_link(state: State, page: &str, pill: Pill) -> Element {
+    let Pill { id, heading, count, emphasis, fold, group } = pill;
+    let page = page.to_string();
     rsx! {
         a {
-            key: "{id}",
+            // By the page too, so that a pill of a group is not reused on another page, with what the script of the frame set on it
+            key: "{page}#{id}",
             class: if emphasis { "emphasis" } else { "" },
             "data-section": "{id}",
+            "data-group": group.clone(),
             title: "Go to {heading}",
-            onclick: move |_| {
-                state.set_folded(&fold, false);
-                go_to(&id, &id, false);
+            onclick: move |_| match &group {
+                Some(name) => reach_group(state, &page, name),
+                None => {
+                    state.set_folded(&fold, false);
+                    go_to(&id, &id, false);
+                }
             },
             "{heading}"
             if let Some(count) = count {
@@ -333,7 +381,7 @@ fn section_view(state: State, page: &str, section: Section) -> Element {
     let data_fold = fold.clone();
     let class = format!("sh-psec{}{}", if section.emphasis { " emphasis" } else { "" }, if folded { " folded" } else { "" });
     let (twisty, action) = if folded { ("twisty", "Expand") } else { ("twisty-open", "Collapse") };
-    let Section { id, heading, count, action: act, body, .. } = section;
+    let Section { id, heading, count, action: act, body, tally, .. } = section;
     rsx! {
         section { key: "{id}", id: "{id}", class: "{class}", "data-fold": "{data_fold}",
             div { class: "head", onclick: move |_| state.toggle_folded(&fold),
@@ -352,14 +400,17 @@ fn section_view(state: State, page: &str, section: Section) -> Element {
                     {icon(twisty)}
                 }
                 h2 { "{heading}" }
-                if let Some(count) = count {
+                if let Some(tally) = tally {
+                    {tally}
+                } else if let Some(count) = count {
                     span { class: "sh-count", "{count}" }
                 }
                 if let Some(act) = act { {act} }
             }
             // Folded, its body is drawn hidden, so that Find in the page counts what it holds, and unfolds it when it steps there; but a
-            // drawing, a frame of its own that Find does not read, which fits its width as it is drawn
-            if !folded || id != "sec-drawing" {
+            // drawing, or the thumbnails of the components, a frame of its own that Find does not read, which fits its width as it is
+            // drawn, and is drawn only when it shows
+            if !folded || (id != "sec-drawing" && id != COMPONENTS_SECTION) {
                 div { class: "sec-body", hidden: folded, {body} }
             }
         }

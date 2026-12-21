@@ -1,4 +1,4 @@
-//! The pages of a specifications hub: the Library, a kind of it, a rule set or a design system, a rule, a deliverable, a project, and its scope,
+//! The pages of a specifications hub: the Library, a kind of it, a rule set or a design system, a rule, a component of a design system, a deliverable, a project, and its scope,
 //! its architecture, and its rules, each drawn from the Markdown of its file, its links opening the pages they name.
 
 use super::*;
@@ -7,11 +7,13 @@ use ws::{doc_name, Doc, LibraryKind, Project, Rule, RuleSet};
 mod markup;
 mod owners;
 mod projects;
+mod systems;
 
-pub(super) use markup::hub_plain;
+pub(super) use markup::{hub_plain, hub_text};
 use markup::*;
 pub(super) use owners::*;
 use projects::*;
+use systems::*;
 
 /// The file of a page of the specifications hub, from its root, and the line it starts at.
 pub(super) fn hub_file(workspace: &Workspace, key: &str) -> Option<(String, usize)> {
@@ -20,6 +22,7 @@ pub(super) fn hub_file(workspace: &Workspace, key: &str) -> Option<(String, usiz
         ws::Place::Kind(kind) => (format!("{}/{}", workspace.library.as_ref()?.folder, kind.folder), 1),
         ws::Place::Set(_, set) => (set.index.as_ref().map_or_else(|| set.folder.clone(), |index| index.path.clone()), 1),
         ws::Place::Rule(_, rule) | ws::Place::ProjectRule(_, rule) => (rule.path.clone(), rule.line),
+        ws::Place::DesignComponent(_, component) => (component.doc.path.clone(), 1),
         ws::Place::Deliverable(doc) => (doc.path.clone(), 1),
         ws::Place::Project(project) => (project.doc.path.clone(), 1),
         ws::Place::Part(project, part) => {
@@ -43,6 +46,7 @@ pub(super) fn hub_label(hub: &Hub, key: &str) -> (Element, String, String) {
         Some(ws::Place::Kind(kind)) => (folder_mark(), kind.title.clone(), format!("{}, of the Library", kind.title)),
         Some(ws::Place::Set(kind, set)) => (set_tile(kind), format!("{}/{}", kind.folder, set.name), format!("{}, of the Library", set.name)),
         Some(ws::Place::Rule(set, rule)) => (rule_tile(rule), format!("{}/{}", set.name, rule.id), format!("{} {}", rule.id, rule.name)),
+        Some(ws::Place::DesignComponent(set, component)) => (component_tile(), format!("{}/{}", set.name, component.name), component.title.clone()),
         Some(ws::Place::Deliverable(doc)) => (tile("work", "DLV", "Deliverable"), doc_name(doc).to_string(), doc.description.clone()),
         Some(ws::Place::Project(project)) => (tile("project", "PRJ", "Project"), project.name.clone(), project.doc.description.clone()),
         Some(ws::Place::Part(project, part)) => (tile("project", "PRJ", "Project"), format!("{}: {}", project.name, part_title(part)), String::new()),
@@ -109,6 +113,12 @@ pub(super) fn hub_crumbs(hub: &Hub, state: State, key: &str) -> Element {
                 (rule.id.clone(), None),
             ]);
         }
+        Some(ws::Place::DesignComponent(set, component)) => parts.extend([
+            library(),
+            ("Design systems".to_string(), Some(Page::Hub("library/design-systems".to_string()))),
+            (set.name.clone(), Some(Page::Hub(format!("library/design-systems/{}", set.name)))),
+            (component.name.clone(), None),
+        ]),
         Some(ws::Place::Deliverable(doc)) => parts.extend([("Deliverables".to_string(), None), (doc_name(doc).to_string(), None)]),
         Some(ws::Place::Project(project)) => parts.extend([("Projects".to_string(), None), (project.name.clone(), None)]),
         Some(ws::Place::Part(project, part)) => parts.extend([
@@ -174,8 +184,15 @@ struct Draw<'a> {
 
 /// The page of the specifications hub that a key names.
 pub(super) fn hub_page(hub: &Hub, state: State, key: &str) -> Element {
-    let Some(workspace) = hub.workspace.as_ref() else {
-        return rsx! { p { class: "status", "This folder is in no specifications hub." } };
+    let Some(workspace) = hub.workspace.as_ref().filter(|workspace| workspace.place(key).is_some()) else {
+        // A component of a design system of the Library that the hub does not place shows as the item of the product that takes it
+        if let Some((model, index)) = taken_component(hub, key) {
+            return item_page(model, state, index);
+        }
+        return match hub.workspace {
+            Some(_) => rsx! { p { class: "status", "{key} is not in the specifications hub." } },
+            None => rsx! { p { class: "status", "This folder is in no specifications hub." } },
+        };
     };
     let draw = Draw { hub, workspace, state, nodes: None };
     match workspace.place(key) {
@@ -184,6 +201,7 @@ pub(super) fn hub_page(hub: &Hub, state: State, key: &str) -> Element {
         Some(ws::Place::Set(kind, set)) => set_page(&draw, key, kind, set),
         Some(ws::Place::Rule(set, rule)) => rule_page(&draw, key, &format!("{}, {}", set.name, topic_title(set, rule)), rule),
         Some(ws::Place::ProjectRule(project, rule)) => rule_page(&draw, key, &project.name, rule),
+        Some(ws::Place::DesignComponent(set, component)) => design_component_page(&draw, key, set, component),
         Some(ws::Place::Deliverable(doc)) => doc_page(&draw, key, doc, tile("work", "DLV", "Deliverable"), "Deliverable", provided(&draw, doc_name(doc))),
         Some(ws::Place::Project(project)) => project_page(&draw, key, project),
         Some(ws::Place::Part(project, part)) => part_page(&draw, key, project, part),
@@ -197,6 +215,18 @@ pub(super) fn hub_page(hub: &Hub, state: State, key: &str) -> Element {
         Some(ws::Place::File(project, path)) => rsx! { FilePage { key: "{key}", project: project.name.clone(), path } },
         None => rsx! { p { class: "status", "{key} is not in the specifications hub." } },
     }
+}
+
+/// The component that a key of a component of a design system of the Library names, `library/design-systems/<system>/<Name>`, in the
+/// first product that takes the design system: the product and the index of the component in it.
+pub(super) fn taken_component<'a>(hub: &'a Hub, key: &str) -> Option<(&'a Model, usize)> {
+    let (system, name) = key.strip_prefix("library/design-systems/")?.split_once('/')?;
+    hub.products.iter().find_map(|model| {
+        let at = model.items.iter().position(|item| {
+            item.kind == Kind::Component && item.id == name && matches!(&item.container, Container::Design(of) if of == system)
+        })?;
+        Some((model.as_ref(), at))
+    })
 }
 
 /// The head of a page: its kind, where it is, and its file; its ID and its name, and its status.
@@ -320,9 +350,9 @@ fn kind_page(draw: &Draw, kind: &LibraryKind) -> Element {
     }
 }
 
-/// Who takes a rule set: the projects that name it, and, for a default, every product or project of its kind; who takes a design system:
-/// the products whose design lists it.
-fn taken_by(draw: &Draw, kind: &LibraryKind, set: &RuleSet) -> Element {
+/// What takes a rule set or a design system of the Library, and how many: the projects that name a rule set, and, for a default, every
+/// product or project of its kind; the products whose design lists a design system.
+fn taken_by(draw: &Draw, kind: &LibraryKind, set: &RuleSet) -> (usize, Element) {
     let state = draw.state;
     let field = match kind.folder.as_str() {
         "code-rules" => "code_rule_sets",
@@ -332,11 +362,14 @@ fn taken_by(draw: &Draw, kind: &LibraryKind, set: &RuleSet) -> Element {
     let projects: Vec<String> =
         draw.workspace.projects.iter().filter(|project| set.name == "default" || (!field.is_empty() && project.doc.names(field).contains(&set.name))).map(|project| project.name.clone()).collect();
     let products = kind.folder == "product-spec-rules" || kind.folder == "design-systems";
-    rsx! {
+    // A design system of the Library is taken by the products that list it in `- ds:` of their design
+    let models: Vec<&Arc<Model>> =
+        draw.hub.products.iter().filter(|model| kind.folder != "design-systems" || model.design_system(&set.name).is_some_and(|system| system.of == DesignOf::System { library: true })).collect();
+    let count = if products { models.len() } else { projects.len() };
+    let list = rsx! {
         ul { class: "plain",
             if products {
-                // A design system of the Library is taken by the products that list it in `- ds:` of their design
-                for model in draw.hub.products.iter().filter(|model| kind.folder != "design-systems" || model.design_system(&set.name).is_some_and(|system| system.of == DesignOf::System { library: true })) {
+                for model in models {
                     {
                         let name = name_of(model);
                         let title = product_title(model);
@@ -365,7 +398,8 @@ fn taken_by(draw: &Draw, kind: &LibraryKind, set: &RuleSet) -> Element {
                 }
             }
         }
-    }
+    };
+    (count, list)
 }
 
 fn set_page(draw: &Draw, key: &str, kind: &LibraryKind, set: &RuleSet) -> Element {
@@ -398,10 +432,15 @@ fn set_page(draw: &Draw, key: &str, kind: &LibraryKind, set: &RuleSet) -> Elemen
     // A design system shows its index, its sections but its table of rules
     if set.topics.is_empty() {
         for section in index_sections.iter().filter(|section| section.title != "Rules") {
-            sections.push(Section::plain(format!("sec-{}", md_slug(&section.title)), section.title.clone(), 0, markdown(draw, &file, &section.lines)));
+            sections.push(Section::plain(format!("sec-{}", md_slug(&section.title)), section.title.clone(), 0, markdown(draw, &file, &section.lines)).uncounted());
         }
     }
-    sections.push(Section::plain("sec-taken-by", "Taken by", 0, taken_by(draw, kind, set)));
+    let (taken, takers) = taken_by(draw, kind, set);
+    sections.push(Section::plain("sec-taken-by", "Taken by", taken, takers));
+    // A design system shows its components, drawn as the products that take it draw them
+    if kind.folder == "design-systems" {
+        sections.push(components_section(key, draw.hub, CardsOf::Library { set: set.name.clone() }));
+    }
     rsx! {
         article {
             {head(set_tile(kind), &words, "Library", &file, &set.name, "", &status, page_star(draw, key))}

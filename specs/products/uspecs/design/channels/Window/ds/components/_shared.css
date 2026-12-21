@@ -19,7 +19,8 @@ win-er-preview .i,
 win-page-sections .i,
 win-page-section .i,
 win-progress-list .i,
-win-uc-path .i {
+win-uc-path .i,
+win-design-components .i {
   flex: none;
   width: var(--size-icon);
   height: var(--size-icon);

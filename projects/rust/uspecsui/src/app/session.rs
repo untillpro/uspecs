@@ -163,6 +163,17 @@ impl State {
     /// the tab that `opening` asks for, at `top`; the page open again, by a second click or a double click, makes its preview tab a
     /// regular tab.
     pub(super) fn open_as(self, page: Page, top: f64, opening: Opening) {
+        self.open_then(page, top, opening, false);
+    }
+
+    /// Opens a page as two picks do, a double click on a card of the section Components: in the tab that has it, or in the preview
+    /// tab, which it then makes a regular tab.
+    pub(super) fn open_twice(self, page: Page) {
+        self.open_then(page, 0.0, Opening::Preview, true);
+    }
+
+    /// Opens a page as `open_as` does, then, when `kept`, makes its tab a regular tab.
+    fn open_then(self, page: Page, top: f64, opening: Opening, kept: bool) {
         if *self.page.peek() == page {
             if opening != Opening::Show {
                 self.keep(*self.active.peek());
@@ -177,6 +188,9 @@ impl State {
             state.back.write().push(Entry { page: current, scroll });
             state.forward.write().clear();
             state.place(page, top, opening);
+            if kept {
+                state.keep(*state.active.peek());
+            }
         });
     }
 

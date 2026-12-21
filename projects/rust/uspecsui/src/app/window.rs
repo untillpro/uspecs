@@ -403,7 +403,7 @@ pub fn App() -> Element {
         // --open with the path of a folder, a group, or a Feature opens its page, and with `glossary` the glossary
         if let Page::Item(key) = &page
             && hub.item(key).is_none()
-            && hub.resolve(key).is_some_and(|(model, path)| (path == GLOSSARY && model.glossary.is_some()) || find_group(&groups(model), path).is_some())
+            && hub.resolve(key).is_some_and(|(model, path)| (path == GLOSSARY && model.glossary.is_some()) || find_group(&groups(model), folder_shown(model, path)).is_some())
         {
             state.replace_active(Page::Collection(key.clone()));
             return;

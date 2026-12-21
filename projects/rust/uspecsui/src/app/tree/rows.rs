@@ -158,6 +158,9 @@ pub(in crate::app) fn group_view(view: &View, group: &Group, depth: usize, withi
         None => Page::Collection(group.key.clone()),
     };
     let selected = if *view.page == target { " sel" } else { "" };
+    // A group of the components of a design system opens the page of the design system at its group, as its section Components heads it
+    let product = name_of(model);
+    let reach = group.head.is_none().then(|| components_group(model, hub::split(&group.key).1)).flatten().map(|(system, name)| (format!("{product}:{system}"), name));
     let status = group.head.and_then(|head| model.items[head].status()).unwrap_or_default().to_string();
     let tone = tone(&status);
     let twisty = if open { "twisty-open" } else { "twisty" };
@@ -184,7 +187,10 @@ pub(in crate::app) fn group_view(view: &View, group: &Group, depth: usize, withi
             div {
                 class: "sh-row cat{selected}",
                 style: "padding-left: {indent}px",
-                onclick: move |event| state.click(&event, target.clone()),
+                onclick: move |event| match &reach {
+                    Some((system, name)) => open_group(state, &event, Page::Collection(system.clone()), system, name),
+                    None => state.click(&event, target.clone()),
+                },
                 oncontextmenu: move |event| row_context(controls, event, pointed.clone()),
                 span {
                     class: "tw",

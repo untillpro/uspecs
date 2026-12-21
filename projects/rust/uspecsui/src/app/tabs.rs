@@ -92,7 +92,7 @@ pub(super) fn tab_label(hub: &Hub, page: &Page) -> (Element, String, String) {
         },
         Page::Collection(key) if hub::split(key).1 == GLOSSARY => (glossary_tile(), "Glossary".to_string(), format!("Glossary, of {product}")),
         Page::Collection(key) => {
-            let path = hub::split(key).1;
+            let path = folder_shown(model, hub::split(key).1);
             let groups = groups(model);
             let group = find_group(&groups, path);
             let title = group.map_or_else(|| path.to_string(), |group| group.title.clone());

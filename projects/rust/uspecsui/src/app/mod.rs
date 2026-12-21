@@ -30,6 +30,7 @@ use crate::workspace::{self as ws, Workspace};
 
 mod bars;
 mod body;
+mod components;
 mod contradictions;
 mod controls;
 mod diagrams;
@@ -45,6 +46,7 @@ mod links;
 mod menus;
 mod pages;
 mod panel;
+mod places;
 mod progress;
 mod question;
 mod saved;
@@ -60,6 +62,7 @@ mod zoom;
 
 use bars::*;
 use body::*;
+use components::*;
 use contradictions::*;
 use controls::*;
 use diagrams::*;
@@ -74,6 +77,7 @@ use links::*;
 use menus::*;
 use pages::*;
 use panel::*;
+use places::*;
 use progress::*;
 use question::*;
 use saved::*;
@@ -102,6 +106,7 @@ pub const CSS: &str = concat!(
     include_str!("../style/workspace.css"),
     include_str!("../style/er.css"),
     include_str!("../style/question.css"),
+    include_str!("../style/components.css"),
 );
 
 /// What the right side shows: the Product page of a product, by its name, the first for an empty name; an item by its key, `shop:UC-3`;
@@ -150,8 +155,15 @@ impl<'de> Deserialize<'de> for Page {
     }
 }
 
-/// The page of an item of a product.
+/// The page of an item of a product; of a component of a design system of the Library that the product takes, its page there,
+/// `library/design-systems/<system>/<Name>`, as everything taken from the Library opens there.
 fn page_of(model: &Model, index: usize) -> Page {
+    let item = &model.items[index];
+    if let (Kind::Component, Container::Design(system)) = (item.kind, &item.container)
+        && model.design_system(system).is_some_and(|design| design.of == DesignOf::System { library: true })
+    {
+        return Page::Hub(format!("library/design-systems/{system}/{}", item.id));
+    }
     Page::Item(key_of(model, index))
 }
 
@@ -275,9 +287,9 @@ fn exists(hub: &Hub, page: &Page) -> bool {
         Page::Product(name) if name.is_empty() && hub.products.is_empty() => true,
         Page::Product(name) => hub.product(name).is_some(),
         Page::Item(key) => hub.item(key).is_some(),
-        Page::Hub(key) => hub.workspace.as_ref().is_some_and(|workspace| workspace.place(key).is_some()),
+        Page::Hub(key) => hub.workspace.as_ref().is_some_and(|workspace| workspace.place(key).is_some()) || taken_component(hub, key).is_some(),
         Page::Collection(key) => {
-            hub.resolve(key).is_some_and(|(model, path)| (path == GLOSSARY && model.glossary.is_some()) || find_group(&groups(model), path).is_some())
+            hub.resolve(key).is_some_and(|(model, path)| (path == GLOSSARY && model.glossary.is_some()) || find_group(&groups(model), folder_shown(model, path)).is_some())
         }
     }
 }

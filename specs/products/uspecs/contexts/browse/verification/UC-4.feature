@@ -272,3 +272,164 @@ Feature: Open an item
     Then its body shows Q-4 as a box in the colour of a caution, red, Q-4, high, ambiguity, and JaneDoe in its head, then its question, its quote set off as a quote, its problem, its readings as a list, `…` last, and its proposed answer
     And Q-5 as a quieter box, its question, Decided by Maxim on 2026-12-01, and the decision
     And the section Open questions lists Q-4 alone, with its severity
+
+  @SC-104 @approved @implemented @UC-4-main @UC-4-R9 @UC-4-R22
+  Scenario: The page of a design system of the Library shows its components
+    Given the design system brand of the Library of the specifications hub shop, taken by the product shop, with the components Badge, described as "The state of an order, a word on a ground of its colour; Open is blue.", whose when is "the state of an order must be seen at a glance", and Button, whose when is "the guest confirms an order or pays it"
+    And the interaction context Web/Menu of shop places Badge and Button, and Web/Checkout places Button, in its drawings Open and Paid
+    When the analyst picks brand under Design systems of the Library
+    Then the preview tab shows its page, with Taken by shop, then the section Components, its count 2, and a search box
+    And a card each, by name: Badge, its thumbnail, its name, its tag brand-badge in mono, The state of an order, a word on a ground of its colour, When the state of an order must be seen at a glance, and used by 1; then Button, When the guest confirms an order or pays it, and used by 2, as Checkout counts once for its two drawings
+    And the thumbnail of Badge draws it as Web/Menu places it, and that of Button as Web/Checkout, Open, the first place of its page, places it, each shrunk to fit its box
+
+  @SC-105 @approved @implemented @UC-4-R22 @UC-4-R26
+  Scenario: The page of a design system of a product shows its components, inside other components or used by none
+    Given the design system web of the product shop, design/ds/web, with the components Button, which only Web/OrderLines draws, and Tip, which no interaction context places and no component draws
+    And the interaction context Web/Checkout places Web/OrderLines
+    When the analyst opens the page of design/ds/web
+    Then its section Components counts 2, Button, then Tip
+    And the card of Button says inside other components, its thumbnail Button drawn inside Web/OrderLines, as Checkout places it
+    And the card of Tip shows No interaction context uses it in its box, and no line of how it is used
+
+  @SC-106 @approved @implemented @UC-4-R22
+  Scenario: The extension of a channel shows its components, a wide one cut, one of a window of its own as a placeholder, and the frame empty
+    Given the extension of the design system of the channel Web of the product shop, design/channels/Web/ds, with the components Frame, the frame of the channel, Map, which draws only in a window of its own, OrderLines, which Checkout places as wide as its page, and Tip
+    When the analyst opens the page of design/channels/Web/ds
+    Then its section Components counts 4, a card each, by name, case aside: Frame, Map, OrderLines, Tip
+    And the card of OrderLines draws the lines shrunk into its box, their text and their shape still readable
+    And the card of Map shows Drawn in a window of its own in its box
+    And the card of Frame draws the frame of Web empty, as the page of Frame draws it
+
+  @SC-107 @approved @implemented @UC-4-R24
+  Scenario: The search narrows the cards to those that hold its text
+    Given the page of design/channels/Web/ds of shop, its section Components counting 3: Badge, its tag web-badge, Bill, described as "The bill of a table, with a badge of its state.", and Tip
+    When the analyst types Badge in the search box of Components
+    Then the section shows the cards of Badge and Bill alone, and its count reads 2 of 3
+    And badge is marked in the name and the tag of Badge, and in the clause of Bill
+
+  @SC-119 @approved @implemented @UC-4-R22 @UC-4-R24
+  Scenario: A card shows when to choose its component, and the search matches it
+    Given the page of design/channels/Web/ds of shop, its section Components counting 2: Badge, whose when is "the state of an order must be seen at a glance", and Tip, whose when is "a guest leaves a tip with the payment"
+    When the analyst types glance in the search box of Components
+    Then the section shows the card of Badge alone, its when after the label When, under the clause of its description, glance marked in it, and its count reads 1 of 2
+
+  @SC-120 @approved @implemented @UC-4-R26
+  Scenario: The cards of a design system show under the groups of its index
+    Given the design system web of shop, design/ds/web, whose index of components/ has the groups Buttons, with Button, and Small within it, with IconButton, then Signs, with Badge, and Tip in no group
+    When the analyst opens the page of design/ds/web
+    Then the bar of the sections of the page shows the pills Buttons 2 and Signs 1, and none for Ungrouped
+    And its section Components shows the heading Buttons 2 with the card of Button, the heading Small 1 with that of IconButton, the heading Signs 1 with that of Badge, and last the heading Ungrouped 1 with that of Tip
+
+  @SC-121 @approved @implemented @UC-4-R26
+  Scenario: A click on the heading of a group folds it
+    Given the page of design/ds/web of shop, whose index of components/ has the groups Buttons, with Button, and Small within it, with IconButton, then Signs, with Badge, and Tip in no group
+    When the analyst clicks the heading Buttons
+    Then Buttons shows its heading alone, its count 2, its twisty turned, and its cards and Small hidden, and Signs and Ungrouped stay as they were
+
+  @SC-122 @approved @implemented @UC-4-R26
+  Scenario: The groups folded stay so when the page of the design system shows again
+    Given the page of design/ds/web of shop with its group Buttons folded, then the page of another item opened in its tab
+    When the analyst opens the page of design/ds/web again
+    Then Buttons shows folded, and Signs and Ungrouped open
+
+  @SC-123 @approved @implemented @UC-4-R26
+  Scenario: The pill of a group opens it and brings it into view
+    Given the page of design/ds/web of shop, its group Signs folded and out of view
+    When the analyst clicks the pill Signs in the bar of the sections
+    Then Signs shows open, with the card of Badge, the page scrolls to its heading, under the bar, and the pill Signs is marked
+
+  @SC-124 @approved @implemented @UC-4-R24 @UC-4-R26
+  Scenario: The search leaves out the groups with no match and opens a folded one that holds a match
+    Given the page of design/ds/web of shop, whose index of components/ has the groups Buttons, with Button, and Small within it, with IconButton, then Signs, with Badge, and Tip in no group, its group Buttons folded
+    When the analyst types button in the search box of Components
+    Then Buttons shows open, its heading and its pill reading 2 of 2, Signs and Ungrouped are left out, the pill of Signs dimmed, reading 0 of 1, and the count of the section reads 2 of 4
+    And once the search is cleared, Buttons shows folded again
+
+  @SC-125 @approved @implemented @UC-4-R26 @R-5
+  Scenario: The tree shows the groups of the components of a design system of the Library
+    Given the design system brand of the Library of shop, whose index of components/ has the group Buttons, with Button, and Badge in no group
+    When the analyst opens the row of brand in the tree
+    Then it shows the row Buttons, closed, its count 1, then the row of Badge
+    And a pick of Button on the page of brand opens the tree down to it, Buttons open
+
+  @SC-126 @approved @implemented @UC-4-R26
+  Scenario: The cards of a design system of the Library show under its groups, those in no group last
+    Given the design system brand of the Library of shop, whose index of components/ has the group Buttons, with Button, and Badge in no group
+    When the analyst picks brand under Design systems of the Library
+    Then the bar of the sections shows the pill Buttons 1, and its section Components the heading Buttons 1 with the card of Button, and last the heading Ungrouped 1 with that of Badge
+
+  @SC-127 @approved @implemented @UC-4-R26
+  Scenario: A subfolder of components/ is a group, by the title of its index
+    Given the design system web of shop, design/ds/web, whose components/ holds Button and the subfolder forms, its index titled Forms, with Field
+    When the analyst opens the page of design/ds/web
+    Then the bar of the sections shows the pill Forms 1, and its section Components the heading Forms 1 with the card of Field, and last the heading Ungrouped 1 with that of Button
+
+  @SC-128 @approved @implemented @UC-4-R26 @R-5
+  Scenario: The tree shows the groups of the components of a design system of a product
+    Given the design system web of shop, design/ds/web, whose index of components/ has the group Signs, with Badge, and Tip in no group
+    When the analyst opens the row of web in the tree
+    Then it shows the row Signs, closed, its count 1, then the row of Tip
+
+  @SC-129 @approved @implemented @UC-4-R26 @R-5
+  Scenario: A click on the row of a group in the tree opens the page of the design system at the group
+    Given the design system web of shop, design/ds/web, whose index of components/ has the groups Buttons, with Button, then Signs, with Badge, Signs folded on its page, and the page of another item open
+    When the analyst clicks the row Signs under web in the tree
+    Then the page of design/ds/web shows, Signs open, with the card of Badge, scrolled to its heading, under the bar, and the pill Signs is marked
+
+  @SC-110 @approved @implemented @UC-4-R24
+  Scenario: A search that no component holds says so
+    Given the page of design/channels/Web/ds of shop, its section Components counting 3
+    When the analyst types zebra in the search box of Components
+    Then the section shows no card, and says No component holds “zebra”, and its count reads 0 of 3
+
+  @SC-108 @approved @implemented @UC-4-main @UC-4-R22
+  Scenario: A click on a card opens the page of its component in the preview tab
+    Given the page of design/channels/Web/ds of shop in a regular tab, the row of Design of shop closed in the tree
+    When the analyst clicks the card of OrderLines
+    Then the preview tab shows the page of Web/OrderLines, and the tree is open down to its row, selected
+
+  @SC-111 @approved @implemented @UC-4-main @UC-4-R22
+  Scenario: A double click on a card opens the page of its component in a regular tab
+    Given the page of design/channels/Web/ds of shop in a regular tab, and the preview tab showing shop:UC-1
+    When the analyst double-clicks the card of Tip
+    Then a regular tab shows the page of Web/Tip, its row selected in the tree, and no tab shows UC-1
+
+  @SC-112 @approved @implemented @UC-4-R25
+  Scenario: A thumbnail in a drawing of the section Components is no use of its component
+    Given the channel Window of the product uspecs, whose interaction context Panel places Window/ContextMenu directly, and whose interaction context DesignSystem places Window/ContextMenu only as a thumbnail inside its section Components, which Window/DesignComponents draws
+    When the analyst opens the page of design/channels/Window/ds
+    Then the card of ContextMenu says used by 1, and its thumbnail draws it as Panel places it
+    And the switch of the drawing on the page of Window/ContextMenu has the places of Panel alone, and none of DesignSystem
+    And the card of DesignComponents draws the section with its boxes empty
+
+  @SC-109 @approved @implemented @UC-4-main @UC-4-R23 @R-5
+  Scenario: A design system of the Library opens in the tree to its components, each with a page of its own
+    Given the design system brand of the Library of shop, with the components Badge and Button, which the interaction contexts Checkout, in its drawing Open, and Menu of the product shop place
+    When the analyst opens brand under Design systems of the Library in the tree, closed at first, and picks Button under it
+    Then brand shows Badge and Button under it, by name, case aside, each with its tile, CMP, its ID, its title, and its status
+    And the preview tab shows the page of Button, its tag and its description, and its drawing, Checkout · Open first, then Menu
+    And its breadcrumbs read shop, Library, Design systems, brand, Button
+
+  @SC-113 @approved @implemented @R-5
+  Scenario: Collapse all closes a design system of the Library
+    Given the design system brand of the Library of shop, opened in the tree to Badge and Button
+    When the analyst clicks Collapse all
+    Then brand is closed, and Design systems stays open, a row per design system
+
+  @SC-114 @approved @implemented @UC-4-R22
+  Scenario: A design system of the Library that no product takes shows no use of its components
+    Given the design system draft of the Library of shop, which no product takes, as no design names draft in - ds:, with the component Banner
+    When the analyst opens the page of draft
+    Then its section Components shows the card of Banner, No interaction context uses it in its box, and no line of how it is used
+
+  @SC-117 @approved @implemented @UC-4-main @UC-4-R23
+  Scenario: The page of a component of a design system that no product takes has no drawing
+    Given the design system draft of the Library of shop, with the component Banner, as no design names draft in - ds:
+    When the analyst picks Banner under draft, under Design systems of the Library in the tree
+    Then the preview tab shows the page of Banner, its head, its tag, and its description, and no drawing
+
+  @SC-115 @approved @implemented @UC-4-R22
+  Scenario: A design system with no components says None
+    Given the design system uspecs of the Library of the specifications hub uspecs, whose components are all in the extension of the channel Window
+    When the analyst opens the page of uspecs under Design systems of the Library
+    Then its page shows Taken by uspecs, and the section Components, its count 0, None

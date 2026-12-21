@@ -38,7 +38,78 @@ fn read_set(root: &Path, folder: &Path) -> RuleSet {
     let index = read(root, &folder.join("_index.md"));
     let (_, files) = entries(folder);
     let topics = files.iter().filter_map(|file| std::fs::read_to_string(file).ok().map(|text| parse_topic(&relative(root, file), &text))).collect();
-    RuleSet { name, folder: relative(root, folder), index, topics, empty: false }
+    // A design system holds its components in `components/` and its groups, a file each
+    let mut components: Vec<DesignComponent> = files_under(&folder.join("components"), 8).iter().filter_map(|file| read(root, file)).map(DesignComponent::of).collect();
+    let groups = groups_under(&folder.join("components"), &name);
+    for component in &mut components {
+        // A component in no group comes after those in one
+        // By the name of its file, as its row in the index names it
+        let stem = component.doc.path.rsplit('/').next().and_then(|file| file.strip_suffix(".md")).unwrap_or(&component.name);
+        let (group, order) = groups.get(stem).cloned().unwrap_or((Vec::new(), usize::MAX));
+        component.group = group;
+        component.order = order;
+    }
+    components.sort_by_key(|component| component.name.to_lowercase());
+    RuleSet { name, folder: relative(root, folder), index, topics, empty: false, components }
+}
+
+/// The groups of the components of a design system of the Library, by the name of each component: the names of the groups that hold
+/// it, from the outermost, a subfolder of `components/` by the title of its index, then the `##`, `###`, and `####` headers of the index
+/// of its folder that place its row, `[`<system>/<Name>`]`; and the rank of the innermost, in the order of the folders, then of the
+/// headers. A component in no group has none.
+fn groups_under(folder: &Path, system: &str) -> std::collections::HashMap<String, (Vec<String>, usize)> {
+    fn walk(folder: &Path, system: &str, outer: &[String], depth: usize, rank: &mut usize, found: &mut std::collections::HashMap<String, (Vec<String>, usize)>) {
+        let text = std::fs::read_to_string(folder.join("_index.md")).unwrap_or_default();
+        // The components whose files are in this folder, which its index alone groups, as a product's model places them
+        let (mut subs, files) = entries(folder);
+        let here: Vec<String> = files.iter().filter_map(|file| file.file_stem().map(|stem| stem.to_string_lossy().into_owned())).collect();
+        let mut chain: Vec<String> = outer.to_vec();
+        let mut own = *rank;
+        *rank += 1;
+        for line in text.lines() {
+            let level = line.bytes().take_while(|byte| *byte == b'#').count();
+            if (2..=4).contains(&level) && line.as_bytes().get(level) == Some(&b' ') {
+                let name = line[level + 1..].split_once(':').map_or(&line[level + 1..], |(name, _)| name).trim().to_string();
+                chain.truncate(outer.len() + level - 2);
+                own = *rank;
+                *rank += 1;
+                // A section the checker writes, or a header with no group of the level above it, is no group (Group-BR-1)
+                if (level == 2 && uspecs_model::GENERATED.contains(&name.as_str())) || chain.len() != outer.len() + level - 2 {
+                    chain.truncate(outer.len());
+                    continue;
+                }
+                chain.push(name);
+            } else if let Some(row) = line.trim_start().strip_prefix("| [`") {
+                let Some((id, _)) = row.split_once("`]") else { continue };
+                let name = id.strip_prefix(&format!("{system}/")).unwrap_or(id);
+                if here.iter().any(|stem| stem == name) {
+                    found.entry(name.to_string()).or_insert_with(|| (chain.clone(), own));
+                }
+            }
+        }
+        // Those that its index places in no group are in the groups of their folder alone, after the groups of its index
+        let rest = *rank;
+        *rank += 1;
+        for name in here {
+            found.entry(name).or_insert_with(|| (outer.to_vec(), rest));
+        }
+        if depth == 0 {
+            return;
+        }
+        subs.sort_by_key(|sub| sub.file_name().map(|name| uspecs_model::natural(&name.to_string_lossy())));
+        for sub in subs {
+            let title = std::fs::read_to_string(sub.join("_index.md")).ok().and_then(|text| text.lines().find_map(|line| line.strip_prefix("# ").map(|title| title.trim().to_string())));
+            let title = title.unwrap_or_else(|| sub.file_name().map_or_else(String::new, |name| name.to_string_lossy().into_owned()));
+            let mut inner = outer.to_vec();
+            inner.push(title);
+            walk(&sub, system, &inner, depth - 1, rank, found);
+        }
+    }
+    let mut found = std::collections::HashMap::new();
+    walk(folder, system, &[], 8, &mut 0, &mut found);
+    // A row under no header of a group, as in `## Items`, is in no group
+    found.retain(|_, (group, _)| !group.is_empty());
+    found
 }
 
 /// The first product of the hub, whose model holds the origins of the Library, as that of each product does.
@@ -229,5 +300,59 @@ mod tests {
         assert_eq!(project.component_of("src/watch.rs").map(|one| one.name.as_str()), Some("Hub"));
         assert_eq!(project.component_of("src/"), None);
         assert_eq!(project.component("Payments").map(|one| one.paths.clone()), Some(vec!["payments/".to_string()]));
+    }
+
+    #[test]
+    fn the_groups_of_the_components_of_a_design_system() {
+        let folder = std::env::temp_dir().join(format!("uspecsui-groups-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&folder);
+        std::fs::create_dir_all(folder.join("forms")).unwrap();
+        let row = |name: &str| format!("| [`brand/{name}`] | {name} | when | `b-x` | proposed |\n");
+        let index = format!(
+            "# Components\n\n## Buttons: what is pressed\n\n| ID | Name | When | Tag | Status |\n| -- | -- | -- | -- | -- |\n{}\n### Small: in a bar\n\n{}\n## Signs\n\n{}\n## Ungrouped\n\n{}",
+            row("Button"),
+            row("IconButton"),
+            row("Badge"),
+            row("Loose")
+        );
+        std::fs::write(folder.join("_index.md"), index).unwrap();
+        std::fs::write(folder.join("forms/_index.md"), format!("# Forms\n\n## Items\n\n{}", row("Field"))).unwrap();
+        for file in ["Button", "IconButton", "Badge", "Loose", "forms/Field"] {
+            std::fs::write(folder.join(format!("{file}.md")), "# x\n").unwrap();
+        }
+        let groups = groups_under(&folder, "brand");
+        let _ = std::fs::remove_dir_all(&folder);
+        let of = |name: &str| groups.get(name).cloned();
+        assert_eq!(of("Button").map(|(group, _)| group), Some(vec!["Buttons".to_string()]));
+        assert_eq!(of("IconButton").map(|(group, _)| group), Some(vec!["Buttons".to_string(), "Small".to_string()]));
+        assert_eq!(of("Badge").map(|(group, _)| group), Some(vec!["Signs".to_string()]));
+        assert_eq!(of("Loose"), None);
+        assert_eq!(of("Field").map(|(group, _)| group), Some(vec!["Forms".to_string()]));
+        let rank = |name: &str| of(name).map_or(usize::MAX, |(_, rank)| rank);
+        assert!(rank("Button") < rank("IconButton") && rank("IconButton") < rank("Badge") && rank("Badge") < rank("Field"));
+    }
+
+    #[test]
+    fn a_component_in_no_group_comes_after_those_in_one_and_a_written_section_is_no_group() {
+        let root = std::env::temp_dir().join(format!("uspecsui-loose-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let folder = root.join("brand");
+        std::fs::create_dir_all(folder.join("components/forms")).unwrap();
+        std::fs::write(folder.join("_index.md"), "# brand\n").unwrap();
+        std::fs::write(folder.join("components/forms/Field.md"), "# Field\n").unwrap();
+        let index = "# Components\n\n## Buttons\n\n| [`brand/Button`] |\n\n## Rules\n\n| [`brand/Badge`] |\n\n## Ungrouped\n\n| [`brand/Loose`] |\n\n### Small\n\n| [`brand/Tiny`] |\n";
+        std::fs::write(folder.join("components/_index.md"), index).unwrap();
+        for name in ["Badge", "Button", "Loose", "Tiny"] {
+            std::fs::write(folder.join(format!("components/{name}.md")), format!("# {name}\n")).unwrap();
+        }
+        let set = read_set(&root, &folder);
+        let _ = std::fs::remove_dir_all(&root);
+        let of = |name: &str| set.components.iter().find(|component| component.name == name).map(|component| (component.group.clone(), component.order));
+        assert_eq!(of("Button").map(|(group, order)| (group, order < usize::MAX)), Some((vec!["Buttons".to_string()], true)));
+        assert_eq!(of("Badge"), Some((Vec::new(), usize::MAX)));
+        assert_eq!(of("Loose"), Some((Vec::new(), usize::MAX)));
+        // A header with no group above it is no group, and a subfolder with no index groups its components by its name
+        assert_eq!(of("Tiny"), Some((Vec::new(), usize::MAX)));
+        assert_eq!(of("Field").map(|(group, _)| group), Some(vec!["forms".to_string()]));
     }
 }

@@ -106,21 +106,8 @@ pub(super) fn look_of(model: &Model, channel: &str) -> ChannelLook {
     let shared = system.map(|system| model.root.join(&system.folder));
     let own_path = format!("design/channels/{channel}/ds");
     let own = model.root.join(&own_path);
-    let read = |folder: Option<&std::path::Path>, name: &str| folder.and_then(|folder| std::fs::read_to_string(folder.join(name)).ok()).unwrap_or_default();
     let (shared, own) = (shared.as_deref(), Some(own.as_path()));
-    let mut head = String::new();
-    for (folder, name) in [(shared, "tokens.css"), (shared, "assets.css"), (shared, "components.css"), (own, "assets.css"), (own, "components.css")] {
-        let text = read(folder, name);
-        if !text.is_empty() {
-            head.push_str(&format!("<style>\n{text}\n</style>\n"));
-        }
-    }
-    for folder in [shared, own] {
-        let text = read(folder, "components.js");
-        if !text.is_empty() {
-            head.push_str(&format!("<script>\n{text}\n</script>\n"));
-        }
-    }
+    let head = head_of(&look_files(model, channel));
     // The design system by its folder, one of the Library by its place there
     let mut from: Vec<String> = Vec::new();
     if let Some(system) = system.filter(|_| shared.is_some_and(std::path::Path::is_dir)) {
@@ -135,6 +122,61 @@ pub(super) fn look_of(model: &Model, channel: &str) -> ChannelLook {
     let layouts = model.layouts_of(channel);
     let opens = layouts.first().map(|layout| layout.name.clone());
     ChannelLook { head, themes: model.themes_of(channel), layouts, opens, from: from.join(" and ") }
+}
+
+/// A path with its `.` and `..` resolved by its text alone, a `..` over a root or a prefix dropped: the key of a file of a design system
+/// of the Library, reached from the folder of each product that takes it, `../../library/design-systems/brand`, one whatever the product;
+/// the file is read by the path as joined, which the system follows through a junction or a link.
+pub(super) fn lexical(path: &Path) -> PathBuf {
+    use std::path::Component;
+    let mut out = PathBuf::new();
+    for part in path.components() {
+        match part {
+            Component::CurDir => {}
+            Component::ParentDir => match out.components().next_back() {
+                Some(Component::Normal(_)) => {
+                    out.pop();
+                }
+                Some(Component::RootDir | Component::Prefix(_)) => {}
+                _ => out.push(part),
+            },
+            other => out.push(other),
+        }
+    }
+    out
+}
+
+/// The folder of the extension of the design system of a channel, as joined.
+pub(super) fn extension_folder(model: &Model, channel: &str) -> PathBuf {
+    model.root.join(format!("design/channels/{channel}/ds"))
+}
+
+/// The files that draw the drawings of a channel, in the order of their cascade: the tokens, the assets, and the components of the
+/// design system it draws with, those of its extension, then the scripts of both; those that are there, their paths as joined.
+pub(super) fn look_files(model: &Model, channel: &str) -> Vec<PathBuf> {
+    let shared = model.system_of(channel).map(|system| model.root.join(&system.folder));
+    let own = Some(extension_folder(model, channel));
+    let mut files = Vec::new();
+    for (folder, name) in [(&shared, "tokens.css"), (&shared, "assets.css"), (&shared, "components.css"), (&own, "assets.css"), (&own, "components.css"), (&shared, "components.js"), (&own, "components.js")] {
+        if let Some(file) = folder.as_ref().map(|folder| folder.join(name)).filter(|file| file.is_file()) {
+            files.push(file);
+        }
+    }
+    files
+}
+
+/// The head of a frame from the files that draw it, a style for each of `.css`, then a script for each of `.js`, read as they are now.
+pub(super) fn head_of(files: &[PathBuf]) -> String {
+    let mut head = String::new();
+    for (extension, open, close) in [("css", "<style>", "</style>"), ("js", "<script>", "</script>")] {
+        for file in files.iter().filter(|file| file.extension().is_some_and(|own| own == extension)) {
+            let text = std::fs::read_to_string(file).unwrap_or_default();
+            if !text.is_empty() {
+                head.push_str(&format!("{open}\n{text}\n{close}\n"));
+            }
+        }
+    }
+    head
 }
 
 /// The anatomy of an interaction context that the checker writes beside its file, if it has, at a named drawing. Whether it is up to
@@ -195,164 +237,6 @@ pub(super) fn drawing_view(model: &Model, index: usize) -> Option<(usize, Elemen
     Some((count, rsx! {
         DrawingView { key: "{item.qid}", id: format!("drawing-{}", item.qid.replace('/', "-")), drawings, root: model.root.to_string_lossy().into_owned(), map }
     }))
-}
-
-/// The places of a component: each element of its tag in the drawings of the interaction contexts of its channel, or of the channels that
-/// draw with its design system, alone, as the drawing writes it, the first in each drawing and the same element once; or, when no drawing places it, the
-/// first that the scripts of a drawing draw inside the components that use it, nearest first, once per interaction context; with no outline
-/// of a device. The frame of a channel is drawn once, empty, see `frame_drawings`.
-pub(super) fn component_drawings(model: &Model, index: usize) -> Vec<Drawn> {
-    let tag_of = |at: usize| model.items[at].field("tag").map(|field| field.value.trim().trim_matches('`').to_string());
-    let Some(tag) = tag_of(index) else {
-        return Vec::new();
-    };
-    let frames = frame_drawings(model, index, &tag);
-    if !frames.is_empty() {
-        return frames;
-    }
-    let mut looks: HashMap<String, ChannelLook> = HashMap::new();
-    let mut found: Vec<Drawn> = Vec::new();
-    for (at, context, channel, drawing) in drawings_of(model, index) {
-        let Some(example) = element_of(&drawing.html, &tag) else { continue };
-        if found.iter().any(|drawn| drawn.html == example && drawn.channel == *channel) {
-            continue;
-        }
-        let look = looks.entry(channel.clone()).or_insert_with(|| look_of(model, channel)).clone();
-        let whole = example.trim() == drawing.html.trim();
-        found.push(place(model, at, context, channel, drawing, &look, example.to_string(), (!whole).then(|| (tag.clone(), drawing.html.clone()))));
-    }
-    // Drawn only inside others: the components that use it, then those that use them
-    let mut seen = vec![index];
-    let mut users = vec![index];
-    while found.is_empty() && !users.is_empty() {
-        let used: Vec<String> = users.iter().map(|&user| format!("`{}`", model.items[user].qid)).collect();
-        users = (0..model.items.len())
-            .filter(|at| !seen.contains(at) && model.items[*at].kind == Kind::Component)
-            .filter(|&at| model.items[at].field("uses").is_some_and(|field| used.iter().any(|qid| field.value.contains(qid.as_str()))))
-            .collect();
-        seen.extend(&users);
-        let tags: Vec<String> = users.iter().filter_map(|&user| tag_of(user)).collect();
-        for (at, context, channel, drawing) in drawings_of(model, index) {
-            if !tags.iter().any(|tag| element_of(&drawing.html, tag).is_some()) || found.iter().any(|drawn| drawn.title.starts_with(&format!("{} ·", context.qid))) {
-                continue;
-            }
-            let look = looks.entry(channel.clone()).or_insert_with(|| look_of(model, channel)).clone();
-            let mut drawn = place(model, at, context, channel, drawing, &look, String::new(), Some((tag.clone(), drawing.html.clone())));
-            drawn.from = drawn.from.replacen("Drawn as", "Drawn inside a component that uses it, as", 1);
-            found.push(drawn);
-        }
-    }
-    found
-}
-
-/// A component that is the frame of a channel, `- frame:` of the design system that the channel draws with or of its extension, drawn
-/// alone, once per channel that it frames, empty, with the attributes that the first drawing that places it gives it, at the size of the
-/// screen of the layout in the outline of a device, as the drawings of the channel are; each drawing of the channel being the frame whole,
-/// with the interaction context in it, they show nothing of the frame that this one does not. None for another component, or a frame that
-/// no drawing places; a switch by the channel when it frames several.
-pub(super) fn frame_drawings(model: &Model, index: usize, tag: &str) -> Vec<Drawn> {
-    let qid = format!("`{}`", model.items[index].qid);
-    let mut found: Vec<Drawn> = Vec::new();
-    for (at, context, channel, drawing) in drawings_of(model, index) {
-        if found.iter().any(|drawn| drawn.channel == *channel) || !model.frame_of(channel).is_some_and(|(_, frame)| frame.value.contains(qid.as_str())) {
-            continue;
-        }
-        let Some(start) = element_of(&drawing.html, tag).and_then(start_tag) else { continue };
-        let look = look_of(model, channel);
-        let mut drawn = place(model, at, context, channel, drawing, &look, format!("{start}</{tag}>"), None);
-        drawn.name = channel.clone();
-        drawn.device = true;
-        drawn.from = drawn.from.replacen("Drawn as", "Drawn empty, the frame of the channel, with the attributes", 1).replacen(" places it,", " gives it,", 1);
-        found.push(drawn);
-    }
-    if found.len() == 1 {
-        found[0].name.clear();
-    }
-    found
-}
-
-/// The start tag of an element as written, up to its `>` outside the quotes of its attributes.
-pub(super) fn start_tag(element: &str) -> Option<&str> {
-    let mut quote: Option<char> = None;
-    for (at, c) in element.char_indices() {
-        match (quote, c) {
-            (Some(open), _) if c == open => quote = None,
-            (None, '"' | '\'') => quote = Some(c),
-            (None, '>') => return Some(&element[..=at]),
-            _ => {}
-        }
-    }
-    None
-}
-
-/// The drawings of the interaction contexts where a component may be: those of its channel, or of the channels that draw with its design
-/// system, each with its interaction context and its channel.
-pub(super) fn drawings_of(model: &Model, index: usize) -> Vec<(usize, &Item, &String, &Drawing)> {
-    let Container::Design(own) = &model.items[index].container else {
-        return Vec::new();
-    };
-    model
-        .items
-        .iter()
-        .enumerate()
-        .filter(|(_, item)| item.kind == Kind::InteractionContext)
-        .filter_map(|(at, item)| match &item.container {
-            Container::Design(channel) if own == channel || model.system_of(channel).is_some_and(|system| system.name == *own) => Some((at, item, channel)),
-            _ => None,
-        })
-        .flat_map(|(at, item, channel)| item.drawings.iter().map(move |drawing| (at, item, channel, drawing)))
-        .collect()
-}
-
-/// A place of a component, in a drawing of an interaction context: the element alone as the drawing writes it, `html`, or, empty, the
-/// first of its tag that the scripts of the drawing draw; with the drawing it is in, `host`.
-#[allow(clippy::too_many_arguments)]
-pub(super) fn place(model: &Model, at: usize, context: &Item, channel: &str, drawing: &Drawing, look: &ChannelLook, html: String, host: Option<(String, String)>) -> Drawn {
-    let (place, short) = match &drawing.name {
-        Some(name) => (format!("{}, {name}", context.qid), format!("{} · {name}", context.id)),
-        None => (context.qid.clone(), context.id.clone()),
-    };
-    let how = format!("as {place} places it");
-    Drawn {
-        name: short,
-        html,
-        host,
-        channel: channel.to_string(),
-        head: look.head.clone(),
-        themes: look.themes.clone(),
-        layouts: look.layouts.clone(),
-        opens: look.opens.clone(),
-        from: format!("Drawn {how}, from {}, profile {channel}", look.from),
-        anatomy: anatomy_of(model, at, drawing.name.as_deref()),
-        title: format!("{} · anatomy", context.qid),
-        device: false,
-    }
-}
-
-/// The first element of a tag in a drawing, as written: its start tag, what it holds, with the elements of the same tag inside it, and its
-/// end tag.
-pub(super) fn element_of<'a>(html: &'a str, tag: &str) -> Option<&'a str> {
-    let open = format!("<{tag}");
-    let close = format!("</{tag}>");
-    let opens = |at: usize| html[at..].starts_with(&open) && html[at + open.len()..].starts_with(|c: char| c.is_whitespace() || c == '>' || c == '/');
-    let start = html.match_indices(&open).map(|(at, _)| at).find(|&at| opens(at))?;
-    let mut depth = 0;
-    let mut at = start;
-    while at < html.len() {
-        if opens(at) {
-            depth += 1;
-            at += open.len();
-        } else if html[at..].starts_with(&close) {
-            depth -= 1;
-            at += close.len();
-            if depth == 0 {
-                return Some(&html[start..at]);
-            }
-        } else {
-            at += html[at..].chars().next().map_or(1, char::len_utf8);
-        }
-    }
-    None
 }
 
 /// The button that opens a page that the checker writes in a window of its own.
@@ -586,20 +470,14 @@ mod tests {
     }
 
     #[test]
-    fn elements() {
-        let html = "<pos-frame user=\"AN\" active=\"Sales > all\">\n  <pos-lines total=\"€3\"><pos-lines nested></pos-lines></pos-lines>\n  <pos-lines-x></pos-lines-x>\n</pos-frame>";
-        assert_eq!(element_of(html, "pos-lines"), Some("<pos-lines total=\"€3\"><pos-lines nested></pos-lines></pos-lines>"));
-        assert_eq!(element_of(html, "pos-lines-x"), Some("<pos-lines-x></pos-lines-x>"));
-        assert_eq!(element_of(html, "pos-frame"), Some(html));
-        assert_eq!(element_of(html, "pos-tip"), None);
-    }
-
-    #[test]
-    fn start_tags() {
-        let html = "<pos-frame user=\"AN\" active=\"Sales > all\" note='a \"b\" > c'>\n  <pos-lines></pos-lines>\n</pos-frame>";
-        assert_eq!(start_tag(html), Some("<pos-frame user=\"AN\" active=\"Sales > all\" note='a \"b\" > c'>"));
-        assert_eq!(start_tag("<pos-frame>"), Some("<pos-frame>"));
-        assert_eq!(start_tag("<pos-frame title=\"open"), None);
+    fn lexical_paths() {
+        let one = lexical(Path::new("/hub/specs/products/a/../../library/design-systems/brand/./tokens.css"));
+        let two = lexical(Path::new("/hub/specs/products/b/../../library/design-systems/brand/tokens.css"));
+        assert_eq!(one, two);
+        assert_eq!(one, Path::new("/hub/specs/library/design-systems/brand/tokens.css"));
+        assert_eq!(lexical(Path::new("../x")), Path::new("../x"));
+        assert_eq!(lexical(Path::new("/../x")), Path::new("/x"));
+        assert_eq!(lexical(Path::new("a/../../x")), Path::new("../x"));
     }
 
     #[test]

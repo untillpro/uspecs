@@ -57,6 +57,23 @@
   font-weight: 400;
 }
 
+/* a group of the section Components that the search leaves out, which has nothing to go to */
+.sh-secbar a[data-dim] {
+  color: var(--text-faint);
+  pointer-events: none;
+}
+
+/* how many cards of a group the search shows of how many, which the frame tells, in place of its count */
+.sh-secbar a[data-tally] .n {
+  display: none;
+}
+
+.sh-secbar a[data-tally]::after {
+  content: attr(data-tally);
+  color: var(--text-faint);
+  font-weight: 400;
+}
+
 /* Collapse all, or Expand all, at the right end of the bar: an icon button, as VS Code has it in the title of a view */
 .sh-secbar .all {
   align-self: center;

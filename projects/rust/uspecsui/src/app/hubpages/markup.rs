@@ -132,6 +132,39 @@ pub(in crate::app) fn hub_plain(text: &str) -> String {
         .collect()
 }
 
+/// A text with no marks of Markdown, as `hub_plain` has it, and a link by a definition, `[label]`, by its label too, outside code alone,
+/// so that `items[0]` stays as written.
+pub(in crate::app) fn hub_text(text: &str) -> String {
+    pieces(text)
+        .into_iter()
+        .map(|piece| match piece {
+            Piece::Plain(text) => unbracketed(&text),
+            Piece::Code(text) | Piece::Link(text, _) => text,
+        })
+        .collect()
+}
+
+/// A plain text with each `[label]` by its label; a footnote, `[^1]`, as written.
+fn unbracketed(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(at) = rest.find('[') {
+        out.push_str(&rest[..at]);
+        match rest[at + 1..].find(']').map(|end| at + 1 + end) {
+            Some(end) if !rest[at + 1..end].contains('[') && !rest[at + 1..end].starts_with('^') => {
+                out.push_str(&rest[at + 1..end]);
+                rest = &rest[end + 1..];
+            }
+            _ => {
+                out.push('[');
+                rest = &rest[at + 1..];
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
 /// The pieces of a line of Markdown: code in backticks, and links, `[label](target)`.
 pub(super) fn pieces(line: &str) -> Vec<Piece> {
     let mut found = Vec::new();

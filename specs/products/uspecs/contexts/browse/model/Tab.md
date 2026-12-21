@@ -6,7 +6,7 @@ A tab of the editor, which shows a page: the Product page of a product, the page
 - type: Entity
 - identity: its page, within the specification open
 - fields:
-  - page: [`Product`] | [`Item`] | [`Group`] | [`Library`] | [`RuleSet`] | [`Deliverable`] | [`Project`], what it shows; the glossary and a Feature of a product, a kind and a design system of the Library, a rule of a rule set, and the Architecture, the Scope, a component, a subsystem, or a file of a project too
+  - page: [`Product`] | [`Item`] | [`Group`] | [`Library`] | [`RuleSet`] | [`DesignSystem`] | [`Deliverable`] | [`Project`], what it shows; the glossary and a Feature of a product, a kind of the Library, a component of a [`DesignSystem`], a rule of a rule set, and the Architecture, the Scope, a component, a subsystem, or a file of a project too
   - scroll: decimal, its scroll position, in pixels of the page
   - active: bool, whether it is the tab shown; one is
   - pinned: bool, whether it is pinned, as in VS Code: a pin in place of its ×, which unpins it, and closed by Close in its menu alone, never by a middle click, Close Others, or Close to the Right
@@ -59,6 +59,7 @@ When the tab closed is the active one, the tab used before it becomes active, or
 [`Group`]: ../../hub/model/Group.md
 [`Library`]: ../../hub/model/Library.md
 [`RuleSet`]: ../../hub/model/RuleSet.md
+[`DesignSystem`]: ../../hub/model/DesignSystem.md
 [`Deliverable`]: ../../hub/model/Deliverable.md
 [`Project`]: ../../hub/model/Project.md
 [`TabMode`]: TabMode.md
