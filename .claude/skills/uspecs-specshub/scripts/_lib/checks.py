@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
+from functools import cached_property
 from pathlib import Path
 
 from .checks_questions import QuestionChecks
@@ -363,11 +364,22 @@ class Checker(QuestionChecks):
 
     # --- the model of the product
 
+    @cached_property
+    def context_folders(self) -> dict[Path, tuple[int, Item]]:
+        """The folder of each context, with its place among the contexts, the first context of a folder kept; worked out once, as the contexts
+        do not change during a check."""
+        folders: dict[Path, tuple[int, Item]] = {}
+        for at, container in enumerate(self.of_kind("Context")):
+            folders.setdefault(container.file.parent, (at, container))
+        return folders
+
     def container_of(self, path: Path) -> Item | None:
-        """The context whose folder holds a file, or the model of the product, if any."""
-        for container in self.of_kind("Context"):
-            if path.is_relative_to(container.file.parent):
-                return container
+        """The context whose folder holds a file, the first of the contexts when two do, or the model of the product, if any; by the folders
+        of the file looked up, not by each context tried."""
+        folders: dict[Path, tuple[int, Item]] = self.context_folders
+        found: list[tuple[int, Item]] = [folders[folder] for folder in (path, *path.parents) if folder in folders]
+        if found:
+            return min(found, key=lambda entry: entry[0])[1]
         if self.model is not None and path.is_relative_to(self.model.file.parent):
             return self.model
         return None

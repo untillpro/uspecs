@@ -6,6 +6,7 @@ import os
 import re
 import subprocess
 from dataclasses import dataclass, field
+from functools import cache
 from pathlib import Path
 
 from .crash import Crashes
@@ -178,13 +179,48 @@ class Scope:
         return inside
 
 
+def is_listed_file(folder: Path, name: str, listing: dict[str, dict[str, bool]]) -> bool:
+    """Whether a file that git lists under a folder is a file there, by the listing of its folder, read once for all its files, `listing`,
+    not a system call of its own; by `is_file` when its folder does not list it, e.g. as git and the disk spell it in another case. A file
+    deleted, a submodule, and a link to a folder are no files."""
+    parent, _, leaf = name.rpartition("/")
+    if parent not in listing:
+        entries: dict[str, bool] = {}
+        try:
+            with os.scandir(folder / parent) as found:
+                for entry in found:
+                    try:
+                        entries[entry.name] = entry.is_file()
+                    except OSError:
+                        entries[entry.name] = False
+        except OSError:
+            pass
+        listing[parent] = entries
+    known: bool | None = listing[parent].get(leaf)
+    return known if known is not None else (folder / name).is_file()
+
+
 def list_files(folder: Path) -> list[str]:
-    """The files under a folder, relative to it, as git lists them, tracked or not, but ignored; by a walk when it is in no repository."""
+    """The files under a folder, relative to it, as git lists them, tracked or not, but ignored; by a walk when it is in no repository; listed
+    once for each folder, as two projects may have one root, e.g. a project and its docs."""
+    return list(listed_files(folder.resolve()))
+
+
+@cache
+def listed_files(folder: Path) -> tuple[str, ...]:
+    """The files under a folder, resolved, as `list_files` gives them."""
+    return tuple(git_files(folder))
+
+
+def git_files(folder: Path) -> list[str]:
+    """The files under a folder, as git lists them, or by a walk."""
+    listing: dict[str, dict[str, bool]] = {}
     try:
         result: subprocess.CompletedProcess[bytes] = subprocess.run(
             ["git", "-C", str(folder), "ls-files", "--cached", "--others", "--exclude-standard", "-z"], capture_output=True, check=True
         )
-        return sorted({name for name in result.stdout.decode("utf-8", "surrogateescape").split("\0") if name and (folder / name).is_file()})
+        names: set[str] = {name for name in result.stdout.decode("utf-8", "surrogateescape").split("\0") if name}
+        return sorted(name for name in names if is_listed_file(folder, name, listing))
     except (OSError, subprocess.CalledProcessError):
         found: list[str] = []
         for current, dirs, files in os.walk(folder):
@@ -213,6 +249,7 @@ class Project:
         self.read_at: str | None = None
         self.scope: Scope = Scope([])
         self.files: list[str] | None = None
+        self.scoped: list[Path] | None = None
 
     @property
     def main(self) -> Part:
@@ -637,10 +674,14 @@ class Project:
             self.error(self.file, line, "ProjectSpecification-BR-6", f"`{name}`, in the scope of {self.id}, is in no component or subsystem: a component for it, a path added to one, or `!{name}` in the scope when it is no part of the project")
 
     def scoped_files(self) -> list[Path]:
-        """The files of its code in its scope, absolute; none when the code is not there."""
+        """The files of its code in its scope, absolute, its root resolved once and each file joined to it, not resolved one by one; worked out
+        once; none when the code is not there."""
         root: Path | None = self.root
         if root is None or not root.is_dir():
             return []
-        if self.files is None:
-            self.files = [rel for rel in list_files(root) if self.scope.holds(rel)]
-        return [(root / rel).resolve() for rel in self.files]
+        if self.scoped is None:
+            if self.files is None:
+                self.files = [rel for rel in list_files(root) if self.scope.holds(rel)]
+            base: Path = root.resolve()
+            self.scoped = [base / rel for rel in self.files]
+        return self.scoped

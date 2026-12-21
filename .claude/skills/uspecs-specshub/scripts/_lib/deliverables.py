@@ -170,5 +170,6 @@ def check_prd_links(facts: ProductFacts, report: Reporter, levels: list[Path]) -
         if re.match(r"[a-z]+:", target) or target.startswith("#"):
             continue
         resolved: Path = (source.parent / target.split("#")[0]).resolve()
-        if resolved == own or any(resolved == level or level in resolved.parents for level in levels):
+        # The file and its folders built once and looked up, rather than its folders built again for each level
+        if resolved == own or not {resolved, *resolved.parents}.isdisjoint(levels):
             report.error(source, line, "ProductDeliverables-BR-2", f"{target}: the PRD links no deliverable, no project, and not `deliverables.md`")
