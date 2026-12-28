@@ -1,7 +1,8 @@
 # Builds the alpha of uspecsui on every push to main that changes what it is built from, or when started by hand: the app for Windows and
-# the app for macOS on Apple Silicon, packed on the macOS runner, so that the app for macOS keeps its executable bit, into the prerelease
-# uspecsui-alpha, made again each time, with SHA256SUMS and install.sh, which installs it; see projects/rust/uspecsui/README.md. A push
-# that changes install.sh alone uploads it into the release as it is, once the tests of the update pass on macOS, and builds nothing.
+# the app for macOS on Apple Silicon, side by side, that for macOS packed on its own runner, so that it keeps its executable bit; then,
+# once both are built, into the prerelease uspecsui-alpha, made again each time, with SHA256SUMS and install.sh, which installs it; see
+# projects/rust/uspecsui/README.md. A push that changes install.sh alone uploads it into the release as it is, once the tests of the
+# update pass on macOS, and builds nothing.
 name: uspecsui
 
 on:
@@ -13,13 +14,9 @@ on:
       - .github/workflows/uspecsui.yml
   workflow_dispatch: # the alpha again, with no push
 
+# The jobs that write the release alone may write, never those that build, which run the code of every dependency
 permissions:
-  contents: write # it writes a release
-
-# A newer push of the same branch wins, as a run costs minutes of a macOS runner.
-concurrency:
-  group: uspecsui-${{ github.ref }}
-  cancel-in-progress: true
+  contents: read
 
 # The Dioxus CLI. Its version is in the keys of the caches of Rust too, as a cache is saved only under a new key: they keep the compiled
 # dependencies and the CLI, never the code of uspecsui, and are new with Cargo.lock, the toolchain, or this version.
@@ -34,7 +31,7 @@ jobs:
   # Whether to build: yes when what the release was built from, the commit of its tag, and this one differ in more than install.sh and the
   # .md files, so that a build that a newer push cancelled is not lost; yes when the tag is missing, or the run was started by hand; and
   # never on another branch, or for a commit older than the tag, a run of it again, since Check for Updates of an alpha calls whatever
-  # commit the tag names the newest alpha: build is then `older`, and neither job below runs
+  # commit the tag names the newest alpha: build is then `older`, and no job below runs
   changes:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -65,6 +62,10 @@ jobs:
     needs: changes
     if: needs.changes.outputs.build == 'false'
     runs-on: macos-latest # Apple Silicon
+    permissions:
+      contents: write
+    concurrency:
+      group: uspecsui-release
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -79,11 +80,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload uspecsui-alpha install/install.sh --clobber
 
-  # The job macos, which needs this one, is skipped with it
+  # The job release, which needs this one and macos, is skipped with them, and publishes nothing when either fails
   windows:
     needs: changes
     if: needs.changes.outputs.build == 'true'
     runs-on: windows-latest # x86-64, with MSVC
+    # A newer push wins, as a build costs minutes of a runner; only the builds are cancelled, never the release halfway
+    concurrency:
+      group: uspecsui-windows
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v7
       # llvm-tools is what dx strips the binary with; without it, dx exits 0 with no binary in the build
@@ -106,8 +111,13 @@ jobs:
           if-no-files-found: error
 
   macos:
-    needs: windows
+    needs: changes
+    if: needs.changes.outputs.build == 'true'
     runs-on: macos-latest # Apple Silicon
+    # A newer push wins, as a build costs minutes of a runner; only the builds are cancelled, never the release halfway
+    concurrency:
+      group: uspecsui-macos
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -133,28 +143,63 @@ jobs:
           mkdir -p target/dx/uspecsui/release/macos/Uspecsui.app/Contents/Resources
           cp icons/icon.icns target/dx/uspecsui/release/macos/Uspecsui.app/Contents/Resources/icon.icns
           codesign --force --sign - target/dx/uspecsui/release/macos/Uspecsui.app
+      # The archive, the app and the wrapper, made here, as an artifact keeps no executable bit of what is in it; COPYFILE_DISABLE keeps out
+      # the ._ files that hold the metadata of macOS
+      - name: The archive
+        env:
+          COPYFILE_DISABLE: 1
+        run: |
+          mkdir -p alpha/app alpha/bin
+          cp -R target/dx/uspecsui/release/macos/Uspecsui.app alpha/app/
+          cp install/uspecsui alpha/bin/
+          chmod +x alpha/bin/uspecsui
+          tar -czf uspecsui-darwin-arm64.tar.gz -C alpha app bin
+          tar -tvzf uspecsui-darwin-arm64.tar.gz
+      - uses: actions/upload-artifact@v7
+        with:
+          name: darwin-arm64
+          path: projects/rust/uspecsui/uspecsui-darwin-arm64.tar.gz
+          if-no-files-found: error
+
+  release:
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    # One at a time, and never cancelled, as the release is missing between its deletion and the new one
+    concurrency:
+      group: uspecsui-release
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the history and the tags, for the check of the commit
+      # Asked again here, as a newer commit may be released since the job changes, whose answer a run of the failed jobs again keeps
+      - name: Not older than the release
+        run: |
+          base=$(git rev-parse --verify --quiet "refs/tags/uspecsui-alpha^{commit}") || base=
+          if [ -n "$base" ] && [ "$base" != "$GITHUB_SHA" ] && git merge-base --is-ancestor "$GITHUB_SHA" "$base"; then
+            echo "::error::the release is of $base, newer than $GITHUB_SHA"
+            exit 1
+          fi
       - uses: actions/download-artifact@v8
         with:
           name: win32-x64
           path: projects/rust/uspecsui/build/win32-x64
+      - uses: actions/download-artifact@v8
+        with:
+          name: darwin-arm64
+          path: projects/rust/uspecsui
 
-      # An archive per platform, the app and the wrapper, and for Windows uspecsui.cmd too, which cmd and PowerShell run where Git Bash runs
-      # the wrapper; COPYFILE_DISABLE keeps out the ._ files that hold the metadata of macOS
-      - name: The archives
-        env:
-          COPYFILE_DISABLE: 1
+      # The archive for Windows, the app, the wrapper, and uspecsui.cmd, which cmd and PowerShell run where Git Bash runs the wrapper; and
+      # the sums of both archives
+      - name: The archive for Windows
         run: |
-          mkdir -p alpha/darwin-arm64/app alpha/win32-x64/app alpha/win32-x64/bin
-          cp -R target/dx/uspecsui/release/macos/Uspecsui.app alpha/darwin-arm64/app/
-          cp build/win32-x64/uspecsui.exe alpha/win32-x64/app/
-          cp install/uspecsui.cmd alpha/win32-x64/bin/
-          for platform in darwin-arm64 win32-x64; do
-            mkdir -p "alpha/$platform/bin"
-            cp install/uspecsui "alpha/$platform/bin/"
-            chmod +x "alpha/$platform/bin/uspecsui"
-            tar -czf "uspecsui-$platform.tar.gz" -C "alpha/$platform" app bin
-            tar -tvzf "uspecsui-$platform.tar.gz"
-          done
+          mkdir -p alpha/app alpha/bin
+          cp build/win32-x64/uspecsui.exe alpha/app/
+          cp install/uspecsui install/uspecsui.cmd alpha/bin/
+          chmod +x alpha/bin/uspecsui
+          tar -czf uspecsui-win32-x64.tar.gz -C alpha app bin
+          tar -tvzf uspecsui-win32-x64.tar.gz
           shasum -a 256 uspecsui-*.tar.gz > SHA256SUMS
           cat SHA256SUMS
 
@@ -165,7 +210,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "uspecsui") | .version')
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
+          [ -n "$version" ] || { echo "::error::no version in Cargo.toml"; exit 1; }
           tag=uspecsui-alpha
           url="https://github.com/${GITHUB_REPOSITORY}/releases/download/$tag/install.sh"
           gh release delete "$tag" --yes --cleanup-tag || true
