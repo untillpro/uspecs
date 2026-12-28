@@ -22,7 +22,7 @@
 - Projects, `.claude/skills/uspecs-specshub/scripts/_lib/project.py`, `.claude/skills/uspecs-specshub/scripts/_lib/owners.py`, `.claude/skills/uspecs-specshub/scripts/_lib/flows.py`: a project specification, its owners, in `owners.py`, its subsystems, issues, scope, and flows, the nodes and arrows of their diagrams and their foundation parts in `flows.py`, and `Reporter`, which the Workspace and the Library report through
 - Deliverables, `.claude/skills/uspecs-specshub/scripts/_lib/deliverables.py`: the deliverables, and `deliverables.md` of each product, from the `ProductFacts` that the CLI gathers
 - Library, `.claude/skills/uspecs-specshub/scripts/_lib/library.py`: the rule sets of the Library and the own ones, which takes which, `uspecs.py rules`, and `approve_rules`, the approval of the rules under a path
-- Run, `.claude/skills/uspecs-specshub/scripts/_lib/run.py`: `uspecs.py run`, the files changed mapped to the projects by their scopes, and their `## Checks` run
+- Check code, `.claude/skills/uspecs-specshub/scripts/_lib/check_code.py`: `uspecs.py check-code`, the files changed mapped to the projects by their scopes, and their `## Checks` run
 - Drift, `.claude/skills/uspecs-specshub/scripts/_lib/drift.py`: `uspecs.py drift`, the components and subsystems of each project whose files changed since its `read_at`; transitional
 - Stale, `.claude/skills/uspecs-specshub/scripts/_lib/stale.py`: `uspecs.py stale`, the flagged Scenarios of a product that changed since they were flagged, or whose path, requirement, or use case did, and the items that write their `progress` and changed since they wrote it, each version of a file read from git, by the commits of the branch, a merge as one
 - Mount, `.claude/skills/uspecs-specshub/scripts/_lib/mount.py`: `uspecs.py mount` and `uspecs.py branch`, a bare clone per URL in the profile, worktrees, and the links of `.repos/`
@@ -55,7 +55,7 @@ flowchart TD
   projects["Projects"]
   deliverables["Deliverables"]
   library["Library"]
-  run["Run"]
+  check_code["Check code"]
   drift["Drift"]
   stale["Stale"]
   mount["Mount"]
@@ -96,8 +96,8 @@ flowchart TD
   deliverables -->|the lines of a flowchart| projects
   projects -->|ls-files| git
   library -->|## Rules of each index of a rule set| specs
-  run -->|the files changed| projects
-  run -->|diff --name-only| git
+  check_code -->|the files changed| projects
+  check_code -->|diff --name-only| git
   drift -->|the parts and read_at of each project| projects
   drift -->|diff --name-only --relative| git
   stale -->|the flagged Scenarios, with their upstreams, the items that write their progress| specification
@@ -129,7 +129,7 @@ flowchart TD
   specification["Specification"]
   workspace["Workspace"]
   library["Library"]
-  run["Run"]
+  check_code["Check code"]
   drift["Drift"]
   stale["Stale"]
   mount["Mount"]
@@ -144,7 +144,7 @@ flowchart TD
   crashes -->|the crashes, by place| cli
   cli -->|ProductFacts| workspace
   cli -->|a Taker, IDs| library
-  cli -->|the Workspace, the projects, --base| run
+  cli -->|the Workspace, the projects, --base| check_code
   cli -->|the Workspace, the projects| drift
   cli -->|a Prd| stale
   cli -->|the Workspace, the names, --pull| mount

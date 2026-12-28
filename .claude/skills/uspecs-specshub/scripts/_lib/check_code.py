@@ -1,4 +1,4 @@
-"""`uspecs.py run <hub>`: the checks of the projects that the changes touch, ProjectSpecification-BR-5."""
+"""`uspecs.py check-code <hub>`: the checks of the projects that the changes touch, ProjectSpecification-BR-5."""
 
 from __future__ import annotations
 
@@ -45,12 +45,14 @@ def default_base(top: Path, workspace: Workspace) -> str | None:
 
 def changed_files(top: Path, base: str) -> list[Path] | None:
     """The files of a repository changed since its merge base with a reference, committed or not, and those git does not track but does not
-    ignore; None when the reference is unknown."""
+    ignore, a file moved at its old path too, as it leaves a project there; None when the reference is unknown, or git fails."""
     merge_base: str | None = git(top, "merge-base", base, "HEAD")
     if merge_base is None:
         return None
-    diff: str = git(top, "diff", "--name-only", "-z", merge_base.strip()) or ""
-    others: str = git(top, "ls-files", "--others", "--exclude-standard", "-z") or ""
+    diff: str | None = git(top, "diff", "--no-renames", "--name-only", "-z", merge_base.strip())
+    others: str | None = git(top, "ls-files", "--others", "--exclude-standard", "-z")
+    if diff is None or others is None:
+        return None
     names: set[str] = {name for name in (diff + others).split("\0") if name}
     return sorted((top / name).resolve() for name in names)
 
@@ -71,7 +73,7 @@ def touched(workspace: Workspace, base: str | None) -> tuple[dict[str, list[str]
         reference: str | None = base or default_base(top, workspace)
         files: list[Path] | None = changed_files(top, reference) if reference else None
         if files is None:
-            why: str = f"`{reference}` is no reference of git there" if reference else "it has no default branch"
+            why: str = f"`{reference}` is no reference of git there, or git could not compare with it" if reference else "it has no default branch"
             problems.append(f"{workspace.rel(top) or '.'}: no base for the diff, as {why}; name one by --base or {BASE_ENV}")
             continue
         for project in projects:
@@ -124,7 +126,7 @@ def run_checks(workspace: Workspace, names: list[str], base: str | None) -> int:
             count += 1
             if code != 0:
                 line: int = next(check.line for check in project.checks if check.command == command)
-                workspace.error(project.file, line, "ProjectSpecification-BR-5", f"`{command}` failed, exit code {code}; fix what it reports, then run uspecs.py run again")
+                workspace.error(project.file, line, "ProjectSpecification-BR-5", f"`{command}` failed, exit code {code}; fix what it reports, then run uspecs.py check-code again")
                 return 1
     print(f"{count} check(s) passed" if count else "no check to run")
     return 0

@@ -12,7 +12,7 @@ from .format import DECIDED, FLAGS, STATUS
 from .items import Item, field_value
 from .md import prose
 from .prd import Prd
-from .run import git
+from .check_code import git
 
 TAGS: re.Pattern[str] = re.compile(r"@\S+")
 # A heading of Gherkin, which ends the Scenario before it, and the one of the examples of an outline, which does not

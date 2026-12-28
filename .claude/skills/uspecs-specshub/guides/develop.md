@@ -4,7 +4,7 @@ Develop a unit, see [Units](#units): change, build, run, test, debug, or review 
 
 ## Units
 
-A change is made, and reviewed, unit by unit: a [ProductSpecification](../metamodel/ProductSpecification.md), a [ProjectSpecification](../metamodel/ProjectSpecification.md), or the code of a project, the files in its scope ([ProjectSpecification-BR-2](../metamodel/ProjectSpecification.md#projectspecification-br-2-a-file-is-in-one-project-at-most)). Each has its own rules, which `uspecs.py rules` lists, and its own checks: ProductSpecRules, then the checker and [Check](check.md); ProjectSpecRules, then the checker; CodeRules, then the `## Checks` of the project, by `uspecs.py run`. A product comes before its projects, the specification of a project before its code, and the project that provides an interface before the one that uses it; units with nothing between them go at once.
+A change is made, and reviewed, unit by unit: a [ProductSpecification](../metamodel/ProductSpecification.md), a [ProjectSpecification](../metamodel/ProjectSpecification.md), or the code of a project, the files in its scope ([ProjectSpecification-BR-2](../metamodel/ProjectSpecification.md#projectspecification-br-2-a-file-is-in-one-project-at-most)). Each has its own rules, which `uspecs.py rules` lists, and its own checks: ProductSpecRules, then the checker and [Check](check.md); ProjectSpecRules, then the checker; CodeRules, then the `## Checks` of the project, by `uspecs.py check-code`. A product comes before its projects, the specification of a project before its code, and the project that provides an interface before the one that uses it; units with nothing between them go at once.
 
 A change of several units has an agent that coordinates: it starts a subagent for each unit, where it can start one, and every subagent of their reviews too, as a subagent may not start its own; and it checks itself what links the units, once they are reviewed: an item of a product and its project, a Scenario flagged and the code that does it, a project and its specification, an interface and its use.
 
@@ -27,7 +27,7 @@ A change of several units has an agent that coordinates: it starts a subagent fo
 ## Before it is done
 
 1. Check the change, and how it was run, against the rules that its diff meets, as [Review](#review) says, not only those read before it
-2. The checks of each unit pass, see [Units](#units): of the code, `uspecs.py run <hub>`, the checks of every project that its files touch ([ProjectSpecification-BR-5](../metamodel/ProjectSpecification.md#projectspecification-br-5-its-checks-pass)); of a specification, the [checker](../SKILL.md#verify), with no `error:` line
+2. The checks of each unit pass, see [Units](#units): of the code, `uspecs.py check-code <hub>`, the checks of every project that its files touch ([ProjectSpecification-BR-5](../metamodel/ProjectSpecification.md#projectspecification-br-5-its-checks-pass)); of a specification, the [checker](../SKILL.md#verify), with no `error:` line
 3. Of the code of a project, the specification of the project is current, in the same change, see [Keep it current](project.md#keep-it-current)
 
 ## Review

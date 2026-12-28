@@ -73,7 +73,7 @@ The hub that holds products: the hub itself, the deliverables, the projects with
   - Ours: flows, how the parts interact, in each project and subsystem with two parts or more: a principle that holds for every interaction, then a Mermaid diagram of the interactions a reader needs, from sender to receiver, representative, not exhaustive
   - arc42: scenarios at run time, chosen for their architectural relevance
 - **Checks**
-  - Ours: `## Requires`, `## Commands`, and `## Checks`, which `uspecs.py run` runs for every change
+  - Ours: `## Requires`, `## Commands`, and `## Checks`, which `uspecs.py check-code` runs for every change
   - The sources: documentation alone, nothing run
 
 ### Caveats

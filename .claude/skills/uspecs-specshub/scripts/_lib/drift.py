@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 
 from .project import GLOB_CHARS, Project, pattern_regex
-from .run import git
+from .check_code import git
 from .workspace import Workspace
 
 

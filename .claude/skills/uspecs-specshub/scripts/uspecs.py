@@ -21,7 +21,7 @@ fix it, query it, and run the checks of its projects; a command each, `check` by
   refs/uspecs/ids of the remote, and print the IDs
 - rules <path> [id...]: the rules that hold for a product or a project of a hub, or those named in full
 - repos <hub> [name]: the repositories of a hub, or the folders of one that no project covers
-- run <hub> [project...]: the `## Checks` of the projects that the files changed since the default branch touch, or of those named
+- check-code <hub> [project...]: the `## Checks` of the projects that the files changed since the default branch touch, or of those named
 - drift <hub> [project...]: the parts of each project, or of those named, whose code changed since `read_at`, the commit it was read at; transitional
 - stale <path>: the Scenarios flagged `@implemented` or `@verified` that changed since, or whose path, requirement, or use case did, and the items
   that changed since they wrote their `progress`, by the history of git, to check again
@@ -57,9 +57,9 @@ from _lib.questions import QUESTION_SERIES, Question, questions_in
 from _lib.reserve import COUNTERS, REMOTE, ReserveError, parse_requests, reserve
 from _lib.skill import check_skill
 from _lib.checks import under
+from _lib.check_code import BASE_ENV, run_checks
 from _lib.library import KINDS, RuleSet, approve_rules, check_takers, rule_set_at, fetch, overview, parse_series, read_rule_set
 from _lib.project import Reporter
-from _lib.run import BASE_ENV, run_checks
 from _lib.stale import stale
 from _lib.workspace import DEFAULT_REPOS, Workspace, YamlError, YamlValue, config_of, hub_of, index_of, is_product, parse_yaml
 
@@ -78,12 +78,14 @@ COMMANDS: dict[str, str] = {
     "reserve": f"reserve the next numbers of the series of numbered items, each followed by a count, 1 when omitted, e.g. G UC 4, in the ref {COUNTERS} of the remote, and print the IDs",
     "rules": "the overview of the approved rules that hold for a product or a project of a hub, a line each; with IDs, e.g. security/CR-1, those rules in full",
     "repos": "list the repositories of a hub, its own first, `.`; with a name, or `.`, the folders of that repository that no project covers",
-    "run": "run the checks of the projects that the files changed since the default branch touch, in order, stopping at the first that fails; with projects, all their checks",
+    "check-code": "run the checks of the projects, those of `## Checks`, such as linters and tests: of the projects that the files changed since the default branch touch, in order, stopping at the first that fails; with projects, all their checks",
     "drift": "list the parts of each project, or of those named, whose code changed since `read_at`, the commit its specification was read at, to read again",
     "stale": "list the Scenarios flagged @implemented or @verified that changed since they were flagged, or whose path, requirement, or use case did, and the items that changed since they wrote their progress, by the history of git, to check again",
     "mount": "clone the repositories of repos.yml into the profile, a bare clone each with the checkout of its default branch, and link .repos/<name> to it",
     "branch": "make a worktree of the repository of the hub on a branch, in the profile, with its repositories mounted; with repositories, a worktree of each on the branch, linked",
 }
+# The former names of commands, each with the name it has now, still taken
+RENAMED: dict[str, str] = {"run": "check-code"}
 # The commands that take the folder of one product specification, not the root of a hub
 PRODUCT_ONLY: tuple[str, ...] = ("index", "find", "show", "reserve")
 
@@ -122,10 +124,10 @@ def build_parser() -> argparse.ArgumentParser:
     repos = command("repos")
     repos.add_argument("path", metavar="hub", help=HUB_HELP)
     repos.add_argument("name", nargs="?", help="a repository of repos.yml, or `.`, the repository of the hub")
-    run = command("run")
-    run.add_argument("path", metavar="hub", help=HUB_HELP)
-    run.add_argument("projects", nargs="*", metavar="PROJECT", help="a project, all of whose checks run")
-    run.add_argument("--base", metavar="REF", help=f"the reference of git to diff against, in place of the default branch of each repository, e.g. HEAD for the uncommitted changes alone; or {BASE_ENV}")
+    check_code = command("check-code")
+    check_code.add_argument("path", metavar="hub", help=HUB_HELP)
+    check_code.add_argument("projects", nargs="*", metavar="PROJECT", help="a project, all of whose checks run")
+    check_code.add_argument("--base", metavar="REF", help=f"the reference of git to diff against, in place of the default branch of each repository, e.g. HEAD for the uncommitted changes alone; or {BASE_ENV}")
     drift_command = command("drift")
     drift_command.add_argument("path", metavar="hub", help=HUB_HELP)
     drift_command.add_argument("projects", nargs="*", metavar="PROJECT", help="a project; all of them when none is named")
@@ -148,6 +150,9 @@ def main() -> int:
             stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     parser = build_parser()
     argv: list[str] = sys.argv[1:]
+    if argv and argv[0] in RENAMED:
+        print(f"note: `uspecs.py {argv[0]}` is `uspecs.py {RENAMED[argv[0]]}` now", file=sys.stderr)
+        argv = [RENAMED[argv[0]], *argv[1:]]
     # `check` when no command is named, so that `uspecs.py <path>` checks
     if argv and argv[0] not in COMMANDS and argv[0] not in ("-h", "--help"):
         argv = ["check", *argv]
@@ -196,7 +201,7 @@ def main() -> int:
         return reserve_rules(root, rule_set, str(args.remote), requests)
     if command == "rules":
         return print_rules(root, [str(rule) for rule in args.ids])
-    if command in ("repos", "run", "drift", "mount", "branch"):
+    if command in ("repos", "check-code", "drift", "mount", "branch"):
         if not Workspace.holds(root):
             parser.error(f"{command} takes {HUB_HELP}")
         if command == "repos":

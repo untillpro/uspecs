@@ -29,7 +29,7 @@ LINK: re.Pattern[str] = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
 FIELD: re.Pattern[str] = re.compile(r"([a-z_]+): ?(.*)")
 GLOB_CHARS: re.Pattern[str] = re.compile(r"[*?\[]")
 # A node of a flowchart: its ID, then its shape and label, then its class
-# A line of `## Requires`: the tool, the command that `uspecs.py run` looks for, then what it is for
+# A line of `## Requires`: the tool, the command that `uspecs.py check-code` looks for, then what it is for
 TOOL: re.Pattern[str] = re.compile(r"(?P<name>[^,:`]+?)(?:, `(?P<command>[^`\s]+)`)?: (?P<what>.+)")
 # A line of `## Checks`: the command, what it covers, then its config file and the patterns of the files that trigger it
 CHECK: re.Pattern[str] = re.compile(r"`(?P<command>[^`]+)`: (?P<what>.+?)(?:; config `(?P<config>[^`]+)`)?(?:; on (?P<on>`[^`]+`(?:, `[^`]+`)*))?")
@@ -84,7 +84,7 @@ class Part:
 
 @dataclass
 class Tool:
-    """A line of `## Requires`: a tool, and the command that `uspecs.py run` finds on the PATH before it runs the checks, when one is named."""
+    """A line of `## Requires`: a tool, and the command that `uspecs.py check-code` finds on the PATH before it runs the checks, when one is named."""
 
     name: str
     command: str | None
