@@ -43,6 +43,15 @@ ul.rows {
   color: var(--text-muted);
 }
 
+/* A repository of the projects of a hub, its book muted; greyed, with no project */
+.sh-row.repository .fi {
+  color: var(--text-muted);
+}
+.sh-row.repository.bare .nm,
+.sh-row.repository.bare .fi {
+  color: var(--text-faint);
+}
+
 .sh-tree.tint .fi.product {
   color: var(--product);
 }

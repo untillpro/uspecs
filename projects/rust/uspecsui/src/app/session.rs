@@ -383,12 +383,12 @@ impl State {
         });
     }
 
-    /// Closes a row, `own`, and every row under it, those whose keys begin with one of `under`, and the elements of the models there that
+    /// Closes a row, `own`, and every row under it, those of `under`, see [`is_under`], and the elements of the models there that
     /// have parts; a section and a kind of the Library, open until closed, stay as they are, as Collapse all leaves them.
     pub(super) fn collapse(self, own: Option<&str>, under: &[String]) {
-        self.shut(self.wholes(|place| Some(place) == own || under.iter().any(|start| place.starts_with(start.as_str()))));
+        self.shut(self.wholes(|place| Some(place) == own || is_under(place, under)));
         let mut expanded = self.expanded;
-        expanded.write().retain(|key| key.starts_with(CLOSED) || (Some(key.as_str()) != own && !under.iter().any(|start| key.starts_with(start.as_str()))));
+        expanded.write().retain(|key| key.starts_with(CLOSED) || (Some(key.as_str()) != own && !is_under(key, under)));
     }
 
     /// Closes every row of the tree, but the sections and the kinds of the Library, which keep how they are.

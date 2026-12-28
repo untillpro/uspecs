@@ -1,4 +1,4 @@
-//! The pages of a specifications hub: the Library, a kind of it, a rule set or a design system, a rule, a component of a design system, a deliverable, a project, and its scope,
+//! The pages of a specifications hub: the Library, a kind of it, a rule set or a design system, a rule, a component of a design system, a deliverable, a repository, a project, and its scope,
 //! its architecture, and its rules, each drawn from the Markdown of its file, its links opening the pages they name.
 
 use super::*;
@@ -7,12 +7,14 @@ use ws::{doc_name, Doc, LibraryKind, Project, Rule, RuleSet};
 mod markup;
 mod owners;
 mod projects;
+mod repositories;
 mod systems;
 
 pub(super) use markup::{hub_plain, hub_text};
 use markup::*;
 pub(super) use owners::*;
 use projects::*;
+use repositories::*;
 use systems::*;
 
 /// The file of a page of the specifications hub, from its root, and the line it starts at.
@@ -24,6 +26,8 @@ pub(super) fn hub_file(workspace: &Workspace, key: &str) -> Option<(String, usiz
         ws::Place::Rule(_, rule) | ws::Place::ProjectRule(_, rule) => (rule.path.clone(), rule.line),
         ws::Place::DesignComponent(_, component) => (component.doc.path.clone(), 1),
         ws::Place::Deliverable(doc) => (doc.path.clone(), 1),
+        // What it says is of the hub, no file of its own
+        ws::Place::Repository(_) => return None,
         ws::Place::Project(project) => (project.doc.path.clone(), 1),
         ws::Place::Part(project, part) => {
             let line = match part {
@@ -48,6 +52,7 @@ pub(super) fn hub_label(hub: &Hub, key: &str) -> (Element, String, String) {
         Some(ws::Place::Rule(set, rule)) => (rule_tile(rule), format!("{}/{}", set.name, rule.id), format!("{} {}", rule.id, rule.name)),
         Some(ws::Place::DesignComponent(set, component)) => (component_tile(), format!("{}/{}", set.name, component.name), component.title.clone()),
         Some(ws::Place::Deliverable(doc)) => (tile("work", "DLV", "Deliverable"), doc_name(doc).to_string(), doc.description.clone()),
+        Some(ws::Place::Repository(repository)) => (repository_mark(), repository.name.clone(), repository.url.clone().unwrap_or_default()),
         Some(ws::Place::Project(project)) => (tile("project", "PRJ", "Project"), project.name.clone(), project.doc.description.clone()),
         Some(ws::Place::Part(project, part)) => (tile("project", "PRJ", "Project"), format!("{}: {}", project.name, part_title(part)), String::new()),
         Some(ws::Place::ProjectRule(project, rule)) => (rule_tile(rule), format!("{}/{}", project.name, rule.id), format!("{} {}", rule.id, rule.name)),
@@ -91,6 +96,9 @@ fn part_title(part: &str) -> &'static str {
 pub(super) fn hub_crumbs(hub: &Hub, state: State, key: &str) -> Element {
     let Some(workspace) = hub.workspace.as_ref() else { return rsx! {} };
     let library = || ("Library".to_string(), Some(Page::Hub("library".to_string())));
+    // Projects, then the repository of a project, a link to its page, over all that is in it
+    let projects = || ("Projects".to_string(), None);
+    let repository_of = |project: &Project| (workspace.repository_name(project), Some(Page::Hub(format!("{}{}", ws::REPOSITORY, project.repository))));
     let mut parts: Vec<(String, Option<Page>)> = vec![(workspace.name.clone(), None)];
     if let Some(id) = key.strip_prefix("library/origins/") {
         parts.extend([library(), ("Origins".to_string(), None), (id.to_string(), None)]);
@@ -120,21 +128,25 @@ pub(super) fn hub_crumbs(hub: &Hub, state: State, key: &str) -> Element {
             (component.name.clone(), None),
         ]),
         Some(ws::Place::Deliverable(doc)) => parts.extend([("Deliverables".to_string(), None), (doc_name(doc).to_string(), None)]),
-        Some(ws::Place::Project(project)) => parts.extend([("Projects".to_string(), None), (project.name.clone(), None)]),
+        Some(ws::Place::Repository(repository)) => parts.extend([("Projects".to_string(), None), (repository.name.clone(), None)]),
+        Some(ws::Place::Project(project)) => parts.extend([projects(), repository_of(project), (project.name.clone(), None)]),
         Some(ws::Place::Part(project, part)) => parts.extend([
-            ("Projects".to_string(), None),
+            projects(),
+            repository_of(project),
             (project.name.clone(), Some(Page::Hub(format!("project/{}", project.name)))),
             (part_title(part).to_string(), None),
         ]),
         Some(ws::Place::ProjectRule(project, rule)) => parts.extend([
-            ("Projects".to_string(), None),
+            projects(),
+            repository_of(project),
             (project.name.clone(), Some(Page::Hub(format!("project/{}", project.name)))),
             ("Rules".to_string(), Some(Page::Hub(format!("project/{}/rules", project.name)))),
             (rule.id.clone(), None),
         ]),
         Some(ws::Place::Component(project, component)) => {
             parts.extend([
-                ("Projects".to_string(), None),
+                projects(),
+                repository_of(project),
                 (project.name.clone(), Some(Page::Hub(format!("project/{}", project.name)))),
                 ("Architecture".to_string(), Some(Page::Hub(format!("project/{}/architecture", project.name)))),
             ]);
@@ -146,7 +158,7 @@ pub(super) fn hub_crumbs(hub: &Hub, state: State, key: &str) -> Element {
         }
         Some(ws::Place::Dir(project, path)) | Some(ws::Place::File(project, path)) => {
             let dir = matches!(workspace.place(key), Some(ws::Place::Dir(..)));
-            parts.extend([("Projects".to_string(), None), (project.name.clone(), Some(Page::Hub(format!("project/{}", project.name))))]);
+            parts.extend([projects(), repository_of(project), (project.name.clone(), Some(Page::Hub(format!("project/{}", project.name))))]);
             // Architecture and the components over it, each a link, then its folders, plain text, as a folder has no page; the tree
             // shows it
             parts.extend(hubtree::entry_crumbs(project, &path, dir).into_iter().map(|(label, page)| (label, page.map(Page::Hub))));
@@ -203,6 +215,7 @@ pub(super) fn hub_page(hub: &Hub, state: State, key: &str) -> Element {
         Some(ws::Place::ProjectRule(project, rule)) => rule_page(&draw, key, &project.name, rule),
         Some(ws::Place::DesignComponent(set, component)) => design_component_page(&draw, key, set, component),
         Some(ws::Place::Deliverable(doc)) => doc_page(&draw, key, doc, tile("work", "DLV", "Deliverable"), "Deliverable", provided(&draw, doc_name(doc))),
+        Some(ws::Place::Repository(repository)) => repository_page(&draw, key, repository),
         Some(ws::Place::Project(project)) => project_page(&draw, key, project),
         Some(ws::Place::Part(project, part)) => part_page(&draw, key, project, part),
         Some(ws::Place::Component(project, component)) => match &component.doc {
@@ -254,7 +267,10 @@ fn head(kind: Element, words: &str, place: &str, file: &str, id: &str, name: &st
 /// The star of a page of the specifications hub, in its head.
 fn page_star(draw: &Draw, key: &str) -> Element {
     let starred = draw.state.is_starred(&Star::Hub(key.to_string()));
-    let name = key.rsplit(['/', '#']).next().unwrap_or(key);
+    let name = match draw.workspace.place(key) {
+        Some(ws::Place::Repository(repository)) => &repository.name,
+        _ => key.rsplit(['/', '#']).next().unwrap_or(key),
+    };
     star_button(draw.state, Star::Hub(key.to_string()), name, starred)
 }
 
@@ -262,7 +278,7 @@ fn fields(draw: &Draw, from: &str, fields: &[(String, String)]) -> Element {
     fields_with_own(draw, from, fields, None)
 }
 
-/// The fields of a file, an owner a link to their page, and, of a project, the owners of its parts.
+/// The fields of a file, an owner a link to their page, and, of a project, its repository, the URL of its root, and the owners of its parts.
 fn fields_with_own(draw: &Draw, from: &str, fields: &[(String, String)], project: Option<&Project>) -> Element {
     let shown: Vec<&(String, String)> = fields.iter().filter(|(key, _)| key != "status").collect();
     if shown.is_empty() {
@@ -271,10 +287,12 @@ fn fields_with_own(draw: &Draw, from: &str, fields: &[(String, String)], project
     rsx! {
         dl { class: "sh-fields",
             for (key, value) in shown {
-                dt { key: "{key}-term", "{spell_key(key)}" }
+                dt { key: "{key}-term", if key == "url" { "URL" } else { "{spell_key(key)}" } }
                 dd {
                     match (key.as_str(), project) {
                         ("owner", _) => owner_link(draw.state, draw.workspace, value),
+                        ("repository", Some(project)) => repository_link(draw.state, project, value),
+                        ("url", Some(_)) => url_link(value),
                         ("part_owners", Some(project)) => part_owners_list(draw, project),
                         _ => rsx! { span { {text(draw, from, value)} } },
                     }

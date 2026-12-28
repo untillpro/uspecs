@@ -57,8 +57,8 @@ The panel under the editor, where the analyst goes through the open questions, t
 <win-frame hub="shop" questions="3" problems="1" issues="2" panel="Code issues" stats="42 items · 1 format error · 3 open questions · 2 code issues · 31 files, 31 read in 12 ms">
   <win-worksets sets="Checkout; Kitchen" count="2"></win-worksets>
   <win-spec-search></win-spec-search>
-  <win-spec-tree hub="shop" rows="0 | section | Projects | | 1; 1 | PRJ | ordering-backend | | 2"></win-spec-tree>
-  <win-editor-tabs tabs="PRJ | ordering-backend" active="ordering-backend" crumbs="Projects; ordering-backend"></win-editor-tabs>
+  <win-spec-tree hub="shop" rows="0 | section | Projects | | 1; 1 | rv | shop | | 1; 2 | PRJ | ordering-backend | | 2"></win-spec-tree>
+  <win-editor-tabs tabs="PRJ | ordering-backend" active="ordering-backend" crumbs="Projects; shop; ordering-backend"></win-editor-tabs>
   <win-item-header kind="PRJ" kind-name="Project" file="specs/projects/ordering-backend/_index.md:1" item="ordering-backend" description="The server of the orders of the shop."></win-item-header>
   <win-panel tab="Code issues" lines="ordering-backend | I-2 | high | A refund is paid twice when the provider times out | PaymentsTeam | A guest gets their money back twice | Make the refund idempotent by its ID; ordering-backend | I-1 | medium | The receipt is built in the request | PaymentsTeam | A slow printer holds the checkout | Build it in a job"></win-panel>
 </win-frame>

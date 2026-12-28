@@ -9,6 +9,8 @@ A software project of the hub, its specification read into three parts: its Arch
 - fields:
   - id: string(255), e.g. `uspecs3`
   - description: text(1000)
+  - repository: [`Repository`], the one its root is in ([Repository-BR-1])
+  - url?: string(2000), the web page of its root in its repository, on the default branch, e.g. `https://github.com/acme/kitchen/tree/main/web`, or that of the repository when its root is the whole of it; none when its repository has none, or is neither on GitHub nor on GitLab
   - scope: its files
     - root: string(255), its folder in its repository, e.g. `./`
     - patterns*: string(255), the lines of `## Scope`, as a `.gitignore` reads them; none for the whole root
@@ -39,6 +41,8 @@ Under Rules of the page of a project, each rule set of the Library that holds fo
 A rule is in one place in the tree, its rule set: a link of the page opens the rule set where it lives, so that the rows of a rule never repeat under each project that it holds for.
 
 [`Hub`]: Hub.md
+[`Repository`]: Repository.md
+[Repository-BR-1]: Repository.md#repository-br-1-the-repository-of-a-project-is-where-its-root-is
 [`Component`]: Component.md
 [`Subsystem`]: Subsystem.md
 [`Item`]: Item.md

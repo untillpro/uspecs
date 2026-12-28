@@ -20,6 +20,7 @@ var ICONS = {
   'collapse-all': '<path d="M4.5 4.5V3a1 1 0 0 1 1-1H13a1 1 0 0 1 1 1v7.5a1 1 0 0 1-1 1h-1.5"/><rect x="2" y="4.5" width="9.5" height="9.5" rx="1"/><path d="M4.5 9.25h4.5"/>',
   'expand-all': '<path d="M4.5 4.5V3a1 1 0 0 1 1-1H13a1 1 0 0 1 1 1v7.5a1 1 0 0 1-1 1h-1.5"/><rect x="2" y="4.5" width="9.5" height="9.5" rx="1"/><path d="M4.5 9.25h4.5M6.75 7v4.5"/>',
   folder: '<path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1Z"/>',
+  repository: '<path d="M12.5 11.5H5A1.5 1.5 0 0 0 3.5 13V3.5A1.5 1.5 0 0 1 5 2h7.5v12H10"/><path d="M3.5 13A1.2 1.2 0 0 0 4.7 14H5.5"/><path d="M5.8 11.5v4l1.1-.9 1.1.9v-4"/>',
   file: '<path d="M4 2h5l3 3v8.5a.5.5 0 0 1-.5.5h-7a.5.5 0 0 1-.5-.5Z"/><path d="M9 2v3h3"/>',
   warning: '<path d="M8 2.5 14 13H2Z"/><path d="M8 6.5v3M8 11.2v.3"/>',
   // A caution, as GitHub marks its alert: an octagon with `!`, for an open question of high severity

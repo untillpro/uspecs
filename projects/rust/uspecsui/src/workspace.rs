@@ -4,7 +4,8 @@
 //! The pages of the specifications hub are keyed by their place in it: `library`, `library/code-rules`, `library/code-rules/python`, a rule
 //! `library/code-rules/python#CR-2`, a component of a design system
 //! `library/design-systems/brand/Button`, `deliverable/uspecsui`, `project/uspecs3`, its parts `project/uspecs3/scope`,
-//! `project/uspecs3/architecture`, `project/uspecs3/rules`, and a rule of its own `project/uspecsui#CR-1`.
+//! `project/uspecs3/architecture`, `project/uspecs3/rules`, and a rule of its own `project/uspecsui#CR-1`; and a repository
+//! `repository/uspecs`.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -17,6 +18,7 @@ mod marks;
 mod owners;
 mod problems;
 mod reader;
+mod repositories;
 mod scope;
 
 pub use issues::*;
@@ -25,6 +27,7 @@ pub use marks::*;
 pub use owners::*;
 pub use problems::*;
 pub use reader::*;
+pub use repositories::*;
 pub use scope::*;
 
 /// The folders of a hub, relative to its root, as its config names them.
@@ -35,11 +38,13 @@ pub struct Config {
     pub deliverables: Vec<String>,
     pub projects: Vec<String>,
     pub library: Option<String>,
+    /// The folder that its repositories are mounted in, `.repos` when it names none.
+    pub repos: String,
 }
 
 /// The config of a specifications hub: each key a value or a list in brackets, `products: [specs/products]`, comments and anything else skipped.
 pub fn parse_config(text: &str) -> Config {
-    let mut config = Config::default();
+    let mut config = Config { repos: ".repos".to_string(), ..Config::default() };
     for line in text.lines() {
         let line = line.split(" #").next().unwrap_or_default().trim();
         let Some((key, value)) = line.split_once(':') else { continue };
@@ -57,6 +62,7 @@ pub fn parse_config(text: &str) -> Config {
             "deliverables" => config.deliverables = list,
             "projects" => config.projects = list,
             "library" => config.library = list.into_iter().next(),
+            "repos" => config.repos = list.into_iter().next().unwrap_or(config.repos),
             _ => {}
         }
     }
@@ -243,6 +249,10 @@ pub struct Project {
     pub folder: String,
     /// The root of its files, as `root:` names it, e.g. `projects/rust/uspecsui/`.
     pub root: String,
+    /// The ID of the repository that its root is in.
+    pub repository: String,
+    /// The web page of its root in its repository, on the default branch, when it is known.
+    pub url: Option<String>,
     /// The patterns of its `## Scope`, matched from its root.
     pub matcher: Arc<Scope>,
     /// What its scope holds at its root: its folders, each ending in `/`, then its files.
@@ -306,6 +316,8 @@ pub struct Workspace {
     pub library: Option<Library>,
     pub deliverables: Vec<Doc>,
     pub projects: Vec<Project>,
+    /// The repositories that its projects are in, and those listed with no project, by name, case aside.
+    pub repositories: Vec<Repository>,
     /// The open questions of all of it.
     pub marks: Vec<Mark>,
     /// The issues of its projects, which are no open questions.
@@ -323,6 +335,7 @@ pub enum Place<'a> {
     /// A component of a design system of the Library, `library/design-systems/<system>/<Name>`.
     DesignComponent(&'a RuleSet, &'a DesignComponent),
     Deliverable(&'a Doc),
+    Repository(&'a Repository),
     Project(&'a Project),
     Part(&'a Project, &'static str),
     ProjectRule(&'a Project, &'a Rule),
@@ -334,6 +347,10 @@ pub enum Place<'a> {
 
 impl Workspace {
     pub fn place(&self, key: &str) -> Option<Place<'_>> {
+        // The name of a repository, that of a folder, may hold `#`
+        if let Some(name) = key.strip_prefix(REPOSITORY) {
+            return self.repository(name).map(Place::Repository);
+        }
         // A component, a folder, or a file of a project, whose name or path may hold `/` or `#`
         if let Some(rest) = key.strip_prefix("project/") {
             let mut parts = rest.splitn(3, '/');
@@ -412,6 +429,8 @@ mod tests {
         assert_eq!(config.products, ["specs/products"]);
         assert_eq!(config.deliverables, ["specs/deliverables", "more"]);
         assert_eq!(config.library.as_deref(), Some("specs/library"));
+        assert_eq!(config.repos, ".repos");
+        assert_eq!(parse_config("repos: code/repos/\n").repos, "code/repos");
         assert_eq!(parse_config("name: shop\nproducts: []\n").name.as_deref(), Some("shop"));
     }
 

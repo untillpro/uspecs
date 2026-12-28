@@ -26,7 +26,8 @@
   font-size: 11px;
 }
 
-.sh-head .kindline .fi.product {
+.sh-head .kindline .fi.product,
+.sh-head .kindline .fi.repository {
   display: inline-flex;
 }
 

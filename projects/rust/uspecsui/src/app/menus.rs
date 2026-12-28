@@ -46,7 +46,8 @@ pub(super) fn remote_known() -> bool {
 }
 
 /// The menu of a right click: on the page, Back and Forward, each with its key, as a browser has them; then, on the page and on a row
-/// of the tree, Open on Remote (Web), as VS Code has it, with Open File on Remote, or Open Folder on Remote, and From….
+/// of the tree, Open on Remote (Web), as VS Code has it, with Open File on Remote, or Open Folder on Remote, and From…; of a project, Open
+/// Specification on Remote, and From…, and Open Code on Remote; and of a repository, which it opens itself, with no submenu.
 #[component]
 pub(super) fn PageMenu() -> Element {
     let state = use_context::<State>();
@@ -77,7 +78,22 @@ pub(super) fn PageMenu() -> Element {
     // A folder or a Product page opens a folder, and says so; anything else a file
     let hub = (*state.hub.read()).clone();
     let folder = hub.as_ref().and_then(|hub| remote_target(hub, &menu.page)).is_some_and(|target| matches!(target, crate::remote::Target::Folder(_)));
-    let thing = if folder { "Folder" } else { "File" };
+    // A project is in two places, its specification and its code; a repository has its URL alone, which its item opens at once
+    let place = match (&menu.page, hub.as_ref().and_then(|hub| hub.workspace.as_ref())) {
+        (Page::Hub(key), Some(workspace)) => workspace.place(key),
+        _ => None,
+    };
+    let (code, repository) = match &place {
+        Some(ws::Place::Project(project)) => (project.url.clone(), None),
+        Some(ws::Place::Repository(repository)) => (None, Some(repository.url.clone())),
+        _ => (None, None),
+    };
+    let thing = if matches!(place, Some(ws::Place::Project(_))) { "Specification" } else if folder { "Folder" } else { "File" };
+    // A page opens where the specification is, but a repository where it is itself
+    let repository_url = repository.clone().flatten();
+    let known = known && repository.is_none();
+    let submenu = known || code.is_some();
+    let on_remote = submenu || repository_url.is_some();
     let local = hub.as_ref().and_then(|hub| remote_target(hub, &menu.page)).is_some();
     let (on_now, on_picked, on_editor) = (menu.page.clone(), menu.page.clone(), menu.page.clone());
     rsx! {
@@ -137,7 +153,7 @@ pub(super) fn PageMenu() -> Element {
                         },
                         if pinned { "Unpin" } else { "Pin" }
                     }
-                    if known { hr {} }
+                    if on_remote { hr {} }
                 }
                 if menu.on == MenuOn::Page {
                     div {
@@ -166,9 +182,21 @@ pub(super) fn PageMenu() -> Element {
                         "Forward"
                         span { class: "kbd", "{forward}" }
                     }
-                    if known { hr {} }
+                    if on_remote { hr {} }
                 }
-                if known {
+                if let Some(url) = repository_url {
+                    div {
+                        class: "mi",
+                        role: "menuitem",
+                        title: "{url}",
+                        onclick: move |_| {
+                            controls.close_menus();
+                            open_url(&url);
+                        },
+                        "Open on Remote (Web)"
+                    }
+                }
+                if submenu {
                     div {
                         class: if remote_open { "mi on" } else { "mi" },
                         role: "menuitem",
@@ -179,7 +207,7 @@ pub(super) fn PageMenu() -> Element {
                         span { class: "chev", {icon("twisty")} }
                         if remote_open {
                             div { class: "sh-menu sub", role: "menu", onmounted: move |_| { let _ = document::eval(PLACE_SUBMENU); },
-                                div {
+                                if known { div {
                                     class: "mi",
                                     role: "menuitem",
                                     title: "On the branch that the checkout tracks",
@@ -189,8 +217,8 @@ pub(super) fn PageMenu() -> Element {
                                         open_on_remote(state, on_now.clone());
                                     },
                                     "Open {thing} on Remote"
-                                }
-                                div {
+                                } }
+                                if known { div {
                                     class: "mi",
                                     role: "menuitem",
                                     title: "On a branch or a tag picked",
@@ -200,13 +228,26 @@ pub(super) fn PageMenu() -> Element {
                                         pick_remote(state, controls, on_picked.clone());
                                     },
                                     "Open {thing} on Remote From…"
+                                } }
+                                if let Some(url) = code {
+                                    div {
+                                        class: "mi",
+                                        role: "menuitem",
+                                        title: "{url}",
+                                        onclick: move |event| {
+                                            event.stop_propagation();
+                                            controls.close_menus();
+                                            open_url(&url);
+                                        },
+                                        "Open Code on Remote"
+                                    }
                                 }
                             }
                         }
                     }
                 }
                 if local {
-                    if !known && menu.on != MenuOn::Row { hr {} }
+                    if !on_remote && menu.on != MenuOn::Row { hr {} }
                     div {
                         class: "mi",
                         role: "menuitem",

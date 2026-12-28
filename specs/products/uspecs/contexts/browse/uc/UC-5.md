@@ -1,6 +1,6 @@
 # UC-5: Search the hub
 
-The analyst finds what the hub holds by its names or by its text, in place in the tree: the items of every product, and the deliverables, the projects, the rule sets, the rules, and the design systems and their components, and the folders and the files of the Scope of each project.
+The analyst finds what the hub holds by its names or by its text, in place in the tree: the items of every product, and the deliverables, the repositories, the projects, the rule sets, the rules, and the design systems and their components, and the folders and the files of the Scope of each project.
 
 - upstreams:
   - [G-1]
@@ -17,7 +17,7 @@ The analyst finds what the hub holds by its names or by its text, in place in th
 ## main
 
 1. [`Analyst`] types a text in the search of the tree, by Names
-2. System shows in the [`Tree`] only the [`Item`]s whose ID or name holds it, or the ID of one of their [`OpenQuestion`]s or decisions, e.g. `Q-12`, and the deliverables, projects, rule sets, rules, and design systems whose name or ID holds it, and the components of a design system of the Library whose name holds it, each under its design system, which opens by itself while it is searched, and goes back to its own state when the search is cleared, as the parts of a project do, and the components and the subsystems of each [`Project`] whose name or what it does holds it, each under the subsystems over it and Architecture, which open by themselves while it is searched, to what matches, and go back to their own state when the search is cleared, and the folders and the files of the Scope of each [`Project`] whose name holds it, each once, under the part that holds it, inside its path, as the tree has it unsearched, the part and the subsystems over it opening by themselves to it, and under Architecture, before its parts, only those that no part holds, each under the folders over it, open, in place, with the sections and the groups that lead to them open, a section with nothing found not shown, a [`Group`] whose name holds it by its row, with only what matches under it, and how many rows match, then how many files, e.g. `3 · 2 files` ([R-5], [UC-5-R1])
+2. System shows in the [`Tree`] only the [`Item`]s whose ID or name holds it, or the ID of one of their [`OpenQuestion`]s or decisions, e.g. `Q-12`, and the deliverables, projects, rule sets, rules, and design systems whose name or ID holds it, and each [`Repository`] whose name holds it, with a row for each of its projects, or that has a project shown, with those shown alone, opening by itself while it is searched, and the components of a design system of the Library whose name holds it, each under its design system, which opens by itself while it is searched, and goes back to its own state when the search is cleared, as the parts of a project do, and the components and the subsystems of each [`Project`] whose name or what it does holds it, each under the subsystems over it and Architecture, which open by themselves while it is searched, to what matches, and go back to their own state when the search is cleared, and the folders and the files of the Scope of each [`Project`] whose name holds it, each once, under the part that holds it, inside its path, as the tree has it unsearched, the part and the subsystems over it opening by themselves to it, and under Architecture, before its parts, only those that no part holds, each under the folders over it, open, in place, with the sections and the groups that lead to them open, a section with nothing found not shown, a [`Group`] whose name holds it by its row, with only what matches under it, and how many rows match, then how many files, e.g. `3 · 2 files` ([R-5], [UC-5-R1])
    - outcomes: [`Tree`].search
 
 - ending: success
@@ -56,6 +56,7 @@ The search takes the folders and the files that the Scope of each project takes,
 [`Tree`]: ../model/Tree.md
 [`Item`]: ../../hub/model/Item.md
 [`OpenQuestion`]: ../../hub/model/OpenQuestion.md
+[`Repository`]: ../../hub/model/Repository.md
 [`Project`]: ../../hub/model/Project.md
 [`Group`]: ../../hub/model/Group.md
 [R-5]: ../../../normative/R-5.md

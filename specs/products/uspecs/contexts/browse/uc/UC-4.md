@@ -1,6 +1,6 @@
 # UC-4: Open an item
 
-The analyst opens the page of an item, of a group, or of a product, or of the Library, a design system of it, a component of one, a rule set, a rule, a deliverable, a project, a part of a project, a component of it, or a file of it, in a tab of the editor; a folder of a project has no page, as the tree shows it.
+The analyst opens the page of an item, of a group, or of a product, or of the Library, a design system of it, a component of one, a rule set, a rule, a deliverable, a repository, a project, a part of a project, a component of it, or a file of it, in a tab of the editor; a folder of a project has no page, as the tree shows it.
 
 - upstreams:
   - [G-1]
@@ -15,8 +15,8 @@ The analyst opens the page of an item, of a group, or of a product, or of the Li
 
 ## main
 
-1. [`Analyst`] picks an [`Item`], a [`Group`], or a [`Product`], or the [`Library`], a [`DesignSystem`] of it, a component of one, a [`RuleSet`], a rule of it, a [`Deliverable`], a [`Project`], or its Architecture, its Scope, or its Rules, a [`Component`] of it, or a file of it: a row of the tree, a link of a page, a card of the section Components of a design system, a box of an ER diagram, a crumb of the breadcrumbs, a line that the search found, or an [`OpenQuestion`] or a [`FormatError`] in the panel
-2. System shows its page in the [`Tab`] that has it, or in the preview tab, which the next pick reuses, at its top, or at the mark or the match picked, makes a preview tab whose page is picked again a regular tab, and opens the [`Tree`] down to it ([Tab-BR-1], [UC-4-R1], [UC-4-R2], [UC-4-R3], [UC-4-R4], [UC-4-R6], [UC-4-R7], [UC-4-R8], [UC-4-R9], [UC-4-R10], [UC-4-R13], [UC-4-R11], [UC-4-R14], [UC-4-R15], [UC-4-R16], [UC-4-R17], [UC-4-R18], [UC-4-R19], [UC-4-R20], [UC-4-R21], [UC-4-R22], [UC-4-R23], [UC-4-R24], [UC-4-R25], [UC-4-R26])
+1. [`Analyst`] picks an [`Item`], a [`Group`], or a [`Product`], or the [`Library`], a [`DesignSystem`] of it, a component of one, a [`RuleSet`], a rule of it, a [`Deliverable`], a [`Repository`], a [`Project`], or its Architecture, its Scope, or its Rules, a [`Component`] of it, or a file of it: a row of the tree, a link of a page, a card of the section Components of a design system, a box of an ER diagram, a crumb of the breadcrumbs, a line that the search found, or an [`OpenQuestion`] or a [`FormatError`] in the panel
+2. System shows its page in the [`Tab`] that has it, or in the preview tab, which the next pick reuses, at its top, or at the mark or the match picked, makes a preview tab whose page is picked again a regular tab, and opens the [`Tree`] down to it ([Tab-BR-1], [UC-4-R1], [UC-4-R2], [UC-4-R3], [UC-4-R4], [UC-4-R6], [UC-4-R7], [UC-4-R8], [UC-4-R9], [UC-4-R10], [UC-4-R13], [UC-4-R11], [UC-4-R14], [UC-4-R15], [UC-4-R16], [UC-4-R17], [UC-4-R18], [UC-4-R19], [UC-4-R20], [UC-4-R21], [UC-4-R22], [UC-4-R23], [UC-4-R24], [UC-4-R25], [UC-4-R26], [UC-4-R27])
    - outcomes: [`Tab`], [`Tree`].open
 
 - ending: success
@@ -173,7 +173,7 @@ The breadcrumbs of a rule start at the hub, then its place, then the kind, the r
 
 ### UC-4-R10: The page of a project
 
-The page of a project shows its root, its stack, its owner and the owners of its parts ([UC-4-R19]), the rule sets it names, the deliverables built from it, Deliverables, and those it builds and releases, Builds, each linked, as its fields, then its sections, its Architecture first, Parts, its components and its subsystems together, by name, a line each, folded until it is opened, as the Architecture shows them, and its flows, then Scope, its root and its patterns, as a `.gitignore` reads them, then the rest of its file, and Rules last, the links to the rule sets of the Library that hold for it and have rules, each with its count of rules, then its own rules; its sections of what it requires, its commands, its checks, what it exposes, and what it uses being the rest, as its file has them; its file keeps `## Scope` first, as the format has it.
+The page of a project shows its repository, a link to its page ([UC-4-R27]), its root, the URL of its root in its repository, on the default branch, a link that opens in the browser of the system, whether the repository is mounted or not, its stack, its owner and the owners of its parts ([UC-4-R19]), the rule sets it names, the deliverables built from it, Deliverables, and those it builds and releases, Builds, each linked, as its fields, then its sections, its Architecture first, Parts, its components and its subsystems together, by name, a line each, folded until it is opened, as the Architecture shows them, and its flows, then Scope, its root and its patterns, as a `.gitignore` reads them, then the rest of its file, and Rules last, the links to the rule sets of the Library that hold for it and have rules, each with its count of rules, then its own rules; its sections of what it requires, its commands, its checks, what it exposes, and what it uses being the rest, as its file has them; its file keeps `## Scope` first, as the format has it. The breadcrumbs of a project, and of all that is in it, have its repository after Projects, a link to its page, e.g. `shop › Projects › kitchen › kitchen-web`.
 
 - upstreams:
   - [Maxim]
@@ -191,7 +191,7 @@ Each component is a link to its page ([UC-4-R12]), as a pick of it in the tree, 
 
 ### UC-4-R12: The pages of a component and a file
 
-The page of a component, or of a subsystem of a hub before 0.26 written as a line of its parent alone, shows its name, what it does, its project, its subsystem, its owner ([UC-4-R19]), and its paths, each a link: a file to its page, and a folder, which has no page, to its row in the tree, under the component, opened with the rows over it; the tree shows the folders and files, so no page lists them. A file at the root of the Scope is a row under Architecture, before its parts, and a folder is reached through the component whose path names it, or, when no component holds it, through its own row under Architecture, after those files ([R-5]); the tree has no row of Scope, and a file opened, picked by a link or a search, opens the rows over it, the project, Architecture, each subsystem over the component that holds it, the component, and its folders. A folder is a row of the tree alone: a click opens or closes it, and a folder in the breadcrumbs of a file is plain text. The breadcrumbs of a folder or a file follow its components, not its Scope: the project, Architecture, each subsystem over the component that holds it, and the component, each a link to its page, then the path of the component, whole, the component being, of those whose paths hold the file, the one whose path is the longest, and each folder below it down to it, `uspecs › Projects › uspecsui › Architecture › App › Window › src/app/window/ › tabs.rs`; a file at the root, the project, Architecture, then the file, and a path that no component holds, the project, Architecture, then its folders. The breadcrumbs of the page of a component are the project, Architecture, and each subsystem over it, each a link, then the component. The page of Scope, a link of the page of the project, shows its root and the section `## Scope` of the file, with its patterns. The page of a file shows its path, the component it is of, its size, and its text, read-only, in a monospaced face, with its line numbers, colored by its language, as an editor colors it, its keywords, strings, comments, functions, types, and numbers each in a color of the look and the appearance, when its name tells its language, or, when its name tells none, its first line, `#!`, by the program it runs, as `#!/bin/sh` Bash or `#!/usr/bin/env python3` Python, and the file is of 256 KB at most, plain otherwise; a file over 1 MB shows a warning that it is too large, and its first megabyte alone, and a file that is not text says so, and shows nothing of it.
+The page of a component, or of a subsystem of a hub before 0.26 written as a line of its parent alone, shows its name, what it does, its project, its subsystem, its owner ([UC-4-R19]), and its paths, each a link: a file to its page, and a folder, which has no page, to its row in the tree, under the component, opened with the rows over it; the tree shows the folders and files, so no page lists them. A file at the root of the Scope is a row under Architecture, before its parts, and a folder is reached through the component whose path names it, or, when no component holds it, through its own row under Architecture, after those files ([R-5]); the tree has no row of Scope, and a file opened, picked by a link or a search, opens the rows over it, the repository, the project, Architecture, each subsystem over the component that holds it, the component, and its folders. A folder is a row of the tree alone: a click opens or closes it, and a folder in the breadcrumbs of a file is plain text. The breadcrumbs of a folder or a file follow its components, not its Scope: the repository, the project, Architecture, each subsystem over the component that holds it, and the component, each a link to its page, then the path of the component, whole, the component being, of those whose paths hold the file, the one whose path is the longest, and each folder below it down to it, `uspecs › Projects › uspecs › uspecsui › Architecture › App › Window › src/app/window/ › tabs.rs`; a file at the root, the repository, the project, Architecture, then the file, and a path that no component holds, the repository, the project, Architecture, then its folders. The breadcrumbs of the page of a component are the repository, the project, Architecture, and each subsystem over it, each a link, then the component. The page of Scope, a link of the page of the project, shows its root and the section `## Scope` of the file, with its patterns. The page of a file shows its path, the component it is of, its size, and its text, read-only, in a monospaced face, with its line numbers, colored by its language, as an editor colors it, its keywords, strings, comments, functions, types, and numbers each in a color of the look and the appearance, when its name tells its language, or, when its name tells none, its first line, `#!`, by the program it runs, as `#!/bin/sh` Bash or `#!/usr/bin/env python3` Python, and the file is of 256 KB at most, plain otherwise; a file over 1 MB shows a warning that it is too large, and its first megabyte alone, and a file that is not text says so, and shows nothing of it.
 
 - upstreams:
   - [Maxim]
@@ -351,56 +351,14 @@ So the analyst finds a component of a large design system by what it is for, as 
 
 A click on the heading of a group folds it, its heading alone left, with its count, or opens it, and does nothing while the search holds a text, and the groups folded stay so when the page of the design system shows again, while uspecsui runs. A click on its pill opens its group and scrolls the page to it, under the bar, and while the search holds a text only scrolls. While the search holds a text ([UC-4-R24]), a group with no match is left out and its pill dimmed, the count of a group and of its pill read how many it shows of how many, `3 of 9`, and a group folded that holds a match shows open, folded again once the text is cleared. The [`Tree`] shows the same groups, and a click on the row of one opens the page of the design system at the group of the first level that holds it, open, as its pill does ([R-5]).
 
-[G-1]: ../../../goals/G-1.md
-[USPECSUI]: ../../../origins/USPECSUI.md
-[`Analyst`]: ../../../actors/Analyst.md
-[`Window`]: ../../../channels/Window.md
-[`Tab`]: ../model/Tab.md
-[`Tree`]: ../model/Tree.md
-[`Item`]: ../../hub/model/Item.md
-[`Group`]: ../../hub/model/Group.md
-[`Product`]: ../../hub/model/Product.md
-[`Library`]: ../../hub/model/Library.md
-[`DesignSystem`]: ../../hub/model/DesignSystem.md
-[`RuleSet`]: ../../hub/model/RuleSet.md
-[`Deliverable`]: ../../hub/model/Deliverable.md
-[`Project`]: ../../hub/model/Project.md
-[`Component`]: ../../hub/model/Component.md
-[`OpenQuestion`]: ../../hub/model/OpenQuestion.md
-[`FormatError`]: ../../hub/model/FormatError.md
-[Tab-BR-1]: ../model/Tab.md#tab-br-1-one-tab-per-page
-[UC-4-R1]: #uc-4-r1-the-page-of-an-item
-[UC-4-R2]: #uc-4-r2-what-it-links-and-what-links-it
-[UC-4-R3]: #uc-4-r3-the-product-page
-[UC-4-R4]: #uc-4-r4-the-page-of-a-group
-[UC-4-R6]: #uc-4-r6-the-design-of-a-product
-[UC-4-R7]: #uc-4-r7-inline-links-that-open-what-they-name
-[UC-4-R8]: #uc-4-r8-the-page-of-a-use-case
-[UC-4-R9]: #uc-4-r9-the-pages-of-the-library-a-rule-set-and-a-rule
-[UC-4-R10]: #uc-4-r10-the-page-of-a-project
-[UC-4-R13]: #uc-4-r13-the-page-of-a-deliverable
-[UC-4-R11]: #uc-4-r11-the-page-of-the-architecture-of-a-project
-[UC-4-R14]: #uc-4-r14-a-diagram-of-mermaid
-[UC-4-R15]: #uc-4-r15-how-far-it-is-implemented
-[UC-4-R16]: #uc-4-r16-the-page-of-a-model
-[UC-4-R17]: #uc-4-r17-the-er-diagram-of-a-model
-[UC-4-R18]: #uc-4-r18-what-a-scenario-verifies
-[UC-4-R19]: #uc-4-r19-who-owns-a-project-and-its-parts
-[UC-4-R20]: #uc-4-r20-what-an-item-contradicts-in-its-sources
-[UC-4-R21]: #uc-4-r21-an-open-question-and-a-decision-as-a-box-of-its-own
-[UC-4-R22]: #uc-4-r22-the-components-of-a-design-system
-[UC-4-R23]: #uc-4-r23-the-page-of-a-component-of-a-design-system-of-the-library
-[UC-4-R24]: #uc-4-r24-the-search-of-the-section-components
-[UC-4-R25]: #uc-4-r25-a-thumbnail-is-no-use-of-its-component
-[UC-4-R26]: #uc-4-r26-the-groups-of-the-section-components
-[Library-BR-2]: ../../hub/model/Library.md#library-br-2-what-is-taken-from-the-library-is-a-link-of-the-page-that-takes-it
-[Project-BR-1]: ../../hub/model/Project.md#project-br-1-a-link-names-the-rule-set-by-its-path
-[UC-4-R12]: #uc-4-r12-the-pages-of-a-component-and-a-file
-[Library-BR-1]: ../../hub/model/Library.md#library-br-1-its-kinds-and-their-defaults-always
-[Maxim]: ../../../origins/Maxim.md
-[R-UX-3]: ../../../normative/R-UX-3.md
-[R-5]: ../../../normative/R-5.md
-[Item-BR-2]: ../../hub/model/Item.md#item-br-2-how-far-it-is-implemented
+### UC-4-R27: The page of a repository
+
+The page of a [`Repository`] shows its name, its URL, a link that opens in the browser of the system, and its default branch, as its fields, each when it is known, then the section Projects, its projects by name, each a link to its page with its description, or, when it has none, `No project of this repository has a specification yet.`
+
+- upstreams: [Maxim]
+- status: approved
+
+So the analyst sees what shares a repository, and reaches its code, with nothing mounted: the page shows what the hub says, and no README, which only a mounted repository has. Its breadcrumbs are the hub, Projects, and the repository.
 
 [G-1]: ../../../goals/G-1.md
 [USPECSUI]: ../../../origins/USPECSUI.md
@@ -415,6 +373,7 @@ A click on the heading of a group folds it, its heading alone left, with its cou
 [`DesignSystem`]: ../../hub/model/DesignSystem.md
 [`RuleSet`]: ../../hub/model/RuleSet.md
 [`Deliverable`]: ../../hub/model/Deliverable.md
+[`Repository`]: ../../hub/model/Repository.md
 [`Project`]: ../../hub/model/Project.md
 [`Component`]: ../../hub/model/Component.md
 [`OpenQuestion`]: ../../hub/model/OpenQuestion.md
@@ -444,6 +403,7 @@ A click on the heading of a group folds it, its heading alone left, with its cou
 [UC-4-R24]: #uc-4-r24-the-search-of-the-section-components
 [UC-4-R25]: #uc-4-r25-a-thumbnail-is-no-use-of-its-component
 [UC-4-R26]: #uc-4-r26-the-groups-of-the-section-components
+[UC-4-R27]: #uc-4-r27-the-page-of-a-repository
 [Library-BR-2]: ../../hub/model/Library.md#library-br-2-what-is-taken-from-the-library-is-a-link-of-the-page-that-takes-it
 [Project-BR-1]: ../../hub/model/Project.md#project-br-1-a-link-names-the-rule-set-by-its-path
 [UC-4-R12]: #uc-4-r12-the-pages-of-a-component-and-a-file

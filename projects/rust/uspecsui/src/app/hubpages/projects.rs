@@ -103,7 +103,7 @@ pub(super) fn project_page(draw: &Draw, key: &str, project: &Project) -> Element
         article {
             {head(tile("project", "PRJ", "Project"), "Project", "", &doc.path, &project.name, "", &status, page_star(draw, key))}
             if !doc.description.is_empty() { p { class: "sh-desc", {text(draw, &doc.path, &doc.description)} } }
-            {fields_with_own(draw, &doc.path, &[doc.fields.clone(), built_fields(&draw.workspace.deliverables, &doc.path)].concat(), Some(project))}
+            {fields_with_own(draw, &doc.path, &[placed_fields(project, draw.workspace.repository_name(project)), built_fields(&draw.workspace.deliverables, &doc.path)].concat(), Some(project))}
             {sections_view(draw.state, key, sections)}
         }
     }
@@ -301,6 +301,18 @@ fn components_list(draw: &Draw, project: &Project, listed: &[&ws::Component]) ->
     }
 }
 
+/// The fields of the file of a project, its repository before its root, and the URL of its root after it, when it is known.
+fn placed_fields(project: &Project, repository: String) -> Vec<(String, String)> {
+    let mut fields = project.doc.fields.clone();
+    let at = fields.iter().position(|(key, _)| key == "root").unwrap_or(0);
+    let after = (at + 1).min(fields.len());
+    if let Some(url) = &project.url {
+        fields.insert(after, ("url".to_string(), url.clone()));
+    }
+    fields.insert(at, ("repository".to_string(), repository));
+    fields
+}
+
 /// The fields that the deliverables give the page of a project: those built from it, Deliverables, and those it builds and releases, Builds, by `built_by`, each linked.
 fn built_fields(deliverables: &[Doc], path: &str) -> Vec<(String, String)> {
     let names = |field: &str| -> String {
@@ -324,6 +336,18 @@ fn built_fields(deliverables: &[Doc], path: &str) -> Vec<(String, String)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_repository_and_the_url_of_a_project_are_beside_its_root() {
+        let field = |key: &str, value: &str| (key.to_string(), value.to_string());
+        let doc = Doc { fields: vec![field("root", "./"), field("stack", "Rust")], ..Doc::default() };
+        let mut project = Project { doc, url: Some("https://github.com/acme/kitchen".into()), ..Project::default() };
+        let keys = |project: &Project| -> Vec<String> { placed_fields(project, "kitchen".to_string()).into_iter().map(|(key, _)| key).collect() };
+        assert_eq!(keys(&project), ["repository", "root", "url", "stack"]);
+        project.url = None;
+        project.doc.fields.clear();
+        assert_eq!(keys(&project), ["repository"]);
+    }
 
     #[test]
     fn parts_that_a_diagram_names() {

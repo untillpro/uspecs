@@ -60,3 +60,11 @@ Feature: Search the hub
     Given the design system brand of the Library of shop, with the components Badge and Button, whose tag is brand-button
     When the analyst types brand-button in the search, by Contents
     Then the tree shows Button under brand, with its line that holds brand-button under it, and not Badge
+
+  @SC-133 @approved @implemented @UC-5-main @R-5
+  Scenario: Names finds a repository, with its projects
+    Given the specifications hub shop, with the repository kitchen, closed in the tree, of the projects kitchen-web and menu, and the repository shop, of the project ordering-backend
+    When the analyst types kitchen in the search, by Names
+    Then the tree shows kitchen, open, with kitchen-web and menu, and not the repository shop
+    And menu in the search shows kitchen, open, with menu alone
+    And once the search is cleared, kitchen is closed again, as it was

@@ -5,7 +5,7 @@ customElements.define('win-item-header', component(function (element) {
   var kind = attribute(element, 'kind');
   var version = attribute(element, 'version');
   var status = attribute(element, 'status');
-  element.innerHTML = '<div class="kindline">' + (kind === 'folder' || kind === 'dir' ? icon('folder') : kind === 'file' ? icon('file') : '<win-kind-tile kind="' + escape(kind) + '"></win-kind-tile>') +
+  element.innerHTML = '<div class="kindline">' + (kind === 'folder' || kind === 'dir' ? icon('folder') : kind === 'file' || kind === 'repository' ? icon(kind) : '<win-kind-tile kind="' + escape(kind) + '"></win-kind-tile>') +
     '<span>' + escape(attribute(element, 'kind-name')) + '</span>' +
     (place ? '<span class="chip"><win-kind-tile kind="' + escape(place[0]) + '"></win-kind-tile><span>' + escape(place[1]) + '</span></span>' : '') +
     (attribute(element, 'product') ? '<span>· ' + escape(attribute(element, 'product')) + '</span>' : '') +

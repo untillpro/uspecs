@@ -76,6 +76,10 @@ fn draw(name: &str, class: &str) -> Element {
             r#"<circle cx="3.5" cy="8" r=".9" fill="currentColor"/><circle cx="8" cy="8" r=".9" fill="currentColor"/><circle cx="12.5" cy="8" r=".9" fill="currentColor"/>"#
         }
         "folder" => r#"<path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1Z"/>"#,
+        // A repository of the projects of a hub: a book with its ribbon, as GitHub and VS Code draw one
+        "repository" => {
+            r#"<path d="M12.5 11.5H5A1.5 1.5 0 0 0 3.5 13V3.5A1.5 1.5 0 0 1 5 2h7.5v12H10"/><path d="M3.5 13A1.2 1.2 0 0 0 4.7 14H5.5"/><path d="M5.8 11.5v4l1.1-.9 1.1.9v-4"/>"#
+        }
         "origins" => r#"<path d="M3.5 14V2.5"/><path d="M3.5 3h8l-1.8 2.8 1.8 2.7h-8"/>"#,
         "goals" => r#"<circle cx="8" cy="8" r="5.8"/><circle cx="8" cy="8" r="3.2"/><circle cx="8" cy="8" r=".8"/>"#,
         "actors" => {

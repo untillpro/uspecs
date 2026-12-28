@@ -151,7 +151,7 @@ Feature: Open an item
     Given the file tabs/tabs.go of ordering-backend, of 2 KB, the file fixtures/menu.json, of 3 MB, and the script scripts/release
     When the analyst picks tabs.go under Tabs in the tree
     Then the preview tab shows tabs/tabs.go, Tabs, 2 KB, and its text, read-only, with its line numbers, colored as Go, its keywords, strings, and comments each in its color
-    And its breadcrumbs are shop, Projects, ordering-backend, Architecture, and Tabs, each a link, then tabs/ and tabs.go, with no Scope
+    And its breadcrumbs are shop and Projects, then the repository shop, ordering-backend, Architecture, and Tabs, each a link, then tabs/ and tabs.go, with no Scope
     And a right click on it offers Open File on Remote and Open in Editor
     And the page of fixtures/menu.json warns that it is too large, and shows its first megabyte alone
     And the page of scripts/release, with no extension and #!/bin/sh as its first line, shows its text colored as Bash
@@ -433,3 +433,26 @@ Feature: Open an item
     Given the design system uspecs of the Library of the specifications hub uspecs, whose components are all in the extension of the channel Window
     When the analyst opens the page of uspecs under Design systems of the Library
     Then its page shows Taken by uspecs, and the section Components, its count 0, None
+
+  @SC-130 @approved @implemented @UC-4-main @R-5 @Repository-BR-1 @Repository-BR-2
+  Scenario: The projects of a hub are under their repositories
+    Given the specifications hub shop, whose repos.yml lists the repositories kitchen and payments, with the project ordering-backend, root code/backend/, and the projects kitchen-web and kitchen-devops, roots .repos/kitchen/web/ and .repos/kitchen/.github/, and no repository mounted
+    When the analyst opens the section Projects of the tree
+    Then it shows kitchen, its count 2, payments, greyed, with no arrow and no count, and shop, its count 1, each closed, with the icon of a repository
+    And a click on the arrow of kitchen opens it to kitchen-devops and kitchen-web, one level deeper, and shows no page
+    And Collapse all closes kitchen, and Projects stays open
+
+  @SC-131 @approved @implemented @UC-4-main @UC-4-R27
+  Scenario: The page of a repository links its projects
+    Given the repository kitchen of the specifications hub shop, not mounted, whose URL is https://github.com/acme/kitchen and default branch main, with the projects kitchen-web and kitchen-devops, and the repository payments, with none
+    When the analyst clicks kitchen in the tree
+    Then the preview tab shows its page: the URL, a link that opens it in the browser, the default branch main, and the section Projects, kitchen-devops and kitchen-web, each a link to its page, with its description
+    And the page of payments shows No project of this repository has a specification yet.
+
+  @SC-132 @approved @implemented @UC-4-main @UC-4-R10 @R-5
+  Scenario: The page of a project links its repository and its code
+    Given the project kitchen-web of the specifications hub shop, whose root is .repos/kitchen/web/, and the repository kitchen, https://github.com/acme/kitchen, default branch main, closed in the tree
+    When the analyst opens kitchen-web by a link of a page
+    Then its page shows Repository kitchen, a link to the page of kitchen, and URL https://github.com/acme/kitchen/tree/main/web, a link that opens it in the browser
+    And its breadcrumbs are shop, Projects, kitchen, a link, and kitchen-web
+    And the tree shows kitchen open, and kitchen-web selected under it

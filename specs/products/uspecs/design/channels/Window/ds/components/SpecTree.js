@@ -41,7 +41,7 @@ customElements.define('win-spec-tree', component(function (element) {
 // SpecTree with the hub whole: a tree with `hub`, the name of the hub, is drawn by this, not by `win-spec-tree` above: the line of the hub, its name, and
 // Collapse all, then its rows, `depth | kind | id | name | end | open`: a row `section` a head of the hub, `s` a kind of the Library, `dv` or `d>`
 // a folder of a project open or closed and `file` a file of it, each with the component it is of as its name, `· Tabs`, `hit` a line of a file that the search by contents found, its number and its text, `v` or `>`
-// a group open or closed, a section starred with `*` as its sixth cell, `fv` or `f>` the topic of a rule set, its text alone, muted, with no icon, open or closed, and an item with `v` or `>` as its sixth cell, such as a product, or an entity with what it owns under it, one that opens, or with `-`, one that does not
+// a group open or closed, a section starred with `*` as its sixth cell, `rv` or `r>` a repository open or closed and `r` one with no project, greyed, `fv` or `f>` the topic of a rule set, its text alone, muted, with no icon, open or closed, and an item with `v` or `>` as its sixth cell, such as a product, or an entity with what it owns under it, one that opens, or with `-`, one that does not
 // in a model where some do, which keeps the place of their arrow; `closed` names the sections drawn
 // closed, and `selected` the row of the page open, by its ID, or by its kind and its ID when two share it; a click on a section, a group, or a
 // product folds it, and Collapse all closes every row under the sections, the kinds of the Library aside; the kind tiles get their realm by kind
@@ -51,6 +51,7 @@ customElements.define('win-spec-tree', component(function (element) {
     twisty: '<path d="M6 4l4 4-4 4"/>',
     'twisty-open': '<path d="M4 6l4 4 4-4"/>',
     folder: '<path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1Z"/>',
+    repository: '<path d="M12.5 11.5H5A1.5 1.5 0 0 0 3.5 13V3.5A1.5 1.5 0 0 1 5 2h7.5v12H10"/><path d="M3.5 13A1.2 1.2 0 0 0 4.7 14H5.5"/><path d="M5.8 11.5v4l1.1-.9 1.1.9v-4"/>',
     file: '<path d="M4 2h5l3 3v8.5a.5.5 0 0 1-.5.5h-7a.5.5 0 0 1-.5-.5Z"/><path d="M9 2v3h3"/>',
     link: '<path d="M6.5 9.5 13 3M8.5 3H13v4.5"/><path d="M11 9.5v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h3"/>',
     'collapse-all': '<path d="M4.5 4.5V3a1 1 0 0 1 1-1H13a1 1 0 0 1 1 1v7.5a1 1 0 0 1-1 1h-1.5"/><rect x="2" y="4.5" width="9.5" height="9.5" rx="1"/><path d="M4.5 9.25h4.5"/>',
@@ -96,6 +97,9 @@ customElements.define('win-spec-tree', component(function (element) {
         var shown = closed.indexOf(id) < 0;
         html += '<div class="row products section" data-depth="0" data-open="' + shown + '">' + twisty(shown) + '<span class="label">' + escape(id) +
           '</span><span class="end"><span class="count">' + escape(end) + '</span>' + (open === '*' ? '<span class="star on" title="Unstar ' + escape(id) + '">' + icon('star-on') + '</span>' : '') + '</span></div>';
+      } else if (kind === 'rv' || kind === 'r>' || kind === 'r') {
+        html += '<div class="row group repository' + (kind === 'r' ? ' bare' : '') + ('repository ' + id === selected ? ' selected' : '') + '" data-depth="' + depth + '"' + (kind === 'r' ? '' : ' data-open="' + (kind === 'rv') + '"') + '>' + pad +
+          (kind === 'r' ? '<span class="no-arrow"></span>' : twisty(kind === 'rv')) + icon('repository') + '<span>' + marked(id) + '</span><span class="end">' + tail + '</span></div>';
       } else if (kind === 'fv' || kind === 'f>') {
         html += '<div class="row group topic" data-depth="' + depth + '" data-open="' + (kind === 'fv') + '">' + pad + twisty(kind === 'fv') +
           '<span>' + marked(id) + '</span><span class="end">' + tail + '</span></div>';

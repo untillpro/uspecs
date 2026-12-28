@@ -2822,6 +2822,12 @@ win-spec-tree .row.item.empty .name {
 win-spec-tree .row.item.empty win-kind-tile {
   opacity: .55;
 }
+/* a repository with no project: greyed, its icon too */
+win-spec-tree .row.repository.bare,
+win-spec-tree .row.repository.bare .i {
+  color: var(--text-faint);
+  cursor: default;
+}
 win-spec-tree .row.part .name {
   color: var(--text-muted);
   margin-left: var(--space-1-5);

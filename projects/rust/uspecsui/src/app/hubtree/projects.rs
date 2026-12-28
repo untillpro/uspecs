@@ -1,4 +1,4 @@
-//! The sections Deliverables and Projects of the tree of a hub: each project with its Architecture, as its root subsystem, the files
+//! The section Deliverables of the tree of a hub, and the projects of its section Projects: each project with its Architecture, as its root subsystem, the files
 //! at the root of its scope, then its parts, components and subsystems by name, with their folders and files, then its rules, and the folders, the files, and the lines found of its scope.
 
 use super::*;
@@ -40,39 +40,13 @@ pub(in crate::app) fn deliverables_section(view: &HubView) -> Element {
     }
 }
 
-/// The projects: each with its Architecture, the files at the root of its scope and its parts, and its own rules; those it takes from the Library are links on its page.
-pub(in crate::app) fn projects_section(view: &HubView) -> Element {
-    let shown: Vec<&Project> = view
-        .workspace
-        .projects
-        .iter()
-        .filter(|project| {
-            (!view.searching() || view.project_hits(project) > 0 || !view.file_hits(project).is_empty()) && view.listed(&[&format!("project/{}", project.name)])
-        })
-        .collect();
-    if shown.is_empty() {
-        return rsx! {};
-    }
-    let open = view.unshut(&section_key("Projects"));
-    let count = view.workspace.projects.len();
-    let under: Vec<String> = view.workspace.projects.iter().flat_map(|project| std::iter::once(ws_key(&format!("project/{}", project.name))).chain(project_keys(project))).collect();
-    let fold = view.fold(open, None, under, "Projects");
-    rsx! {
-        div { class: "group",
-            {section_head(view.state, "Projects", count, open, None, false, rsx! { if let Some(fold) = fold { {fold} } {section_star(view.state, "Projects", view.starred(PROJECTS))} })}
-            if open {
-                for project in shown {
-                    {project_view(view, project)}
-                }
-            }
-        }
-    }
-}
-
-fn project_view(view: &HubView, project: &Project) -> Element {
+/// A project: its Architecture, with the files at the root of its scope and its parts, and its own rules; those it takes from the Library are
+/// links on its page. Searched, one that shows for its repository alone, as nothing of it matches, is its row alone.
+pub(super) fn project_view(view: &HubView, project: &Project) -> Element {
     let page = format!("project/{}", project.name);
     let key = ws_key(&page);
-    let open = view.open(&key);
+    let found = !view.searching() || view.project_found(project);
+    let open = found && view.open(&key);
     let status = project.doc.field("status").unwrap_or_default().to_string();
     let searching = view.searching();
     let whole = view.hit(&[&project.name]);
@@ -89,32 +63,34 @@ fn project_view(view: &HubView, project: &Project) -> Element {
     let components: Vec<&ws::Component> = by_name(project.components.iter().filter(|component| whole || component_hits(view, project, component) || holds(&held, component)));
     let rules_count = project.rules().count();
     // Searched, Architecture opens by itself when a part or a file under it matches, as a subsystem does
-    let found = searching && (!file_hits.is_empty() || project.components.iter().any(|component| component_hits(view, project, component)));
+    let parts_found = searching && (!file_hits.is_empty() || project.components.iter().any(|component| component_hits(view, project, component)));
     let architecture = format!("{page}/architecture");
+    // Starred, its repository shows all that is in it
+    let repository = format!("{}{}", ws::REPOSITORY, project.repository);
     let under = vec![ws_key(&format!("{architecture}/")), ws_key(&format!("{page}/dir/"))];
-    let lines = doc_lines(view, &page, 2);
+    let lines = doc_lines(view, &page, 3);
     rsx! {
         div { key: "{key}", class: "group",
-            {ws_row_menu(view, &format!("{key}-row"), 1, Some((key.clone(), open)), tile("project", "PRJ", "Project"), &project.name, "", None, &status, Some(Page::Hub(page.clone())), "", true, "", None, view.fold(open, Some(&key), project_keys(project), &project.name))}
+            {ws_row_menu(view, &format!("{key}-row"), 2, found.then(|| (key.clone(), open)), tile("project", "PRJ", "Project"), &project.name, "", None, &status, Some(Page::Hub(page.clone())), "", true, "", None, view.fold(open, Some(&key), project_keys(project), &project.name))}
             {lines.into_iter()}
             if open {
                 // Architecture, the project as its root subsystem: the files at the root of its scope, then its parts, its folders under
                 // them; searched, the folders and the files that match, under the folders over them, rather than the files at its root
-                if !searching || whole || found {
-                    {part_view(view, project, "architecture", "Architecture", project.components.len(), found, under, rsx! {
+                if !searching || whole || parts_found {
+                    {part_view(view, project, "architecture", "Architecture", project.components.len(), parts_found, under, rsx! {
                         if searching && !loose.is_empty() {
-                            {found_rows(view, project, &loose, "", 3)}
+                            {found_rows(view, project, &loose, "", 4)}
                         } else if !searching || whole {
                             for entry in project.scope.iter().filter(|entry| !entry.ends_with('/')) {
-                                {entry_row(view, project, entry, false, entry, 3, true)}
+                                {entry_row(view, project, entry, false, entry, 4, true)}
                             }
                             // The folders that no component holds, such as one just added
                             for path in project.loose.iter() {
-                                {entry_row(view, project, path, true, path, 3, false)}
+                                {entry_row(view, project, path, true, path, 4, false)}
                             }
                         }
                         for component in components.iter() {
-                            {component_view(view, project, component, 3, &held)}
+                            {component_view(view, project, component, 4, &held)}
                         }
                     })}
                 }
@@ -124,7 +100,7 @@ fn project_view(view: &HubView, project: &Project) -> Element {
                     {part_view(view, project, "rules", "Rules", rules_count, searching, topic_keys(project.own.iter().flat_map(|set| set.topics.iter())), rsx! {
                         for own in project.own.iter() {
                             for topic in own.topics.iter() {
-                                {topic_view(view, &page, &[page.as_str()], topic, 3)}
+                                {topic_view(view, &page, &[repository.as_str(), page.as_str()], topic, 4)}
                             }
                         }
                     })}
@@ -252,7 +228,7 @@ fn part_view(view: &HubView, project: &Project, part: &str, title: &str, count: 
     let fold = view.fold(open, Some(&key), under, title);
     rsx! {
         div { key: "{key}", class: "group",
-            {ws_row_menu(view, &format!("{key}-row"), 2, Some((key.clone(), open)), file_icon("folder"), "", title, Some(count), "", Some(Page::Hub(page.clone())), "cat part", false, "", None, fold)}
+            {ws_row_menu(view, &format!("{key}-row"), 3, Some((key.clone(), open)), file_icon("folder"), "", title, Some(count), "", Some(Page::Hub(page.clone())), "cat part", false, "", None, fold)}
             if open { {body} }
         }
     }

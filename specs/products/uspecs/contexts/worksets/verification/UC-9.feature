@@ -18,3 +18,10 @@ Feature: Star an item
     When the analyst clicks the star on the head of Projects, then turns Starred only on
     Then the tree shows Projects with ordering-backend and ordering-devops, each whole, and nothing of Products, the Library, or Deliverables
     And a project added to the specifications hub later shows under Projects too
+
+  @SC-134 @approved @implemented @UC-9-main @UC-9-1a
+  Scenario: A star on a repository stars it whole
+    Given the specifications hub shop, with the repository kitchen, of the projects kitchen-web and kitchen-devops, and the repository shop, of the projects ordering-backend and ordering-devops
+    When the analyst clicks the star of kitchen, and that of ordering-backend, then turns Starred only on
+    Then the tree shows kitchen with kitchen-devops and kitchen-web, and shop with ordering-backend alone
+    And a project added to kitchen later shows under it too

@@ -350,12 +350,18 @@ fn parts_fold(view: &View, rows: &[usize], index: usize) -> Element {
     collapse_button(&model.items[index].qid, move || state.shut(keys.clone()))
 }
 
-/// Collapse on a row, shown while the mouse is over it: closes the row, `own`, and every row under it, those whose keys begin with
-/// one of `under`; none when no row under it is open, nor, as `parts_open` says, an element of a model with its parts, as its twisty then
+/// Whether the key of a row is one of those given, or under one: a key that ends with its separator is of all that begins with it, and
+/// any other of itself and of what follows it after a separator, so that `project/kitchen` is not `project/kitchen-web` too.
+pub(in crate::app) fn is_under(key: &str, under: &[String]) -> bool {
+    under.iter().any(|start| key.strip_prefix(start.as_str()).is_some_and(|rest| rest.is_empty() || start.ends_with(['/', ':']) || rest.starts_with(['/', ':'])))
+}
+
+/// Collapse on a row, shown while the mouse is over it: closes the row, `own`, and every row under it, those of `under`, see
+/// [`is_under`]; none when no row under it is open, nor, as `parts_open` says, an element of a model with its parts, as its twisty then
 /// does the same.
 pub(in crate::app) fn fold_button(state: State, expanded: &HashSet<String>, own: Option<String>, under: Vec<String>, parts_open: bool, name: &str) -> Option<Element> {
     let open_under = parts_open
-        || expanded.iter().any(|key| !key.starts_with(CLOSED) && Some(key) != own.as_ref() && under.iter().any(|start| key.starts_with(start.as_str())));
+        || expanded.iter().any(|key| !key.starts_with(CLOSED) && Some(key) != own.as_ref() && is_under(key, &under));
     if !open_under {
         return None;
     }
@@ -488,6 +494,17 @@ pub(in crate::app) fn type_of(model: &Model, index: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_row_is_under_its_own_keys_alone() {
+        let under = ["@ws:project/kitchen".to_string(), "@ws:project/shop/".to_string(), "crm:".to_string()];
+        for key in ["@ws:project/kitchen", "@ws:project/kitchen/architecture", "@ws:project/shop/rules", "crm:goals"] {
+            assert!(is_under(key, &under), "{key}");
+        }
+        for key in ["@ws:project/kitchen-web", "@ws:project/kitchen-web/rules", "@ws:project/shop", "crm-old:goals"] {
+            assert!(!is_under(key, &under), "{key}");
+        }
+    }
 
     #[test]
     fn element_codes() {

@@ -11,7 +11,7 @@ The use cases of this context, each with what can go wrong.
 | [UC-6]  | Go back or forward          | [`Analyst`]   | approved |
 | [UC-7]  | Switch the product shown    | [`Analyst`]   | rejected |
 | [UC-8]  | Close a tab                 | [`Analyst`]   | approved |
-| [UC-17] | Open a page on its remote   | [`Analyst`]   | proposed |
+| [UC-17] | Open a page on its remote   | [`Analyst`]   | approved |
 | [UC-18] | Arrange the tabs            | [`Analyst`]   | proposed |
 | [UC-19] | Find a term in the glossary | [`Analyst`]   | proposed |
 | [UC-20] | Find in the page            | [`Analyst`]   | proposed |

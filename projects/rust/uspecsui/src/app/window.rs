@@ -46,7 +46,7 @@ pub fn App() -> Element {
         if let Some(key) = &opened {
             asked = Some(Named { key: key.clone(), tabs: tabs.clone(), active });
             // A page of the specifications hub by its place, e.g. `library/code-rules/python#CR-2` or `project/uspecsui`; else an item of a product
-            let hub_page = ["library", "deliverable/", "project/"].iter().any(|start| key.starts_with(start));
+            let hub_page = ["library", "deliverable/", "project/", ws::REPOSITORY].iter().any(|start| key.starts_with(start));
             // A folder, which has no page, the Scope of its project, the folder open in the tree
             let page = match folder_scope(key) {
                 Some((scope, folder)) => {

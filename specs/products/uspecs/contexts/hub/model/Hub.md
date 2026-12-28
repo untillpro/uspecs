@@ -11,6 +11,7 @@ The specifications that a window opens, shown whole: its products, its Library, 
   - library?: [`Library`], what its products and projects share, always one in a specifications hub
   - deliverables*: [`Deliverable`], in the order of their IDs
   - projects*: [`Project`], in the order of their IDs
+  - repositories*: [`Repository`], those that its projects are in, and those of `.specshub/repos.yml` with no project ([Repository-BR-2]), in the order of their names, case aside
 
 ## Rules
 
@@ -38,6 +39,8 @@ The tree shows the Library of a specifications hub whatever its folder holds, so
 [`Library`]: Library.md
 [`Deliverable`]: Deliverable.md
 [`Project`]: Project.md
+[`Repository`]: Repository.md
+[Repository-BR-2]: Repository.md#repository-br-2-the-repositories-of-a-hub
 [UC-1]: ../uc/UC-1.md
 [USPECSUI]: ../../../origins/USPECSUI.md
 [Maxim]: ../../../origins/Maxim.md

@@ -250,7 +250,7 @@ fn read_project(root: &Path, file: &Path) -> Option<Project> {
     let part_owners = part_owners(&doc.part_owners);
     let loose = loose_of(&matcher, &components);
     let issues = entries(&file.with_file_name("issues")).1.iter().filter_map(|issue| read(root, issue)).collect();
-    Some(Project { name, doc, folder, root: project_root, matcher, scope, components, part_owners, own, loose, issues })
+    Some(Project { name, doc, folder, root: project_root, repository: String::new(), url: None, matcher, scope, components, part_owners, own, loose, issues })
 }
 
 /// Reads the specifications hub at a root.
@@ -273,7 +273,8 @@ pub fn read_workspace(root: &Path) -> Option<Workspace> {
     }
     projects.sort_by(|a, b| a.name.cmp(&b.name));
     let name = root.file_name().map_or_else(String::new, |name| name.to_string_lossy().into_owned());
-    let mut workspace = Workspace { root: root.to_path_buf(), name, config, library, deliverables, projects, marks: Vec::new(), issues: Vec::new(), problems: Vec::new() };
+    let repositories = place_projects(root, &name, &config, &mut projects);
+    let mut workspace = Workspace { root: root.to_path_buf(), name, config, library, deliverables, projects, repositories, marks: Vec::new(), issues: Vec::new(), problems: Vec::new() };
     workspace.marks = marks(&workspace);
     workspace.issues = code_issues(&workspace);
     Some(workspace)

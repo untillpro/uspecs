@@ -177,8 +177,12 @@ impl Report {
     }
 }
 
-struct Repository {
-    name: String,
+/// A repository of `repos.yml`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Repository {
+    pub name: String,
+    pub url: String,
+    pub default_branch: String,
 }
 
 /// What git says of the folders of a hub, kept between the checks, as asking it takes longer than all of them: the files of the root of
@@ -506,6 +510,12 @@ fn check_product_ids(report: &mut Report, products: &[PathBuf]) {
     }
 }
 
+/// The repositories that the `repos.yml` of the hub at a root lists, those well written, in its order; none with no such file.
+pub fn repositories_of(root: &Path) -> Vec<Repository> {
+    let Some(file) = hub_config(root).and_then(|config| Some(config.parent()?.join(REPOS_YML))) else { return Vec::new() };
+    repositories(&mut Report { root: root.to_path_buf(), index: INDEX, problems: Vec::new() }, &file)
+}
+
 /// The repositories of `repos.yml`.
 fn repositories(report: &mut Report, file: &Path) -> Vec<Repository> {
     const RULE: &str = "SpecificationsHub-BR-1";
@@ -552,7 +562,8 @@ fn repositories(report: &mut Report, file: &Path) -> Vec<Repository> {
             report.error(file, at, RULE, format!("`{name}`: the name of a repository is a folder, once"));
             continue;
         }
-        found.push(Repository { name: name.to_string() });
+        let text = |key: &str| value(key).unwrap_or_default().to_string();
+        found.push(Repository { name: name.to_string(), url: text("url"), default_branch: text("default_branch") });
     }
     found
 }

@@ -1,5 +1,5 @@
 //! The sections of the tree of a hub: Products, a row per product with its collections under it, then, in a specifications hub, the Library,
-//! with its kinds, their rule sets, their topics, and their rules, the deliverables, and the projects, each with its architecture, the
+//! with its kinds, their rule sets, their topics, and their rules, the deliverables, and the projects, under their repositories, each with its architecture, the
 //! files at the root of its scope, and its rules. A section and a kind of the Library are open until closed, by a key of their own in
 //! `State::expanded`, `~` before the key of the section; everything else opens by its key there, as a group of a product does.
 
@@ -9,12 +9,14 @@ use ws::{doc_name, LibraryKind, Project, RuleSet, Topic};
 mod found;
 mod library;
 mod projects;
+mod repositories;
 
 pub(super) use found::search_hub;
 use found::doc_lines;
 
 pub(super) use library::*;
 pub(super) use projects::*;
+pub(super) use repositories::*;
 
 /// What closes a section or a kind of the Library, before its key, in `State::expanded`.
 pub(super) const CLOSED: &str = "~";
@@ -40,6 +42,10 @@ pub(super) fn is_shut(expanded: &HashSet<String>, key: &str) -> bool {
 /// The rows of the tree down to a page of the specifications hub, which open when it opens.
 pub(super) fn hub_reveal(hub: &Hub, key: &str) -> Vec<String> {
     let Some(workspace) = hub.workspace.as_ref() else { return Vec::new() };
+    // A repository opens itself, to its projects
+    if key.starts_with(ws::REPOSITORY) {
+        return vec![section_key("Projects"), ws_key(key)];
+    }
     let path = key.split('#').next().unwrap_or_default();
     let parts: Vec<&str> = path.split('/').collect();
     let mut keys = Vec::new();
@@ -65,6 +71,7 @@ pub(super) fn hub_reveal(hub: &Hub, key: &str) -> Vec<String> {
         ["deliverable", ..] => keys.push(section_key("Deliverables")),
         ["project", name, rest @ ..] => {
             keys.push(section_key("Projects"));
+            keys.extend(workspace.projects.iter().find(|project| project.name == *name).map(|project| ws_key(&format!("{}{}", ws::REPOSITORY, project.repository))));
             keys.push(ws_key(&format!("project/{name}")));
             if key.contains('#') {
                 keys.push(ws_key(&format!("project/{name}/rules")));
@@ -150,10 +157,10 @@ pub(super) fn hub_stars<'a>(keys: impl IntoIterator<Item = &'a String>) -> BTree
 impl HubView<'_> {
     /// Whether a row shows with Starred only or a workset shown: each holds it, or what is over it, `keys` from the top down.
     fn listed(&self, keys: &[&str]) -> bool {
-        // A deliverable or a project shows too when its section is starred, or in the workset, whole
+        // A deliverable, a repository, or a project shows too when its section is starred, or in the workset, whole
         let section = keys.first().and_then(|key| match key.split('/').next() {
             Some("deliverable") => Some(DELIVERABLES),
-            Some("project") => Some(PROJECTS),
+            Some("project" | "repository") => Some(PROJECTS),
             _ => None,
         });
         self.listed.as_ref().is_none_or(|sets| sets.iter().all(|set| section.is_some_and(|section| set.contains(section)) || keys.iter().any(|key| set.contains(*key))))
@@ -216,6 +223,16 @@ impl HubView<'_> {
         usize::from(self.docs.contains_key(&page)) + components + set.topics.iter().map(|topic| self.topic_hits(&page, topic)).sum::<usize>()
     }
 
+    /// A repository by its name, which names match alone, as it has no text.
+    fn repository_hit(&self, repository: &ws::Repository) -> bool {
+        self.hit(&[&repository.name])
+    }
+
+    /// Whether something of a project matches: itself, a part or a rule of it, or a folder or a file.
+    fn project_found(&self, project: &Project) -> bool {
+        self.project_hits(project) > 0 || !self.file_hits(project).is_empty()
+    }
+
     fn project_hits(&self, project: &Project) -> usize {
         if self.hit(&[&project.name]) {
             return 1;
@@ -266,7 +283,8 @@ impl HubView<'_> {
         let library: usize = self.workspace.library.as_ref().map_or(0, |library| library.kinds.iter().flat_map(|kind| kind.sets.iter().map(move |set| self.set_hits(kind, set))).sum());
         let deliverables = self.workspace.deliverables.iter().filter(|doc| self.deliverable_hit(doc)).count();
         let projects: usize = self.workspace.projects.iter().map(|project| self.project_hits(project)).sum();
-        library + deliverables + projects
+        let repositories = self.workspace.repositories.iter().filter(|repository| self.repository_hit(repository)).count();
+        library + deliverables + repositories + projects
     }
 }
 
