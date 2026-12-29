@@ -36,3 +36,23 @@ Codex:
 ```sh
 codex plugin marketplace upgrade uspecs3-plugins-alpha
 ```
+
+## Switch from uspecs3
+
+The plugin was `uspecs3`, from the marketplace `untillpro/uspecs`, before. Once the new one is installed, remove it.
+
+Claude Code:
+
+```sh
+claude plugin uninstall uspecs3@uspecs
+claude plugin marketplace remove uspecs
+```
+
+When it was installed for a project, run the first with `--scope project`, in the folder of the project. Both then change `.claude/settings.json` of the project, which its team may share: commit the change once the team has switched.
+
+Codex:
+
+```sh
+codex plugin remove uspecs3@uspecs
+codex plugin marketplace remove uspecs
+```

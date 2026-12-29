@@ -6,23 +6,25 @@ uspecs is a framework for AI-assisted software engineering: it manages the desig
 
 uspecs 3 is built here, on `main`. Its first part is the skill `uspecs-specshub`, which edits and checks specifications in SpecsHub, a typed language for the specifications of products and of the software projects that implement them.
 
-It is the plugin `uspecs3`, and this repository is its marketplace. The plugin has no version: each commit to `main` is a new one, which an update brings.
+It is the plugin `specshub-alpha`, and its marketplace is [uspecs/uspecs3-plugins-alpha](https://github.com/uspecs/uspecs3-plugins-alpha), generated from this repository: the newest commit of `main` is delivered there once it passes the checks, and is a new version, which an update brings, when the plugin has changed.
 
 Claude Code:
 
 ```sh
-claude plugin marketplace add untillpro/uspecs
-claude plugin install uspecs3@uspecs
+claude plugin marketplace add uspecs/uspecs3-plugins-alpha
+claude plugin install specshub-alpha@uspecs3-plugins-alpha
 ```
 
 Codex:
 
 ```sh
-codex plugin marketplace add untillpro/uspecs
-codex plugin add uspecs3@uspecs
+codex plugin marketplace add uspecs/uspecs3-plugins-alpha
+codex plugin add specshub-alpha@uspecs3-plugins-alpha
 ```
 
-To update: `claude plugin marketplace update uspecs`, then `claude plugin update uspecs3@uspecs`; in Codex, `codex plugin marketplace upgrade`.
+To update: `claude plugin marketplace update uspecs3-plugins-alpha`, then `claude plugin update specshub-alpha@uspecs3-plugins-alpha`; in Codex, `codex plugin marketplace upgrade uspecs3-plugins-alpha`.
+
+The plugin was `uspecs3`, from this repository, before: [how to switch](https://github.com/uspecs/uspecs3-plugins-alpha#switch-from-uspecs3).
 
 ## uspecsui
 
