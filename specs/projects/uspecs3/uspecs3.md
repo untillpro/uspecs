@@ -11,7 +11,6 @@ The plugin `specshub-alpha` of Claude Code and Codex, with the skill it publishe
 
 ```gitignore
 /.claude/
-/.claude-plugin/
 /projects/uspecs/
 ```
 
@@ -38,8 +37,8 @@ The plugin `specshub-alpha` of Claude Code and Codex, with the skill it publishe
 - Format, `.claude/skills/uspecs-specshub/format.md`, `.claude/skills/uspecs-specshub/format/`, `.claude/skills/uspecs-specshub/glossary.md`, `.claude/skills/uspecs-specshub/CHANGELOG.md`: how a specification is written in files, the terms it does not define, and the versions of the format, each with what a specification has to do
 - Procedures, `.claude/skills/uspecs-specshub/SKILL.md`, `.claude/skills/uspecs-specshub/guides/`: what the agent does to create, change, and check a specification
 - Example, `.claude/skills/uspecs-specshub/examples/`: a hub that every change is checked on
-- Plugin, `projects/uspecs/plugin/`, `.claude/.claude-plugin/`, `.claude-plugin/`: the marketplace `uspecs3-plugins-alpha` as it is delivered, but the skill and the license: its manifest, that of the plugin, and its README; and, at the root, the manifests of the marketplace before it, `uspecs`, and its plugin `uspecs3`, until their users have switched
-- Tests, `projects/uspecs/tests/`: `uspecs.py reserve` against bare remotes of their own, the Datalog engine and the `datalog` blocks of the skill, and the `progress` that an item writes itself, on copies of the example
+- Plugin, `projects/uspecs/plugin/`: the marketplace `uspecs3-plugins-alpha` as it is delivered, but the skill and the license: its manifest, that of the plugin, and its README
+- Tests, `projects/uspecs/tests/`: `uspecs.py reserve` against bare remotes of their own, the Datalog engine and the `datalog` blocks of the skill, and, on copies of the example, the `progress` that an item writes itself, the quotes of an open question, and the identifiers in the text
 
 ## Subsystems
 
@@ -62,7 +61,7 @@ flowchart TD
   git[["git"]]:::technology
   pyright[["Pyright"]]:::technology
   agent -->|installs, by the marketplace| plugin
-  plugin -->|the skill, by its folder| procedures
+  plugin -->|the skill, copied next to its manifest when it is delivered| procedures
   agent -->|reads, then the Format and the MetaModel they link| procedures
   agent -->|commands, a specification| checker
   checker -->|reads types, rules; writes _suppl/metamodel.md| metamodel
