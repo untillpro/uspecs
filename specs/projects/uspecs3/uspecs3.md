@@ -1,6 +1,6 @@
 # uspecs3
 
-The plugin uspecs3 of Claude Code, with every skill it publishes: for now `uspecs-specshub`, the MetaModel of SpecsHub, its format and rules, the procedures of the agent, and the checker; with the tests of the skill.
+The plugin `specshub-alpha` of Claude Code and Codex, with the skill it publishes, `uspecs-specshub`: the MetaModel of SpecsHub, its format and rules, the procedures of the agent, and the checker; with the tests of the skill.
 
 - root: `./`
 - stack: Python, Markdown
@@ -38,7 +38,7 @@ The plugin uspecs3 of Claude Code, with every skill it publishes: for now `uspec
 - Format, `.claude/skills/uspecs-specshub/format.md`, `.claude/skills/uspecs-specshub/format/`, `.claude/skills/uspecs-specshub/glossary.md`, `.claude/skills/uspecs-specshub/CHANGELOG.md`: how a specification is written in files, the terms it does not define, and the versions of the format, each with what a specification has to do
 - Procedures, `.claude/skills/uspecs-specshub/SKILL.md`, `.claude/skills/uspecs-specshub/guides/`: what the agent does to create, change, and check a specification
 - Example, `.claude/skills/uspecs-specshub/examples/`: a hub that every change is checked on
-- Plugin, `.claude/.claude-plugin/`, `.claude-plugin/`: the manifest of the plugin and of the marketplace
+- Plugin, `projects/uspecs/plugin/`, `.claude/.claude-plugin/`, `.claude-plugin/`: the marketplace `uspecs3-plugins-alpha` as it is delivered, but the skill and the license: its manifest, that of the plugin, and its README; and, at the root, the manifests of the marketplace before it, `uspecs`, and its plugin `uspecs3`, until their users have switched
 - Tests, `projects/uspecs/tests/`: `uspecs.py reserve` against bare remotes of their own, the Datalog engine and the `datalog` blocks of the skill, and the `progress` that an item writes itself, on copies of the example
 
 ## Subsystems

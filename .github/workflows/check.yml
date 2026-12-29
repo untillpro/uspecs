@@ -1,5 +1,6 @@
-# Checks uspecs 3 on every push to main and every pull request to it, and delivers nothing: the skill against its rules,
-# the specifications of the repository with its checker, the tests of the skill, and the parser of uspecsui against the checker.
+# Checks uspecs 3 on every push to main and every pull request to it: the skill against its rules, the specifications of the repository
+# with its checker, the tests of the skill, and the parser of uspecsui against the checker. Once a push to main passes, the plugin goes to
+# its marketplace, uspecs/uspecs3-plugins-alpha; a pull request delivers nothing.
 name: Check
 
 on:
@@ -37,12 +38,14 @@ jobs:
           uv run "$CHECK" .
 
       # uspecs.py reserve, against bare remotes of its own in temporary folders, which pushes nothing to GitHub; then the Datalog engine, and
-      # the datalog blocks of the skill
+      # the datalog blocks of the skill; the progress of an item, the open questions, and the identifiers in the text, on copies of the example
       - name: The tests of the skill
         run: |
           uv run projects/uspecs/tests/test_reserve.py
           uv run projects/uspecs/tests/test_datalog.py
           uv run projects/uspecs/tests/test_progress.py
+          uv run projects/uspecs/tests/test_questions.py
+          uv run projects/uspecs/tests/test_identifiers.py
 
       - name: The parser of uspecsui against the checker
         working-directory: projects/rust/uspecsui
@@ -50,3 +53,25 @@ jobs:
           specs=""
           for spec in "$GITHUB_WORKSPACE/$EXAMPLE"/specs/products/*/ "$GITHUB_WORKSPACE"/specs/products/*/; do specs="$specs;$spec"; done
           USPECS_SPECSHUB_CHECK="$GITHUB_WORKSPACE/$CHECK" USPECS_SPECSHUB_SPECS="$specs" cargo test -p uspecs-model -- --nocapture
+
+  # The plugin of a commit that passed, so that no one gets one that did not
+  deliver:
+    needs: check
+    if: github.repository == 'untillpro/uspecs' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: uspecs
+          fetch-depth: 0 # the history, for the last commit that changed the plugin
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: uspecs/uspecs3-plugins-alpha
+          token: ${{ secrets.USPECS_DELIVERY_TOKEN }}
+          path: marketplace
+      - name: The plugin to its marketplace
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          bash uspecs/.github/scripts/deliver-plugin.sh marketplace

@@ -1,0 +1,16 @@
+{
+  "name": "uspecs3-plugins-alpha",
+  "owner": {
+    "name": "unTill Software Development Group B.V."
+  },
+  "metadata": {
+    "description": "uspecs 3 plugins for Claude Code and Codex, alpha: every change that passes the checks"
+  },
+  "plugins": [
+    {
+      "name": "specshub-alpha",
+      "source": "./specshub-alpha",
+      "description": "Write, check, and apply specifications of products and of the software projects that implement them, in SpecsHub"
+    }
+  ]
+}
