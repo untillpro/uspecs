@@ -4,6 +4,7 @@ fields; an open question once answered is a decision, under the same ID. And the
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -26,7 +27,16 @@ OPEN_FIELDS: tuple[str, ...] = ("owner", "kind", "severity", "quote", "problem",
 OPEN_REQUIRED: tuple[str, ...] = ("owner", "kind", "severity")
 # The evidence, required of every open question once the specifications that exist have it, see EVIDENCE_REQUIRED
 EVIDENCE: tuple[str, ...] = ("quote", "problem")
-DECISION_FIELDS: tuple[str, ...] = ("decided_by", "decided_on", "decision")
+DECISION_REQUIRED: tuple[str, ...] = ("decided_by", "decided_on", "decision")
+DECISION_FIELDS: tuple[str, ...] = ("decided_by", "derived_from", "decided_on", "decision")
+# Who decided, in place of a Stakeholder, when an agent took the answer from the sources, and nobody has confirmed it yet
+AGENT: str = "agent"
+# A source of a decision: one link alone, an item of the specification, the backticks of a LanguageItem kept in its label, as they tell it from a
+# TraceableItem, or a file elsewhere, at a commit, whose name may hold brackets and parentheses, in pairs, e.g. `app/(shop)/[id].tsx`
+SOURCE_ITEM: re.Pattern[str] = re.compile(r"\[(`[^`\]]+`|[^`\]]+)\]")
+SOURCE_FILE: re.Pattern[str] = re.compile(r"\[(?:[^\[\]]|\[[^\[\]]*\])+\]\((https?://(?:[^()\s]|\([^()\s]*\))+)\)")
+# The address of a file at a commit, e.g. `https://github.com/example/app/blob/<40 hex digits>/src/order.py#L12`; never at a branch, which moves
+AT_COMMIT: re.Pattern[str] = re.compile(r"https?://[^/\s]+/\S+/[0-9a-f]{40}/[^#\s]+(?:#\S*)?")
 # The alert of an open question by its severity, and that of a decision
 ALERT_OF: dict[str, str] = {"high": "CAUTION", "medium": "WARNING", "low": "WARNING"}
 DECIDED: str = "NOTE"
@@ -72,9 +82,33 @@ class Question:
         return listed if listed else [value] if value else []
 
     @property
+    def by_agent(self) -> bool:
+        """Whether it is a decision that an agent took from the sources, which nobody has confirmed yet."""
+        return self.decided and self.fields.get("decided_by", "").strip() == AGENT
+
+    @property
     def owner(self) -> str | None:
         found: re.Match[str] | None = QUOTE_ITEM.search(self.fields.get("decided_by" if self.decided else "owner", ""))
         return found.group(1) if found is not None else None
+
+
+def source_faults(question: Question, known: Callable[[str], bool]) -> list[str]:
+    """What is wrong with the sources of a decision, a list, each one link: an item, whose label `known` tells, or a file at a commit; a decision of
+    an agent has one at least (BR-3)."""
+    faults: list[str] = []
+    if question.by_agent and not question.entries("derived_from"):
+        faults.append(f"is taken by `{AGENT}`, and names no source, `- derived_from:` and a list of them; with none, the question stays open")
+    if question.fields.get("derived_from"):
+        faults.append("lists its sources under `derived_from`, one link each, also when it has only one")
+    for source in question.lists.get("derived_from", []):
+        linked: re.Match[str] | None = SOURCE_FILE.fullmatch(source)
+        named: re.Match[str] | None = SOURCE_ITEM.fullmatch(source)
+        if linked is not None:
+            if not AT_COMMIT.fullmatch(linked.group(1)):
+                faults.append(f"links a file at a commit, its full hash in the address, not at a branch: {linked.group(1)}")
+        elif named is None or not known(named.group(1)):
+            faults.append(f"has a source that is no link to a file at a commit, nor to an item of the specification, e.g. `[BR-4]`: `{source[:60]}`")
+    return faults
 
 
 def questions_in(lines: list[str], first: int) -> list[Question]:

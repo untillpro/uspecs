@@ -255,7 +255,11 @@ fn origins_view(view: &HubView, library: &ws::Library) -> Element {
 fn origin_row(view: &HubView, library: &ws::Library, origin: &ws::Doc) -> Element {
     let (id, name) = origin.title.split_once(": ").unwrap_or((origin.title.as_str(), ""));
     let kind = origin.field("type").unwrap_or("Origin");
-    let code = if kind == "Stakeholder" { "SH" } else { "ES" };
+    let code = match kind {
+        "Stakeholder" => "SH",
+        "TargetGroup" => "TG",
+        _ => "ES",
+    };
     let target = library.taker.as_ref().map(|product| Page::Item(format!("{product}:library/{id}")));
     let status = origin.field("status").unwrap_or_default().to_string();
     ws_row(view, &format!("library/origins/{id}"), 2, None, tile("product", code, kind), id, name, None, &status, target, "")

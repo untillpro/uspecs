@@ -19,11 +19,17 @@ static ALERT: LazyLock<Regex> = LazyLock::new(|| re(r"^> \[!(CAUTION|WARNING|NOT
 static HEAD: LazyLock<Regex> = LazyLock::new(|| re(r"^>\s*\*\*([^*]+)\*\*:?\s*(.*)$"));
 static FIELD: LazyLock<Regex> = LazyLock::new(|| re(r"^>\s?- ([a-z_]+):\s*(.*)$"));
 static SUB: LazyLock<Regex> = LazyLock::new(|| re(r"^>\s{2,}- (.*)$"));
+// A source of a decision: one link alone, an item by its label, or a file elsewhere, at a commit, its brackets and parentheses in pairs
+static SOURCE_ITEM: LazyLock<Regex> = LazyLock::new(|| re(r"^\[(`[^`\]]+`|[^`\]]+)\]$"));
+static SOURCE_FILE: LazyLock<Regex> = LazyLock::new(|| re(r"^\[(?:[^\[\]]|\[[^\[\]]*\])+\]\((https?://(?:[^()\s]|\([^()\s]*\))+)\)$"));
+static AT_COMMIT: LazyLock<Regex> = LazyLock::new(|| re(r"^https?://[^/\s]+/\S+/[0-9a-f]{40}/[^#\s]+(?:#\S*)?$"));
 // The label of the Stakeholder that a field names, e.g. `[Maxim]` or `[library/Maxim]`
 static LABEL: LazyLock<Regex> = LazyLock::new(|| re(r"\[`?([^`\]]+)`?\]"));
 
 /// The alert of a decision.
 pub const DECIDED: &str = "NOTE";
+/// Who decided, in place of a Stakeholder, when an agent took the answer from the sources, and nobody has confirmed it yet.
+pub const AGENT: &str = "agent";
 /// The last reading of an ambiguity, when more are possible than those listed.
 pub const MORE: &str = "…";
 
@@ -87,6 +93,39 @@ impl Question {
     /// Whether it is a decision, an open question answered.
     pub fn decided(&self) -> bool {
         self.alert.as_deref() == Some(DECIDED)
+    }
+
+    /// Whether it is a decision that an agent took from the sources, which nobody has confirmed yet.
+    pub fn by_agent(&self) -> bool {
+        self.decided() && self.field("decided_by") == Some(AGENT)
+    }
+
+    /// The sources of a decision, each a link, to an item or to a file at a commit.
+    pub fn sources(&self) -> Vec<String> {
+        self.entries("derived_from")
+    }
+
+    /// What is wrong with the sources of a decision, in the words of `uspecs.py`: a list, each one link, an item, whose label `known` tells,
+    /// or a file at a commit; a decision of an agent has one at least (BR-3).
+    pub(crate) fn source_faults(&self, known: impl Fn(&str) -> bool) -> Vec<String> {
+        let mut faults = Vec::new();
+        if self.by_agent() && self.sources().is_empty() {
+            faults.push(format!("is taken by `{AGENT}`, and names no source, `- derived_from:` and a list of them; with none, the question stays open"));
+        }
+        if self.field("derived_from").is_some() {
+            faults.push("lists its sources under `derived_from`, one link each, also when it has only one".to_string());
+        }
+        for source in self.list("derived_from") {
+            if let Some(linked) = SOURCE_FILE.captures(source) {
+                if !AT_COMMIT.is_match(&linked[1]) {
+                    faults.push(format!("links a file at a commit, its full hash in the address, not at a branch: {}", &linked[1]));
+                }
+            } else if !SOURCE_ITEM.captures(source).is_some_and(|named| known(&named[1])) {
+                let start: String = source.chars().take(60).collect();
+                faults.push(format!("has a source that is no link to a file at a commit, nor to an item of the specification, e.g. `[BR-4]`: `{start}`"));
+            }
+        }
+        faults
     }
 
     /// Whether it is a `// TODO` mark of before 0.35.

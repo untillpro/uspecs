@@ -8,12 +8,12 @@ from functools import cached_property
 from pathlib import Path
 
 from .checks_glossary import GlossaryChecks
-from .format import KIND_REQUIRED, ORIGINS
+from .format import ORIGINS
 from .items import Item
 from .model import MODEL
 from .questions import (
-    ALERT_OF, DATE, DECIDED, DECISION_FIELDS, EVIDENCE, EVIDENCE_REQUIRED, OPEN_REQUIRED, QUESTION_ID, Question, is_linked, nested_questions,
-    outside_alerts, plain, quote_file, quote_parts, readings,
+    AGENT, ALERT_OF, DATE, DECIDED, DECISION_FIELDS, DECISION_REQUIRED, EVIDENCE, EVIDENCE_REQUIRED, OPEN_REQUIRED, QUESTION_ID,
+    Question, is_linked, nested_questions, outside_alerts, plain, quote_file, quote_parts, readings, source_faults,
 )
 
 # The rule of the form of an open question
@@ -62,20 +62,18 @@ class QuestionChecks(GlossaryChecks):
             allowed: str = ", ".join(f"`{field}`" for field in (DECISION_FIELDS if question.decided else (*OPEN_REQUIRED, *EVIDENCE, "proposed")))
             self.error(file, line, FORM, f"{said} has `{name}` twice, or a field that it has none of; its fields are {allowed}")
         if question.decided:
-            for name in DECISION_FIELDS:
+            for name in DECISION_REQUIRED:
                 if not question.fields.get(name):
                     self.error(file, line, FORM, f"the decision {said} has no `{name}`")
-            if question.fields.get("decided_by") and self.owner_fault(question.owner):
-                self.error(file, line, FORM, f"the decision {said} names the Stakeholder who took it, as `- decided_by: [Stakeholder]`")
+            if question.fields.get("decided_by") and not question.by_agent and self.owner_fault(question.owner):
+                self.error(file, line, FORM, f"the decision {said} names the Stakeholder who took it, as `- decided_by: [Stakeholder]`, or `{AGENT}` when an agent took it from the sources")
+            for fault in source_faults(question, lambda label: self.resolve(label) is not None):
+                self.error(file, line, "BR-3", f"the decision {said} {fault}")
             if question.fields.get("decided_on") and not DATE.fullmatch(question.fields["decided_on"]):
                 self.error(file, line, FORM, f"the decision {said} has its date as `YYYY-MM-DD`, not `{question.fields['decided_on']}`")
             return
         for name in OPEN_REQUIRED:
-            if question.fields.get(name):
-                continue
-            if name == "kind" and not KIND_REQUIRED:
-                self.pending.append((self.rel(file), line, FORM, f"{said} has no `kind`; accepted for now, as a `// TODO` of before 0.32 had none"))
-            else:
+            if not question.fields.get(name):
                 self.error(file, line, FORM, f"{said} has no `{name}`")
         if question.fields.get("owner") and self.owner_fault(question.owner):
             self.error(file, line, FORM, f"{said} names the Stakeholder who answers it, as `- owner: [Stakeholder]`, and `{question.fields['owner']}` is none")

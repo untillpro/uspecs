@@ -2,7 +2,7 @@
 
 Summaries of the published sources that [elements.md](../elements/README.md) and [rules.md](../rules.md) compare the MetaModel with: what each source defines, and how it structures a specification.
 
-Start with the [Glossary](glossary.md): how the sources define five terms, use case, requirement, goal, constraint, and business rule, with the nuances that cut across them, and the terms of the design.
+Start with the [Glossary](glossary.md): how the sources define five terms, use case, requirement, goal, constraint, and business rule, with the nuances that cut across them, and the terms of the design. [Goals, outcomes, and non-goals](goals-outcomes-2026.md) quotes those who define what the section Goals of the glossary of the skill does.
 
 The sources, the most valuable to SpecsHub first. The order is the judgement of the authors of the skill, of what SpecsHub takes from each, not a ranking of the sources themselves:
 

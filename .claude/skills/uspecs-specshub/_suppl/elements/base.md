@@ -64,6 +64,9 @@ The elements that the others extend, and the enum types of the MetaModel. See th
 - **Kinds of documents**
   - Ours: one ExternalSpec with a kind: regulation, standard, document, or other
   - The RUP: legal and regulatory requirements next to application standards
+- **People**
+  - Ours: a Stakeholder, who decides, and a TargetGroup, whom the product is for; the use of the product is a Role, no origin
+  - The sources: one word, stakeholder, for both
 
 ### Caveats
 

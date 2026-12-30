@@ -267,10 +267,11 @@ Feature: Open an item
 
   @SC-93 @approved @implemented @UC-4-main @UC-4-R1 @UC-4-R21
   Scenario: An open question and a decision in the body of an item
-    Given the rule shop:BR-4, whose body holds Q-4, an ambiguity of the severity high, its owner [JaneDoe], with a quote, its problem, two readings and `…`, and a proposed answer, then Q-5, a decision of [Maxim] on 2026-12-01
+    Given the rule shop:BR-4, whose body holds Q-4, an ambiguity of the severity high, its owner [JaneDoe], with a quote, its problem, two readings and `…`, and a proposed answer, then Q-5, a decision of [Maxim] on 2026-12-01, and Q-6, a decision of `agent`, derived from a line of a file at a commit and from [UC-3]
     When the analyst picks BR-4
     Then its body shows Q-4 as a box in the colour of a caution, red, Q-4, high, ambiguity, and JaneDoe in its head, then its question, its quote set off as a quote, its problem, its readings as a list, `…` last, and its proposed answer
     And Q-5 as a quieter box, its question, Decided by Maxim on 2026-12-01, and the decision
+    And Q-6 so too, but Decided by agent, in the colour of its rail, and, after Derived from, its two sources, a link to the file, and one to UC-3
     And the section Open questions lists Q-4 alone, with its severity
 
   @SC-104 @approved @implemented @UC-4-main @UC-4-R9 @UC-4-R22
@@ -456,3 +457,13 @@ Feature: Open an item
     Then its page shows Repository kitchen, a link to the page of kitchen, and URL https://github.com/acme/kitchen/tree/main/web, a link that opens it in the browser
     And its breadcrumbs are shop, Projects, kitchen, a link, and kitchen-web
     And the tree shows kitchen open, and kitchen-web selected under it
+
+  @SC-140 @approved @implemented @UC-4-main @UC-4-R15 @R-5 @Item-BR-2 @Item-BR-3
+  Scenario: The goals are a tree, and a goal counts the use cases of those that refine it
+    Given the goal shop:G-2, which G-1 refines, and which has no use case of its own, and the requirement shop:R-3, whose upstream is G-1
+    And the use case shop:UC-1, implemented, which names G-1, and shop:UC-2, not implemented, which names R-3 and not G-1
+    When the analyst opens the Product page of shop
+    Then Goals lists G-2 alone, a half-filled ring, with 1 of 2 use cases, and a click on it opens it to G-1, with 1 of 2 use cases, and a click on G-1 to UC-1 and UC-2, UC-2 through R-3
+    And the tree has G-1 under G-2, one level deeper, and the arrow of G-2 closes it
+    And the page of G-2 has the section Sub-goals, with G-1, and does not list it in Downstream
+    And the page of G-1 has the section Use cases, with UC-1 and UC-2

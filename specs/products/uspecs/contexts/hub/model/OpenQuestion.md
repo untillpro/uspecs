@@ -14,7 +14,8 @@ A question of an item, or of a term of the glossary, as the format writes it, an
   - problem?: text(2000), why it is a question
   - readings*: text(2000), the readings of an ambiguity, the items of the list under its problem, `…` last when more are possible
   - proposed?: text(2000), the answer that its author proposes
-  - decided_by?: string(255), the Stakeholder who answered it, once it is a decision
+  - decided_by?: string(255), the Stakeholder who answered it, once it is a decision, or `agent`, when an agent took the answer from the sources, and nobody has confirmed it yet
+  - derived_from*: text(2000), the sources of a decision, each a link, to an item or to a file at a commit; one at least when it is of `agent`
   - decided_on?: date, when it was answered
   - decision?: text(2000), the answer
 

@@ -1,6 +1,6 @@
 # Origin
 
-Who or what a TraceableItem comes from: a [Stakeholder](Stakeholder.md) or an [ExternalSpec](ExternalSpec.md). It is always upstream, and its ID is its name.
+Who or what a TraceableItem comes from: a [Stakeholder](Stakeholder.md), a [TargetGroup](TargetGroup.md), or an [ExternalSpec](ExternalSpec.md). It is always upstream, and its ID is its name.
 
 - extends: [TraceableItem](TraceableItem.md)
 
@@ -9,7 +9,7 @@ Who or what a TraceableItem comes from: a [Stakeholder](Stakeholder.md) or an [E
 | Field       | Written | Meaning                                                                                                    |
 | ----------- | ------- | ---------------------------------------------------------------------------------------------------------- |
 | `upstreams` | never   | An Origin has no upstreams                                                                                 |
-| `type`      | bullet  | `Stakeholder` or `ExternalSpec`, which its folder `origins/` does not tell, see [BR-24](../rules/BR-24.md) |
+| `type`      | bullet  | `Stakeholder`, `TargetGroup`, or `ExternalSpec`, which its folder `origins/` does not tell, see [BR-24](../rules/BR-24.md) |
 
 ## Rules
 

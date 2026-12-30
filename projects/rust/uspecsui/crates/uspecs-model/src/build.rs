@@ -75,6 +75,8 @@ pub(crate) fn build(root: &Path, files: &[(String, Arc<Parsed>)], walk_problems:
     link(&mut model, files, &offsets);
     let identifiers = crate::identifiers::problems(&model, files);
     model.problems.extend(identifiers);
+    let approved = crate::approved::problems(&model);
+    model.problems.extend(approved);
     states(&mut model);
     model.relate();
     model.measure();
@@ -305,7 +307,7 @@ fn container_qid(container: &Container) -> Option<String> {
 /// item take its own.
 fn qualify(model: &mut Model) {
     // An origin of the Library, a file outside the root, is qualified as `library/<ID>`, so that it never takes the ID of one of the product
-    let of_library = |model: &Model, item: &Item| matches!(item.kind, Kind::Origin | Kind::Stakeholder | Kind::ExternalSpec) && model.files[item.file].starts_with("../");
+    let of_library = |model: &Model, item: &Item| matches!(item.kind, Kind::Origin | Kind::Stakeholder | Kind::TargetGroup | Kind::ExternalSpec) && model.files[item.file].starts_with("../");
     let mut counts: HashMap<String, usize> = HashMap::new();
     for item in model.items.iter().filter(|item| !item.kind.is_design() && !of_library(model, item)) {
         *counts.entry(item.id.clone()).or_insert(0) += 1;

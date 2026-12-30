@@ -1,5 +1,5 @@
 ---
-specshub: "0.35"
+specshub: "0.36"
 ---
 
 # uspecs
@@ -15,7 +15,7 @@ uspecs, the system of the specifications of products and of the software project
 - [Overview](.overview.md): the whole specification on one page, written from its files
 - [Glossary](glossary.md): the important terms of the specification that its model does not define, taken whole from the glossary of an ExternalSpec
 - [Origins](origins/_index.md): who or what the items of the product come from: its Specs, the READMEs of uspecsui and of its package, checked against its code, then its code, for what only the code says, such as a limit; and its Stakeholder, for what is decided and not built yet
-- [Goals and non-goals](goals/_index.md): A goal is an outcome that the product commits to, and a non-goal one that it does not
+- [Goals and non-goals](goals/_index.md): A goal is an outcome or an impact that the product commits to, and a non-goal one that it does not
 - [Actors](actors/_index.md): an actor is someone or something that acts in the use cases of the product: a Role, which people play, or an external system
 - [Channels](channels/_index.md): A channel is a medium that the product provides, through which a person or another system reaches it, such as an app, a web page, or an API
 - [Knowledge](knowledge/_index.md): knowledge is a fact that the product relies on but does not enforce, confirmed or only assumed

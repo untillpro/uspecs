@@ -422,6 +422,7 @@ pub(in crate::app) fn kind_code(model: &Model, index: usize) -> String {
     let item = &model.items[index];
     let code = match item.kind {
         Kind::Stakeholder => "SH",
+        Kind::TargetGroup => "TG",
         Kind::ExternalSpec => "ES",
         Kind::Origin => "ORG",
         Kind::ProductGoal => "G",

@@ -48,6 +48,11 @@
 .sh-question.decided .q-question {
   color: var(--text-muted);
 }
+/* A decision that nobody has confirmed yet stands out in its quiet head */
+.sh-question.decided .q-agent {
+  color: var(--question-colour);
+  font-weight: 600;
+}
 .sh-question p,
 .sh-question ul,
 .sh-question blockquote {
@@ -72,6 +77,7 @@
   list-style: none;
   color: var(--text-muted);
 }
+.sh-question .q-sources,
 .sh-question .q-proposed {
   color: var(--text-muted);
 }

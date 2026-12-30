@@ -52,7 +52,7 @@ fn words(text: &str) -> Vec<String> {
 }
 
 fn is_origin(kind: Kind) -> bool {
-    matches!(kind, Kind::Stakeholder | Kind::ExternalSpec)
+    matches!(kind, Kind::Stakeholder | Kind::TargetGroup | Kind::ExternalSpec)
 }
 
 /// The problems of the identifiers of each file of the product: a known item written bare, a part of a source whose line does not link

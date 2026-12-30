@@ -3,7 +3,7 @@
 The window shows the hub as its files are now, while the analyst, or an agent, writes them.
 
 - upstreams:
-  - [G-2]
+  - [G-1]
   - [USPECSUI]
     - part: README.md, The window follows the files, and A specifications hub; src/watch.rs
 - status: approved
@@ -28,7 +28,7 @@ The window shows the hub as its files are now, while the analyst, or an agent, w
 
 - ending: success
 
-[G-2]: ../../../goals/G-2.md
+[G-1]: ../../../goals/G-1.md
 [USPECSUI]: ../../../origins/USPECSUI.md
 [`Analyst`]: ../../../actors/Analyst.md
 [`Window`]: ../../../channels/Window.md

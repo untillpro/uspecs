@@ -2,7 +2,10 @@
 
 The developer tools of the webview open from any window, in every build, as those of a browser do: by Inspect in the menu of the webview, which a right click with Shift held shows, at the element clicked, or by F12, with none selected.
 
-- upstreams: [G-5], [Maxim]
+- upstreams:
+  - [G-15]
+    - description: whoever works on the look inspects the build that they have, with no tools of our own
+  - [Maxim]
 - status: approved
 - channels: [`Window`]
 
@@ -12,6 +15,6 @@ It is a convention, with no setting: whoever works on the look of uspecsui inspe
 - With no Shift, the menu of the webview never shows: a right click shows the menu of uspecsui, or nothing where uspecsui has none
 - F12 opens them wherever the focus is, in a drawing too
 
-[G-5]: ../goals/G-5.md
+[G-15]: ../goals/G-15.md
 [Maxim]: ../origins/Maxim.md
 [`Window`]: ../channels/Window.md

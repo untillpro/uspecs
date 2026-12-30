@@ -82,9 +82,9 @@ fn use_case_tally(model: &Model, index: usize) -> Option<(String, bool)> {
     Some(tally(use_case.done, use_case.total, of))
 }
 
-/// How many of the use cases of a goal are implemented, and whether it is a count.
+/// How many of the use cases of a goal, its own and those of the goals that refine it, are implemented, and whether it is a count.
 fn goal_tally(goal: &GoalProgress) -> (String, bool) {
-    tally(goal.done, goal.use_cases.len(), "use case")
+    tally(goal.done, goal.counted.len(), "use case")
 }
 
 fn tally(done: usize, total: usize, of: &str) -> (String, bool) {
@@ -96,7 +96,8 @@ fn plural(count: usize, word: &str) -> String {
 }
 
 /// The section Goals of the Product page, the one that the page is about: what its use cases come to, each counted once; then its goals,
-/// each opening to its use cases, and a use case to its Scenarios; then the use cases of no goal, if any. None for a product with neither.
+/// each opening to the goals that refine it, then to its own use cases, and a use case to its Scenarios; then the use cases of no goal, if
+/// any. A goal that refines several is under each. None for a product with neither.
 pub(super) fn goals_section(model: &Model, state: State, page: &str) -> Option<Section> {
     let mut goals: Vec<usize> = model.goals.keys().copied().collect();
     goals.sort_by_cached_key(|&goal| natural(&model.items[goal].qid));
@@ -108,14 +109,30 @@ pub(super) fn goals_section(model: &Model, state: State, page: &str) -> Option<S
     let body = rsx! {
         div { class: "sh-plist",
             {summary(model, &model.counted_use_cases())}
-            for &goal in goals.iter() { {goal_rows(model, state, page, Some(goal), &model.goals[&goal])} }
-            if others > 0 { {goal_rows(model, state, page, None, &other)} }
+            for &goal in goals.iter().filter(|goal| !model.under.contains_key(goal)) { {goal_rows(model, state, page, "", 0, Some(goal), &model.goals[&goal])} }
+            if others > 0 { {goal_rows(model, state, page, "", 0, None, &other)} }
         }
     };
     Some(Section { emphasis: true, ..Section::plain("sec-goals", "Goals", goals.len(), body) })
 }
 
-/// The section Use cases of the page of a goal, the one that the page is about, in place of their rows of Downstream.
+/// The section Sub-goals of the page of a goal, the goals that refine it, in place of their rows of Downstream, each opening as on the Product
+/// page; none for a goal that no goal refines.
+pub(super) fn sub_goals_section(model: &Model, state: State, goal: usize, page: &str) -> Option<Section> {
+    let goal = model.goals.get(&goal)?;
+    if goal.sub_goals.is_empty() {
+        return None;
+    }
+    let body = rsx! {
+        div { class: "sh-plist",
+            {summary(model, &goal.counted)}
+            for &sub in goal.sub_goals.iter() { {goal_rows(model, state, page, "", 0, Some(sub), &model.goals[&sub])} }
+        }
+    };
+    Some(Section { emphasis: true, ..Section::plain("sec-sub-goals", "Sub-goals", goal.sub_goals.len(), body) })
+}
+
+/// The section Use cases of the page of a goal, its own, those of a requirement that has it upstream too, the one that the page is about, in place of their rows of Downstream.
 pub(super) fn use_cases_section(model: &Model, state: State, goal: usize, page: &str) -> Option<Section> {
     let goal = model.goals.get(&goal)?;
     let all: Vec<usize> = goal.use_cases.iter().chain(&goal.aside).copied().collect();
@@ -125,7 +142,7 @@ pub(super) fn use_cases_section(model: &Model, state: State, goal: usize, page: 
     let body = rsx! {
         div { class: "sh-plist",
             {summary(model, &goal.use_cases)}
-            for &use_case in all.iter() { {use_case_rows(model, state, page, "", 0, use_case)} }
+            for &use_case in all.iter() { {use_case_rows(model, state, page, "", 0, use_case, goal.through.get(&use_case).copied())} }
         }
     };
     Some(Section { emphasis: true, ..Section::plain("sec-use-cases", "Use cases", all.len(), body) })
@@ -226,15 +243,16 @@ fn slot(model: &Model, index: Option<usize>) -> Element {
     }
 }
 
-/// A goal, or, for none, the use cases of no goal: its sign, its chip and its name, a bar of a segment per use case that counts, full when
-/// it is implemented and half when partly, and its count; under it, its use cases.
-fn goal_rows(model: &Model, state: State, page: &str, goal: Option<usize>, held: &GoalProgress) -> Element {
-    let id = goal.map_or_else(|| "no-goal".to_string(), |goal| model.items[goal].qid.clone());
+/// A goal, or, for none, the use cases of no goal: its sign, its chip and its name, a bar of a segment per use case that counts, its own and
+/// those of the goals that refine it, full when it is implemented and half when partly, and its count; under it, those goals, then its own
+/// use cases. `within` is the goals it is under, as [`use_case_rows`] has it.
+fn goal_rows(model: &Model, state: State, page: &str, within: &str, depth: usize, goal: Option<usize>, held: &GoalProgress) -> Element {
+    let id = format!("{within}{}", goal.map_or("no-goal", |goal| model.items[goal].qid.as_str()));
     let name = goal.map_or("Use cases of no goal", |goal| model.items[goal].name.as_deref().unwrap_or_default());
     let status = goal.and_then(|goal| model.items[goal].status()).filter(|&status| status != "approved").unwrap_or_default();
     let (count, counts) = goal_tally(held);
     let segments: Vec<(&str, String)> = held
-        .use_cases
+        .counted
         .iter()
         .map(|use_case| {
             let (item, progress) = (&model.items[*use_case], model.use_cases[use_case].progress);
@@ -257,18 +275,21 @@ fn goal_rows(model: &Model, state: State, page: &str, goal: Option<usize>, held:
         span { class: if counts { "tally" } else { "tally none" }, "{count}" }
     };
     let all: Vec<usize> = held.use_cases.iter().chain(&held.aside).copied().collect();
-    let under = (!all.is_empty()).then(|| {
+    // Not one that it is under itself, as goals in a circle would never end
+    let sub_goals: Vec<usize> = held.sub_goals.iter().copied().filter(|&sub| !id.split('/').any(|over| over == model.items[sub].qid)).collect();
+    let under = (!all.is_empty() || !sub_goals.is_empty()).then(|| {
         rsx! {
-            for &use_case in all.iter() { {use_case_rows(model, state, page, &format!("{id}/"), 1, use_case)} }
+            for &sub in sub_goals.iter() { {goal_rows(model, state, page, &format!("{id}/"), depth + 1, Some(sub), &model.goals[&sub])} }
+            for &use_case in all.iter() { {use_case_rows(model, state, page, &format!("{id}/"), depth + 1, use_case, held.through.get(&use_case).copied())} }
         }
     });
-    node(state, page, &id, "goal", 0, cells, under)
+    node(state, page, &id, "goal", depth, cells, under)
 }
 
 /// A use case: its sign, its chip, the sign of what it contradicts in its sources, and its name, what is of note, its status when it is not approved, that it is a Journey, how many of its
 /// Scenarios are verified, and how many of its paths have none, and its count; under it, its Scenarios. `within` is the goal it is under,
-/// as one of two goals is a row under each.
-fn use_case_rows(model: &Model, state: State, page: &str, within: &str, depth: usize, use_case: usize) -> Element {
+/// as one of two goals is a row under each, and `through` the requirement by which it is of that goal, when it does not name it itself.
+fn use_case_rows(model: &Model, state: State, page: &str, within: &str, depth: usize, use_case: usize, through: Option<usize>) -> Element {
     let item = &model.items[use_case];
     let measured = &model.use_cases[&use_case];
     let counted = model.is_counted(use_case);
@@ -281,6 +302,9 @@ fn use_case_rows(model: &Model, state: State, page: &str, within: &str, depth: u
     }
     if item.journey {
         notes.push("journey".to_string());
+    }
+    if let Some(through) = through {
+        notes.push(format!("through {}", model.items[through].qid));
     }
     let checked = measured.checks.iter().any(|check| check.scenario.is_some());
     if counted && measured.verified > 0 && measured.progress != Progress::Verified {

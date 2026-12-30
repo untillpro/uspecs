@@ -12,7 +12,7 @@ from .format import FIX_COMMAND, LIBRARY_ORIGINS, LIBRARY_QUALIFIER, index_name
 from .library import CODE_SPAN
 from .md import LABEL, Bullet, Doc, item_head, parse_doc, prose
 from .project import FIELD, Project
-from .questions import is_linked, questions_in
+from .questions import is_linked, questions_in, source_faults
 
 # A link to an origin of the Library, alone, as an owner is written
 OWNER_LINK: re.Pattern[str] = re.compile(rf"\[{LIBRARY_QUALIFIER}/([^\]/]+)\]")
@@ -168,8 +168,8 @@ class Owners:
                 taken.setdefault(label, line)
 
     def check_marks(self) -> None:
-        """Each open question of the file of the project and of those of its subsystems names an owner of it, and has its kind and severity; a
-        `// TODO` of before 0.35 is an error; the owner of an issue, who fixes it, is a Stakeholder of the Library."""
+        """Each open question of the file of the project and of those of its subsystems names an owner of it, and has its kind and severity; the
+        sources of a decision are links to files at a commit, to parts of the project, or to what its file defines; a `// TODO` of before 0.35 is an error; the owner of an issue, who fixes it, is a Stakeholder of the Library."""
         owners: set[str] = {entry.id for entry in self.part_owners if entry.id} | ({self.owner} if self.owner else set())
         written: Bullet | None = self.project.main.bullets.get("owner")
         for part in self.project.parts:
@@ -181,6 +181,8 @@ class Owners:
             # The open questions of the project, since 0.35, name an owner of it, and have their kind and severity
             for question in questions_in(part.doc.lines, 1):
                 if question.decided:
+                    for fault in source_faults(question, lambda label: label in self.parts or label in part.doc.defs):
+                        self.error(part.file, question.line, "BR-3", f"the decision {question.id} of the project {fault}")
                     continue
                 link = OWNER_LINK.fullmatch(f"[{question.owner}]" if question.owner else "")
                 if link is None or link.group(1) not in owners:

@@ -13,6 +13,7 @@ use crate::relations::Reference;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Kind {
     Stakeholder,
+    TargetGroup,
     ExternalSpec,
     Origin,
     ProductGoal,
@@ -45,6 +46,7 @@ impl Kind {
     pub fn name(self) -> &'static str {
         match self {
             Kind::Stakeholder => "Stakeholder",
+            Kind::TargetGroup => "TargetGroup",
             Kind::ExternalSpec => "ExternalSpec",
             Kind::Origin => "Origin",
             Kind::ProductGoal => "ProductGoal",
@@ -101,6 +103,7 @@ impl Kind {
                 | Kind::Knowledge
                 | Kind::Scenario
                 | Kind::Stakeholder
+                | Kind::TargetGroup
                 | Kind::ExternalSpec
                 | Kind::Origin
                 | Kind::UCRequirement
@@ -285,7 +288,7 @@ pub struct Product {
 }
 
 /// The version of the specification format that this parser reads, `specshub`, as the uspecs-specshub skill writes it.
-pub const SPECSHUB: &str = "0.35";
+pub const SPECSHUB: &str = "0.36";
 
 /// The index of every folder of a specification since 0.21, and before it, which the checker renames; both are read.
 pub const INDEX: &str = "_index.md";
@@ -462,7 +465,7 @@ pub struct Model {
     pub links_in: Vec<Vec<usize>>,
     /// Per Entity, its states.
     pub states: HashMap<usize, Vec<StateRow>>,
-    /// Per element of a model that is a part of another one, that one (Item-BR-3); and per Entity, the entities that its fields link.
+    /// Per element of a model that is a part of another one, that one, and per goal that refines another one, that one (Item-BR-3); and per Entity, the entities that its fields link.
     pub under: HashMap<usize, usize>,
     pub references: HashMap<usize, Vec<Reference>>,
     /// Per use case, and per goal, how far it is, worked out from the flags of its Scenarios.

@@ -2,6 +2,19 @@
 
 The versions of the specification format, `specshub`, that the skill writes, the newest first, each with what a specification has to do. The minor is raised for a new form that no specification breaks, the major for a change that makes specifications fail, once the format is at 1.0; before it, `0.x` raises the minor for both, and makes no promise.
 
+## 0.36
+
+- The glossary has a section Goals: Output, outcome, and impact; Goal origin; Target group; Goal; Refinement; Derivation; and Non-goal. The guide [Goals](guides/goals.md) says how goals are written and reviewed, and the industry's definitions are in `_suppl/industry/goals-outcomes-2026.md`
+- A ProductGoal says what changes for people or for the business, never what the product does or has, which is a requirement, ProductGoal-BR-1; it can be measured, BR-2; and it says "the product", and names no part of it and no solution, BR-3; checked by the agent. Goals that list features are reworded when they are next worked on, a feature a ProductRequirement under the goal that it serves; a goal reworded keeps its ID
+- A ProductGoal may be refined by narrower ones, its sub-goals, each of which names it as an upstream, with no cycle, TraceableItem-BR-3; an outcome is never refined by an impact, ProductGoal-BR-4, checked by the agent. Allowed, never required. The progress of a goal counts its sub-goals, and the use cases that reach it through a requirement; the overview shows the goals as a tree
+- An origin may be a TargetGroup, `- type: TargetGroup`, a group of people that the product is for, described without the product, TargetGroup-BR-1; the goals, the requirements, and the non-goals that it wants name it as an upstream. A goal that names only the document where it is written stays valid: who wants it is named once it is known, never guessed
+- A use case reaches a goal, UseCase-BR-20: it names one, as before, or a ProductRequirement that has one upstream of it, the output that it delivers with other use cases; no requirement is written only to stand between a use case and its goal
+- The `description` of an upstream says why the link holds, only when that is not obvious, and always when an item serves two goals
+- An approved item has no open question, SpecificationItem-BR-12, an error from now on, where it was a `todo:`; so nothing is built from an item with an open question, whatever its severity. The severity says which questions are answered first, no longer whether the item can be built
+- An answer that an agent took from the sources is marked: `- decided_by: agent` in place of a Stakeholder, and `- derived_from:`, a list of its sources, each a link to a file at a commit, or to an item of the specification, required with `agent`, and allowed with a Stakeholder, BR-3, checked by the tool; a person who confirms it replaces `agent`
+- Each open question has its `kind`, BR-23, an error from now on, where one from a mark of before 0.32 was a `todo:`
+- Run `uspecs.py fix` on the root of the hub: it raises the version. Then settle each open question of an approved item, as the errors of SpecificationItem-BR-12 list them: from the code, when the item is implemented, or from another source, as a decision of `agent`; by asking a person; or set the item back to `proposed`, with those that rest on it. Give a kind to each question that has none
+
 ## 0.35
 
 - An open question is a GitHub alert in its item, no longer a `// TODO` mark, BR-1: `> [!CAUTION]` or `> [!WARNING]`, then `> **Q-12**: question?`, then its fields, a list, `owner`, `kind`, `severity`, `quote`, `problem`, and `proposed`, optional, BR-23, checked by the tool, partly; it stands at the top level of the file, after the section it is about, as GitHub draws no alert in a list

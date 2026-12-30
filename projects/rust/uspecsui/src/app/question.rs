@@ -35,24 +35,34 @@ fn quote_parts(quote: &str) -> (&str, &str) {
 
 /// An open question or a decision, its texts drawn by `text`, with their links: its head, its ID, its severity, its kind, and who answers
 /// it, or, for a decision, Decided, who, and when; its question; then its quotes, its problem, the readings of an ambiguity, and its
-/// proposed answer, or the decision. `focused` marks the one picked in the panel, `todo-focus`, which the panel scrolls to.
+/// proposed answer, or the decision and its sources, Decided by agent when an agent took it from them. `focused` marks the one picked in the panel, `todo-focus`, which the panel scrolls to.
 pub(super) fn question_box(question: &Question, key: &str, focused: bool, text: &dyn Fn(&str) -> Element) -> Element {
     let id = question.id_or_empty().to_string();
     let class = format!("sh-question {}{}", question_tone(question), if focused { " focus" } else { "" });
     let anchor = if focused { "todo-focus" } else { "" };
     if question.decided() {
         let (by, on, decision) = (question.field("decided_by").unwrap_or_default(), question.field("decided_on").unwrap_or_default(), question.field("decision").unwrap_or_default());
+        let sources = question.sources();
         return rsx! {
             div { key: "{key}", class: "{class}", id: "{anchor}",
                 div { class: "q-head",
                     {alert_icon(question)}
                     span { class: "q-id", "{id}" }
                     span { class: "q-word", "Decided" }
-                    if !by.is_empty() { span { "by " {text(by)} } }
+                    if question.by_agent() { span { class: "q-agent", "by agent" } }
+                    else if !by.is_empty() { span { "by " {text(by)} } }
                     if !on.is_empty() { span { "on {on}" } }
                 }
                 p { class: "q-question", {text(&question.text)} }
                 if !decision.is_empty() { p { class: "q-decision", {text(decision)} } }
+                if !sources.is_empty() {
+                    p { class: "q-sources", span { class: "q-label", "Derived from" } }
+                    ul {
+                        for (at, source) in sources.iter().enumerate() {
+                            li { key: "{at}", {text(source)} }
+                        }
+                    }
+                }
             }
         };
     }

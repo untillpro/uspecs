@@ -62,7 +62,7 @@ const PREFIXED: [(&str, &[(&str, Kind)]); 3] = [
 ];
 /// The folders of the root whose items say their kind in `- type:`.
 const TYPED: [(&str, Kind, &[Kind]); 2] =
-    [("origins", Kind::Origin, &[Kind::Stakeholder, Kind::ExternalSpec]), ("actors", Kind::Actor, &[Kind::Role, Kind::RoleGroup, Kind::ExternalSystem])];
+    [("origins", Kind::Origin, &[Kind::Stakeholder, Kind::TargetGroup, Kind::ExternalSpec]), ("actors", Kind::Actor, &[Kind::Role, Kind::RoleGroup, Kind::ExternalSystem])];
 
 /// Reads a specification, again and again: each load reads only the files whose time or size changed since the one before.
 pub struct Loader {

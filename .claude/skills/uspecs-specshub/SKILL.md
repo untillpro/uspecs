@@ -2,7 +2,7 @@
 name: uspecs-specshub
 description: Edit and apply specifications written in SpecsHub, a typed language for the specifications of products and of the software projects that implement them -- typed items in a fixed folder format, which a checker verifies. Use it when someone wants to create, change, check, read, or apply the specification of a product or of a software project, and always before changing, building, running, testing, debugging, or reviewing the code of a software project that has one, in specs/projects/, as its code rules and its commands are binding.
 metadata:
-  specshub: "0.35"
+  specshub: "0.36"
 ---
 
 # SpecsHub
@@ -31,6 +31,7 @@ Find your work in this list, and read its guide before anything else; work of tw
   - Make one from an existing PRD: [Transform](guides/transform.md)
   - Make one from several sources, or from a codebase: [Sources](guides/sources.md)
   - Add or change its items, or convert more of its sources: [Change](guides/change.md)
+  - Write or review its goals: [Goals](guides/goals.md), with Create or Change
   - Design how a channel works, its interaction contexts, and its design systems: [Design](guides/design.md)
   - Check it: [Check](guides/check.md)
   - Close its open questions: [Open questions](guides/open-questions.md)
@@ -48,7 +49,7 @@ Once the guide is read, look up what the task needs, when it needs it; never the
   uv run {skill}/scripts/uspecs.py metamodel UseCase BusinessRule
   ```
 
-  The kinds: ProductSpecification, Stakeholder, ExternalSpec, ProductGoal, ProductNonGoal, Role, RoleGroup, ExternalSystem, Channel, Variation, Context, ModelElement, UseCase, BusinessRule, ProductRequirement, AccessRule, Knowledge, Scenario, Feature, Coverage, for `.coverage.md`, Glossary and Term, for `glossary.md`; for the design, ProductDesign, UIChannelDesign, HTMLDesignSystem, HTMLComponent, and HTMLInteractionContext, the concrete classes, with ChannelDesign and InteractionDesignSystem, which show their abstract bases; and for the hub, SpecificationsHub, Deliverable, ProductDeliverables, ProjectSpecification, Subsystem, Issue, LibrarySpecification, RuleSet, ProductSpecRule, ProjectSpecRule, and CodeRule
+  The kinds: ProductSpecification, Stakeholder, TargetGroup, ExternalSpec, ProductGoal, ProductNonGoal, Role, RoleGroup, ExternalSystem, Channel, Variation, Context, ModelElement, UseCase, BusinessRule, ProductRequirement, AccessRule, Knowledge, Scenario, Feature, Coverage, for `.coverage.md`, Glossary and Term, for `glossary.md`; for the design, ProductDesign, UIChannelDesign, HTMLDesignSystem, HTMLComponent, and HTMLInteractionContext, the concrete classes, with ChannelDesign and InteractionDesignSystem, which show their abstract bases; and for the hub, SpecificationsHub, Deliverable, ProductDeliverables, ProjectSpecification, Subsystem, Issue, LibrarySpecification, RuleSet, ProductSpecRule, ProjectSpecRule, and CodeRule
 - For a rule of the skill in full, to explain it, or to see why an item fails it: its words, its Datalog, the facts that it reads, and the predicates that it calls:
 
   ```bash
@@ -86,7 +87,7 @@ uv run {skill}/scripts/uspecs.py fix <folder-of-the-specification>
 
 - It first writes the link definitions at the end of every Markdown file, the `## Contents` and `## Items` of each _index.md that has them, and the sentence of the skill after the title of the _index.md of a folder of a fixed type that says nothing of what it holds, then the files of the [design](format/design.md#design) that it writes, `tokens.css`, the bundles of each design system from the parts of its components, `components.css` and `components.js`, and the pages of the anatomy, then the [overview](format/product.md#overview), `.overview.md`; without it, the checker only reports them when they are not up to date; what a rule, the docs, or a message call written *by the checker*, or *as the checker writes it*, this command writes, and this is the one place of the skill that names it
 - `uspecs.py approve <path> [ID...]` first sets every proposed item with no open question under the path to `approved`, the path a hub, a product, a folder of one, a project, the Library, or a rule set, the rules of the rule sets under it too, or those of the IDs alone, e.g. `UC-3` or `security/CR-1`, then fixes the hub or the product that holds the path as the command above does; it approves a Scenario as any other item, in its tag; it keeps proposed, and says why, an item that references one it keeps, as [SpecificationItem-BR-13](metamodel/SpecificationItem.md#specificationitem-br-13-it-references-no-item-less-decided-than-itself) says, so a Scenario with its use case; what it approves with no VerificationCase downstream yet, the checker lists as a `todo:` ([BR-5](rules/BR-5.md)); an ID that names nothing under the path, or more than one thing, e.g. `CR-1` of two rule sets, is an error, and nothing is approved; run it only on what the person says is agreed, e.g. the rules of a rule set once they are reviewed, or a hub whose product is as a converted specification says
-- Each line starts with `error:` or `todo:`, then the file and the line; an `error:` line then names the rule it breaks, with the prefix of the skill, e.g. `uspecs-specshub/ActionStep-BR-2`; `todo:` lines count the open questions per item, then name what is approved and has one, for now ([SpecificationItem-BR-12](metamodel/SpecificationItem.md#specificationitem-br-12-an-approved-item-has-no-open-question)), say which question has no quote or no problem yet ([BR-23](rules/BR-23.md)), or no VerificationCase yet ([BR-5](rules/BR-5.md)), and are not errors
+- Each line starts with `error:` or `todo:`, then the file and the line; an `error:` line then names the rule it breaks, with the prefix of the skill, e.g. `uspecs-specshub/ActionStep-BR-2`; `todo:` lines count the open questions per item, say which question has no quote or no problem yet ([BR-23](rules/BR-23.md)), or no VerificationCase yet ([BR-5](rules/BR-5.md)), and are not errors
 - An `error:` line that says `uspecs.py crashed here` is a fault of the checker, not of the specification: what it was checking there, and what depends on it, is not checked, the rest is, and the error of Python is on stderr; change nothing in the specification for it, and tell the person; one that says that a file is no text in UTF-8, or that the system refused something, says what to put right, outside the checker
 - The exit code is 0 without errors, 1 with errors, and 2 when the folder cannot be read
 - It checks the rules with `checked_by: tool`, and a part of those with `tool, partly`; the rest are yours, see [Check](guides/check.md)

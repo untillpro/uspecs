@@ -3,7 +3,7 @@
 The analyst stars an item, or a group, to keep it at hand.
 
 - upstreams:
-  - [G-3]
+  - [R-10]
   - [USPECSUI]
     - part: README.md, Stars
 - status: approved
@@ -28,7 +28,7 @@ The analyst stars an item, or a group, to keep it at hand.
 
 - ending: success
 
-[G-3]: ../../../goals/G-3.md
+[R-10]: ../../../normative/R-10.md
 [USPECSUI]: ../../../origins/USPECSUI.md
 [`Analyst`]: ../../../actors/Analyst.md
 [`Window`]: ../../../channels/Window.md

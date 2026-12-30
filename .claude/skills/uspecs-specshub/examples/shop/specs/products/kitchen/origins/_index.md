@@ -1,6 +1,6 @@
 # Origins
 
-Who or what the items of the product come from, its Stakeholders and ExternalSpecs.
+Who or what the items of the product come from, its Stakeholders, TargetGroups, and ExternalSpecs.
 
 ## Items
 

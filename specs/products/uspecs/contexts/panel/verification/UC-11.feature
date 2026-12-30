@@ -46,3 +46,10 @@ Feature: Go through the open questions, the format errors, and the code issues
     When the analyst opens Code issues
     Then the panel lists I-2, in the colour of a caution, then I-1, each line Where ordering-backend first, then its ID, with what is wrong, who fixes it, what it leads to, and what fixes it, and says 2 of 2
     And a click on the line of I-1 opens the page of ordering-backend
+
+  @SC-141 @approved @implemented @UC-11-1a
+  Scenario: An approved use case with an open question is a format error
+    Given the approved use case shop:UC-3, whose path 1a holds the open question Q-3
+    When the analyst opens Format errors
+    Then the panel lists the line of UC-3, with the rule SpecificationItem-BR-12, and says that an approved item has no open question, and that UC-3 has 1
+    And once Q-3 is decided, the panel lists it no more

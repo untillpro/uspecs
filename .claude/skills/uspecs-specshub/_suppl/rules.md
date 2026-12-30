@@ -31,7 +31,8 @@ The terms are in [metamodel/README.md](../metamodel/README.md) and [glossary.md]
   - Ours: a ProductGoal derives use cases and Normative items; a BusinessRule derives the Normative items that the product decides, a requirement, an AccessRule, or a grant
   - SysML: derive links two requirements only. SysML 1.7 has no element for a goal
 - **Refined by**
-  - Ours: a requirement refined by a narrower requirement
+  - Ours: a requirement refined by a narrower requirement, and a goal by a narrower goal
+  - KAOS: a goal is refined by goals, by asking how, see [Goals, outcomes, and non-goals](industry/goals-outcomes-2026.md)
   - SysML: a model element, often a use case, refines a requirement; a narrower requirement is a sub-requirement by containment, or a derived one
 - **Applies at**
   - Ours: says where a BusinessRule or a Requirement holds in the behaviour: a use case, a path, or an action step

@@ -76,11 +76,11 @@ An Origin sources an item that rests on it: a Stakeholder who asked for it or st
 
 ### Derives
 
-An item derives the items that are there for it, which name it as an upstream: a ProductGoal the use cases and the Normative items that serve it, and a BusinessRule the items of [ProductNormative](#productnormative) that enforce it, e.g. the entity grant that enforces "Only a manager voids a paid bill". What a goal derives [reaches](#reaches-a-goal) it, and so does what follows from that, at any distance.
+An item derives the items that are there for it, which name it as an upstream: a ProductGoal the use cases and the Normative items that serve it, see [Derivation](#derivation), and a BusinessRule the items of [ProductNormative](#productnormative) that enforce it, e.g. the entity grant that enforces "Only a manager voids a paid bill". What a goal derives [reaches](#reaches-a-goal) it, and so does what follows from that, at any distance.
 
 ### Refined by
 
-A ProductRequirement is refined by a narrower requirement, a ProductRequirement or a UCRequirement, which states a part of it more precisely and names it as an upstream. A refinement reaches the goal that its requirement reaches.
+A ProductRequirement is refined by a narrower requirement, a ProductRequirement or a UCRequirement, which states a part of it more precisely and names it as an upstream; and a ProductGoal by a narrower ProductGoal, its sub-goal, see [Refinement](#refinement). A refinement of a requirement reaches the goal that its requirement reaches, and what reaches a sub-goal reaches the goal over it.
 
 ### Applies at
 
@@ -108,7 +108,7 @@ The parts of a use case that a VerificationCase verifies: its paths and their st
 
 ### Reaches a goal
 
-An item reaches a ProductGoal when one is upstream of it at any distance, e.g. the goal of the rule that it derives from, or when an item that reaches one [uses](#uses) it; a requirement reaches the goal of the requirement that it refines, a path, a step, and a UCRequirement that of their use case, and an AccessRule that of its entity grants. Every item of ProductNormative reaches one, whatever its status ([TraceableItem-BR-4](metamodel/TraceableItem.md#traceableitem-br-4-every-item-of-productnormative-reaches-a-goal)); a use case names one itself ([UseCase-BR-20](metamodel/UseCase.md#usecase-br-20-it-names-a-goal)); a BusinessRule may.
+An item reaches a ProductGoal when one is upstream of it at any distance, e.g. the goal of the rule that it derives from, or when an item that reaches one [uses](#uses) it; a requirement reaches the goal of the requirement that it refines, a path, a step, and a UCRequirement that of their use case, and an AccessRule that of its entity grants. Every item of ProductNormative reaches one, whatever its status ([TraceableItem-BR-4](metamodel/TraceableItem.md#traceableitem-br-4-every-item-of-productnormative-reaches-a-goal)); a use case names one itself, or a ProductRequirement that has one upstream of it ([UseCase-BR-20](metamodel/UseCase.md#usecase-br-20-it-reaches-a-goal)); a BusinessRule may.
 
 ### Uses
 
@@ -117,6 +117,105 @@ An item uses each item that it is downstream of by a link, e.g. a use case the r
 ### Business rule or requirement
 
 Both are Normative, and their links are alike: each has a source, may name a goal, applies at behaviours, and may be verified. What they say tells them apart, by one question: would it still hold if the business ran without this product? It would for a BusinessRule, e.g. "A bill is paid only once", which the product enforces and does not decide; it would not for a Requirement, e.g. "The app shows the menu within 2 seconds", a "shall" on the product. A requirement must reach a goal, and must have a VerificationCase once approved, where a rule may; and a rule derives a requirement, never the reverse.
+
+## Goals
+
+What someone wants has two dimensions, which do not depend on each other: what it is, an output, an outcome, or an impact, and who wants it, its [goal origin](#goal-origin). A goal that the product declines is a [non-goal](#non-goal). How to write them: [Goals](guides/goals.md).
+
+### Output, outcome, and impact
+
+- Output: what we build and ship, e.g. a feature, an app, or a pipeline. It is done when it is released, whether or not anyone uses it
+- Outcome: a change in what people do or experience, once they use the output. It is seen only after the release, and other outputs could bring it too
+- Impact: what the outcomes change in the results of an organization, ours or a customer's, e.g. revenue, cost, or risk. It comes last, and depends on more than the product, e.g. on prices and competitors
+
+| Output                    | Outcome                                                                  | Impact                                               |
+| ------------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------- |
+| Guest checkout            | Fewer shoppers drop off at the account step                              | Higher conversion and revenue                        |
+| Onboarding wizard         | New customers set up their first workspace without help from support     | Lower support cost, better retention                 |
+| Split bill on the POS     | Waiters split a bill at the table in seconds                             | Faster table turnover, more covers per evening       |
+| CI build caching          | Developers get feedback on a pull request within 10 minutes              | Shorter lead time, faster delivery                   |
+| Self-serve data export    | People get their data without opening a ticket                           | Lower support cost, no fines for late answers        |
+
+- Which one is it?
+  - Is it finished the day we release it? An output
+  - Can we see it in what people do or experience? An outcome
+  - Is it a change in the results of an organization, e.g. its revenue, costs, or risks? An impact
+- An output may be disguised as an outcome: "Shoppers can check out as guests" only restates the feature; "Shoppers who want no account finish their purchase" is the outcome
+- A number does not make an outcome: "Publish 20 help articles" is an output; "Customers solve a problem without contacting support" is the outcome
+
+### Goal origin
+
+Who wants a goal: a [target group](#target-group), the business, engineering, or an authority, e.g. a lawmaker. It is narrower than an [Origin](metamodel/Origin.md), which is who or what any item comes from. A goal names it as an upstream, a [TargetGroup](metamodel/TargetGroup.md), a [Stakeholder](metamodel/Stakeholder.md) for the business or for engineering, or an [ExternalSpec](metamodel/ExternalSpec.md) of the kind `regulation` for an authority, once it is known; until then the document that states the goal is enough, as who wants it is never guessed.
+
+Each of them can want an outcome or an impact, and an output too, which is then a requirement of that origin:
+
+| Who wants it   | Output                 | Outcome                                                | Impact                                      |
+| -------------- | ---------------------- | ------------------------------------------------------ | ------------------------------------------- |
+| A target group | "An onboarding wizard" | "Set up our first workspace without help from support" | "Less working time lost when a team starts" |
+| The business   | "A referral program"   | "Customers invite other teams"                         | "A lower cost of winning a customer"        |
+| Engineering    | "CI build caching"     | "Feedback on a pull request within 10 minutes"         | "Shorter lead time"                         |
+
+- A goal is told by its origin, e.g. a goal of a target group; there are no kinds of goals
+- A document where a goal is written, e.g. an earlier specification, is no goal origin: it says where the goal is written, not who wants it
+- An authority mostly wants an outcome, e.g. a lawmaker that "People have their personal data deleted when they ask"
+
+### Target group
+
+A group of people that the product is for, described without the product, e.g. "People who buy online"; a [TargetGroup](metamodel/TargetGroup.md).
+
+- It is chosen before the product is designed, and what it wants is there whether or not the product exists
+- What it wants is recorded as it wants it, a feature too: it is evidence, not our decision
+- Its people need not use the product themselves, e.g. a buyer who decides for a whole team
+- The ideal customer profile is the target group of customers that the product fits best, and whose wants come first, e.g. "Online shops with under 50 employees and no IT staff"
+- A user differs: people are users only once there is a product to use, and so does a [Role](metamodel/Role.md), the people who use the product in one way
+
+### Goal
+
+A desired outcome or impact, stated without saying how it is reached.
+
+- Also called a product goal, as it is a goal of a product; its type is [ProductGoal](metamodel/ProductGoal.md)
+- A goal says what should be; a fact about the world, which holds whatever we want, is no goal but [Knowledge](metamodel/Knowledge.md), e.g. "A shopper has an email address"
+- A desired output is no goal: it is a requirement, with the same origin, as it says what the product must have; a use case is our design of how people use it, which serves the same goal and names the requirement
+- When people want a feature, asking why leads to the goal behind it, e.g. from "Guest checkout" to "Shoppers who want no account finish their purchase"
+- Asking why leads to the goals that it [refines](#refinement); asking how leads to the goals that refine it, and finally to what it [derives](#derivation)
+- The test: does it say what changes for people or for the business? If it says what the product does or has, it is a requirement, e.g. "A shopper buys without an account"
+- It can be measured: something tells whether it is reached, and how far, for an outcome what people do or feel, for an impact the results of the organization. It need not have a number from the start, as the problem has to be clear first. E.g. "New customers set up their first workspace in under 10 minutes" can be measured; "A best-in-class checkout" cannot
+- E.g. "Shoppers who want no account finish their purchase" is a goal; "A shop in four languages" is a feature
+
+### Refinement
+
+An item is refined by a narrower item of its kind, which names it as an upstream, see [Refined by](#refined-by):
+
+- A goal by a narrower goal, its sub-goal, which says how it is reached; the goal is the parent of its sub-goal
+- A requirement by a narrower requirement, which states a part of it more precisely, e.g. "The shop shows its prices in the currency of the shopper" by "The shop offers the currencies that its owner has set"
+
+So a goal is refined by goals, a goal [derives](#derivation) requirements, and a requirement is refined by requirements. Of goals:
+
+- An impact is refined by a narrower impact or by an outcome, and an outcome by a narrower outcome; never an outcome by an impact
+- With what an outcome [derives](#derivation), it is the table of [Output, outcome, and impact](#output-outcome-and-impact) read from right to left:
+  - Impact: "More revenue from the online shop"
+    - Refined by an outcome: "More shoppers finish their purchase"
+      - Refined by an outcome: "Fewer shoppers drop off at the account step"
+        - Derives a requirement, the output: "Guest checkout"
+- A sub-goal is a means to its parent, not always a part of it: an outcome is no part of an impact
+- An impact refined by an outcome is a bet, not a deduction: we expect that more finished purchases bring more revenue, and smaller baskets or more returns may spoil it. So both stay goals, each with its measure: the outcome tells early whether the product works, the impact later whether the bet was right
+- A goal can have several parents: "New customers set up their first workspace without help from support" serves both a lower support cost and better retention
+- Allowed, never required: most products need a few goals side by side, and a deep tree invites sorting the goals rather than deciding them
+
+### Derivation
+
+An item derives the items that are there for it, which name it as an upstream, see [Derives](#derives):
+
+- A goal derives the requirements and the use cases that serve it; it is mostly an outcome that derives them, and the requirements are the outputs
+- A business rule derives the requirements that enforce it, e.g. "An order is paid only once" derives "The shop refuses a second payment of an order"
+
+What is derived serves its upstream. A scenario does not: it checks a use case or a requirement, which is verified by it, not derived.
+
+What a person or another system must do so that a goal is reached, e.g. "The staff of the shop keep its prices up to date", is not derived either: the product cannot enforce it, so it is recorded as [Knowledge](metamodel/Knowledge.md), a fact that the product relies on.
+
+### Non-goal
+
+An outcome or an impact that someone could reasonably expect of the product, and that it deliberately does not pursue, e.g. "Payment in instalments" of an online shop. The test: would someone on the team argue for including it? What the product cannot do yet is none, unless someone decided it. Its type is [ProductNonGoal](metamodel/ProductNonGoal.md).
 
 ## Implementation and verification
 
@@ -130,7 +229,7 @@ How far an item is implemented: `implemented`, then `verified`, and `partly` for
 
 ### Implemented
 
-A [Scenario](metamodel/Scenario.md) is implemented when the code it needs is written and its checks pass, and whoever wrote it flags it `@implemented` ([Scenario-BR-8](metamodel/Scenario.md#scenario-br-8-whoever-implements-it-flags-it-implemented-and-quality-assurance-verified)). An item that no Scenario verifies, a requirement on the architecture, a use case with no Scenario, or a screen, writes it itself, `- progress: implemented` ([TraceableItem-BR-5](metamodel/TraceableItem.md#traceableitem-br-5-it-writes-its-progress-only-while-it-is-approved-and-no-scenario-verifies-it)). A use case with Scenarios is when each of its paths has one, and all of them are, and a goal when its use cases are, see `progress` of [UseCase](metamodel/UseCase.md) and [ProductGoal](metamodel/ProductGoal.md).
+A [Scenario](metamodel/Scenario.md) is implemented when the code it needs is written and its checks pass, and whoever wrote it flags it `@implemented` ([Scenario-BR-8](metamodel/Scenario.md#scenario-br-8-whoever-implements-it-flags-it-implemented-and-quality-assurance-verified)). An item that no Scenario verifies, a requirement on the architecture, a use case with no Scenario, or a screen, writes it itself, `- progress: implemented` ([TraceableItem-BR-5](metamodel/TraceableItem.md#traceableitem-br-5-it-writes-its-progress-only-while-it-is-approved-and-no-scenario-verifies-it)). A use case with Scenarios is when each of its paths has one, and all of them are, and a goal when its use cases and its sub-goals are, see `progress` of [UseCase](metamodel/UseCase.md) and [ProductGoal](metamodel/ProductGoal.md).
 
 ### Verified
 
@@ -209,8 +308,8 @@ A [semantic problem](#semantic-problem) that the sources do not settle, asked of
 
 ### Severity
 
-How much an open question holds back its item, or an [issue](metamodel/Issue.md) of a project harms, a `Severity` of the [enum types](metamodel/EnumTypes.md); of an open question: `high`, the item cannot be built until it is answered; `medium`, it can be built on a guess that may have to be redone; `low`, a detail that costs little to change. Its alert shows it: `[!CAUTION]` for `high`, `[!WARNING]` for the others.
+How soon an open question is to be answered, or how much an [issue](metamodel/Issue.md) of a project harms, a `Severity` of the [enum types](metamodel/EnumTypes.md); of an open question: `high`, it is answered first, as its answer may change much of the item, or other items; `medium`, next; `low`, last, a detail. It does not say whether the item can be built: nothing is built from an item with an open question, whatever its severity ([SpecificationItem-BR-12](metamodel/SpecificationItem.md#specificationitem-br-12-an-approved-item-has-no-open-question)). Its alert shows it: `[!CAUTION]` for `high`, `[!WARNING]` for the others.
 
 ### Decision
 
-An open question answered: the text of its item is changed to the answer, and the question becomes a `[!NOTE]` under the same ID, with who decided it, when, and the decision, as the record of them ([BR-3](rules/BR-3.md)). A decision with no question before it gets no record, as the text of the item says it.
+An open question answered: the text of its item is changed to the answer, and the question becomes a `[!NOTE]` under the same ID, with who decided it, when, and the decision, as the record of them ([BR-3](rules/BR-3.md)); one that an agent took from the sources says `agent`, and names them, until a person confirms it. A decision with no question before it gets no record, as the text of the item says it.

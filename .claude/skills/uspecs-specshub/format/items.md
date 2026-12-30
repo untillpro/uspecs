@@ -108,6 +108,7 @@ The form of the `upstreams` field ([Upstream-BR-2](../metamodel/Upstream.md#upst
 
 - `- upstreams:` lists the items upstream as links, e.g. `- upstreams: [G-1], [BR-3]`
 - A `part` names one part of the document, or several, separated by commas, e.g. `part: R-QR-9, R-QR-10, R-QR-11` for the requirements that the steps of one use case state
+- A `description` says why the link holds, only when that is not obvious, and always when the item serves two goals ([Upstream](../metamodel/Upstream.md))
 - An upstream with a `part`, a `description`, or a `contradicts` is a sub-bullet, with its fields below it:
 
 ```markdown

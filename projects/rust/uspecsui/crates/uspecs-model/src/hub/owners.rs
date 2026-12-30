@@ -198,8 +198,9 @@ impl Owners<'_> {
         }
     }
 
-    /// Each open question of the file of the project and of those of its subsystems names an owner of it, and has its kind and severity; a
-    /// `// TODO` of before 0.35 is an error; the owner of an issue, who fixes it, is a Stakeholder of the Library.
+    /// Each open question of the file of the project and of those of its subsystems names an owner of it, and has its kind and severity; the
+    /// sources of a decision are links to files at a commit, to parts of the project, or to what its file defines; a `// TODO` of before
+    /// 0.35 is an error; the owner of an issue, who fixes it, is a Stakeholder of the Library.
     fn check_marks(&self, report: &mut Report) {
         let mut owners: Vec<&str> = self.part_owners.iter().filter_map(|entry| entry.id.as_deref()).chain(self.owner.as_deref()).collect();
         owners.sort_unstable();
@@ -215,8 +216,15 @@ impl Owners<'_> {
                 }
             }
             // The open questions of the project, since 0.35, name an owner of it, and have their kind and severity
-            for question in questions_in(&part.page.doc.lines, 1).iter().filter(|question| !question.decided()) {
+            for question in &questions_in(&part.page.doc.lines, 1) {
                 let id = question.id_or_empty();
+                if question.decided() {
+                    let known = |label: &str| self.parts.iter().any(|(part, _)| part == label) || part.page.defs.iter().any(|(defined, _)| defined == label);
+                    for fault in question.source_faults(known) {
+                        report.error(&part.page.path, question.line, "BR-3", format!("the decision {id} of the project {fault}"));
+                    }
+                    continue;
+                }
                 if !question.owner().and_then(|owner| OWNER_LINK.captures(&format!("[{owner}]")).map(|caps| caps[1].to_string())).is_some_and(|owner| owners.contains(&owner.as_str())) {
                     let whom = if owners.is_empty() { "none yet".to_string() } else { list(owners.iter().map(|owner| format!("[library/{owner}]"))) };
                     let named = question.field("owner").unwrap_or("nobody");

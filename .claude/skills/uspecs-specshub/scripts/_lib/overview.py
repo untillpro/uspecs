@@ -26,6 +26,46 @@ class Overview(Sections):
         """A bullet for an item: its link, then the text when there is one."""
         return f"- {self.link(item)} {text}" if text else f"- {self.link(item)}"
 
+    def goals(self) -> list[str]:
+        """The goals as a tree: each goal that refines none, then its sub-goals under it, a goal of several under each; those on a cycle, an error of
+        TraceableItem-BR-3, at the end."""
+        goals: list[Item] = self.of_kind("ProductGoal")
+        known: set[str] = {goal.qid for goal in goals}
+        over: dict[str, list[str]] = {goal.qid: [upstream.id for upstream in goal.upstreams if upstream.id in known] for goal in goals}
+        lines: list[str] = []
+        shown: set[str] = set()
+
+        def add(goal: Item, above: tuple[str, ...]) -> None:
+            shown.add(goal.qid)
+            lines.append("  " * len(above) + self.line(goal, goal.name))
+            for sub in goals:
+                if goal.qid in over[sub.qid] and sub.qid not in (*above, goal.qid):
+                    add(sub, (*above, goal.qid))
+
+        for goal in goals:
+            if not over[goal.qid]:
+                add(goal, ())
+        lines += [self.line(goal, goal.name) for goal in goals if goal.qid not in shown]
+        return lines
+
+    def goals_of(self, use_case: Item) -> list[str]:
+        """The goals that a use case serves: those that it names, then those that its ProductRequirements reach, through what they derive from or refine."""
+        found: list[str] = []
+        seen: set[str] = set()
+        queue: list[Item] = [use_case]
+        while queue:
+            item: Item = queue.pop(0)
+            for upstream in item.upstreams:
+                source: Item | None = self.by_qid.get(upstream.id)
+                if source is None or source.qid in seen:
+                    continue
+                seen.add(source.qid)
+                if source.kind == "ProductGoal":
+                    found.append(source.id)
+                elif source.kind == "ProductRequirement" or (source.kind == "BusinessRule" and item is not use_case):
+                    queue.append(source)
+        return found
+
     def overview_text(self) -> str:
         """The overview of the specification, with the link definitions at its end."""
         product: Item | None = self.product
@@ -58,7 +98,7 @@ class Overview(Sections):
                     out.extend(["From " + " and ".join(f"[{text}]({path})" for text, path in present) + ".", ""])
             out.extend([*lines, ""])
 
-        section("Goals", [self.line(item, item.name) for item in self.of_kind("ProductGoal")], ("goals", f"goals/{index_name()}"))
+        section("Goals", self.goals(), ("goals", f"goals/{index_name()}"))
         section("Non-goals", [self.line(item, item.name) for item in self.of_kind("ProductNonGoal")], ("non-goals", f"goals/{index_name()}"))
         section("Actors", self.actors_section(), ("actors", f"actors/{index_name()}"))
         channels: list[list[str]] = [[self.link(item), item.description, self.channel_users(item)] for item in self.of_kind("Channel")]
@@ -212,14 +252,13 @@ class Overview(Sections):
             ordered += [use_case for use_case in use_cases if use_case.home_context == context.id]
         rows: list[list[str]] = []
         for use_case in ordered:
-            goals: list[str] = [upstream.id for upstream in use_case.upstreams if (goal := self.by_qid.get(upstream.id)) is not None and goal.kind == "ProductGoal"]
             rows.append(
                 [
                     f"[`{use_case.home_context}`]",
                     self.titled(use_case),
                     field_value(use_case, "primary_actor") or "",
                     field_value(use_case, "channels") or "",
-                    ", ".join(f"[{goal}]" for goal in goals),
+                    ", ".join(f"[{goal}]" for goal in self.goals_of(use_case)),
                     field_value(use_case, STATUS) or "",
                 ]
             )

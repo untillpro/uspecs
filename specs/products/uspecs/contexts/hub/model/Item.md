@@ -42,7 +42,7 @@ Of each kind:
 
 - a Scenario is `Verified` or `Implemented` by its flag, and `Open` with none
 - a use case is `Verified` when each of its paths has a Scenario and every Scenario of it is, `Implemented` when each path has one and every one is `Implemented` or `Verified`, `Partly` when one is flagged but it is not so far, and `Open` when none is
-- a Journey follows likewise from the use cases that its steps name, and a goal from the use cases directly downstream of it, the Journeys among them not counted; one of these that has no progress, as it has no Scenario and writes none, counts as not implemented, so that the goal is `Partly` at most
+- a Journey follows likewise from the use cases that its steps name, and a goal from its use cases and those of the goals that refine it, at any depth, each counted once, the Journeys among them, and those of a goal that is deferred or rejected, not counted; the use cases of a goal are those that name it as an upstream, and those that name a requirement that has it upstream, itself or through other requirements and rules; one of these that has no progress, as it has no Scenario and writes none, counts as not implemented, so that the goal is `Partly` at most
 - an item that is deferred or rejected has no progress, and a Scenario or a use case that is so is not counted; a deferred or a rejected Scenario covers the path that it names all the same
 - a use case that no Scenario names, itself or a part of it, not even a deferred or a rejected one, is `Implemented` or `Verified` as it writes it, for the whole of it
 - any other use case with no Scenario that counts, and a goal of such use cases alone, has no progress, as nobody has said how far it is
@@ -50,7 +50,7 @@ Of each kind:
 
 ### Item-BR-3: Under the element that it is a part of
 
-An element of a model is under the element of the same model that it is a part of, from what its files say already, so that no element is under two.
+An element of a model is under the element of the same model that it is a part of, and a goal under the goal that it refines, from what its files say already, so that none is under two.
 
 - upstreams: [Maxim]
 - status: approved
@@ -60,6 +60,7 @@ Of each type:
 - an entity with an `owner` in its model is under that owner, at any depth, as `OrderLine` under `Order`
 - a value object is under the one element that holds it by a field, as `OrderOption` under `OrderLine`, itself not counted; one that two elements of the product hold, or that an element of another model holds, is a part of neither, and is under none
 - an entity with no owner, and an element of any other type, such as an enum or a lookup, is under none
+- a goal is under the goal that it names as its upstream, at any depth, as `G-1` under `G-7`; the first that it names, of several; and one that names none, under none
 
 [`Product`]: Product.md
 [Item-BR-2]: #item-br-2-how-far-it-is-implemented

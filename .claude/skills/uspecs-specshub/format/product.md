@@ -14,8 +14,9 @@ A product specification is a folder, its root `_index.md` the ProductSpecificati
   .coverage.md           written by the agent: how far the specification covers its sources
   .proposals/            written by the agent: a file per proposal to improve the model, P-1-receipt.md
   origins/
-    _index.md            index: the Stakeholders and the ExternalSpecs, by group
+    _index.md            index: the Stakeholders, the TargetGroups, and the ExternalSpecs, by group
     ProductManagement.md a Stakeholder, `- type: Stakeholder`
+    OnlineShoppers.md    a TargetGroup, `- type: TargetGroup`
     PRD.md               an ExternalSpec, `- type: ExternalSpec`
   goals/
     _index.md            index: the ProductGoals and the ProductNonGoals
@@ -93,14 +94,14 @@ The other files that the checker writes for readers are in a folder `.anatomy/`,
 It holds the sections below. Each item is linked, the heading of each section links to the file it comes from, the first section of a folder opens with the sentence of its index, which defines what the folder holds, e.g. "A channel is a medium that the product provides, …", and a table sorted by context has the context in its first column:
 
 - The fields of the ProductSpecification
-- The goals and non-goals
+- The goals, each with its sub-goals under it, and the non-goals
 - The actors, as `actors/` groups them: those in no group, then a subsection per group of its index, with what it holds, then per subfolder, in the order of its `## Contents`, with the sentence of its index; each with a table of its Roles, with who they are, their needs, their channels, and the use cases they are the primary actor of and act in, and a table of its external systems, with what they are, the channels they call, and the use cases where they serve the product, where Roles use them, and where they call the product; then a diagram of the Roles that specialize another Role, with that Role
 - The channels, as a table of their IDs, descriptions, and the actors of their channel grants
 - The variations, a table each: per variant, the variant it is within, its groups, the actors and the contexts scoped to it, when some are, the items scoped to it, and the extensions that name it, with those it gets from a group or from the variant it is within; then a table of its groups, with their variants, actors, contexts, items, and extensions
 - The contexts, as a table of their responsibility and use cases; the context map, from what each context exposes, in two graphs, with no arrow for the elements of the product: the exposed entities, and the Conformist value types, the candidates for the model of the product ([Model-BR-5](../metamodel/Model.md#model-br-5-it-holds-the-types-that-several-contexts-use-and-none-defines)), each arrow labeled with the two elements that the downstream links in the most files, then `+N` for the rest, and the arrows of mutually dependent contexts in red where the arrow back is in the same graph, and everywhere when no graph has both; for each foundation context, one that more than 4 other contexts link, two diagrams of its own, one per graph, which take its arrows out of the two graphs; to review, the mutually dependent contexts, each direction with the elements it uses and the items that link them ([Context-BR-10](../metamodel/Context.md#context-br-10-a-mutual-dependency-of-two-contexts-is-kept-knowingly-or-dropped)); and the channels that the use cases of each context name
 - The Journeys, as a table of their IDs, names, and the contexts their steps reach, in the order they reach them; then, to review, the use cases that no Journey names, and the channels of none of the use cases that Journeys name
 - The state flow: for each state of an Entity, the use cases whose steps set it, as an outcome, or the rule that gives it, and the use cases whose precondition names it
-- The use cases of each context, as a table of their context, primary actors, channels, goals, and status
+- The use cases of each context, as a table of their context, primary actors, channels, goals, those that they name and those that their requirements reach, and status
 - The business rules at product level, as a table of their sources, the items they apply at, and their status, without the rules of the elements; and the Knowledge, each fact assumed, confirmed, or refuted
 - The domain model, as a table of the ModelElements, those of the product first, by subfolder and group, then those of each context, then by ID, with their type and definition
 - The open questions: a table of every open question, sorted by where its item lives, the Product, the model of the product, the Journeys, then each context, then in the order of the items; with the item, its ID, its severity, the kind of its semantic problem, the Stakeholder who answers, the question, and its proposed answer, if any; then the decisions, with their item, ID, who decided, when, and the decision

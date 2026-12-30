@@ -25,7 +25,7 @@ The prefix of the ID of a TraceableItem says its type:
 
 An item of these types is a [numbered item](../glossary.md#numbered-item): a new one takes its number from `uspecs.py reserve` of the checker, the next of its [series](../glossary.md#series), e.g. `R-POS` for R-POS-1, apart from `R`.
 
-An Origin has its name as its ID, e.g. `ProductManagement`, `GDPR`, and so has a [DesignItem](DesignItem.md), e.g. `Order`, linked by its qualified ID in backticks, e.g. `` [`TableQR/Bill`] ``. A part of a use case has the ID of the use case, `-`, and `main` for the main success scenario, e.g. `UC-12-main`; the label of an extension or of a step, which starts with a digit, or with `*` for an extension that can happen at any step, e.g. `UC-12-2a`, `UC-12-2a1`, `UC-12-*a`; or `R` and a number for a UCRequirement, e.g. `UC-12-R1`. The labels keep Cockburn's lowercase letters. A grant of an AccessRule has the ID of its rule, `-`, and a number, e.g. `AR-1-1`.
+An Origin has its name as its ID, e.g. `ProductManagement`, `OnlineShoppers`, `GDPR`, and so has a [DesignItem](DesignItem.md), e.g. `Order`, linked by its qualified ID in backticks, e.g. `` [`TableQR/Bill`] ``. A part of a use case has the ID of the use case, `-`, and `main` for the main success scenario, e.g. `UC-12-main`; the label of an extension or of a step, which starts with a digit, or with `*` for an extension that can happen at any step, e.g. `UC-12-2a`, `UC-12-2a1`, `UC-12-*a`; or `R` and a number for a UCRequirement, e.g. `UC-12-R1`. The labels keep Cockburn's lowercase letters. A grant of an AccessRule has the ID of its rule, `-`, and a number, e.g. `AR-1-1`.
 
 ## Tracing
 
@@ -35,6 +35,7 @@ The links allowed: an arrow goes from the type of an upstream to the type of the
 graph TD
   subgraph Origin
     Stakeholder
+    TargetGroup
     ExternalSpec
   end
 
@@ -92,6 +93,7 @@ graph TD
   Origin -->|sources| UseCase
   Origin -->|sources| DesignItem
 
+  ProductGoal -->|refined by| ProductGoal
   ProductGoal -->|derives| Normative
   ProductGoal -->|derives| UseCase
   BusinessRule -->|derives| ProductNormative
@@ -185,7 +187,7 @@ why("TraceableItem-BR-3", X, "its links lead back to it through {}", Y) :- link(
 ```
 
 - checked_by: tool
-- violation: R-1 refined by R-2, and R-2 refined by R-1
+- violation: R-1 refined by R-2, and R-2 refined by R-1; G-1 refined by G-2, and G-2 refined by G-1
 - fix: keep the link in one direction only
 
 ### TraceableItem-BR-4: Every item of ProductNormative reaches a goal

@@ -94,7 +94,7 @@ classDiagram
 - [ModelElement](../metamodel/ModelElement.md): A term of the language of a context, or of the Model of the product: what use cases act on.
 - [DesignItem](../metamodel/DesignItem.md): An item of the design of the product, which says how one of its channels works, apart from what the product does: an InteractionContext, or an InteractionDesignComponent, each of the concrete class that the design system of its channel tells, e.g. an HTMLInteractionContext and an HTMLComponent.
 - [Goal](../metamodel/Goal.md): What the product is for, or is not for: a ProductGoal or a ProductNonGoal.
-- [Origin](../metamodel/Origin.md): Who or what a TraceableItem comes from: a Stakeholder or an ExternalSpec.
+- [Origin](../metamodel/Origin.md): Who or what a TraceableItem comes from: a Stakeholder, a TargetGroup, or an ExternalSpec.
 - [Requirement](../metamodel/Requirement.md): A "shall" statement, narrower than Wiegers' usage, functional or non-functional: what the product does or is, its architecture and its UI and UX included, as Wiegers, the RUP, Larman, and arc42 count a constraint among the requirements.
 - [Step](../metamodel/Step.md): One line of a path.
 - [VerificationCase](../metamodel/VerificationCase.md): The means of verification that is an item of its own: a Scenario, the method test of ISO 29148 and Wiegers, in Gherkin, which tests behavior and quantified NFRs; its subject is a Context or the ProductSpecification.
@@ -111,6 +111,7 @@ A copy of the graph of [Tracing](../metamodel/TraceableItem.md#tracing), the lin
 graph TD
   subgraph Origin
     Stakeholder
+    TargetGroup
     ExternalSpec
   end
 
@@ -168,6 +169,7 @@ graph TD
   Origin -->|sources| UseCase
   Origin -->|sources| DesignItem
 
+  ProductGoal -->|refined by| ProductGoal
   ProductGoal -->|derives| Normative
   ProductGoal -->|derives| UseCase
   BusinessRule -->|derives| ProductNormative
@@ -210,6 +212,7 @@ classDiagram
   Goal <|-- ProductNonGoal
   Origin <|-- ExternalSpec
   Origin <|-- Stakeholder
+  Origin <|-- TargetGroup
   Requirement <|-- ProductRequirement
   Requirement <|-- UCRequirement
   Step <|-- ActionStep
@@ -265,11 +268,12 @@ classDiagram
 
 Grouped:
 
-- [Origin](../metamodel/Origin.md): Who or what a TraceableItem comes from: a Stakeholder or an ExternalSpec.
+- [Origin](../metamodel/Origin.md): Who or what a TraceableItem comes from: a Stakeholder, a TargetGroup, or an ExternalSpec.
   - [ExternalSpec](../metamodel/ExternalSpec.md): A source that items rest on, outside the specification, see Sources: a regulation, a standard, the documentation of a vendor, an earlier specification such as PRD 1.0, the help or the design documentation of the product, or a repository of its codebase.
   - [Stakeholder](../metamodel/Stakeholder.md): A person, by their name, or a group, by what it decides, with a say in the product, e.g. `JaneDoe` or `ProductManagement`.
+  - [TargetGroup](../metamodel/TargetGroup.md): A group of people that the product is for, described without the product, e.g. `OnlineShoppers`, "People who buy online", see Target group.
 - [Goal](../metamodel/Goal.md): What the product is for, or is not for: a ProductGoal or a ProductNonGoal.
-  - [ProductGoal](../metamodel/ProductGoal.md): An outcome that the product commits to, e.g. "Guests order and pay without waiting for staff".
+  - [ProductGoal](../metamodel/ProductGoal.md): An outcome or an impact that the product commits to, e.g. "Guests order and pay without waiting for staff", see Goal.
   - [ProductNonGoal](../metamodel/ProductNonGoal.md): What the product does not do, e.g. "No delivery to the guest's home".
 - [Knowledge](../metamodel/Knowledge.md): A fact that the product relies on but does not enforce, confirmed or only assumed, e.g. "The payment provider allows Tap to Pay on an unattended kiosk", or "The kitchen screens of both POS systems report Ready through the API".
 - [Normative](../metamodel/Normative.md): The items that state what the product must do: the BusinessRules, the ProductRequirements and the UCRequirements, the AccessRules with their entity grants, and the channel grants of the channels.

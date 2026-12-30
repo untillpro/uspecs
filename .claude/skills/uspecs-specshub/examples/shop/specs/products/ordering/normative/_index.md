@@ -20,7 +20,7 @@ The requirements are what the product needs from the POS and from the payment pr
 | [R-POS-11] | Requirement | Live open bill                              | approved |
 | [R-POS-12] | Requirement | Payments written back                       | approved |
 | [R-POS-13] | Requirement | Concurrent payments                         | approved |
-| [R-POS-14] | Requirement | Tip in EFT Tips                             | approved |
+| [R-POS-14] | Requirement | Tip in EFT Tips                             | proposed |
 
 ## Architecture: what the product is built on, and what it holds to as a whole
 

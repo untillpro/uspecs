@@ -184,16 +184,17 @@ The goals to create, view, change, and delete the records of one Entity are one 
 - violation: "Add a menu item", "Edit a menu item", and "Delete a menu item", three use cases of one flow
 - fix: "Manage the menu items", its main success scenario the change of an item, and an extension each for adding and deleting one
 
-### UseCase-BR-20: It names a goal
+### UseCase-BR-20: It reaches a goal
 
 ```datalog
-names_goal(U) :- upstream(U, G), type(G, "ProductGoal").
-error("UseCase-BR-20", U) :- type(U, "UseCase"), not names_goal(U).
-why("UseCase-BR-20", U, "it names no ProductGoal as an upstream; name the goal it serves", U) :- error("UseCase-BR-20", U).
+serves_goal(U) :- upstream(U, G), type(G, "ProductGoal").
+serves_goal(U) :- upstream(U, R), type(R, "ProductRequirement"), linked(G, R), type(G, "ProductGoal").
+error("UseCase-BR-20", U) :- type(U, "UseCase"), not serves_goal(U).
+why("UseCase-BR-20", U, "it reaches no ProductGoal; name the goal it serves as an upstream, or a ProductRequirement that has one upstream of it", U) :- error("UseCase-BR-20", U).
 ```
 
-Every use case, a Journey included, names the ProductGoal it serves as an upstream.
+Every use case, a Journey included, names as an upstream the ProductGoal it serves, or a ProductRequirement that has one upstream of it: the output that it delivers with other use cases, e.g. "Guest checkout" of "Pay as a guest" and "Track an order as a guest". A use case that delivers its output alone names the goal itself: no requirement is written only to stand between them, as it would repeat the title of the use case.
 
 - checked_by: tool
 - violation: "Prepare a ticket", with `[ProductManagement]` as its only upstream
-- fix: the goal it serves as an upstream, beside its source
+- fix: the goal it serves, or the requirement it delivers, as an upstream, beside its source

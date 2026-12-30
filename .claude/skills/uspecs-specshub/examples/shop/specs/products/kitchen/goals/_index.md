@@ -1,6 +1,6 @@
 # Goals and non-goals
 
-A goal is an outcome that the product commits to, and a non-goal one that it does not.
+A goal is an outcome or an impact that the product commits to, and a non-goal one that it does not.
 
 ## Items
 

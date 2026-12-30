@@ -14,11 +14,6 @@ PROPOSED: re.Pattern[str] = re.compile(r"\s*\bProposed:\s*")
 WHO: re.Pattern[str] = re.compile(r"\(\[([^\]\[`]+)\]\):?\s*")
 # The kind of its semantic problem, after who answers it, e.g. `gap: `; a word and a colon, a `ProblemKind` or not
 KIND: re.Pattern[str] = re.compile(r"([A-Za-z_-]+):\s*")
-# Whether every `// TODO` must have its kind (BR-23): not yet, while the specifications that exist have marks of before 0.32, with none
-KIND_REQUIRED: bool = False
-# Whether the checker accepts a `// TODO` that has its kind in an approved item, as a `todo:`, in place of the error of SpecificationItem-BR-12:
-# transitional, while the semantic problems of the specifications that exist are found and answered; one with no kind is an error there
-TODO_IN_APPROVED: bool = True
 CONTENTS: str = "Contents"
 # The section of the items of a Grouped folder in no group: `## Items` while it has no group, `## Ungrouped` once it has one
 ITEMS: str = "Items"
@@ -98,7 +93,7 @@ PREFIXES: dict[str, str] = {
     "Knowledge": "KB",
     "Scenario": "SC",
 }
-ORIGINS: frozenset[str] = frozenset({"Stakeholder", "ExternalSpec"})
+ORIGINS: frozenset[str] = frozenset({"Stakeholder", "TargetGroup", "ExternalSpec"})
 # An actor or an origin whose `type` is missing or wrong keeps the abstract kind, so that the links to it still resolve
 TRACEABLE: frozenset[str] = frozenset(PREFIXES) | ORIGINS | {"Origin", "UCRequirement", "EntityGrant", "ChannelGrant", "Path", "ActionStep", "ReferenceStep"}
 ACTORS: frozenset[str] = frozenset({"Role", "RoleGroup", "ExternalSystem"})
@@ -124,7 +119,7 @@ OPERATIONS: dict[str | None, str] = {None: "change", "new": "create", "deleted":
 # The field in which a file says its type, the name of an element of the MetaModel, where its folder does not (BR-24)
 TYPE: str = "type"
 # The folders of the root whose items are of several kinds, told by their `type`: the abstract kind, and its types
-TYPED: dict[str, tuple[str, tuple[str, ...]]] = {"origins": ("Origin", ("Stakeholder", "ExternalSpec")), "actors": ("Actor", ("Role", "RoleGroup", "ExternalSystem"))}
+TYPED: dict[str, tuple[str, tuple[str, ...]]] = {"origins": ("Origin", ("Stakeholder", "TargetGroup", "ExternalSpec")), "actors": ("Actor", ("Role", "RoleGroup", "ExternalSystem"))}
 # The types of a ModelElement, whose fields are those of the element of its type
 ELEMENT_TYPES: tuple[str, ...] = ("Lookup", "EntityGroup", "Entity", "Enum", "SimpleType", "ValueObject")
 # The folders of the root whose items are told by the prefixes of their IDs, of several kinds, or of one, `knowledge/`; `verification/` holds
@@ -144,6 +139,7 @@ TYPE_WORDS: dict[str, str] = {
     "ProductGoal": "Goal",
     "ProductNonGoal": "Non-goal",
     "Stakeholder": "Stakeholder",
+    "TargetGroup": "Target group",
     "ExternalSpec": "Spec",
     "Role": "Role",
     "RoleGroup": "Role group",
@@ -242,6 +238,7 @@ SECTIONS: dict[str, str] = {
     "ProductGoal": "Goals",
     "ProductNonGoal": "Non-goals",
     "Stakeholder": "Stakeholders",
+    "TargetGroup": "Target groups",
     "ExternalSpec": "Specs",
     "Role": "Roles",
     "RoleGroup": "Role groups",
@@ -262,8 +259,8 @@ RENAMED_FIELDS: dict[str, dict[str, str]] = {}
 # The sentence that the checker writes right after the title of the index of a folder of a fixed kind that says nothing of what it holds, from the
 # description of the element (BR-28): a folder of the root by its name, a folder of a context after `context `; a subfolder has none, its author writes it
 DESCRIPTIONS: dict[str, str] = {
-    "origins": "Who or what the items of the product come from, its Stakeholders and ExternalSpecs.",
-    "goals": "A goal is an outcome that the product commits to, and a non-goal one that it does not.",
+    "origins": "Who or what the items of the product come from, its Stakeholders, TargetGroups, and ExternalSpecs.",
+    "goals": "A goal is an outcome or an impact that the product commits to, and a non-goal one that it does not.",
     "actors": "An actor is someone or something that acts in the use cases of the product: a Role, which people play, or an external system.",
     "channels": "A channel is a medium that the product provides, through which a person or another system reaches it, such as an app, a web page, or an API.",
     "variations": "A variation is a dimension along which the product behaves differently, such as the market of a location; its variants are its values, and each item says in which of them it holds.",
@@ -398,6 +395,7 @@ MODEL_MAP: dict[str, tuple[list[str], list[str]]] = {
     "SpecificationsHub": (["SpecificationsHub", "Specification"], ["Root"]),
     "ProductSpecification": (["ProductSpecification"], ["Files"]),
     "Stakeholder": (["Stakeholder"], ["Items"]),
+    "TargetGroup": (["TargetGroup"], ["Items"]),
     "ExternalSpec": (["ExternalSpec", "Upstream"], ["Items"]),
     "ProductGoal": (["ProductGoal", "ProductNonGoal"], ["Items"]),
     "ProductNonGoal": (["ProductNonGoal", "ProductGoal"], ["Items"]),

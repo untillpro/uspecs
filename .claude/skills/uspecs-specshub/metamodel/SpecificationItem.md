@@ -19,7 +19,7 @@ An item of the product specification. It is abstract: every SpecificationItem is
 An ID has the form of its type, and contains no `/`:
 
 - A TraceableItem: the prefix of its type, then one or more segments, all joined by `-` in uppercase kebab-case, see [Prefixes](TraceableItem.md#prefixes); a UCRequirement: the ID of its use case, `-R`, and a number, e.g. `UC-12-R1`
-- A Stakeholder: its name, in PascalCase, e.g. `ProductManagement`; an ExternalSpec: a short name in uppercase kebab-case, e.g. `EU-FIC`
+- A Stakeholder and a TargetGroup: its name, in PascalCase, e.g. `ProductManagement`, `OnlineShoppers`; an ExternalSpec: a short name in uppercase kebab-case, e.g. `EU-FIC`
 - A LanguageItem: PascalCase, e.g. `KioskGuest`, `Kiosk`, `Bill`; but a Context in lowercase kebab-case, since it also names a folder, e.g. `payments`
 - A DesignItem: PascalCase, as a LanguageItem, e.g. `Order`, `ArticleButton`
 
@@ -111,11 +111,13 @@ Every item states its status; there is no default. Only the paths and steps of a
 
 An approved item has no [open question](../glossary.md#open-question); an approved use case has none in its paths either. A decision does not count.
 
-This is transitional: while the [semantic problems](../glossary.md#semantic-problem) of the specifications that exist are found and answered, the checker accepts an open question in an item approved already ([BR-23](../rules/BR-23.md)), so that a problem found in it takes away no approval, and lists it as a `todo:` that says that the item is approved, in place of an error. A new item with an open question is still `proposed`, and `uspecs.py approve` approves no item with one.
+So nothing is built from an item with an open question, whatever its [severity](../glossary.md#severity), as it would be built on a guess: only an approved Scenario is flagged, and what it verifies is approved too ([Scenario-BR-7](Scenario.md#scenario-br-7-it-has-one-flag-at-most-and-only-while-it-is-approved), [SpecificationItem-BR-13](#specificationitem-br-13-it-references-no-item-less-decided-than-itself)). `uspecs.py approve` approves no item with one.
+
+A problem found in an approved item is settled at once: by the code, when the item is implemented, or by another source, a decision of an agent that names it ([BR-3](../rules/BR-3.md)); by a person; or else the item goes back to `proposed`, with its question, and so does each approved item that rests on it.
 
 - checked_by: tool
 - violation: `- status: approved`, given to an item that has the open question `Q-7`
-- fix: answer the question first; a new item is `proposed`, and one approved before its question was added keeps its approval for now
+- fix: Q-7 answered, by a person or from the sources, or the item `proposed` until it is
 
 ### SpecificationItem-BR-13: It references no item less decided than itself
 

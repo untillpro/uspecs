@@ -3,7 +3,7 @@
 Change a specification that exists: add an item, change one, or convert a part of a source that its `.coverage.md` lists as not converted yet.
 
 - Get what you need in a few calls ([What to read](../SKILL.md#what-to-read)): `uspecs.py metamodel` for the kinds of item you write; `uspecs.py find` for the items the change is about; `uspecs.py show` for those items and their neighbours, such as a similar item to follow
-- Write the items as the MetaModel and the format say; give each one its upstream, the source or the Stakeholder it comes from, see [Sources](sources.md); a new item is `status: proposed`, unless the person says otherwise
+- Write the items as the MetaModel and the format say, a goal as [Goals](goals.md) says; give each one its upstream, the source, the Stakeholder, or the TargetGroup it comes from, see [Sources](sources.md); a new item is `status: proposed`, unless the person says otherwise
 - Reserve the numbers of the new numbered items before writing them, see [Reserve IDs](../SKILL.md#reserve-ids); an item that changes keeps its ID
 - For each behaviour added or changed, read the items it links, those that link it, and those that `uspecs.py find` gives for its subject, and compare them with it by [BR-32](../rules/BR-32.md): an item that links another may contradict it
 - What nobody knows yet, and every other [semantic problem](../glossary.md#semantic-problem) that the sources do not settle, becomes an [open question](../glossary.md#open-question) in the item it concerns, with its kind, severity, and evidence, naming who answers it, as the other questions of the specification do ([BR-1](../rules/BR-1.md), [BR-23](../rules/BR-23.md)); never invent a rule or a requirement

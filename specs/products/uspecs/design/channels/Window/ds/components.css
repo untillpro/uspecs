@@ -1765,6 +1765,11 @@ win-open-question[decided] .head,
 win-open-question[decided] .question {
   color: var(--text-muted);
 }
+/* A decision that nobody has confirmed yet stands out in its quiet head */
+win-open-question[decided] .agent {
+  color: var(--question-colour);
+  font-weight: 600;
+}
 win-open-question p,
 win-open-question ul,
 win-open-question blockquote {
@@ -1789,6 +1794,7 @@ win-open-question .more {
   list-style: none;
   color: var(--text-muted);
 }
+win-open-question .sources,
 win-open-question .proposed {
   color: var(--text-muted);
 }

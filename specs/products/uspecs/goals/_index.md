@@ -1,25 +1,41 @@
 # Goals and non-goals
 
-A goal is an outcome that the product commits to, and a non-goal one that it does not.
+A goal is an outcome or an impact that the product commits to, and a non-goal one that it does not.
 
 ## Items
 
-| ID     | Type     | Name                                   | Status   |
-| ------ | -------- | -------------------------------------- | -------- |
-| [G-1]  | Goal     | A specification as its model           | approved |
-| [G-2]  | Goal     | The specification as it is now         | approved |
-| [G-3]  | Goal     | Back where one left off                | approved |
-| [G-4]  | Goal     | Coding agents beside the specification | proposed |
-| [G-5]  | Goal     | At home as in a code editor            | approved |
-| [G-6]  | Goal     | An app that is kept working            | approved |
-| [NG-1] | Non-goal | Writing a specification                | approved |
-| [NG-2] | Non-goal | What GitHub and the overview show      | approved |
+| ID     | Type     | Name                       | Status   |
+| ------ | -------- | -------------------------- | -------- |
+| [G-1]  | Goal     | Reviewable                 | approved |
+| [G-3]  | Goal     | Operable                   | approved |
+| [G-4]  | Goal     | Integrated workflow        | approved |
+| [G-5]  | Goal     | Learnable                  | approved |
+| [G-6]  | Goal     | Observable                 | approved |
+| [G-7]  | Goal     | Trustworthy specification  | approved |
+| [G-8]  | Goal     | Consistent                 | approved |
+| [G-9]  | Goal     | Decided                    | approved |
+| [G-10] | Goal     | Trustworthy agentic coding | approved |
+| [G-11] | Goal     | Conformant                 | approved |
+| [G-12] | Goal     | Tested                     | approved |
+| [G-13] | Goal     | Maintainable               | approved |
+| [G-14] | Goal     | Portable                   | approved |
+| [G-15] | Goal     | Economical                 | approved |
+| [NG-3] | Non-goal | Deciding what to build     | approved |
+| [NG-4] | Non-goal | Being a coding agent       | approved |
 
 [G-1]: G-1.md
-[G-2]: G-2.md
 [G-3]: G-3.md
 [G-4]: G-4.md
 [G-5]: G-5.md
 [G-6]: G-6.md
-[NG-1]: NG-1.md
-[NG-2]: NG-2.md
+[G-7]: G-7.md
+[G-8]: G-8.md
+[G-9]: G-9.md
+[G-10]: G-10.md
+[G-11]: G-11.md
+[G-12]: G-12.md
+[G-13]: G-13.md
+[G-14]: G-14.md
+[G-15]: G-15.md
+[NG-3]: NG-3.md
+[NG-4]: NG-4.md

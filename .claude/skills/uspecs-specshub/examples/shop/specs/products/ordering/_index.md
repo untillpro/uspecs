@@ -1,5 +1,5 @@
 ---
-specshub: "0.35"
+specshub: "0.36"
 ---
 
 # Kiosk & QR Ordering Platform
@@ -17,8 +17,8 @@ Start with the [overview](.overview.md).
 
 - [Overview](.overview.md): the whole specification on one page, written from its files
 - [Glossary](glossary.md): the important terms of the specification that its model does not define, by the context they belong to
-- [Origins](origins/_index.md): who or what the items of the product come from, its Stakeholders and ExternalSpecs
-- [Goals and non-goals](goals/_index.md): A goal is an outcome that the product commits to, and a non-goal one that it does not
+- [Origins](origins/_index.md): who or what the items of the product come from, its Stakeholders, TargetGroups, and ExternalSpecs
+- [Goals and non-goals](goals/_index.md): A goal is an outcome or an impact that the product commits to, and a non-goal one that it does not
 - [Actors](actors/_index.md): an actor is someone or something that acts in the use cases of the product: a Role, which people play, or an external system
 - [Channels](channels/_index.md): A channel is a medium that the product provides, through which a person or another system reaches it, such as an app, a web page, or an API
 - [Variations](variations/_index.md): A variation is a dimension along which the product behaves differently, such as the market of a location; its variants are its values, and each item says in which of them it holds

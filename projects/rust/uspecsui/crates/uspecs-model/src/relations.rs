@@ -1,5 +1,5 @@
 //! How the elements of the models relate, from their owners and the types of their fields: which element each is a part of, and which
-//! entities each entity links.
+//! entities each entity links; and which goal each goal refines.
 
 use std::collections::HashMap;
 
@@ -27,12 +27,13 @@ struct Held {
 
 impl Model {
     /// The elements that an element is under, in the model of its Context or of the product: the one that it is a part of first, then the
-    /// one over that, up to one that is a part of none (Item-BR-3).
+    /// one over that, up to one that is a part of none (Item-BR-3); likewise the goals that a goal refines, the first that it names of several.
     pub fn over(&self, item: usize) -> Vec<usize> {
         std::iter::successors(self.under.get(&item).copied(), |over| self.under.get(over).copied()).collect()
     }
 
-    /// The whole that an element is a part of, the last over it; the item itself when it is a part of none.
+    /// The whole that an element is a part of, or the goal at the top of those that a goal refines, the last over it; the item itself when
+    /// it is a part of none.
     pub fn whole(&self, item: usize) -> usize {
         self.over(item).last().copied().unwrap_or(item)
     }
@@ -46,6 +47,13 @@ impl Model {
             // Owners in a circle, a problem that the checker finds, leave the last of them under none
             if over != element && !self.over(over).contains(&element) {
                 self.under.insert(element, over);
+            }
+        }
+        for goal in (0..self.items.len()).filter(|&item| self.items[item].kind == Kind::ProductGoal) {
+            let refined = self.links_out[goal].iter().map(|&link| &self.links[link]).find(|link| link.upstream && self.items[link.to].kind == Kind::ProductGoal).map(|link| link.to);
+            // Goals in a circle, an error of `uspecs.py`, leave the last of them under none, as owners do
+            if let Some(over) = refined.filter(|&over| over != goal && !self.over(over).contains(&goal)) {
+                self.under.insert(goal, over);
             }
         }
         for &entity in elements.iter().filter(|&&element| self.items[element].is_entity()) {

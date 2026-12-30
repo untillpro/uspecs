@@ -246,9 +246,12 @@ pub(super) fn item_sections(model: &Model, state: State, index: usize) -> Elemen
         };
         sections.push(Section::plain(id, heading, requirements.len(), body));
     }
-    // How far it is implemented: the use cases of a goal, and the Scenarios of a use case, each in place of its rows of Downstream
+    // How far it is implemented: the goals that refine a goal, and its use cases, and the Scenarios of a use case, each in place of its rows of Downstream
     let measured = match item.kind {
-        Kind::ProductGoal => use_cases_section(model, state, index, &page).map(|section| (Kind::UseCase, section)),
+        Kind::ProductGoal => {
+            sections.extend(sub_goals_section(model, state, index, &page));
+            use_cases_section(model, state, index, &page).map(|section| (Kind::UseCase, section))
+        }
         Kind::UseCase => scenarios_section(model, state, index).map(|section| (Kind::Scenario, section)),
         _ => None,
     };
@@ -259,7 +262,7 @@ pub(super) fn item_sections(model: &Model, state: State, index: usize) -> Elemen
     // What it traces to and what traces to it, then what it names and what names it, with no link of Tracing
     let (upstream, names) = link_targets(model, &own);
     let (mut downstream, named_by) = link_sources(model, index, &own);
-    downstream.retain(|(top, _)| Some(model.items[*top].kind) != listed);
+    downstream.retain(|(top, _)| Some(model.items[*top].kind) != listed && !(item.kind == Kind::ProductGoal && model.items[*top].kind == Kind::ProductGoal));
     if !upstream.is_empty() {
         sections.push(Section::plain("sec-upstream", "Upstream", upstream.len(), links_table(model, state, upstream)));
     }

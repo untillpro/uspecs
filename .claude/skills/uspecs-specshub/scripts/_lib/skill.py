@@ -76,7 +76,7 @@ class Rule:
 
 
 def registered_rules(skill: Path) -> set[str]:
-    """The IDs of the rules that uspecs.py checks: those that the calls of `error`, `item_error`, and `item_todo` in the modules of its package name,
+    """The IDs of the rules that uspecs.py checks: those that the calls of `error` and `item_error` in the modules of its package name,
     and those whose `error` the Datalog of the skill derives."""
     result: set[str] = set()
     try:
@@ -86,7 +86,7 @@ def registered_rules(skill: Path) -> set[str]:
     for path in sorted(Path(__file__).parent.glob("*.py")):
         tree: ast.Module = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
-            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in ("error", "item_error", "item_todo"):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in ("error", "item_error"):
                 position: int = 2 if node.func.attr == "error" else 1
                 if len(node.args) > position:
                     for part in ast.walk(node.args[position]):

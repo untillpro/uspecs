@@ -8,8 +8,10 @@ A link from an item to a TraceableItem upstream of it, written in the `upstreams
 | ------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------ |
 | `id`                     | link       | The qualified ID of a TraceableItem upstream                                                                       |
 | `part` (optional)        | sub-bullet | The part of an ExternalSpec, in the numbering of that document, e.g. `Art. 9(1)(c)`, `SC 1.4.3`, `§6.3`, `R-POS-4` |
-| `description` (optional) | sub-bullet | Why the link holds                                                                                                 |
+| `description` (optional) | sub-bullet | Why the link holds, when that is not obvious, see below                                                            |
 | `contradicts` (optional) | sub-bullet | The contradictions of a Normative item with an ExternalSpec, a sub-bullet each: what the source says, then, after `; `, why the item departs from it |
+
+A `description` is written only when the reason of the link is not obvious: when the text of the item does not show how it serves the item upstream, and always when an item serves two goals, as each has a reason of its own, e.g. a requirement "Like the till that the staff know" under "Economical", "what is known needs no design of our own", and under "Learnable", "whoever knows the till has little to learn".
 
 ## Rules
 

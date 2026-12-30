@@ -13,9 +13,9 @@ from .format import (
     ACTORS, ATTRIBUTE, CHANNEL_ACTORS, CHANNEL_GRANTS, CONTENTS, DECIDED, DESIGN, ELEMENT_TYPES,
     EXPOSES, GENERATED, ITEMS, LANGUAGE, LEGACY, LIBRARY_LABEL, LIBRARY_SYSTEMS, LIFECYCLE, LOWER_KEBAB,
     NAME_REQUIRED, ORIGINS, PASCAL, PLAIN_WORD, PREFIXES, RENAMED_FIELDS, STATED, STATUS,
-    TODO_IN_APPROVED, TRACEABLE, TRANSITION, TRANSITIONS_OF, TYPE, UC_PARTS, UPPER_KEBAB, UPSTREAMS,
+    TRACEABLE, TRANSITION, TRANSITIONS_OF, TYPE, UC_PARTS, UPPER_KEBAB, UPSTREAMS,
 )
-from .items import Field, Item, field_value, mark_of
+from .items import Field, Item, field_value
 from .md import LABEL, LINK_LIST, Doc, Section
 from .model import CHANGELOG, DERIVED, ENUMS, FIELDS, MODEL, REQUIRED, SPECSHUB, changes_since, version_key
 
@@ -119,7 +119,7 @@ class Checker(IdentifierChecks):
             return
         elif kind in PREFIXES:
             valid = re.fullmatch(rf"{PREFIXES[kind]}(?:-[A-Z0-9]+)+", item.id) is not None
-        elif kind == "Stakeholder":
+        elif kind in ("Stakeholder", "TargetGroup"):
             valid = PASCAL.fullmatch(item.id) is not None
         elif kind == "ExternalSpec":
             valid = UPPER_KEBAB.fullmatch(item.id) is not None
@@ -245,18 +245,8 @@ class Checker(IdentifierChecks):
             return
         texts: list[str] = [*item.todos, *(text for path in item.paths for text in path.todos)]
         texts += [question.id for question in self.open_questions_of(item)]
-        plain: int = sum(1 for text in texts if not text.startswith("Q-") and mark_of(text).kind is None)
-        if texts and not TODO_IN_APPROVED:
+        if texts:
             self.item_error(item, "SpecificationItem-BR-12", f"an approved item has no open question; {item.qid} has {len(texts)}")
-            return
-        if plain:
-            self.item_error(
-                item, "SpecificationItem-BR-12", f"an approved item has no `// TODO` without the kind of its semantic problem; {item.qid} has {plain}"
-            )
-        if len(texts) > plain:
-            self.item_todo(
-                item, "SpecificationItem-BR-12", f"{item.qid} is approved, and has {len(texts) - plain} open question(s); accepted for now, to be answered"
-            )
 
     def check_deferred(self, item: Item) -> None:
         """Knowledge is never deferred."""

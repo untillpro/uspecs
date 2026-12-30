@@ -223,6 +223,7 @@ pub(in crate::app) fn type_word(kind: Kind) -> Option<&'static str> {
         Kind::ProductGoal => "Goal",
         Kind::ProductNonGoal => "Non-goal",
         Kind::Stakeholder => "Stakeholder",
+        Kind::TargetGroup => "Target group",
         Kind::ExternalSpec => "Spec",
         Kind::Role => "Role",
         Kind::RoleGroup => "Role group",

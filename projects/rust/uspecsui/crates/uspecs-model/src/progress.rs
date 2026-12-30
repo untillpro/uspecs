@@ -3,7 +3,7 @@
 //! Scenario verifies writes it itself, `- progress:`, a use case with no Scenario too, for the whole of it. Nobody marks a goal, and
 //! no code is read.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use crate::md::natural;
 use crate::model::{Kind, Model};
@@ -79,14 +79,23 @@ impl UseCaseProgress {
     }
 }
 
-/// How far a goal is: from the use cases directly downstream of it, those that count first, then those that do not, the Journeys, the
-/// deferred, and the rejected ones; each by its ID.
+/// How far a goal is: from its use cases and those of the goals that refine it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GoalProgress {
     pub progress: Progress,
+    /// How many of `counted` are implemented, verified or not.
     pub done: usize,
+    /// The use cases that count, its own and those of its sub-goals at any depth, each once, by their IDs; not those of a sub-goal that is
+    /// deferred or rejected.
+    pub counted: Vec<usize>,
+    /// Its own use cases, those that name it, or a requirement that has it upstream, by their IDs: those that count, then those that do
+    /// not, the Journeys, the deferred, and the rejected ones.
     pub use_cases: Vec<usize>,
     pub aside: Vec<usize>,
+    /// The requirement that a use case of its own names, where it does not name the goal itself.
+    pub through: HashMap<usize, usize>,
+    /// The goals that refine it, that name it as an upstream, by their IDs.
+    pub sub_goals: Vec<usize>,
 }
 
 impl Model {
@@ -120,7 +129,7 @@ impl Model {
         !matches!(self.items[item].status(), Some("deferred" | "rejected"))
     }
 
-    /// The use cases that are directly downstream of no goal, such as one of a requirement alone, as [`GoalProgress`] has those of one.
+    /// The use cases of no goal, that name none, nor a requirement that has one upstream, as [`GoalProgress`] has those of one.
     pub fn use_cases_of_no_goal(&self) -> GoalProgress {
         let of_goals: Vec<usize> = self.goals.values().flat_map(|goal| goal.use_cases.iter().chain(&goal.aside)).copied().collect();
         self.goal_of(self.use_cases.keys().copied().filter(|use_case| !of_goals.contains(use_case)).collect())
@@ -164,7 +173,38 @@ impl Model {
         use_cases.sort_by_cached_key(|&use_case| natural(&self.items[use_case].qid));
         let (use_cases, aside): (Vec<usize>, Vec<usize>) = use_cases.into_iter().partition(|&use_case| !self.items[use_case].journey && self.is_counted(use_case));
         let parts: Vec<Progress> = use_cases.iter().map(|use_case| self.use_cases[use_case].progress).collect();
-        GoalProgress { progress: Progress::of(&parts), done: parts.iter().filter(|part| part.is_done()).count(), use_cases, aside }
+        let done = parts.iter().filter(|part| part.is_done()).count();
+        GoalProgress { progress: Progress::of(&parts), done, counted: use_cases.clone(), use_cases, aside, through: HashMap::new(), sub_goals: Vec::new() }
+    }
+
+    /// The items directly downstream of one, by an upstream that they name, as they are, e.g. a step, not its use case.
+    fn downstream(&self, item: usize) -> impl Iterator<Item = usize> {
+        self.links_in[item].iter().map(|&link| &self.links[link]).filter(|link| link.upstream).map(|link| link.from)
+    }
+
+    /// The use cases of a goal of its own: those that name it, themselves or in a part, and, each with that requirement, those that name
+    /// themselves a requirement that has the goal upstream, at any distance through the requirements and the rules between.
+    fn own_use_cases(&self, goal: usize) -> GoalProgress {
+        let named: Vec<usize> = self.downstream(goal).map(|from| self.top(from)).filter(|&from| self.items[from].kind == Kind::UseCase).collect();
+        let mut through: HashMap<usize, usize> = HashMap::new();
+        let mut seen = vec![goal];
+        let mut at = 0;
+        while at < seen.len() {
+            for from in self.downstream(seen[at]) {
+                match self.items[from].kind {
+                    Kind::ProductRequirement | Kind::BusinessRule if !seen.contains(&from) => seen.push(from),
+                    Kind::UseCase if self.items[seen[at]].kind == Kind::ProductRequirement && !named.contains(&from) => {
+                        through.entry(from).or_insert(seen[at]);
+                    }
+                    _ => {}
+                }
+            }
+            at += 1;
+        }
+        let mut use_cases: Vec<usize> = named.into_iter().chain(through.keys().copied()).collect();
+        use_cases.sort_unstable();
+        use_cases.dedup();
+        GoalProgress { through, ..self.goal_of(use_cases) }
     }
 
     /// Works out how far every use case and every goal is, once the items are linked.
@@ -182,18 +222,28 @@ impl Model {
             use_cases.insert(journey, UseCaseProgress { progress: Progress::of(&counted), done, verified, total: counted.len(), checks: Vec::new(), through });
         }
         self.use_cases = use_cases;
-        for goal in (0..self.items.len()).filter(|&item| self.items[item].kind == Kind::ProductGoal) {
-            let mut downstream: Vec<usize> = self.links_in[goal]
-                .iter()
-                .map(|&link| &self.links[link])
-                .filter(|link| link.upstream)
-                .map(|link| self.top(link.from))
-                .filter(|&from| self.items[from].kind == Kind::UseCase)
-                .collect();
-            downstream.sort_unstable();
-            downstream.dedup();
-            let measured = self.goal_of(downstream);
-            self.goals.insert(goal, measured);
+        let goals: Vec<usize> = (0..self.items.len()).filter(|&item| self.items[item].kind == Kind::ProductGoal).collect();
+        let mut measured: HashMap<usize, GoalProgress> = goals.iter().map(|&goal| (goal, self.own_use_cases(goal))).collect();
+        for &goal in &goals {
+            let mut sub_goals: Vec<usize> = self.downstream(goal).filter(|&from| self.items[from].kind == Kind::ProductGoal).collect();
+            sub_goals.sort_by_cached_key(|&sub| natural(&self.items[sub].qid));
+            sub_goals.dedup();
+            if let Some(found) = measured.get_mut(&goal) {
+                found.sub_goals = sub_goals;
+            }
+        }
+        // Every goal under each, once, whatever circle they are in, an error of `uspecs.py`
+        for &goal in &goals {
+            let mut under = vec![goal];
+            let mut at = 0;
+            while at < under.len() {
+                let next: Vec<usize> = measured[&under[at]].sub_goals.iter().copied().filter(|&sub| self.is_counted(sub) && !under.contains(&sub)).collect();
+                under.extend(next);
+                at += 1;
+            }
+            let of_all = self.goal_of(under.iter().flat_map(|goal| measured[goal].use_cases.iter().copied()).collect::<BTreeSet<usize>>().into_iter().collect());
+            let own = &measured[&goal];
+            self.goals.insert(goal, GoalProgress { progress: of_all.progress, done: of_all.done, counted: of_all.use_cases, ..own.clone() });
         }
     }
 

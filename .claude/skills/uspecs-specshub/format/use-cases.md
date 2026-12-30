@@ -119,9 +119,10 @@ Scenario: A declined payment can be retried
   > - proposed: by the lines, as the POS knows who served each line
   ```
 
-- Its fields: `owner`, the Stakeholder who answers it, linked as any Stakeholder is; `kind`, the kind of the [semantic problem](../glossary.md#semantic-problem), `contradiction`, `ambiguity`, `vagueness`, or `gap`; `severity`, `high`, `medium`, or `low`, with `[!CAUTION]` for `high` and `[!WARNING]` for the others; `quote`, what the specification says, verbatim, two statements for a contradiction, each with its item, `[BR-4]: "…"`, and a step or a field named first, `step 4a1, "…"`; `problem`, what is wrong with it, the readings of an ambiguity a sub-list of two or more, its last item `…` when more are possible; and `proposed`, the proposed answer, if any ([BR-2](../rules/BR-2.md), [BR-23](../rules/BR-23.md))
+- Its fields: `owner`, the Stakeholder who answers it, linked as any Stakeholder is; `kind`, the kind of the [semantic problem](../glossary.md#semantic-problem), `contradiction`, `ambiguity`, `vagueness`, or `gap`; `severity`, `high`, `medium`, or `low`, which questions are answered first, with `[!CAUTION]` for `high` and `[!WARNING]` for the others; `quote`, what the specification says, verbatim, two statements for a contradiction, each with its item, `[BR-4]: "…"`, and a step or a field named first, `step 4a1, "…"`; `problem`, what is wrong with it, the readings of an ambiguity a sub-list of two or more, its last item `…` when more are possible; and `proposed`, the proposed answer, if any ([BR-2](../rules/BR-2.md), [BR-23](../rules/BR-23.md))
+- An approved item has none, so that nothing is built from an item with an open question, whatever its severity ([SpecificationItem-BR-12](../metamodel/SpecificationItem.md#specificationitem-br-12-an-approved-item-has-no-open-question))
 - A question for someone outside, such as a vendor, is asked through a Stakeholder, `**Q-9**: ask the payment provider: can a payment be retried after a timeout?` ([BR-23](../rules/BR-23.md))
-- Once the question is decided, the answer is written into the text of the item, and the question becomes a decision, `[!NOTE]`, under the same ID, with `decided_by`, `decided_on`, and `decision` in place of its other fields, see [BR-3](../rules/BR-3.md) and [the skill](../guides/open-questions.md):
+- Once the question is decided, the answer is written into the text of the item, and the question becomes a decision, `[!NOTE]`, under the same ID, with `decided_by`, a Stakeholder, or `agent` when an agent took the answer from the sources, `derived_from`, those sources, required with `agent`, `decided_on`, and `decision` in place of its other fields, see [BR-3](../rules/BR-3.md) and [the skill](../guides/open-questions.md):
 
   ```markdown
   > [!NOTE]
@@ -129,4 +130,14 @@ Scenario: A declined payment can be retried
   > - decided_by: [ProductManagement]
   > - decided_on: 2026-12-20
   > - decision: no, only a payment that succeeds, so that the POS holds no payment that failed
+  ```
+
+  ```markdown
+  > [!NOTE]
+  > **Q-6**: for how long is the next order of a table refused?
+  > - decided_by: agent
+  > - derived_from:
+  >   - [app order.py:12](https://github.com/example/app/blob/0123456789abcdef0123456789abcdef01234567/src/order.py#L12)
+  > - decided_on: 2026-12-20
+  > - decision: 10 seconds after the one before
   ```

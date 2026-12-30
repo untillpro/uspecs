@@ -201,7 +201,7 @@ specs/library/
   design-systems/<name>/             the design systems that the products take, each as `design/ds/<name>/` of a product
   origins/                           Origin, what the design systems are read from, and who owns the projects, each `library/<ID>`, as `origins/` of a product has them
     _index.md                        # Origins, and a table of them, written by the checker
-    <ID>.md                          # <ID>: <name>, its type, Stakeholder or ExternalSpec
+    <ID>.md                          # <ID>: <name>, its type, Stakeholder, TargetGroup, or ExternalSpec
 ```
 
 - The rule set `default` of each kind holds for every product or project of that kind with nothing named, `product-spec-rules/default/` for every product, `project-spec-rules/default/` and `code-rules/default/` for every project, and is never named ([LibrarySpecification-BR-4](../metamodel/LibrarySpecification.md#libraryspecification-br-4-the-rule-set-default-holds-for-every-product-or-project-of-its-kind))
