@@ -13,7 +13,7 @@ The versions of the specification format, `specshub`, that the skill writes, the
 - An approved item has no open question, SpecificationItem-BR-12, an error from now on, where it was a `todo:`; so nothing is built from an item with an open question, whatever its severity. The severity says which questions are answered first, no longer whether the item can be built
 - An answer that an agent took from the sources is marked: `- decided_by: agent` in place of a Stakeholder, and `- derived_from:`, a list of its sources, each a link to a file at a commit, or to an item of the specification, required with `agent`, and allowed with a Stakeholder, BR-3, checked by the tool; a person who confirms it replaces `agent`
 - Each open question has its `kind`, BR-23, an error from now on, where one from a mark of before 0.32 was a `todo:`
-- Run `uspecs.py fix` on the root of the hub: it raises the version. Then settle each open question of an approved item, as the errors of SpecificationItem-BR-12 list them: from the code, when the item is implemented, or from another source, as a decision of `agent`; by asking a person; or set the item back to `proposed`, with those that rest on it. Give a kind to each question that has none
+- Run `uspecs.py fix` on the root of the hub: it raises the version. Then settle each open question of an approved item, as the errors of SpecificationItem-BR-12 list them: from the code, when the item is implemented, or from another source, as a decision of `agent`; by asking a person; or set the item back to `proposed`, with those that rest on it, all without `- progress:` and the flags of their Scenarios. Give a kind to each question that has none
 
 ## 0.35
 

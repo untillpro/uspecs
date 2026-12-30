@@ -113,7 +113,7 @@ An approved item has no [open question](../glossary.md#open-question); an approv
 
 So nothing is built from an item with an open question, whatever its [severity](../glossary.md#severity), as it would be built on a guess: only an approved Scenario is flagged, and what it verifies is approved too ([Scenario-BR-7](Scenario.md#scenario-br-7-it-has-one-flag-at-most-and-only-while-it-is-approved), [SpecificationItem-BR-13](#specificationitem-br-13-it-references-no-item-less-decided-than-itself)). `uspecs.py approve` approves no item with one.
 
-A problem found in an approved item is settled at once: by the code, when the item is implemented, or by another source, a decision of an agent that names it ([BR-3](../rules/BR-3.md)); by a person; or else the item goes back to `proposed`, with its question, and so does each approved item that rests on it.
+A problem found in an approved item is settled at once: by the code, when the item is implemented, or by another source, a decision of an agent that names it ([BR-3](../rules/BR-3.md)); by a person; or else the item goes back to `proposed`, with its question, and so does each approved item that rests on it, all without their progress and their flags, which only an approved item has.
 
 - checked_by: tool
 - violation: `- status: approved`, given to an item that has the open question `Q-7`
