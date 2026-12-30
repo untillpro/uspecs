@@ -17,7 +17,7 @@ How to write or review the goals of a product. The terms are in the glossary, se
 - To find the goal of a requirement, ask what it is for: "so that more shoppers finish their purchase"
 - It says "the product", and names no part of it and no solution ([ProductGoal-BR-3](../metamodel/ProductGoal.md#productgoal-br-3-it-says-the-product-and-names-no-part-of-it-and-no-solution))
 - Its name may be a quality, e.g. Learnable; its text says what people gain from it
-- It can be measured ([ProductGoal-BR-2](../metamodel/ProductGoal.md#productgoal-br-2-it-can-be-measured))
+- It can be measured, as one can tell whether it is reached; its text gives a measure only when whoever wants it has one, so ask, or agreed to it, never one invented ([ProductGoal-BR-2](../metamodel/ProductGoal.md#productgoal-br-2-it-can-be-measured))
 - A quality has its standard name and meaning, e.g. of ISO/IEC 25010: learnable, operable
 
 ## The real reason

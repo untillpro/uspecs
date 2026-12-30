@@ -22,11 +22,11 @@ A ProductGoal names an [outcome or an impact](../glossary.md#output-outcome-and-
 
 ### ProductGoal-BR-2: It can be measured
 
-Something tells whether a ProductGoal is reached, and how far: for an outcome what people do or feel, for an impact the results of the organization. Its text says what, and need not have a number.
+A ProductGoal is worded so that one can tell whether it is reached: for an outcome from what people do or feel, for an impact from the results of the organization. Its text gives a measure, e.g. "in under 10 minutes" or "measured by the time to a first order", only when whoever wants the goal has one, or agreed to it; one is never invented.
 
 - checked_by: agent
 - violation: "A best-in-class checkout"
-- fix: "More shoppers finish their purchase", measured by the share of the purchases started that are paid
+- fix: "More shoppers finish their purchase", as one can count the purchases finished; the text needs no measure
 
 ### ProductGoal-BR-3: It says "the product", and names no part of it and no solution
 

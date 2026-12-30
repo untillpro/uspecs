@@ -179,7 +179,7 @@ A desired outcome or impact, stated without saying how it is reached.
 - When people want a feature, asking why leads to the goal behind it, e.g. from "Guest checkout" to "Shoppers who want no account finish their purchase"
 - Asking why leads to the goals that it [refines](#refinement); asking how leads to the goals that refine it, and finally to what it [derives](#derivation)
 - The test: does it say what changes for people or for the business? If it says what the product does or has, it is a requirement, e.g. "A shopper buys without an account"
-- It can be measured: something tells whether it is reached, and how far, for an outcome what people do or feel, for an impact the results of the organization. It need not have a number from the start, as the problem has to be clear first. E.g. "New customers set up their first workspace in under 10 minutes" can be measured; "A best-in-class checkout" cannot
+- It can be measured: one can tell whether it is reached, for an outcome from what people do or feel, for an impact from the results of the organization. Its text gives a measure only when whoever wants it has one, or agreed to it, never one invented: a goal may start without one, as the problem has to be clear first. E.g. "New customers set up their first workspace in under 10 minutes" can be measured; "A best-in-class checkout" cannot
 - E.g. "Shoppers who want no account finish their purchase" is a goal; "A shop in four languages" is a feature
 
 ### Refinement
@@ -200,7 +200,7 @@ So a goal is refined by goals, a goal [derives](#derivation) requirements, and a
       - Refined by an outcome: "Fewer shoppers drop off at the account step"
         - Derives a requirement, the output: "Guest checkout"
 - A sub-goal is a means to its parent, not always a part of it: an outcome is no part of an impact
-- An impact refined by an outcome is a bet, not a deduction: we expect that more finished purchases bring more revenue, and smaller baskets or more returns may spoil it. So both stay goals, each with its measure: the outcome tells early whether the product works, the impact later whether the bet was right
+- An impact refined by an outcome is a bet, not a deduction: we expect that more finished purchases bring more revenue, and smaller baskets or more returns may spoil it. So both stay goals, each of which can be measured: the outcome tells early whether the product works, the impact later whether the bet was right
 - A goal can have several parents: "New customers set up their first workspace without help from support" serves both a lower support cost and better retention
 - Allowed, never required: most products need a few goals side by side, and a deep tree invites sorting the goals rather than deciding them
 
