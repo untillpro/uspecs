@@ -17,7 +17,7 @@ use std::rc::{Rc, Weak};
 use std::time::{Duration, SystemTime};
 
 use dioxus::desktop::wry::http::Response;
-use dioxus::desktop::{Config, DesktopService, LogicalSize, WindowBuilder};
+use dioxus::desktop::{DesktopService, LogicalSize, WindowBuilder};
 use dioxus::prelude::*;
 
 thread_local! {
@@ -44,11 +44,7 @@ pub fn open(root: &Path, page: &str, title: &str) {
     let props = PageWindowProps { opened: key, root: root.to_path_buf(), page, fragment };
     let dom = VirtualDom::new_with_props(PageWindow, props);
     let window = WindowBuilder::new().with_title(format!("{title} · {}", crate::profile::app_name())).with_inner_size(LogicalSize::new(1200.0, 860.0));
-    let config = Config::new()
-        .with_window(window)
-        .with_data_directory(crate::profile::webview_dir())
-        .with_menu(None)
-        .with_custom_protocol("anatomy", move |_webview, request| respond(&served, request.uri().path()));
+    let config = crate::inspect::window_config(window).with_custom_protocol("anatomy", move |_webview, request| respond(&served, request.uri().path()));
     // It tells its own window as it starts
     drop(dioxus::desktop::window().new_window(dom, config));
 }
@@ -98,6 +94,7 @@ const SERVED: &str = "anatomy://localhost";
 #[component]
 fn PageWindow(opened: PathBuf, root: PathBuf, page: String, fragment: String) -> Element {
     use_hook(move || started(opened));
+    crate::inspect::use_f12();
     let mut version = use_signal(|| 0u64);
     use_future(move || {
         let design = root.join("design");
@@ -133,10 +130,16 @@ fn served_page(root: &Path, workspace: &Path, page: &str) -> String {
     product.into_iter().chain(std::iter::once(page.to_string())).collect::<Vec<_>>().join("/")
 }
 
-/// The response to a request under the protocol `anatomy`: the file of the specifications hub that it asks for, or 404.
+/// The response to a request under the protocol `anatomy`: the file of the specifications hub that it asks for, or 404; a page with
+/// `INSPECT` at its end, as its frame hears its own clicks and keys.
 fn respond(root: &Path, uri: &str) -> Response<Cow<'static, [u8]>> {
     let built = match served_file(root, uri) {
-        Some((bytes, kind)) => Response::builder().header("Content-Type", kind).header("Cache-Control", "no-store").body(Cow::Owned(bytes)),
+        Some((mut bytes, kind)) => {
+            if kind.starts_with("text/html") {
+                bytes.extend_from_slice(crate::inspect::INSPECT.as_bytes());
+            }
+            Response::builder().header("Content-Type", kind).header("Cache-Control", "no-store").body(Cow::Owned(bytes))
+        }
         None => Response::builder().status(404).body(Cow::Owned(Vec::new())),
     };
     built.unwrap_or_else(|_| Response::new(Cow::Owned(Vec::new())))
@@ -196,7 +199,9 @@ mod tests {
         let (bytes, kind) = served_file(&root, "/design/channels/Window/ic/An%20Anatomy.html").expect("the page");
         assert_eq!(bytes, b"<!doctype html>");
         assert_eq!(kind, "text/html; charset=utf-8");
-        assert_eq!(respond(&root, "/design/channels/Window/ic/An%20Anatomy.html").status(), 200);
+        let response = respond(&root, "/design/channels/Window/ic/An%20Anatomy.html");
+        assert_eq!(response.status(), 200);
+        assert_eq!(response.body().as_ref(), format!("<!doctype html>{}", crate::inspect::INSPECT).as_bytes());
 
         // Nothing outside the folder of the product, and nothing that is not there
         assert_eq!(served_file(&root, "/../../etc/passwd"), None);

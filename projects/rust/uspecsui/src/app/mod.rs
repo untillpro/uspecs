@@ -23,6 +23,7 @@ use uspecs_model::{natural, version_key, Bullet, Container, Design, DesignOf, Dr
 
 use crate::hub::{self, key_of, name_of, Hub};
 use crate::icons::{folder_icon, icon, large_icon};
+use crate::inspect::INSPECT;
 use crate::settings::{self, Appearance, FolderIcons, Look, Settings, Zoom};
 use crate::state::{self, Place};
 use crate::search;

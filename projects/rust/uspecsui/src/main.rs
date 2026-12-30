@@ -5,6 +5,7 @@ mod anatomy;
 mod app;
 mod hub;
 mod icons;
+mod inspect;
 mod log;
 mod profile;
 mod remote;
@@ -21,7 +22,7 @@ use std::process::ExitCode;
 use std::sync::OnceLock;
 
 use dioxus::desktop::tao::dpi::{PhysicalPosition, PhysicalSize};
-use dioxus::desktop::{Config, LogicalSize, WindowBuilder};
+use dioxus::desktop::{LogicalSize, WindowBuilder};
 use uspecs_model::{Loader, Model};
 
 const HELP: &str = "\
@@ -151,11 +152,7 @@ fn main() -> ExitCode {
     // another look while it loads
     let settings = settings::load();
     SETTINGS.set(settings).expect("SETTINGS is set once");
-    let config = Config::new()
-        .with_window(window)
-        .with_data_directory(profile::webview_dir())
-        .with_custom_index(index(settings))
-        .with_menu(None);
+    let config = inspect::window_config(window).with_custom_index(index(settings));
     // A debug build, which no `dx` bundles, has no icon of its own embedded, and Dioxus would draw its own; the release takes the .ico
     // that `dx build` embeds. The tile, as Windows draws the window icon in the task bar, where an icon fills its place; macOS draws no
     // window icon

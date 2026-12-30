@@ -353,7 +353,7 @@ pub(super) fn DrawingView(id: String, drawings: Vec<Drawn>, root: String, map: O
         None => format!("<body>\n{html}"),
     };
     let srcdoc = format!(
-        "<!doctype html>\n<html lang=\"en\" {root_attributes}>\n<head>\n<meta charset=\"utf-8\">\n{head}<style>body{{margin:0}} body.alone{{padding:16px}} body.alone>:not(script):not([data-uspecsui-host]){{position:static !important}}{device_style}</style>\n</head>\n{body}\n<script>\n{script}\n</script>\n</body>\n</html>"
+        "<!doctype html>\n<html lang=\"en\" {root_attributes}>\n<head>\n<meta charset=\"utf-8\">\n{INSPECT}{head}<style>body{{margin:0}} body.alone{{padding:16px}} body.alone>:not(script):not([data-uspecsui-host]){{position:static !important}}{device_style}</style>\n</head>\n{body}\n<script>\n{script}\n</script>\n</body>\n</html>"
     );
     rsx! {
         // Over the frame, as the section draws the heading: the named drawings first, which name themselves, then the switches

@@ -394,9 +394,6 @@ fn todo_row(state: State, controls: Controls, shown: &ShownTodos, at: usize) -> 
             key: "{key}",
             class: "{class}",
             oncontextmenu: move |event| {
-                if event.modifiers().shift() {
-                    return;
-                }
                 event.prevent_default();
                 let texts: Vec<String> = questions.iter().map(Question::text).collect();
                 let on = MenuOn::Questions(Questions { one: texts[at].clone(), shown: texts.join("\n"), count: texts.len() });

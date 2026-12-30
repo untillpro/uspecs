@@ -35,7 +35,7 @@ The viewer of the specifications, a desktop app in Rust with Dioxus, and its npm
 
 ## Subsystems
 
-- [App](subsystems/app.md), `src/app/`, `src/main.rs`, `src/anatomy.rs`, `src/remote.rs`, `src/update.rs`, `src/log.rs`, `src/icons.rs`, `src/style/`, `src/vendor/`, `src/uspecsui.css`: the window, its tree of the hub, tabs, pages, drawings, panel, menus, and worksets
+- [App](subsystems/app.md), `src/app/`, `src/main.rs`, `src/inspect.rs`, `src/anatomy.rs`, `src/remote.rs`, `src/update.rs`, `src/log.rs`, `src/icons.rs`, `src/style/`, `src/vendor/`, `src/uspecsui.css`: the window, its tree of the hub, tabs, pages, drawings, panel, menus, and worksets
 
 ## Flows
 

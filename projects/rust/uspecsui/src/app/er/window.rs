@@ -6,7 +6,7 @@
 use std::cell::RefCell;
 use std::rc::{Rc, Weak};
 
-use dioxus::desktop::{Config, DesktopService, WindowBuilder};
+use dioxus::desktop::{DesktopService, WindowBuilder};
 use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver, UnboundedSender};
 
 use super::*;
@@ -54,11 +54,8 @@ pub(in crate::app) fn open(state: State, key: &str) {
     let title = format!("{} · ER diagram · {}", graph.of, crate::profile::app_name());
     let dom = VirtualDom::new_with_props(diagram_window, WindowProps { key: key.to_string(), graph: graph.clone(), filter, zoom: state.settings.peek().zoom, inbox: Rc::new(RefCell::new(Some(inbox))) });
     WINDOWS.with(|windows| windows.borrow_mut().insert(key.to_string(), Opened { window: None, news, graph: Some(graph) }));
-    let config = Config::new()
-        .with_window(WindowBuilder::new().with_title(title).with_inner_size(LogicalSize::new(900.0, 700.0)))
-        .with_data_directory(crate::profile::webview_dir())
-        .with_custom_index(crate::index(*state.settings.peek()))
-        .with_menu(None);
+    let window = WindowBuilder::new().with_title(title).with_inner_size(LogicalSize::new(900.0, 700.0));
+    let config = crate::inspect::window_config(window).with_custom_index(crate::index(*state.settings.peek()));
     // It tells its own window as it starts
     drop(dioxus::desktop::window().new_window(dom, config));
 }
@@ -143,6 +140,7 @@ fn diagram_window(props: WindowProps) -> Element {
     let mut graph = use_signal(|| Some(props.graph.clone()));
     let mut text = use_signal(|| props.filter.clone());
     serve_mermaid();
+    crate::inspect::use_f12();
     use_er_script(ask_main);
     let mut zoom = use_signal(|| props.zoom);
     let asked = use_zoom_input(|step| ask_main(Asked::Zoom(step)));

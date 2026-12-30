@@ -206,7 +206,7 @@ impl Cards {
         let data = serde_json::to_string(&Data { cards: &self.cards, hosts: &self.hosts, sections: &self.sections }).unwrap_or_else(|_| "{}".to_string()).replace("</", "<\\/").replace("<!--", "<\\!--");
         let script = CARDS_FRAME_SCRIPT.replace("__DATA__", &data);
         format!(
-            "<!doctype html>\n<html lang=\"en\"{}>\n<head>\n<meta charset=\"utf-8\">\n<script>{CARDS_DEFINE_GUARD}</script>\n{}<style>{CARDS_FRAME_STYLE}</style>\n</head>\n<body class=\"sh-thumbs\">\n<div id=\"sh-hosts\" aria-hidden=\"true\"></div>\n<div class=\"sh-body\"></div>\n<script>\n{script}\n</script>\n</body>\n</html>",
+            "<!doctype html>\n<html lang=\"en\"{}>\n<head>\n<meta charset=\"utf-8\">\n{INSPECT}<script>{CARDS_DEFINE_GUARD}</script>\n{}<style>{CARDS_FRAME_STYLE}</style>\n</head>\n<body class=\"sh-thumbs\">\n<div id=\"sh-hosts\" aria-hidden=\"true\"></div>\n<div class=\"sh-body\"></div>\n<script>\n{script}\n</script>\n</body>\n</html>",
             self.root.as_ref().map_or("", |(_, root)| root.as_str()),
             head_of(&self.ranked())
         )

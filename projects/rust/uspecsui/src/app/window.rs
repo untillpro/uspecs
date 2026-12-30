@@ -210,7 +210,8 @@ pub fn App() -> Element {
             }
         });
     });
-    // The keys of Back and Forward of the system, and Escape, which closes the menus and the dialog of the worksets, wherever the focus is
+    // The keys of Back and Forward of the system, and Escape, which closes the menus and the dialog of the worksets, wherever the focus
+    // is; and the menu of the webview, which `INSPECT` lets show, and which closes those of uspecsui
     use_hook(move || {
         spawn(async move {
             let (back, forward) = (HISTORY_KEYS.back_test, HISTORY_KEYS.forward_test);
@@ -221,6 +222,7 @@ pub fn App() -> Element {
                     if ({forward}) {{ event.preventDefault(); dioxus.send('forward'); }}
                     if (event.key === 'Escape') {{ dioxus.send('escape'); }}
                 }});
+                window.addEventListener('contextmenu', (event) => {{ if (!event.defaultPrevented) dioxus.send('webview menu'); }}, true);
                 await new Promise(() => {{}});
                 "#
             ));
@@ -228,6 +230,7 @@ pub fn App() -> Element {
                 match key.as_str() {
                     "back" => state.go_back(),
                     "forward" => state.go_forward(),
+                    "webview menu" => controls.close_menus(),
                     "escape" => {
                         controls.close_menus();
                         let mut dialog = controls.dialog;
@@ -240,6 +243,8 @@ pub fn App() -> Element {
             }
         });
     });
+    // The developer tools, F12
+    crate::inspect::use_f12();
     // Find in the page, Ctrl+F, and the search of the tree by contents, Ctrl+Shift+F
     find::use_find(state);
     // The diagrams of Mermaid in the pages, Mermaid sent to the page when one first shows
@@ -544,14 +549,10 @@ pub fn App() -> Element {
                 }
                 div { class: "editor", style: "{panel_height}",
                     EditorTabs {}
-                    // A right click on the page shows its menu, Back and Forward; with Shift, the menu of the webview, as a browser lets
-                    // it, which a debug build has, with Inspect Element
+                    // A right click on the page shows its menu, Back and Forward; one with Shift never comes here, see `INSPECT`
                     main {
                         class: "page",
                         oncontextmenu: move |event| {
-                            if event.modifiers().shift() {
-                                return;
-                            }
                             event.prevent_default();
                             let (page, point) = (state.page.peek().clone(), event.client_coordinates());
                             open_context(controls, point.x, point.y, page, MenuOn::Page);
