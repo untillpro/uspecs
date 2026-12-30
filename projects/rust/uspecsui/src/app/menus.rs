@@ -335,8 +335,7 @@ pub(super) fn remote_target(hub: &Hub, page: &Page) -> Option<crate::remote::Tar
             if let Some(feature) = (0..model.features.len()).find(|&at| feature_key(model, at) == path) {
                 return Some(Target::File { path: model.root.join(&model.files[model.features[feature].file]), line: 1 });
             }
-            // A shared folder is of the tree alone, in its collection
-            Some(Target::Folder(model.root.join(shared_folder(path).map_or(path, |shared| shared.collection))))
+            Some(Target::Folder(model.root.join(path)))
         }
     }
 }

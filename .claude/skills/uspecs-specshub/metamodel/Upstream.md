@@ -13,6 +13,8 @@ A link from an item to a TraceableItem upstream of it, written in the `upstreams
 
 A `description` is written only when the reason of the link is not obvious: when the text of the item does not show how it serves the item upstream, and always when an item serves two goals, as each has a reason of its own, e.g. a requirement "Like the till that the staff know" under "Economical", "what is known needs no design of our own", and under "Learnable", "whoever knows the till has little to learn".
 
+The order has a meaning for an item that refines several of its kind: its main parent is the first of them, see [Refinement](../glossary.md#refinement).
+
 ## Rules
 
 ### Upstream-BR-1: Only an upstream that is an ExternalSpec has a `part`

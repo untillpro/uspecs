@@ -7,7 +7,7 @@ How to write or review the goals of a product. The terms are in the glossary, se
 1. Ask who wants the product, and what changes for them: the [target group](../glossary.md#target-group), the business, engineering, an authority; that is its [goal origin](../glossary.md#goal-origin), which the goal names once it is known, and which is never guessed
 2. Draft an outline: the goals, their sub-goals, and the requirements that they derive, a line each
 3. Decide the outline with the person, goal by goal; write no file before that; with no person to decide, stop at the outline, and record what is undecided as [open questions](open-questions.md)
-4. Write the goals, then the requirements, then the upstreams of what names them
+4. Write the goals, then the requirements, then the upstreams of what names them; an item that refines several names its main parent first ([Refinement](../glossary.md#refinement))
 
 ## A good goal
 

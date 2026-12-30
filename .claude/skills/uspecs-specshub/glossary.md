@@ -189,6 +189,8 @@ An item is refined by a narrower item of its kind, which names it as an upstream
 - A goal by a narrower goal, its sub-goal, which says how it is reached; the goal is the parent of its sub-goal
 - A requirement by a narrower requirement, which states a part of it more precisely, e.g. "The shop shows its prices in the currency of the shopper" by "The shop offers the currencies that its owner has set"
 
+An item that refines several of its kind names its main parent first: the first of them in its `upstreams` is the one that a tree that shows each item once has it under; the overview has a goal under each of its parents.
+
 So a goal is refined by goals, a goal [derives](#derivation) requirements, and a requirement is refined by requirements. Of goals:
 
 - An impact is refined by a narrower impact or by an outcome, and an outcome by a narrower outcome; never an outcome by an impact

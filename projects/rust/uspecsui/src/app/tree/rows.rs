@@ -134,7 +134,7 @@ pub(in crate::app) fn group_shown(view: &View, group: &Group, within: Within) ->
 }
 
 /// A group: its head, with its star, an arrow that opens or closes it, and its title, which opens its page; when open, its groups,
-/// then its items, then the shared folder of its collection, if any. `within` a group starred, with Starred only, or in the workset shown, the group keeps its own state, open or closed.
+/// then its items. `within` a group starred, with Starred only, or in the workset shown, the group keeps its own state, open or closed.
 pub(in crate::app) fn group_view(view: &View, group: &Group, depth: usize, within: Within) -> Element {
     let model = view.model;
     let state = view.state;
@@ -210,7 +210,7 @@ pub(in crate::app) fn group_view(view: &View, group: &Group, depth: usize, withi
                 }
             }
             if open {
-                for child in group.children.iter().filter(|child| !is_shared(child) && group_shown(view, child, inner)) {
+                for child in group.children.iter().filter(|child| group_shown(view, child, inner)) {
                     {group_view(view, child, depth + 1, inner)}
                 }
                 if !rows.is_empty() {
@@ -220,17 +220,9 @@ pub(in crate::app) fn group_view(view: &View, group: &Group, depth: usize, withi
                         }
                     }
                 }
-                for child in group.children.iter().filter(|child| is_shared(child) && group_shown(view, child, inner)) {
-                    {group_view(view, child, depth + 1, inner)}
-                }
             }
         }
     }
-}
-
-/// Whether a group is a shared folder, of any product.
-fn is_shared(group: &Group) -> bool {
-    shared_folder(hub::split(&group.key).1).is_some()
 }
 
 /// The row of an item, an element of a model with its parts under it having an arrow before its tile, which opens and closes them, and

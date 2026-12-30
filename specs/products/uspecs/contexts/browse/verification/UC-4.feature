@@ -469,19 +469,19 @@ Feature: Open an item
     And the page of G-1 has the section Use cases, with UC-1 and UC-2
 
   @SC-142 @approved @implemented @UC-4-main @UC-4-R15 @R-5 @Item-BR-3
-  Scenario: A goal that refines two goals is in Shared sub-goals of the tree, once
-    Given the goals shop:G-1 and shop:G-2, and shop:G-3, which refines both
+  Scenario: A goal that refines two goals is in the tree once, under the first that it names
+    Given the goals shop:G-1 and shop:G-2, and shop:G-3, which refines both, G-1 named first
     When the analyst opens the page of G-3 by a link
-    Then the tree opens Shared sub-goals, after the other goals and the non-goals, with the row of G-3 marked, and G-3 is under neither G-1 nor G-2 there
+    Then the row of G-3 is marked in the tree, under G-1, and G-3 is not under G-2 there
     And a search of the tree for the name of G-3 finds one row
     And Goals of the Product page of shop has G-3 under G-1 and under G-2
-    And with G-3 refining G-1 alone, the tree has it under G-1, and no Shared sub-goals
+    And with G-2 named first, the tree has G-3 under G-2 alone
 
   @SC-143 @approved @implemented @UC-4-main @R-5 @Item-BR-3
-  Scenario: A requirement is under the one that it refines, and in Shared sub-requirements when it refines two
-    Given the requirements shop:R-1 and shop:R-2, in two topics, shop:R-3, which refines R-1, in the topic of R-2, and shop:R-4, which refines both
+  Scenario: A requirement is under the one that it refines, the first that it names of two
+    Given the requirements shop:R-1 and shop:R-2, in two topics, shop:R-3, which refines R-1, in the topic of R-2, and shop:R-4, which names the goal shop:G-1, then R-2, then R-1
     When the analyst opens the page of R-4 by a link
-    Then the tree opens Shared sub-requirements, after the other rules and requirements, with the row of R-4 marked, and R-4 is under neither R-1 nor R-2 there
+    Then the row of R-4 is marked in the tree, under R-2, and R-4 is not under R-1 there
     And R-3 is under R-1, one level deeper, in the topic of R-1, and not in that of R-2
     And a search of the tree for the name of R-4 finds one row
-    And with R-4 refining R-1 alone, the tree has it under R-1, and no Shared sub-requirements
+    And the page of R-1 has R-4 in Downstream

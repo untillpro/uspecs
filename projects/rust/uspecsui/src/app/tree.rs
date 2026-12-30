@@ -83,51 +83,10 @@ pub(super) fn groups(model: &Model) -> Vec<Group> {
     let parts = parts_under(model);
     for (index, item) in model.items.iter().enumerate() {
         if !item.kind.is_part() && !item.is_element_rule() && !matches!(item.kind, Kind::Context | Kind::Scenario) && !model.under.contains_key(&index) {
-            with_parts(index, &parts, rows.entry(place_of_whole(model, index)).or_default());
+            with_parts(index, &parts, rows.entry(model.place_of(index)).or_default());
         }
     }
     COLLECTIONS.iter().filter_map(|name| collection_group(model, name, &rows)).collect()
-}
-
-/// A folder of the tree alone, last in its collection, there when an item of it refines two others or more: each such item is a row there,
-/// once, with those under it, as it would be under each otherwise, and found twice.
-pub(super) struct SharedFolder {
-    pub(super) collection: &'static str,
-    /// No group or subfolder has a path with capitals.
-    pub(super) path: &'static str,
-    title: &'static str,
-    /// What it holds, on its page and on that of its collection.
-    pub(super) text: &'static str,
-}
-
-/// Shared sub-goals and Shared sub-requirements.
-const SHARED: [SharedFolder; 2] = [
-    SharedFolder {
-        collection: "goals",
-        path: "goals/SharedSubGoals",
-        title: "Shared sub-goals",
-        text: "The goals that refine two goals or more. Each is here once, and in the section Sub-goals of each goal that it refines.",
-    },
-    SharedFolder {
-        collection: "normative",
-        path: "normative/SharedSubRequirements",
-        title: "Shared sub-requirements",
-        text: "The requirements that refine two requirements or more. Each is here once, and in the section Downstream of each requirement that it refines.",
-    },
-];
-
-/// The shared folder of a path, its product left out, if it is one.
-pub(super) fn shared_folder(path: &str) -> Option<&'static SharedFolder> {
-    SHARED.iter().find(|shared| shared.path == path)
-}
-
-/// The path of the group of the tree that holds an item that is under none: its group, or its folder, but the shared folder of its
-/// collection for a goal, or a requirement, that refines two or more.
-pub(super) fn place_of_whole(model: &Model, whole: usize) -> &str {
-    let place = model.place_of(whole);
-    let collection = place.split('/').next();
-    let shared = SHARED.iter().find(|shared| Some(shared.collection) == collection).filter(|_| model.shared.contains(&whole));
-    shared.map_or(place, |shared| shared.path)
 }
 
 /// Per element of a model, those right under it, in the order of the items.
@@ -229,11 +188,6 @@ pub(super) fn collection_group(model: &Model, path: &str, rows: &HashMap<&str, V
         subfolders.sort_by_key(|subfolder| (!subfolder.starts_with("design/ds/"), natural(subfolder)));
         children.extend(subfolders.into_iter().filter_map(|subfolder| collection_group(model, subfolder, rows)));
         children.extend(feature_nodes(model, path));
-        for shared in SHARED.iter().filter(|shared| shared.collection == path) {
-            if let Some(rows) = rows.get(shared.path) {
-                children.push(Group { key: shared.path.to_string(), title: shared.title.to_string(), head: None, feature: None, rows: rows.clone(), children: Vec::new() });
-            }
-        }
         children
     };
     let mut own = rows.get(path).cloned().unwrap_or_default();

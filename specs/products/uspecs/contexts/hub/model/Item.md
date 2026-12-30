@@ -11,7 +11,7 @@ An item of a product, of any kind of the format, such as a goal, an actor, an en
   - flag?: one of `Implemented`, `Verified`, of a Scenario alone, the tag after its status, `@implemented` or `@verified`, as its file writes it
   - progress?: one of `Open`, `Partly`, `Implemented`, `Verified`, how far a Scenario, a use case, or a goal is implemented, or an item that no Scenario verifies and that writes it, computed by [Item-BR-2]
   - links*: [`Item`], the items that it links, each upstream marked
-  - under?: [`Item`], of an element of a model alone, the element that the tree shows it under, computed by [Item-BR-3]
+  - under?: [`Item`], of an element of a model, a goal, or a requirement, the item that the tree shows it under, computed by [Item-BR-3]
   - open_questions*: [`OpenQuestion`], the questions in its text that are not answered yet
   - contradictions*: what it states that it departs from in its sources
     - source: [`Item`], the ExternalSpec that a Normative item departs from, as a line of `contradicts` of its upstream says
@@ -50,7 +50,7 @@ Of each kind:
 
 ### Item-BR-3: Under the element that it is a part of
 
-An element of a model is under the element of the same model that it is a part of, a goal under the one goal that it refines, and a requirement under the one requirement that it refines, from what its files say already, so that none is under two.
+An element of a model is under the element of the same model that it is a part of, a goal under the goal that it refines, and a requirement under the requirement that it refines, from what its files say already, so that none is under two.
 
 - upstreams: [Maxim]
 - status: approved
@@ -60,7 +60,7 @@ Of each type:
 - an entity with an `owner` in its model is under that owner, at any depth, as `OrderLine` under `Order`
 - a value object is under the one element that holds it by a field, as `OrderOption` under `OrderLine`, itself not counted; one that two elements of the product hold, or that an element of another model holds, is a part of neither, and is under none
 - an entity with no owner, and an element of any other type, such as an enum or a lookup, is under none
-- a goal is under the goal that it names as its upstream, at any depth, as `G-1` under `G-7`; one that names none, or two or more, under none, but one of a circle of goals, a format error, under the first that it names, or none
+- a goal is under the goal that it names as its upstream, at any depth, as `G-1` under `G-7`; the first goal that it names, of several, its main parent in the format; and one that names none, under none, nor is the last of a circle of them, a format error
 - a requirement of the product is under the requirement that it names as its upstream, likewise, as `R-2` under `R-10`, whatever else it names; a business rule that it is derived from is not over it
 
 [`Product`]: Product.md

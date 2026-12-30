@@ -115,7 +115,7 @@ The Product page shows the fields of the product, the rule sets of the Library i
 
 ### UC-4-R4: The page of a group
 
-The page of a collection, a topic, or a Context shows its title, the text of its index before its first `##`, and its topics, each with the first sentence of what it holds and its number of items; not its items, which the tree shows under it, but the page of a design system shows its components as cards, under the groups of its index, which are not listed as its topics, as the section Components heads them ([UC-4-R22], [UC-4-R26]). The page of a model shows what links its entities too, its ER diagram ([UC-4-R16]). The pages of Shared sub-goals and of Shared sub-requirements ([R-5]), which have no index, each say what their folder holds, and the page of the goals lists the first as a topic, and that of the rules and requirements the second.
+The page of a collection, a topic, or a Context shows its title, the text of its index before its first `##`, and its topics, each with the first sentence of what it holds and its number of items; not its items, which the tree shows under it, but the page of a design system shows its components as cards, under the groups of its index, which are not listed as its topics, as the section Components heads them ([UC-4-R22], [UC-4-R26]). The page of a model shows what links its entities too, its ER diagram ([UC-4-R16]).
 
 - upstreams:
   - [USPECSUI]
@@ -409,8 +409,8 @@ So the analyst sees what shares a repository, and reaches its code, with nothing
 [Project-BR-1]: ../../hub/model/Project.md#project-br-1-a-link-names-the-rule-set-by-its-path
 [UC-4-R12]: #uc-4-r12-the-pages-of-a-component-and-a-file
 [Library-BR-1]: ../../hub/model/Library.md#library-br-1-its-kinds-and-their-defaults-always
-[R-5]: ../../../normative/R-5.md
 [Maxim]: ../../../origins/Maxim.md
 [R-UX-3]: ../../../normative/R-UX-3.md
+[R-5]: ../../../normative/R-5.md
 [Item-BR-2]: ../../hub/model/Item.md#item-br-2-how-far-it-is-implemented
 [UC-11]: ../../panel/uc/UC-11.md
