@@ -155,8 +155,8 @@ fn main() -> ExitCode {
     let config = inspect::window_config(window).with_custom_index(index(settings));
     // A debug build, which no `dx` bundles, has no icon of its own embedded, and Dioxus would draw its own; the release takes the .ico
     // that `dx build` embeds. The tile, as Windows draws the window icon in the task bar, where an icon fills its place; macOS draws no
-    // window icon
-    #[cfg(debug_assertions)]
+    // window icon. On Linux, where a binary holds no icon, every build has it here
+    #[cfg(any(debug_assertions, target_os = "linux"))]
     let config = match dioxus::desktop::icon_from_memory(include_bytes!("../icons/icon-tile.png")) {
         Ok(icon) => config.with_icon(icon),
         Err(error) => {

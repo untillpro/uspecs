@@ -1,8 +1,9 @@
 #!/bin/sh
-# Installs the alpha of uspecsui, the newest build of main, on a Mac with Apple Silicon, and on Windows in Git Bash or another shell of MSYS2:
+# Installs the alpha of uspecsui, the newest build of main, on a Mac with Apple Silicon, on Linux on x64, and on Windows in Git Bash or another
+# shell of MSYS2:
 #   curl -fsSL https://github.com/untillpro/uspecs/releases/download/uspecsui-alpha/install.sh | sh
 # Each build is kept in a folder of its own, named by the hash of its archive; ~/.uspecsui/current points to the one installed, a symlink on
-# macOS and a junction on Windows, and ~/.uspecsui/current/bin is on PATH, through the startup file of the login shell, and on Windows
+# macOS and Linux and a junction on Windows, and ~/.uspecsui/current/bin is on PATH, through the startup file of the shell, and on Windows
 # through the PATH of the user too. Run again, it installs the newest build, and removes the others. Update and Restart of the app, src/update.rs,
 # installs as this script does, and a change of the one is made in the other, uspecsui/CR-2 of the specification of the project.
 # USPECSUI_RELEASE takes the release from elsewhere, e.g. a folder, file:///...; USPECSUI_HOME installs into a folder in place of ~/.uspecsui,
@@ -19,17 +20,25 @@ fail() {
 
 case "$(uname -s)-$(uname -m)" in
 Darwin-arm64) platform=darwin-arm64 ;;
+Linux-x86_64) platform=linux-x64 ;;
 MINGW*-* | MSYS*-*) platform=win32-x64 ;; # Windows on Arm runs the app for x64
-*) fail "no alpha for $(uname -s)-$(uname -m); there is one for macOS on Apple Silicon, and one for Windows" ;;
+*) fail "no alpha for $(uname -s)-$(uname -m); there is one for macOS on Apple Silicon, one for Linux on x64, and one for Windows" ;;
 esac
 asset="uspecsui-$platform.tar.gz"
+
+# The app starts with no older glibc than that it is built with, nor with another C library, as that of Alpine
+if [ $platform = linux-x64 ]; then
+  glibc=$(getconf GNU_LIBC_VERSION 2>/dev/null | sed -n 's/^glibc 2\.\([0-9]*\).*/\1/p')
+  [ "${glibc:-0}" -ge 35 ] || fail "the alpha needs glibc 2.35 or later, as Ubuntu 22.04 and Debian 12 have"
+fi
 
 sha256() {
   if command -v sha256sum >/dev/null 2>&1; then sha256sum "$@"; else shasum -a 256 "$@"; fi
 }
 
 tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+partial="$root/.partial-sh-$$"
+trap 'rm -rf "$tmp" "$partial"' EXIT
 # Written by the shell, not by curl -o, which the curl of Git Bash, a program of Windows, cannot write to a path of MSYS2 when
 # MSYS_NO_PATHCONV is set. curl marks nothing with com.apple.quarantine or the Mark of the Web, so neither Gatekeeper nor SmartScreen stops
 # the app, which no developer signs
@@ -44,17 +53,19 @@ expected=$(grep "[ *]$asset\$" "$tmp/SHA256SUMS" | cut -d' ' -f1)
 
 hash=$(printf '%s' "$sum" | cut -c1-12)
 build="$root/builds/$hash"
+# Unpacked beside the builds, and moved in whole, as the update does: the temporary folder can be on another disk, from which mv copies, and
+# a copy cut short would be taken for a build
 if [ ! -d "$build" ]; then
-  mkdir -p "$tmp/build" "$root/builds"
-  tar -xzf "$tmp/$asset" -C "$tmp/build"
-  mv "$tmp/build" "$build"
+  mkdir -p "$partial" "$root/builds"
+  tar -xzf "$tmp/$asset" -C "$partial"
+  mv "$partial" "$build"
 fi
 
 # current, made again: rm removes a symlink, and a junction too, not the folder it points to. mklink is given paths relative to root, so
 # that cmd is handed no path to quote, and the conversion of paths of MSYS2 is off, which would take /c for a drive
 rm -f "$root/current"
 case $platform in
-darwin-arm64) ln -s "$build" "$root/current" ;;
+darwin-arm64 | linux-x64) ln -s "$build" "$root/current" ;;
 *) (cd "$root" && MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' cmd /c "mklink /J current builds\\$hash" >/dev/null) ;;
 esac
 for old in "$root"/builds/*; do
@@ -68,8 +79,12 @@ if [ -n "${USPECSUI_HOME:-}" ]; then
 fi
 
 # PATH, in the startup file of the login shell, in a block of its own, as Homebrew does; new terminals see it. bash reads the first of
-# .bash_profile, .bash_login, and .profile it finds, and .bashrc only through it, so a new .bash_profile reads .bashrc
-case "${SHELL:-}" in
+# .bash_profile, .bash_login, and .profile it finds, and .bashrc only through it, so a new .bash_profile reads .bashrc. On Linux, that of
+# every interactive shell, as a new terminal there starts no login shell
+case "$platform:${SHELL:-}" in
+linux-x64:*/zsh) profile="$HOME/.zshrc" ;;
+linux-x64:*/bash | linux-x64:) profile="$HOME/.bashrc" ;;
+linux-x64:*) profile= ;; # e.g. fish, whose files are not of sh
 */zsh) profile="$HOME/.zprofile" ;;
 *)
   profile=
@@ -88,11 +103,13 @@ esac
 # What is told on Windows is a path of Windows, as cygpath writes it, not one of MSYS2, /c/Users/...
 shown() {
   case $platform in
-  darwin-arm64) printf '%s\n' "$1" ;;
-  *) cygpath -w "$1" ;;
+  win32-x64) cygpath -w "$1" ;;
+  *) printf '%s\n' "$1" ;;
   esac
 }
-if grep -qs '^# >>> uspecsui >>>$' "$profile"; then
+if [ -z "$profile" ]; then
+  echo "Add to the PATH of your shell, $SHELL: $root/current/bin"
+elif grep -qs '^# >>> uspecsui >>>$' "$profile"; then
   echo "On PATH already: $(shown "$root/current/bin"), in $(shown "$profile")"
 else
   printf '\n# >>> uspecsui >>>\nexport PATH="$HOME/.uspecsui/current/bin:$PATH"\n# <<< uspecsui <<<\n' >>"$profile"
@@ -129,12 +146,32 @@ EOF
   esac
 fi
 
+# On Linux, the libraries of the system that the app needs, WebKitGTK first, are not in the archive: without them it does not start, so what
+# is missing is told, with the command that installs it, which is never run here, as it needs the rights of root
+if [ $platform = linux-x64 ]; then
+  missing=$(ldd "$build/app/uspecsui" 2>/dev/null | sed -n 's/^[[:space:]]*\([^ ]*\) => not found.*/\1/p' | sort -u | tr '\n' ' ')
+  if [ -n "$missing" ]; then
+    echo "uspecsui is installed, but does not start until the system has: $missing"
+    if command -v apt-get >/dev/null 2>&1; then
+      echo "Install WebKitGTK, which brings them: sudo apt install libwebkit2gtk-4.1-0"
+    elif command -v dnf >/dev/null 2>&1; then
+      echo "Install WebKitGTK, which brings them: sudo dnf install webkit2gtk4.1"
+    elif command -v pacman >/dev/null 2>&1; then
+      echo "Install WebKitGTK, which brings them: sudo pacman -S webkit2gtk-4.1"
+    else
+      echo "Install WebKitGTK 4.1, which brings them, with the package manager of the system"
+    fi
+    echo "Then, in a new terminal: uspecsui path/to/spec"
+    exit 0
+  fi
+fi
+
 "$build/bin/uspecsui" --version
 case ":$PATH:" in
 *":$root/current/bin:"*) ;;
 *)
   case $platform in
-  darwin-arm64) echo "Open a new terminal, then: uspecsui path/to/spec" ;;
+  darwin-arm64 | linux-x64) echo "Open a new terminal, then: uspecsui path/to/spec" ;;
   *) echo "Open a new terminal, then: uspecsui path/to/spec; if it is not found, restart the app the terminal runs in, such as ConEmu or VS Code" ;;
   esac
   ;;

@@ -3,8 +3,8 @@
 //! which the test `install_sh_alike` checks: both install one release into two homes, which it compares.
 //!
 //! The archive of the platform is unpacked into `<home>/builds/<hash>`, the hash the first 12 digits of its SHA-256, checked against its
-//! line in `SHA256SUMS`; `<home>/current` then points to it, a junction on Windows and a symbolic link on macOS, and the other builds are
-//! removed, but one that still runs on Windows. The home is `~/.uspecsui`, or `USPECSUI_HOME`, and the release that of GitHub, or
+//! line in `SHA256SUMS`; `<home>/current` then points to it, a junction on Windows and a symbolic link on macOS and Linux, and the other
+//! builds are removed, but one that still runs on Windows. The home is `~/.uspecsui`, or `USPECSUI_HOME`, and the release that of GitHub, or
 //! `USPECSUI_RELEASE`, e.g. a folder, `file:///...`, as `install.sh` takes them.
 
 use std::io::Read;
@@ -63,6 +63,8 @@ pub fn asset() -> Option<&'static str> {
         Some("uspecsui-win32-x64.tar.gz") // Windows on Arm runs the app for x64
     } else if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
         Some("uspecsui-darwin-arm64.tar.gz")
+    } else if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
+        Some("uspecsui-linux-x64.tar.gz")
     } else {
         None
     }
@@ -88,7 +90,13 @@ pub fn home() -> Option<PathBuf> {
 
 /// The app of a build, which a restart runs, as `bin/uspecsui` of the build does.
 pub fn app_of(build: &Path) -> PathBuf {
-    if cfg!(target_os = "macos") { build.join("app/Uspecsui.app/Contents/MacOS/uspecsui") } else { build.join("app/uspecsui.exe") }
+    build.join(if cfg!(target_os = "macos") {
+        "app/Uspecsui.app/Contents/MacOS/uspecsui"
+    } else if cfg!(windows) {
+        "app/uspecsui.exe"
+    } else {
+        "app/uspecsui"
+    })
 }
 
 /// When to stop: once `stop` is set, or the time is over.
@@ -181,7 +189,7 @@ fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
-/// `current`, made again: on Windows a junction, as `mklink /J` of install.sh makes it, by a path relative to the home; on macOS a
+/// `current`, made again: on Windows a junction, as `mklink /J` of install.sh makes it, by a path relative to the home; on macOS and Linux a
 /// symbolic link to the build. The one there before is removed as a link, never the folder it points to.
 fn point_current(home: &Path, hash: &str, build: &Path) -> std::io::Result<()> {
     let current = home.join("current");

@@ -1,6 +1,6 @@
 # uspecsui
 
-A viewer of [uspecs](https://github.com/untillpro/uspecs) specifications for the people who design systems, a desktop app in Rust with [Dioxus](https://dioxuslabs.com), distributed through npm as [`uspecsui`](https://www.npmjs.com/package/uspecsui), for Windows, and as an [alpha](#alpha), for Windows and for macOS on Apple Silicon. It reads the model of a specification, not its files: the items by context and by type, and the page of each item, with what it links and what links it.
+A viewer of [uspecs](https://github.com/untillpro/uspecs) specifications for the people who design systems, a desktop app in Rust with [Dioxus](https://dioxuslabs.com), distributed through npm as [`uspecsui`](https://www.npmjs.com/package/uspecsui), for Windows, and as an [alpha](#alpha), for Windows, for macOS on Apple Silicon, and for Linux on x64. It reads the model of a specification, not its files: the items by context and by type, and the page of each item, with what it links and what links it.
 
 ## Run
 
@@ -24,13 +24,13 @@ A folder of SpecsHub products, or a folder with `products/` or `specs/products/`
 
 ## Alpha
 
-The newest build of `main`, for Windows on x64 and for macOS on Apple Silicon, in the prerelease [`uspecsui-alpha`](https://github.com/untillpro/uspecs/releases/tag/uspecsui-alpha), titled with the version of `Cargo.toml`, which the workflow `uspecsui` makes again on every push to `main` that changes what it is built from; a push that changes `install/install.sh` alone uploads it into the release, and builds nothing. On a Mac in Terminal, and on Windows in Git Bash or another shell of MSYS2:
+The newest build of `main`, for Windows on x64, for macOS on Apple Silicon, and for Linux on x64, in the prerelease [`uspecsui-alpha`](https://github.com/untillpro/uspecs/releases/tag/uspecsui-alpha), titled with the version of `Cargo.toml`, which the workflow `uspecsui` makes again on every push to `main` that changes what it is built from; a push that changes `install/install.sh` alone uploads it into the release, and builds nothing. On a Mac and on Linux in a terminal, and on Windows in Git Bash or another shell of MSYS2:
 
 ```text
 curl -fsSL https://github.com/untillpro/uspecs/releases/download/uspecsui-alpha/install.sh | sh
 ```
 
-Run again, it installs the newest build. It keeps each build in `~/.uspecsui/builds/`, points `~/.uspecsui/current` to the one installed, a symlink on macOS and a junction on Windows, and puts `~/.uspecsui/current/bin` on `PATH`, in `~/.zprofile`, or in `~/.bash_profile` for bash, and on Windows in the PATH of the user too, and tells where; in a new terminal, `uspecsui` then runs as `npx uspecsui` does. On Windows, it runs from Git Bash, cmd, and PowerShell, and its window needs the WebView2 Runtime, which Windows 11 has; in cmd and PowerShell, what it prints shows in the terminal, yet does not reach a file or a pipe, as Windows hands them to no app with a window. `install/` holds `install.sh`, `uspecsui`, the wrapper that starts the app, and `uspecsui.cmd`, the same for cmd and PowerShell, in the archive for Windows: what prints is waited for, and a window frees the terminal at once.
+Run again, it installs the newest build. It keeps each build in `~/.uspecsui/builds/`, points `~/.uspecsui/current` to the one installed, a symlink on macOS and Linux and a junction on Windows, and puts `~/.uspecsui/current/bin` on `PATH`, in `~/.zprofile`, or in `~/.bash_profile` for bash, on Linux in `~/.zshrc` or `~/.bashrc`, any other shell there being told what to add, and on Windows in the PATH of the user too, and tells where; in a new terminal, `uspecsui` then runs as `npx uspecsui` does. On Windows, it runs from Git Bash, cmd, and PowerShell, and its window needs the WebView2 Runtime, which Windows 11 has; in cmd and PowerShell, what it prints shows in the terminal, yet does not reach a file or a pipe, as Windows hands them to no app with a window. On Linux, it needs glibc 2.35 or later, as Ubuntu 22.04 and Debian 12 have, and WebKitGTK 4.1, which `install.sh` tells how to install when it is missing. `install/` holds `install.sh`, `uspecsui`, the wrapper that starts the app, and `uspecsui.cmd`, the same for cmd and PowerShell, in the archive for Windows: what prints is waited for, and a window frees the terminal at once.
 
 ## What it does
 
@@ -50,7 +50,7 @@ Needs Rust with the component `llvm-tools`, which `dx` strips the binary with, `
 dx build --release --platform desktop
 ```
 
-On Windows it makes `target/dx/uspecsui/release/windows/app/uspecsui.exe`; on a Mac, `target/dx/uspecsui/release/macos/Uspecsui.app`. Without `llvm-tools`, `dx` exits `0` with no binary in the build.
+On Windows it makes `target/dx/uspecsui/release/windows/app/uspecsui.exe`; on a Mac, `target/dx/uspecsui/release/macos/Uspecsui.app`; on Linux, `target/dx/uspecsui/release/linux/app/uspecsui`, which needs `libwebkit2gtk-4.1-dev`, `libxdo-dev`, and `libssl-dev` to build, by their names on Debian and Ubuntu. Without `llvm-tools`, `dx` exits `0` with no binary in the build.
 
 `.cargo/config.toml` links the Visual C++ runtime into the `.exe`, `+crt-static`, so that it starts on a Windows without the Visual C++ Redistributable; `objdump -p target/dx/uspecsui/release/windows/app/uspecsui.exe` lists no `VCRUNTIME140.dll`.
 

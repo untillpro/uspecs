@@ -1,8 +1,8 @@
-# Builds the alpha of uspecsui on every push to main that changes what it is built from, or when started by hand: the app for Windows and
-# the app for macOS on Apple Silicon, side by side, that for macOS packed on its own runner, so that it keeps its executable bit; then,
-# once both are built, into the prerelease uspecsui-alpha, made again each time, with SHA256SUMS and install.sh, which installs it; see
+# Builds the alpha of uspecsui on every push to main that changes what it is built from, or when started by hand: the apps for
+# Windows, for macOS on Apple Silicon, and for Linux on x64, side by side, the last two packed on their own runners, so that they keep
+# their executable bits; then, once all are built, into the prerelease uspecsui-alpha, made again each time, with SHA256SUMS and install.sh, which installs it; see
 # projects/rust/uspecsui/README.md. A push that changes install.sh alone uploads it into the release as it is, once the tests of the
-# update pass on macOS, and builds nothing.
+# update pass on macOS and Linux, and builds nothing.
 name: uspecsui
 
 on:
@@ -56,10 +56,27 @@ jobs:
           echo "build=$build" >>"$GITHUB_OUTPUT"
           echo "build: $build; $GITHUB_EVENT_NAME, the release built from ${base:-no tag}"
 
-  # install.sh alone, into the release as it is, once the tests of the update pass on macOS, as in the job macos, so that CR-2 of the
-  # project holds there too: install.sh and the update leave the same home
-  script:
+  # The tests of the update on Linux, for the job script, which uploads nothing when they fail
+  script-linux:
     needs: changes
+    if: needs.changes.outputs.build == 'false'
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev
+      # The cache of the job linux, never saved here, where the CLI is not built
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: projects/rust/uspecsui
+          shared-key: alpha-linux-dx-${{ env.DX_VERSION }}
+          save-if: false
+      - run: cargo test --bin uspecsui update::tests
+
+  # install.sh alone, into the release as it is, once the tests of the update pass on macOS and Linux, as in the jobs macos and linux, so
+  # that CR-2 of the project holds there too: install.sh and the update leave the same home
+  script:
+    needs: [changes, script-linux]
     if: needs.changes.outputs.build == 'false'
     runs-on: macos-latest # Apple Silicon
     permissions:
@@ -80,7 +97,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload uspecsui-alpha install/install.sh --clobber
 
-  # The job release, which needs this one and macos, is skipped with them, and publishes nothing when either fails
+  # The job release, which needs this one, macos, and linux, is skipped with them, and publishes nothing when any fails
   windows:
     needs: changes
     if: needs.changes.outputs.build == 'true'
@@ -128,7 +145,7 @@ jobs:
           workspaces: projects/rust/uspecsui
           shared-key: alpha-macos-dx-${{ env.DX_VERSION }}
       # The tests of the update, with CR-2 of the project, install_sh_alike: install.sh, run by the sh and tar of macOS, and the update
-      # leave the same home; the code of macOS, a symbolic link for current, is built and run only here, and a failure publishes nothing
+      # leave the same home; the code of macOS, a symbolic link for current, is run here and in the job linux, and a failure publishes nothing
       - run: cargo test --bin uspecsui update::tests
       - run: cargo install dioxus-cli --version ${{ env.DX_VERSION }} --locked
       # The commit built, which the tag of the release names, and Check for Updates compares with it
@@ -161,8 +178,54 @@ jobs:
           path: projects/rust/uspecsui/uspecsui-darwin-arm64.tar.gz
           if-no-files-found: error
 
+  linux:
+    needs: changes
+    if: needs.changes.outputs.build == 'true'
+    runs-on: ubuntu-22.04 # x86-64; not the latest, as the app runs on no Linux with an older glibc than that it is built with
+    # A newer push wins, as a build costs minutes of a runner; only the builds are cancelled, never the release halfway
+    concurrency:
+      group: uspecsui-linux
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: llvm-tools
+      - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev patchelf
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: projects/rust/uspecsui
+          shared-key: alpha-linux-dx-${{ env.DX_VERSION }}
+      # The tests of the update, with CR-2 of the project, as in the job macos
+      - run: cargo test --bin uspecsui update::tests
+      - run: cargo install dioxus-cli --version ${{ env.DX_VERSION }} --locked
+      # The commit built, which the tag of the release names, and Check for Updates compares with it
+      - run: dx build --release --platform desktop
+        env:
+          USPECSUI_COMMIT: ${{ github.sha }}
+      # The archive, the app and the wrapper, and libxdo, which the menus of Dioxus link and WebKitGTK does not bring: beside the app, which
+      # looks for it there first. ldd fails the build when a library is not found, and tells what the app needs of the system
+      - name: The archive
+        run: |
+          mkdir -p alpha/app alpha/bin
+          cp target/dx/uspecsui/release/linux/app/uspecsui alpha/app/
+          cp -L /usr/lib/x86_64-linux-gnu/libxdo.so.3 alpha/app/
+          patchelf --set-rpath '$ORIGIN' alpha/app/uspecsui
+          cp install/uspecsui alpha/bin/
+          chmod +x alpha/app/uspecsui alpha/bin/uspecsui
+          ldd alpha/app/uspecsui | tee ldd.txt
+          if grep "not found" ldd.txt; then exit 1; fi
+          alpha/bin/uspecsui --version
+          tar -czf uspecsui-linux-x64.tar.gz -C alpha app bin
+          tar -tvzf uspecsui-linux-x64.tar.gz
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-x64
+          path: projects/rust/uspecsui/uspecsui-linux-x64.tar.gz
+          if-no-files-found: error
+
   release:
-    needs: [windows, macos]
+    needs: [windows, macos, linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -189,9 +252,13 @@ jobs:
         with:
           name: darwin-arm64
           path: projects/rust/uspecsui
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux-x64
+          path: projects/rust/uspecsui
 
       # The archive for Windows, the app, the wrapper, and uspecsui.cmd, which cmd and PowerShell run where Git Bash runs the wrapper; and
-      # the sums of both archives
+      # the sums of all the archives
       - name: The archive for Windows
         run: |
           mkdir -p alpha/app alpha/bin
@@ -216,5 +283,5 @@ jobs:
           url="https://github.com/${GITHUB_REPOSITORY}/releases/download/$tag/install.sh"
           gh release delete "$tag" --yes --cleanup-tag || true
           gh release create "$tag" --target "$GITHUB_SHA" --title "uspecsui $version" --prerelease \
-            --notes "The newest build of main, ${GITHUB_SHA}. Install it on a Mac in Terminal, and on Windows in Git Bash: \`curl -fsSL $url | sh\`; on Windows, uspecsui then runs from Git Bash, cmd, and PowerShell" \
+            --notes "The newest build of main, ${GITHUB_SHA}. Install it on a Mac and on Linux in a terminal, and on Windows in Git Bash: \`curl -fsSL $url | sh\`; on Windows, uspecsui then runs from Git Bash, cmd, and PowerShell" \
             uspecsui-*.tar.gz SHA256SUMS install/install.sh

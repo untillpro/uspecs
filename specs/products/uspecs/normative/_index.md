@@ -25,6 +25,7 @@ A business rule is a rule of the business that the product enforces, and a requi
 | [R-ARCH-1] | Requirement | Windows, on x64              | approved |
 | [R-ARCH-2] | Requirement | A desktop app with a webview | approved |
 | [R-ARCH-3] | Requirement | macOS on Apple Silicon       | proposed |
+| [R-ARCH-4] | Requirement | Linux on x64                 | proposed |
 
 ## UI and UX: how the screens of the product look and behave as a whole
 
@@ -47,5 +48,6 @@ A business rule is a rule of the business that the product enforces, and a requi
 [R-ARCH-1]: R-ARCH-1.md
 [R-ARCH-2]: R-ARCH-2.md
 [R-ARCH-3]: R-ARCH-3.md
+[R-ARCH-4]: R-ARCH-4.md
 [R-UX-1]: R-UX-1.md
 [R-UX-2]: R-UX-2.md

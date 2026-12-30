@@ -28,7 +28,7 @@ The plugin was `uspecs3`, from this repository, before: [how to switch](https://
 
 ## uspecsui
 
-uspecsui, the viewer of specifications, as an alpha, the newest build of `main`, for Windows and for macOS on Apple Silicon. On a Mac in Terminal, and on Windows in Git Bash:
+uspecsui, the viewer of specifications, as an alpha, the newest build of `main`, for Windows, for macOS on Apple Silicon, and for Linux on x64. On a Mac and on Linux in a terminal, and on Windows in Git Bash:
 
 ```sh
 curl -fsSL https://github.com/untillpro/uspecs/releases/download/uspecsui-alpha/install.sh | sh

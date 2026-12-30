@@ -123,6 +123,18 @@ fn restart(saver: Saver, build: &Path) -> Result<(), String> {
             args.push(arg);
         }
     }
+    // On Linux an app that lacks a library of the system starts, and ends at once with no window, so it is run first for its version alone
+    if cfg!(target_os = "linux") {
+        let tried = std::process::Command::new(&app).arg("--version").output();
+        let why = match tried {
+            Ok(output) if output.status.success() => None,
+            Ok(output) => Some(String::from_utf8_lossy(&output.stderr).trim().to_string()),
+            Err(error) => Some(error.to_string()),
+        };
+        if let Some(why) = why {
+            return Err(format!("The alpha is installed, but {} did not start: {why}", app.display()));
+        }
+    }
     match std::process::Command::new(&app).args(&args).spawn() {
         Ok(_) => {
             tracing::info!("Update and Restart: started {}; this run ends", app.display());

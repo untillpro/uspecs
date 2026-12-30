@@ -6,6 +6,7 @@ set -e
 root="$(cd "$(dirname "$0")/.." && pwd)"
 case "$(uname -s)" in
 Darwin) exe="$root/app/Uspecsui.app/Contents/MacOS/uspecsui" ;;
+Linux) exe="$root/app/uspecsui" ;;
 *) exe="$root/app/uspecsui.exe" ;;
 esac
 
@@ -35,7 +36,7 @@ while [ "$n" -gt 0 ]; do
       exit 1
     fi
     case "$(uname -s)" in
-    Darwin) case $arg in /*) ;; *) arg=$PWD/$arg ;; esac ;;
+    Darwin | Linux) case $arg in /*) ;; *) arg=$PWD/$arg ;; esac ;;
     *) arg=$(cygpath -wa "$arg") ;;
     esac
     set -- "$@" "$arg"
@@ -67,6 +68,11 @@ case "$(uname -s)" in
 # open gives the app the activation of an app, which a binary started from a shell has not; -n, a new instance for each folder, as open
 # hands a running app no arguments; the folder is absolute, as open starts the app in /
 Darwin) exec open -n -a "$root/app/Uspecsui.app" --args "$@" "$folder" ;;
+# In the background, as on Windows, below. First its version, run here, so that a library that the system lacks is told in the terminal
+Linux)
+  "$exe" --version >/dev/null
+  nohup "$exe" "$@" "$folder" >/dev/null 2>&1 &
+  ;;
 # In the background, as the shell would wait for the window; nohup, so that closing the terminal does not end it; the folder as Windows
 # writes it, as the conversion of paths of MSYS2 can be off
 *) nohup "$exe" "$@" "$(cygpath -w "$folder")" >/dev/null 2>&1 & ;;

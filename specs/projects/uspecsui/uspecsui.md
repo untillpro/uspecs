@@ -30,7 +30,7 @@ The viewer of the specifications, a desktop app in Rust with Dioxus, and its npm
 - Hub, `src/hub.rs`, `src/watch.rs`, `src/workspace.rs`, `src/workspace/`, `src/search.rs`: the products of a folder, or of the hub it is in, with its Library, its deliverables, its projects, and the repositories that they are in, read off the UI thread, and read and checked again when their files change; the files of the Scope of each project listed and searched on threads of their own, with the crates of ripgrep
 - State, `src/state.rs`, `src/settings.rs`, `src/profile.rs`: what the app keeps between runs, what the person chooses, and the folders that hold both, the log, and the data of the webview, all one with `--profile`
 - Launcher, `npm/`, `scripts/`: the npm package, its launcher, and the staging of its app
-- Installer, `install/`: installs the alpha on Windows and on macOS
+- Installer, `install/`: installs the alpha on Windows, on macOS, and on Linux
 - Packaging, `.cargo/`, `icons/`: what the builds that ship carry, the C runtime linked into the `.exe` of Windows, and the icons of the app, which `icons/build.sh` writes from their SVGs, with the `assets.css` of the design system of the Library
 
 ## Subsystems

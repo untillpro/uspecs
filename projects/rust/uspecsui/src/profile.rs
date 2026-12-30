@@ -1,4 +1,4 @@
-//! Where uspecsui keeps what it writes: its settings, its state with the log, and the data of WebView2. One folder holds it all with
+//! Where uspecsui keeps what it writes: its settings, its state with the log, and the data of the webview. One folder holds it all with
 //! `--profile`, so that a run to develop, test, or debug the app never touches the files of the person who uses it; without it, each is
 //! in its place of the system, in a folder `uspecsui`, or `uspecsui-dev` for a debug build.
 
@@ -37,10 +37,12 @@ pub fn state_dir() -> Option<PathBuf> {
     place("XDG_STATE_HOME", &[".local", "state"])
 }
 
-/// Where WebView2 writes its data, for every window of the app, not next to the app, whose folder npm may install where it cannot write.
+/// Where the webview writes its data, for every window of the app, not next to the app, whose folder npm may install where it cannot write;
+/// on Linux in a folder of the user, never in /tmp, which all users share. That of macOS keeps its own place.
 pub fn webview_dir() -> PathBuf {
     match PROFILE.get() {
         Some(profile) => profile.join("webview"),
+        None if cfg!(target_os = "linux") => place("XDG_DATA_HOME", &[".local", "share"]).unwrap_or_else(|| std::env::temp_dir().join(APP)),
         None => std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir).join(APP),
     }
 }
