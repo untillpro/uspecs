@@ -20,7 +20,7 @@ Feature: Settle the bill
     Then the guest sees that the payment failed
     And the outstanding amount in the POS is unchanged
 
-  @SC-8 @proposed @UC-TAB-3-5a @R-PAY-7
+  @SC-8 @proposed @UC-TAB-3-5a @R-PAY-7 @R-POS-15
   Scenario: The payment is confirmed when the guest does not return
     Given a table guest who has paid in the bank app
     When the guest does not return to the app

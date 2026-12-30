@@ -115,7 +115,7 @@ The Product page shows the fields of the product, the rule sets of the Library i
 
 ### UC-4-R4: The page of a group
 
-The page of a collection, a topic, or a Context shows its title, the text of its index before its first `##`, and its topics, each with the first sentence of what it holds and its number of items; not its items, which the tree shows under it, but the page of a design system shows its components as cards, under the groups of its index, which are not listed as its topics, as the section Components heads them ([UC-4-R22], [UC-4-R26]). The page of a model shows what links its entities too, its ER diagram ([UC-4-R16]). The page of Shared sub-goals ([R-5]), which has no index, says what the folder holds, and the page of the goals lists it as a topic.
+The page of a collection, a topic, or a Context shows its title, the text of its index before its first `##`, and its topics, each with the first sentence of what it holds and its number of items; not its items, which the tree shows under it, but the page of a design system shows its components as cards, under the groups of its index, which are not listed as its topics, as the section Components heads them ([UC-4-R22], [UC-4-R26]). The page of a model shows what links its entities too, its ER diagram ([UC-4-R16]). The pages of Shared sub-goals and of Shared sub-requirements ([R-5]), which have no index, each say what their folder holds, and the page of the goals lists the first as a topic, and that of the rules and requirements the second.
 
 - upstreams:
   - [USPECSUI]

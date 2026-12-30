@@ -27,13 +27,13 @@ struct Held {
 
 impl Model {
     /// The elements that an element is under, in the model of its Context or of the product: the one that it is a part of first, then the
-    /// one over that, up to one that is a part of none (Item-BR-3); likewise the goals that a goal refines, but for one
-    /// that refines two or more, which is under none, see [`Model::shared`].
+    /// one over that, up to one that is a part of none (Item-BR-3); likewise the goals that a goal refines, and the requirements that a
+    /// requirement refines, but for one that refines two or more, which is under none, see [`Model::shared`].
     pub fn over(&self, item: usize) -> Vec<usize> {
         std::iter::successors(self.under.get(&item).copied(), |over| self.under.get(over).copied()).collect()
     }
 
-    /// The whole that an element is a part of, or the goal at the top of those that a goal refines, the last over it; the item itself when
+    /// The whole that an element is a part of, or the goal, or the requirement, at the top of those that one refines, the last over it; the item itself when
     /// it is a part of none.
     pub fn whole(&self, item: usize) -> usize {
         self.over(item).last().copied().unwrap_or(item)
@@ -50,13 +50,13 @@ impl Model {
                 self.under.insert(element, over);
             }
         }
-        for goal in (0..self.items.len()).filter(|&item| self.items[item].kind == Kind::ProductGoal) {
-            let refined = self.refined_by(goal);
-            // Goals in a circle, an error of `uspecs.py`, are each under the first that it names, but the last of them, as owners are
-            if refined.len() > 1 && !self.in_a_circle(goal) {
-                self.shared.insert(goal);
-            } else if let Some(&over) = refined.first().filter(|&&over| !self.over(over).contains(&goal)) {
-                self.under.insert(goal, over);
+        for item in (0..self.items.len()).filter(|&item| matches!(self.items[item].kind, Kind::ProductGoal | Kind::ProductRequirement)) {
+            let refined = self.refined_by(item);
+            // Items in a circle, an error of `uspecs.py`, are each under the first that it names, but the last of them, as owners are
+            if refined.len() > 1 && !self.in_a_circle(item) {
+                self.shared.insert(item);
+            } else if let Some(&over) = refined.first().filter(|&&over| !self.over(over).contains(&item)) {
+                self.under.insert(item, over);
             }
         }
         for &entity in elements.iter().filter(|&&element| self.items[element].is_entity()) {
@@ -66,27 +66,28 @@ impl Model {
         }
     }
 
-    /// The goals that a goal refines, those that it names as its upstreams, each once, itself not counted.
-    fn refined_by(&self, goal: usize) -> Vec<usize> {
+    /// The goals that a goal refines, or the requirements that a requirement refines: those of its own kind that it names as its
+    /// upstreams, each once, itself not counted.
+    fn refined_by(&self, item: usize) -> Vec<usize> {
         let mut refined = Vec::new();
-        for link in self.links_out[goal].iter().map(|&link| &self.links[link]) {
-            if link.upstream && link.to != goal && self.items[link.to].kind == Kind::ProductGoal && !refined.contains(&link.to) {
+        for link in self.links_out[item].iter().map(|&link| &self.links[link]) {
+            if link.upstream && link.to != item && self.items[link.to].kind == self.items[item].kind && !refined.contains(&link.to) {
                 refined.push(link.to);
             }
         }
         refined
     }
 
-    /// Whether a goal refines itself, through the goals that it refines, at any distance.
-    fn in_a_circle(&self, goal: usize) -> bool {
-        let mut seen = self.refined_by(goal);
+    /// Whether a goal, or a requirement, refines itself, through those that it refines, at any distance.
+    fn in_a_circle(&self, item: usize) -> bool {
+        let mut seen = self.refined_by(item);
         let mut at = 0;
         while at < seen.len() {
             let next: Vec<usize> = self.refined_by(seen[at]).into_iter().filter(|over| !seen.contains(over)).collect();
             seen.extend(next);
             at += 1;
         }
-        seen.contains(&goal)
+        seen.contains(&item)
     }
 
     /// The element that an element is a part of, in its own model: of an entity, its owner; of a value object, the one element that holds

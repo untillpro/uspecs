@@ -465,8 +465,9 @@ pub struct Model {
     pub links_in: Vec<Vec<usize>>,
     /// Per Entity, its states.
     pub states: HashMap<usize, Vec<StateRow>>,
-    /// Per element of a model that is a part of another one, that one, and per goal that refines another one alone, that one (Item-BR-3); the goals
-    /// that refine two or more, each under none; and per Entity, the entities that its fields link.
+    /// Per element of a model that is a part of another one, that one, and per goal, or requirement, that refines one other alone, that
+    /// one (Item-BR-3); the goals and the requirements that refine two or more, each under none; and per Entity, the entities that its
+    /// fields link.
     pub under: HashMap<usize, usize>,
     pub shared: HashSet<usize>,
     pub references: HashMap<usize, Vec<Reference>>,

@@ -21,6 +21,7 @@ The requirements are what the product needs from the POS and from the payment pr
 | [R-POS-12] | Requirement | Payments written back                       | approved |
 | [R-POS-13] | Requirement | Concurrent payments                         | approved |
 | [R-POS-14] | Requirement | Tip in EFT Tips                             | proposed |
+| [R-POS-15] | Requirement | Payment confirmed by webhook written back   | approved |
 
 ## Architecture: what the product is built on, and what it holds to as a whole
 
@@ -49,3 +50,4 @@ The requirements are what the product needs from the POS and from the payment pr
 [R-POS-12]: R-POS-12.md
 [R-POS-13]: R-POS-13.md
 [R-POS-14]: R-POS-14.md
+[R-POS-15]: R-POS-15.md

@@ -22,7 +22,7 @@
 4. [`TableGuest`] starts the [`Payment`] in the bank app that opens ([R-PAY-6], [KB-2])
    - outcomes: new [`Payment`] `Started`
 5. [`TableGuest`] returns to the app
-6. System writes the [`Payment`] to the [`Bill`] in the [`POS`], with the [`Tip`] in field EFT Tips ([R-POS-12], [R-POS-14])
+6. System writes the [`Payment`] to the [`Bill`] in the [`POS`], with the [`Tip`] in field EFT Tips ([R-POS-12], [R-POS-15], [R-POS-14])
 7. System shows a confirmation and a [`Receipt`] ([UC-TAB-3-R1], [UC-TAB-3-R2])
 
 - ending: success
@@ -138,6 +138,7 @@ So no newsletter and no offer goes to it, as [Article 5 of the GDPR](https://eur
 [R-PAY-6]: ../../../normative/R-PAY-6.md
 [KB-2]: ../../../knowledge/KB-2.md
 [R-POS-12]: ../../../normative/R-POS-12.md
+[R-POS-15]: ../../../normative/R-POS-15.md
 [R-POS-14]: ../../../normative/R-POS-14.md
 [`Receipt`]: ../model/Receipt.md
 [UC-TAB-3-R1]: #uc-tab-3-r1-receipt-options

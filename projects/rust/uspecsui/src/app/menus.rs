@@ -302,7 +302,7 @@ fn questions_menu(controls: Controls, menu: &ContextMenu, questions: &Questions)
     }
 }
 
-/// What a page opens on the remote: an item, its file, at its line; a group, the README.md of its folder, at its header; a Feature, its
+/// What a page opens on the remote: an item, its file, at its line; a group, the index of its folder, at its header; a Feature, its
 /// file; a folder, and a Product, the folder.
 pub(super) fn remote_target(hub: &Hub, page: &Page) -> Option<crate::remote::Target> {
     use crate::remote::Target;
@@ -330,13 +330,13 @@ pub(super) fn remote_target(hub: &Hub, page: &Page) -> Option<crate::remote::Tar
                 return Some(Target::File { path: model.root.join("glossary.md"), line: 1 });
             }
             if let Some((index, group)) = model.group(path) {
-                return Some(Target::File { path: model.root.join(&index.path).join("README.md"), line: group.line });
+                return Some(Target::File { path: model.root.join(&model.files[readme_of(model, &index.path)]), line: group.line });
             }
             if let Some(feature) = (0..model.features.len()).find(|&at| feature_key(model, at) == path) {
                 return Some(Target::File { path: model.root.join(&model.files[model.features[feature].file]), line: 1 });
             }
-            // Shared sub-goals is a folder of the tree alone, of the goals
-            Some(Target::Folder(model.root.join(if path == SHARED_GOALS { "goals" } else { path })))
+            // A shared folder is of the tree alone, in its collection
+            Some(Target::Folder(model.root.join(shared_folder(path).map_or(path, |shared| shared.collection))))
         }
     }
 }
