@@ -467,3 +467,12 @@ Feature: Open an item
     And the tree has G-1 under G-2, one level deeper, and the arrow of G-2 closes it
     And the page of G-2 has the section Sub-goals, with G-1, and does not list it in Downstream
     And the page of G-1 has the section Use cases, with UC-1 and UC-2
+
+  @SC-142 @approved @implemented @UC-4-main @UC-4-R15 @R-5 @Item-BR-3
+  Scenario: A goal that refines two goals is in Shared sub-goals of the tree, once
+    Given the goals shop:G-1 and shop:G-2, and shop:G-3, which refines both
+    When the analyst opens the page of G-3 by a link
+    Then the tree opens Shared sub-goals, after the other goals and the non-goals, with the row of G-3 marked, and G-3 is under neither G-1 nor G-2 there
+    And a search of the tree for the name of G-3 finds one row
+    And Goals of the Product page of shop has G-3 under G-1 and under G-2
+    And with G-3 refining G-1 alone, the tree has it under G-1, and no Shared sub-goals

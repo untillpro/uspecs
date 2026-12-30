@@ -335,7 +335,8 @@ pub(super) fn remote_target(hub: &Hub, page: &Page) -> Option<crate::remote::Tar
             if let Some(feature) = (0..model.features.len()).find(|&at| feature_key(model, at) == path) {
                 return Some(Target::File { path: model.root.join(&model.files[model.features[feature].file]), line: 1 });
             }
-            Some(Target::Folder(model.root.join(path)))
+            // Shared sub-goals is a folder of the tree alone, of the goals
+            Some(Target::Folder(model.root.join(if path == SHARED_GOALS { "goals" } else { path })))
         }
     }
 }

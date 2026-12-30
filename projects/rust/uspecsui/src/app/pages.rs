@@ -84,6 +84,7 @@ pub(super) fn collection_page(model: &Model, state: State, path: &str) -> Elemen
     let folder = of_folder.map_or(path, |(index, _)| index.path.as_str());
     let text = match of_folder {
         Some((_, of)) => [vec![of.description.clone(), String::new()], of.text.clone()].concat(),
+        None if path == SHARED_GOALS => vec![SHARED_GOALS_TEXT.to_string()],
         None => model.index_by_path.get(path).map_or(Vec::new(), |&index| model.indexes[index].text.clone()),
     };
     // The design of the product names the design systems of the Library that it takes, `- ds:`, which its page shows as a row of links,
@@ -98,6 +99,7 @@ pub(super) fn collection_page(model: &Model, state: State, path: &str) -> Elemen
     let text: Vec<String> = if taken.is_empty() { text } else { text.into_iter().filter(|line| !line.starts_with("- ds:")).collect() };
     let file = match of_folder {
         Some((index, of)) => format!("{}/README.md:{}", index.path, of.line),
+        None if path == SHARED_GOALS => "goals".to_string(),
         None => path.to_string(),
     };
     // The README.md of the folder, whose links its text resolves from
@@ -108,6 +110,7 @@ pub(super) fn collection_page(model: &Model, state: State, path: &str) -> Elemen
     let design = model.design_at(path);
     let label = match (of_folder, design.map(|design| &design.of)) {
         (Some(_), _) => "Group",
+        (None, None) if path == SHARED_GOALS => "Group",
         (None, Some(DesignOf::System { .. })) => "Design system",
         (None, Some(DesignOf::Channel)) => "Channel design",
         (None, Some(DesignOf::Extension)) => "Extension of a design system",
@@ -119,7 +122,7 @@ pub(super) fn collection_page(model: &Model, state: State, path: &str) -> Elemen
     // Its groups, its subfolders, or its Contexts, each a row; its Features are rows of the table of its items
     let contexts: Vec<&Group> = group.children.iter().filter(|child| child.head.is_some()).collect();
     let (grouped, subfolders): (Vec<&Group>, Vec<&Group>) =
-        group.children.iter().filter(|child| child.head.is_none() && child.feature.is_none()).partition(|child| model.group(&child.key).is_some());
+        group.children.iter().filter(|child| child.head.is_none() && child.feature.is_none()).partition(|child| child.key == SHARED_GOALS || model.group(&child.key).is_some());
     let star = Star::Group(format!("{}:{path}", name_of(model)));
     let starred = state.is_starred(&star);
     // The navigation map of a channel, which the checker writes in the folder of its design, opens in a window of its own
@@ -157,6 +160,7 @@ pub(super) fn collection_page(model: &Model, state: State, path: &str) -> Elemen
                     span { class: "fi product", {icon(folder_icon(path))} }
                     span { "{label}" }
                     if of_folder.is_some() { span { "of" } {folder_chip(model, state, folder)} }
+                    if path == SHARED_GOALS { span { "of" } {folder_chip(model, state, "goals")} }
                     if let Some(context) = in_context { span { "{joint}" } {chip(model, state, context)} }
                     span { class: "file", "{file}" }
                 }
@@ -282,6 +286,7 @@ pub(super) fn child_row(model: &Model, state: State, group: &Group) -> Element {
     let (target, sentence, from) = match (group.head, model.group(&group.key)) {
         (Some(head), _) => (page_of(model, head), first_sentence(&model.items[head].description), model.items[head].file),
         (None, Some((index, of))) => (collection_page_of(model, &group.key), of.description.clone(), readme_of(model, &index.path)),
+        (None, None) if group.key == SHARED_GOALS => (collection_page_of(model, SHARED_GOALS), SHARED_GOALS_TEXT.to_string(), readme_of(model, "goals")),
         (None, None) => {
             let text = model.index_by_path.get(&group.key).map_or(String::new(), |&index| paragraph(&model.indexes[index].text));
             (collection_page_of(model, &group.key), first_sentence(&text), readme_of(model, &group.key))

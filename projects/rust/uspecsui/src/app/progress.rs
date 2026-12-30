@@ -109,7 +109,7 @@ pub(super) fn goals_section(model: &Model, state: State, page: &str) -> Option<S
     let body = rsx! {
         div { class: "sh-plist",
             {summary(model, &model.counted_use_cases())}
-            for &goal in goals.iter().filter(|goal| !model.under.contains_key(goal)) { {goal_rows(model, state, page, "", 0, Some(goal), &model.goals[&goal])} }
+            for &goal in goals.iter().filter(|goal| !model.under.contains_key(goal) && !model.shared.contains(goal)) { {goal_rows(model, state, page, "", 0, Some(goal), &model.goals[&goal])} }
             if others > 0 { {goal_rows(model, state, page, "", 0, None, &other)} }
         }
     };

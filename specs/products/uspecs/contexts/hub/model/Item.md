@@ -50,7 +50,7 @@ Of each kind:
 
 ### Item-BR-3: Under the element that it is a part of
 
-An element of a model is under the element of the same model that it is a part of, and a goal under the goal that it refines, from what its files say already, so that none is under two.
+An element of a model is under the element of the same model that it is a part of, and a goal under the one goal that it refines, from what its files say already, so that none is under two.
 
 - upstreams: [Maxim]
 - status: approved
@@ -60,7 +60,7 @@ Of each type:
 - an entity with an `owner` in its model is under that owner, at any depth, as `OrderLine` under `Order`
 - a value object is under the one element that holds it by a field, as `OrderOption` under `OrderLine`, itself not counted; one that two elements of the product hold, or that an element of another model holds, is a part of neither, and is under none
 - an entity with no owner, and an element of any other type, such as an enum or a lookup, is under none
-- a goal is under the goal that it names as its upstream, at any depth, as `G-1` under `G-7`; the first that it names, of several; and one that names none, under none
+- a goal is under the goal that it names as its upstream, at any depth, as `G-1` under `G-7`; one that names none, or two or more, under none, but one of a circle of goals, a format error, under the first that it names, or none
 
 [`Product`]: Product.md
 [Item-BR-2]: #item-br-2-how-far-it-is-implemented

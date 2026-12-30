@@ -175,11 +175,12 @@ fn collection_page_of(model: &Model, path: &str) -> Page {
 
 /// The key of the group of the tree that holds an item, its product left out: its Feature, for a Scenario, e.g.
 /// `contexts/payment/verification/UC-TAB-2.feature`; else the group of the items of its folder, e.g. `normative/pos`, or its folder; an
-/// element of a model that is a part of another one is where the whole is, under it.
+/// element of a model that is a part of another one is where the whole is, under it, and a goal that refines two goals or more, with those
+/// under it, in Shared sub-goals.
 fn tree_place(model: &Model, index: usize) -> String {
     match model.feature_of(index) {
         Some(feature) => feature_key(model, feature),
-        None => model.place_of(model.whole(index)).to_string(),
+        None => place_of_whole(model, model.whole(index)).to_string(),
     }
 }
 

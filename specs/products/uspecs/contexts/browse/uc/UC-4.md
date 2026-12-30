@@ -115,7 +115,7 @@ The Product page shows the fields of the product, the rule sets of the Library i
 
 ### UC-4-R4: The page of a group
 
-The page of a collection, a topic, or a Context shows its title, the text of its index before its first `##`, and its topics, each with the first sentence of what it holds and its number of items; not its items, which the tree shows under it, but the page of a design system shows its components as cards, under the groups of its index, which are not listed as its topics, as the section Components heads them ([UC-4-R22], [UC-4-R26]). The page of a model shows what links its entities too, its ER diagram ([UC-4-R16]).
+The page of a collection, a topic, or a Context shows its title, the text of its index before its first `##`, and its topics, each with the first sentence of what it holds and its number of items; not its items, which the tree shows under it, but the page of a design system shows its components as cards, under the groups of its index, which are not listed as its topics, as the section Components heads them ([UC-4-R22], [UC-4-R26]). The page of a model shows what links its entities too, its ER diagram ([UC-4-R16]). The page of Shared sub-goals ([R-5]), which has no index, says what the folder holds, and the page of the goals lists it as a topic.
 
 - upstreams:
   - [USPECSUI]
@@ -227,7 +227,7 @@ The window shows how far each goal, use case, and Scenario is implemented, worke
 
 Four sections list it, a row each, which a click opens to the rows under it, or folds, folded until it is opened, then kept as it is left while the window is open, its chip opening its page and the row staying as it is:
 
-- Goals, the section that the Product page is about: what the use cases of the product come to, each counted once, e.g. `3 of 12 use cases implemented`, and how many have each sign, which says what the sign means; then each goal that refines none, by its ID, its sign, its name, a bar of a segment per use case, its own and those of the goals that refine it, at any depth, each once, full when it is implemented and half when partly, and how many of them are, opening to the goals that refine it, each such a row, then to its own use cases, and a use case to its Scenarios; then Use cases of no goal, a last row, when a use case is of none
+- Goals, the section that the Product page is about: what the use cases of the product come to, each counted once, e.g. `3 of 12 use cases implemented`, and how many have each sign, which says what the sign means; then each goal that refines none, by its ID, its sign, its name, a bar of a segment per use case, its own and those of the goals that refine it, at any depth, each once, full when it is implemented and half when partly, and how many of them are, opening to the goals that refine it, each such a row, then to its own use cases, and a use case to its Scenarios; a goal that refines several is under each; then Use cases of no goal, a last row, when a use case is of none
 - Sub-goals, on the page of a goal that others refine, before its Use cases: what the use cases of the goal come to, those of its sub-goals among them, then each goal that refines it, as in Goals
 - Use cases, the section that the page of a goal is about: the same of its own use cases alone, those that count first, then those not counted, a Journey, a deferred, or a rejected one, each saying so; a use case that names a requirement of the goal and not the goal itself says which, `through R-10`
 - Scenarios, on the page of a use case: each Scenario, by the order of the page, with the paths and the requirements that it checks, e.g. `2a` or `R1`, its name, and its word; and each path with none, its condition, and `no Scenario`, or `no Scenario of the whole path` when only its steps have one
@@ -409,8 +409,8 @@ So the analyst sees what shares a repository, and reaches its code, with nothing
 [Project-BR-1]: ../../hub/model/Project.md#project-br-1-a-link-names-the-rule-set-by-its-path
 [UC-4-R12]: #uc-4-r12-the-pages-of-a-component-and-a-file
 [Library-BR-1]: ../../hub/model/Library.md#library-br-1-its-kinds-and-their-defaults-always
+[R-5]: ../../../normative/R-5.md
 [Maxim]: ../../../origins/Maxim.md
 [R-UX-3]: ../../../normative/R-UX-3.md
-[R-5]: ../../../normative/R-5.md
 [Item-BR-2]: ../../hub/model/Item.md#item-br-2-how-far-it-is-implemented
 [UC-11]: ../../panel/uc/UC-11.md
