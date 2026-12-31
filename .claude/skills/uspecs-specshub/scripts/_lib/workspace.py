@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 from dataclasses import dataclass
@@ -32,7 +33,8 @@ class Repository:
 
 
 def holds_product(folder: Path) -> bool:
-    """Whether a path of `products:` is a product itself, not a folder of them."""
+    """Whether a path of `products:` is a product itself, not a folder of them; a folder that the system refuses to list is an error of the system."""
+    os.scandir(folder).close()
     return product_folders(folder) == [folder]
 
 

@@ -28,7 +28,7 @@ pub use md::{blocks, natural, slug, Block, Bullet, ListItem};
 pub use model::{
     version_key, Container, Drawing, Feature, Field, Glossary, Group, Index, Item, Kind, Link, Model, Outcome, Part, Problem, Product, StateRow, Stats, TakenGlossary, Target, Term, SPECSHUB,
 };
-pub use products::product_folders;
+pub use products::{hub_alone, product_folders};
 pub use progress::{Check, GoalProgress, Progress, UseCaseProgress};
 pub use question::{Question, Severity};
 pub use relations::Reference;

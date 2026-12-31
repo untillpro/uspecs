@@ -50,11 +50,13 @@ pub fn home(folder: &Path) -> PathBuf {
 pub fn products(home: &Path) -> Vec<PathBuf> {
     if let Some(config) = workspace::config_of(home) {
         let mut found = Vec::new();
+        let alone = uspecs_model::hub_alone(home);
         for folder in &config.products {
             let folder = home.join(folder);
-            // As the checker finds them, by the index of the hub; those of a hub before 0.21, whose indexes are not renamed yet, by their folders
+            // As the checker finds them, by the index of the hub; those of an older hub, whose indexes may not be renamed yet, by
+            // their folders
             let named = uspecs_model::product_folders(&folder, hub_index(home));
-            if !named.is_empty() {
+            if !named.is_empty() || alone {
                 found.extend(named);
             } else if is_product(&folder) {
                 found.push(folder);

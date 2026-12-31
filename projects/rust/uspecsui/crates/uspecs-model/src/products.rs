@@ -25,23 +25,28 @@ struct HubVersion {
 
 /// The products of a path of `products:` of `hub.yml`, by the name of the index of its hub: the folder itself, when its index has a purpose, or when
 /// its subfolders with an index are all folders that a product has, none a product itself, by a purpose; else its subfolders with an index, a new
-/// product with nothing else too, in the order of their names.
+/// product with nothing else too, in the order of their names. A folder whose index alone is there and cannot be read is a product, whose load then
+/// says so.
 pub fn product_folders(path: &Path, index: &str) -> Vec<PathBuf> {
     let name = |path: &Path| path.file_name().map_or_else(String::new, |name| name.to_string_lossy().into_owned());
     let entries = fs::read_dir(path).into_iter().flatten().flatten().map(|entry| entry.path());
     let mut subs: Vec<PathBuf> = entries.filter(|sub| !name(sub).starts_with('.') && sub.join(index).is_file()).collect();
     subs.sort();
+    // None when the index cannot be read
     let has_purpose = |folder: &Path| {
-        fs::read(folder.join(index)).is_ok_and(|bytes| String::from_utf8_lossy(&bytes).lines().any(|line| line.starts_with("- purpose:")))
+        fs::read(folder.join(index)).ok().map(|bytes| String::from_utf8_lossy(&bytes).lines().any(|line| line.starts_with("- purpose:")))
     };
-    let of_product = !subs.is_empty() && subs.iter().all(|sub| FOLDERS.contains(&name(sub).as_str()) && !has_purpose(sub));
-    if path.join(index).is_file() && (of_product || has_purpose(path)) { vec![path.to_path_buf()] } else { subs }
+    let of_product = !subs.is_empty() && subs.iter().all(|sub| FOLDERS.contains(&name(sub).as_str()) && has_purpose(sub) != Some(true));
+    if path.join(index).is_file() && (of_product || has_purpose(path).unwrap_or(subs.is_empty())) { vec![path.to_path_buf()] } else { subs }
 }
 
 /// The version that the hub of a product names; none when no hub names the folder as a product.
 fn hub_version_of(product: &Path) -> Option<HubVersion> {
+    // The hub is above the folder as it is named, which may be a link to a folder outside the hub; else above the folder itself, when the link is
+    // outside it
+    let named_as = std::path::absolute(product).ok()?;
     let product = product.canonicalize().ok()?;
-    let (root, file) = product.ancestors().find_map(|root| hub_config(root).map(|file| (root, file)))?;
+    let (root, file) = named_as.ancestors().chain(product.ancestors()).find_map(|root| hub_config(root).map(|file| (root, file)))?;
     let name = file.file_name()?.to_string_lossy().into_owned();
     let Some(config) = fs::read_to_string(&file).ok().and_then(|text| yaml::parse(&text).ok()) else {
         return Some(HubVersion { config: name, version: String::new(), read: false });
@@ -54,11 +59,21 @@ fn hub_version_of(product: &Path) -> Option<HubVersion> {
     });
     let mut folders = named.flat_map(|path| product_folders(&path, index));
     folders.find(|folder| folder.canonicalize().is_ok_and(|folder| folder == product))?;
-    let version = match config.get("specshub").map(|entry| &entry.value) {
+    Some(HubVersion { config: name, version: version_of(&config), read: true })
+}
+
+/// The version that a `hub.yml` names, empty when it names none or a wrong one.
+fn version_of(config: &yaml::Config) -> String {
+    match config.get("specshub").map(|entry| &entry.value) {
         Some(Value::Text(version)) if version_key(version).is_some() => version.clone(),
         _ => String::new(),
-    };
-    Some(HubVersion { config: name, version, read: true })
+    }
+}
+
+/// Whether the hub of a root is at 0.38 or later, whose products are those of [`product_folders`] alone.
+pub fn hub_alone(root: &Path) -> bool {
+    let config = hub_config(root).and_then(|file| fs::read_to_string(file).ok()).and_then(|text| yaml::parse(&text).ok());
+    config.is_some_and(|config| version_key(&version_of(&config)) >= version_key(HUB_ALONE))
 }
 
 /// Sets the version of the product, that of its hub, or, when no hub names it, that of its frontmatter, and reports what is wrong with it (BR-29); on

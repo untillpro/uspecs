@@ -3,6 +3,7 @@ which folders are its products."""
 
 from __future__ import annotations
 
+import os
 import re
 from dataclasses import dataclass
 from typing import TypeAlias
@@ -163,36 +164,44 @@ class HubVersion:
     read: bool = True
 
 
-def has_purpose(index: Path) -> bool:
-    """Whether an index has the field `purpose`, as that of a product."""
-    return PURPOSE.search(index.read_text(encoding="utf-8", errors="replace")) is not None
+def has_purpose(index: Path) -> bool | None:
+    """Whether an index has the field `purpose`, as that of a product; None when it cannot be read."""
+    try:
+        return PURPOSE.search(index.read_text(encoding="utf-8", errors="replace")) is not None
+    except OSError:
+        return None
 
 
 def product_folders(path: Path) -> list[Path]:
     """The products of a path of `products:` (SpecificationsHub-BR-2): the folder itself, when its index has a purpose, or when the subfolders with an
-    index are all folders that a product has, none a product itself, by a purpose; else its subfolders with an index, a new product with nothing else too."""
-    if not path.is_dir():
+    index are all folders that a product has, none a product itself, by a purpose; else its subfolders with an index, a new product with nothing else
+    too. What cannot be read stops nothing here, so that the other products are found: a folder whose index alone is there and cannot be read is a
+    product, whose load then says so."""
+    try:
+        subs: list[Path] = [sub for sub in sorted(path.iterdir()) if not sub.name.startswith(".") and os.path.isfile(sub / index_name())]
+    except OSError:
         return []
-    subs: list[Path] = [sub for sub in sorted(path.iterdir()) if not sub.name.startswith(".") and (sub / index_name()).is_file()]
     index: Path = path / index_name()
-    if index.is_file() and (has_purpose(index) or (subs and all(sub.name in PRODUCT_FOLDERS and not has_purpose(sub / index_name()) for sub in subs))):
-        return [path]
-    return subs
+    if not os.path.isfile(index):
+        return subs
+    purpose: bool | None = has_purpose(index)
+    collections: bool = bool(subs) and all(sub.name in PRODUCT_FOLDERS and not has_purpose(sub / index_name()) for sub in subs)
+    return [path] if purpose or collections or (purpose is None and not subs) else subs
 
 
 def hub_version_of(product: Path) -> HubVersion | None:
     """The version that the hub of a product names; None when no hub names the folder as a product."""
-    hub: tuple[Path, str] | None = hub_of(product)
-    config: Path | None = config_of(hub[0]) if hub is not None else None
-    if hub is None or config is None:
+    found: tuple[Path, Path] | None = next(((root, config) for root in [product, *product.parents] if (config := config_of(root)) is not None), None)
+    if found is None:
         return None
+    root, config = found
     try:
         keys: dict[str, tuple[YamlValue, int]] = parse_yaml(config.read_text(encoding="utf-8"))
-    except YamlError:
+    except (YamlError, OSError, UnicodeDecodeError):
         return HubVersion(config, "", read=False)
     paths: YamlValue = keys["products"][0] if "products" in keys else []
-    named: list[Path] = [] if isinstance(paths, str) else [hub[0] / path.strip("/") for path in paths if isinstance(path, str) and path]
-    if not any(found.resolve() == product.resolve() for path in named for found in product_folders(path)):
+    named: list[Path] = [] if isinstance(paths, str) else [root / path.strip("/") for path in paths if isinstance(path, str) and path]
+    if not any(folder.resolve() == product.resolve() for path in named for folder in product_folders(path)):
         return None
     version: YamlValue = keys["specshub"][0] if "specshub" in keys else ""
     return HubVersion(config, version if isinstance(version, str) and VERSION.fullmatch(version) else "")
