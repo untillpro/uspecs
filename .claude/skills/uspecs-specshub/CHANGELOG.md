@@ -2,6 +2,15 @@
 
 The versions of the specification format, `specshub`, that the skill writes, the newest first, each with what a specification has to do. The minor is raised for a new form that no specification breaks, the major for a change that makes specifications fail, once the format is at 1.0; before it, `0.x` raises the minor for both, and makes no promise.
 
+## 0.38
+
+- The version of the format stands once in a hub, in its `hub.yml`, and its products name it no more, BR-29: frontmatter in the root `_index.md` of a product of a hub is an error from now on. A product that no hub names keeps it. `uspecs.py fix` on the root of the hub takes it out
+- A product of a hub is found by `products:` of `hub.yml` alone: each subfolder of a path with an index is one, a new one with nothing else too, and a path is one itself when its index has a `purpose`, or when its subfolders with an index are all folders of a product, e.g. `goals/` and `contexts/`, SpecificationsHub-BR-2. A subfolder of `specs/products/` with an index that is no product moves elsewhere
+- Two kinds of deliverable are new, `plugin`, installed in another program, which it extends, e.g. a coding agent, an IDE, or a browser, and `other`, for what is none of the kinds, DeliverableKind
+- A deliverable is a specification too, of one file, with no items; nothing to change
+- The spec path of an item, a derived field, `spec_path`, is where it is described, the path of its file from the folder of its specification, see Spec path of the glossary; no item writes it
+- Run `uspecs.py fix` on the root of the hub: it raises the version, and takes it out of the products. Nothing else has to change, but where it says so: a frontmatter with more than the version is taken out by hand, and a product named by its own path gets its `purpose`. A uspecsui before this version reports an error on each product with no version, so update it first
+
 ## 0.37
 
 - A new test that checks a Scenario names it, by its product and its ID, `test:<product>:SC-<n>`, with a few plain words, e.g. `test:shop:SC-26: the kitchen shows its active tickets`, in its name, or in a comment or a docstring at its start, Scenario-BR-9

@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .format import FIX_COMMAND, VAGUE_WHEN, index_name
+from .hub_file import is_product
 from .md import Doc, Section, first_paragraph, parse_bullets, parse_doc, table
 from .project import KEBAB, Reporter
 
@@ -450,7 +451,9 @@ def rule_set_at(folder: Path) -> tuple[str, str, bool] | None:
     parent: Path = folder.parent
     if parent.name in KINDS and (parent.parent / index_name()).is_file() and parse_doc(parent.parent / index_name()).sections[:1] and parse_doc(parent.parent / index_name()).sections[0].title == "Library":
         return parent.name, folder.name, False
-    of_product: bool = (parent / index_name()).is_file() and "specshub" in parse_doc(parent / index_name()).frontmatter
+    if folder.name not in OWN_FOLDERS:
+        return None
+    of_product: bool = is_product(parent)
     of_project: bool = (parent / f"{parent.name}.md").is_file()
     if of_product or of_project:
         kind: str | None = own_kind(folder.name, of_product)

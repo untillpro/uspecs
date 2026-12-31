@@ -116,7 +116,7 @@ class DesignLoader(ItemLoader):
         as none of its own (ProductDesign-BR-3)."""
         if not self.library_ds:
             return
-        from .workspace import library_of
+        from .hub_file import library_of
 
         library: Path | None = library_of(self.root)
         own: set[str] = {system.id for system in self.design_systems}
@@ -134,7 +134,7 @@ class DesignLoader(ItemLoader):
     def load_library_origins(self) -> None:
         """The origins of the Library of the hub that holds the product, which the components of its design systems link as their upstreams
         (InteractionDesignSystem-BR-1), and the projects as their owners (ProjectSpecification-BR-8)."""
-        from .workspace import library_of
+        from .hub_file import library_of
 
         library: Path | None = library_of(self.root)
         if library is not None and (library / LIBRARY_ORIGINS).is_dir():
@@ -207,7 +207,7 @@ class DesignLoader(ItemLoader):
             return None
         system: Item | None = next((system for system in self.design_systems if system.id == names[0]), None)
         if system is None:
-            from .workspace import library_of
+            from .hub_file import library_of
 
             library: Path | None = library_of(self.root)
             if library is not None and (library / LIBRARY_SYSTEMS / names[0] / index_name()).is_file():

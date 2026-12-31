@@ -17,13 +17,15 @@ from .generated import GITATTRIBUTES, MARK, repository_of
 from .library import RULES_SECTION, rule_set_at
 from .migrate_design import NOTES, migrate_design, move, remove
 from .issues import migrate_issues
+from .md import frontmatter, only_version
+from .model import version_key
 from .questions import migrate_folder
-from .workspace import HUB_FOLDER, HUB_YML, OLD_HUB_FOLDER, OLD_HUB_YML, library_of
+from .hub_file import FIRST_RAISED, HUB_ALONE, HUB_FOLDER, HUB_YML, OLD_HUB_FOLDER, OLD_HUB_YML, VERSION, HubVersion, hub_version_of, is_product, library_of
 
 # A link of Markdown, inline, `[label](target)`, or a definition, `[label]: target`
 LINK_TARGET: re.Pattern[str] = re.compile(r"(\]\(|\]: )([^)\s]+)")
 # The versions that the migration raises, and the line that names it, in `.specshub/hub.yml` and in the frontmatter of a product
-FROM_VERSIONS: tuple[str, ...] = ("0.20", "0.21", "0.22", "0.23", "0.24", "0.25", "0.26", "0.27", "0.28", "0.29", "0.30", "0.31", "0.32", "0.33", "0.34", "0.35", "0.36")
+FROM_VERSIONS: tuple[str, ...] = (FIRST_RAISED, "0.21", "0.22", "0.23", "0.24", "0.25", "0.26", "0.27", "0.28", "0.29", "0.30", "0.31", "0.32", "0.33", "0.34", "0.35", "0.36", "0.37")
 VERSION_LINE: re.Pattern[str] = re.compile(rf'^(specshub:\s*)"?(?:{"|".join(re.escape(version) for version in FROM_VERSIONS)})"?\s*$', re.MULTILINE)
 # A line of `.gitattributes` that marks a copy of the viewer in its folder before 0.24, `<name>/.specshub/anatomy.js`, as generated (BR-31)
 OLD_VIEWER_LINE: re.Pattern[str] = re.compile(rf'^("?)(/.*/){re.escape(HUB_FOLDER)}/({re.escape(VIEWER_CSS)}|{re.escape(VIEWER_JS)})("? {re.escape(MARK)})$')
@@ -339,6 +341,11 @@ def before_questions(file: Path) -> bool:
     return found is not None and int(found.group(1)) < 35
 
 
+def before_version(index: Path) -> bool:
+    """Whether an index has a line that names a version that the migration raises."""
+    return index.is_file() and VERSION_LINE.search(index.read_text(encoding="utf-8")) is not None
+
+
 def migrate_marks(root: Path, folders: list[Path], indexes: list[Path], config: Path | None) -> int:
     """The `// TODO` marks of each product of before 0.35, by the frontmatter of its root index, and of each project of a hub of before 0.35,
     written as open questions, numbered in each; the marks of an issue, which are no open questions, stay; how many marks."""
@@ -349,7 +356,7 @@ def migrate_marks(root: Path, folders: list[Path], indexes: list[Path], config: 
     if config is not None and before_questions(config):
         for top in folders:
             for spec in sorted(top.glob("*/*.md")):
-                if spec.stem == spec.parent.name and not is_product_index(spec.parent / index_name()):
+                if spec.stem == spec.parent.name and not is_product(spec.parent):
                     marks += migrate_folder(spec.parent, {"issues"})[1]
     return marks
 
@@ -361,7 +368,7 @@ def migrate_project_issues(root: Path, folders: list[Path], skip: set[Path]) -> 
     renamed: dict[Path, Path] = {}
     for top in folders:
         for spec in sorted(top.glob("*/*.md")):
-            if spec.stem == spec.parent.name and not is_product_index(spec.parent / index_name()):
+            if spec.stem == spec.parent.name and not is_product(spec.parent):
                 renamed |= migrate_issues(spec.parent, people)
     if renamed:
         rewrite_links(root, skip, renamed)
@@ -369,9 +376,24 @@ def migrate_project_issues(root: Path, folders: list[Path], skip: set[Path]) -> 
     return len(renamed)
 
 
-def is_product_index(index: Path) -> bool:
-    """Whether an index is the root of a product specification: its frontmatter names the version."""
-    return index.is_file() and re.search(r"^specshub:", index.read_text(encoding="utf-8"), re.MULTILINE) is not None
+def drop_versions(indexes: list[Path], version: str) -> int:
+    """Take the version out of the root index of each product that a hub at 0.38 or later names, as `hub.yml` names it for all of them, with the
+    frontmatter that it is alone in; left are a version newer than the skill, or too old for the migration, a frontmatter with anything else, and the
+    products of a hub newer than the skill, all of which the checks report; the number of files changed."""
+    changed: int = 0
+    for index in indexes:
+        text: str = index.read_text(encoding="utf-8") if index.is_file() else ""
+        lines: list[str] = text.split("\n")
+        named: str = (frontmatter(lines) or {}).get("specshub", "")
+        if not only_version(lines) or (VERSION.fullmatch(named) and not version_key(FIRST_RAISED) <= version_key(named) <= version_key(version)):
+            continue
+        hub: HubVersion | None = hub_version_of(index.parent)
+        if hub is None or not hub.version or not version_key(HUB_ALONE) <= version_key(hub.version) <= version_key(version):
+            continue
+        end: int = next(at for at, line in enumerate(lines) if at and line.strip() == "---")
+        index.write_text("\n".join(lines[end + 1:]).lstrip("\n"), encoding="utf-8", newline="\n")
+        changed += 1
+    return changed
 
 
 def migrate(root: Path, folders: list[Path], skip: set[Path], config: Path | None, version: str) -> tuple[int, int, int, int, int, int, int]:
@@ -392,7 +414,13 @@ def migrate(root: Path, folders: list[Path], skip: set[Path], config: Path | Non
     if questions:
         NOTES.append(f"{questions} `// TODO` mark(s) written as open questions, `Q-<n>` of each product and project, of severity `medium`, which their owners set; a quote and a problem where the mark gave them, a `todo:` for each missing")
     migrate_project_issues(root, folders, skip)
-    versions: int = raise_version([*([config] if config else []), *indexes], version)
+    versions: int = raise_version([config] if config else [], version)
+    # Once the hub names the new version, its products name none; those in no hub have theirs raised
+    if dropped := drop_versions(indexes, version):
+        NOTES.append(f"the version taken out of {dropped} product(s), as `{HUB_YML}` names it for all the specifications of the hub")
+    # A hub newer than the skill is left to a newer one, which has to know what its products were written in
+    hubs: dict[Path, HubVersion | None] = {index: hub_version_of(index.parent) for index in indexes if before_version(index)}
+    versions += raise_version([index for index, hub in hubs.items() if hub is None or not hub.version or version_key(hub.version) <= version_key(version)], version)
     rules: int = add_rules_sections(folders)
     systems: int = move_design_systems(folders)
     channels, designs = migrate_design(folders)

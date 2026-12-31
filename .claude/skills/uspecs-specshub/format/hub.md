@@ -23,11 +23,11 @@ A specifications hub is a collection of specifications, its products, the delive
     <repository>/
 ```
 
-- `hub.yml` has `name`, the name of the hub, in kebab-case, once among the hubs of its repository, which names the counters of the IDs of its products and its rule sets, see [Reserve IDs](../SKILL.md#reserve-ids); `specshub`, the version of the format, as the root `_index.md` of a product names it ([BR-29](../rules/BR-29.md)); and `products`, `deliverables`, and `projects`, each required, each a list of paths from the root of the hub, `[]` for none; a path is a specification, or a folder whose subfolders are specifications of that kind; `repos`, the folder where the repositories are mounted, is `.repos` unless it says otherwise, and `index`, the name of the index of every folder, `_index.md` unless it names `README.md` ([BR-11](../rules/BR-11.md)) ([SpecificationsHub-BR-1](../metamodel/SpecificationsHub.md#specificationshub-br-1-specshub-holds-hubyml-and-reposyml-alone), [SpecificationsHub-BR-2](../metamodel/SpecificationsHub.md#specificationshub-br-2-each-path-names-specifications)):
+- `hub.yml` has `name`, the name of the hub, in kebab-case, once among the hubs of its repository, which names the counters of the IDs of its products and its rule sets, see [Reserve IDs](../SKILL.md#reserve-ids); `specshub`, the version of the format, for all the specifications of the hub, none of which names it again ([BR-29](../rules/BR-29.md)); and `products`, `deliverables`, and `projects`, each required, each a list of paths from the root of the hub, `[]` for none; a path is a specification, or a folder whose subfolders are specifications of that kind, for a product each with an `_index.md`; `repos`, the folder where the repositories are mounted, is `.repos` unless it says otherwise, and `index`, the name of the index of every folder, `_index.md` unless it names `README.md` ([BR-11](../rules/BR-11.md)) ([SpecificationsHub-BR-1](../metamodel/SpecificationsHub.md#specificationshub-br-1-specshub-holds-hubyml-and-reposyml-alone), [SpecificationsHub-BR-2](../metamodel/SpecificationsHub.md#specificationshub-br-2-each-path-names-specifications)):
 
   ```yaml
   name: ordering
-  specshub: "0.21"
+  specshub: "0.38"
   products: [specs/products]
   deliverables: [specs/deliverables]
   projects: [specs/projects, specs/tools/linter]

@@ -43,6 +43,9 @@ def check_product(prd: Prd, tracing: Tracing, fix: bool, prefix: str) -> Prd:
             prd.check()
     for note in prd.notes:
         print(f"note: {prefix}{note}")
+    # The check of a hub notes its version once, for all its products
+    if not prefix and (hub_note := prd.hub_note()):
+        print(f"note: {hub_note}")
     with crashes.at(root / index_name()):
         for line in prd.report_todos():
             print(line.replace("todo: ", f"todo: {prefix}", 1))

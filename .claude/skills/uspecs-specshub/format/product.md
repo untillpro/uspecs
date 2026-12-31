@@ -8,7 +8,7 @@ A product specification is a folder, its root `_index.md` the ProductSpecificati
 
 ```text
 <product>/
-  _index.md              ProductSpecification, after the frontmatter with the version of the format, `specshub`
+  _index.md              ProductSpecification; in no hub, after the frontmatter with the version of the format, `specshub`
   glossary.md            optional: the important terms that the model does not define, by context
   .overview.md           generated: the overview for readers
   .coverage.md           written by the agent: how far the specification covers its sources
@@ -70,11 +70,11 @@ A product specification is a folder, its root `_index.md` the ProductSpecificati
 ```
 
 - These are the only files and folders of a specification, and a folder that would be empty is left out ([BR-12](../rules/BR-12.md), [BR-20](../rules/BR-20.md))
-- The root `_index.md` starts with frontmatter, the version of the specification format it is written in, the one in the frontmatter of the `SKILL.md` that writes it; no other file has frontmatter ([BR-29](../rules/BR-29.md)):
+- A product of a hub has no frontmatter, as its `hub.yml` names the version of the format for all its specifications ([Root](hub.md#root)). The root `_index.md` of a product that no hub names starts with frontmatter, the version of the specification format it is written in, the one in the frontmatter of the `SKILL.md` that writes it; no other file has frontmatter ([BR-29](../rules/BR-29.md)):
 
   ```markdown
   ---
-  specshub: 0.7
+  specshub: 0.38
   ---
 
   # Kiosk & QR Ordering Platform

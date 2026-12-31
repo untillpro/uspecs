@@ -15,8 +15,9 @@ from .format import (
     NAME_REQUIRED, ORIGINS, PASCAL, PLAIN_WORD, PREFIXES, RENAMED_FIELDS, STATED, STATUS,
     TRACEABLE, TRANSITION, TRANSITIONS_OF, TYPE, UC_PARTS, UPPER_KEBAB, UPSTREAMS,
 )
+from .hub_file import FIRST_RAISED, HUB_ALONE, VERSION, HubVersion, hub_version_of
 from .items import Field, Item, field_value
-from .md import LABEL, LINK_LIST, Doc, Section
+from .md import LABEL, LINK_LIST, Doc, Section, only_version
 from .model import CHANGELOG, DERIVED, ENUMS, FIELDS, MODEL, REQUIRED, SPECSHUB, changes_since, version_key
 
 # The status `proposed` of an item, its field, or the tag of a Scenario, after what is written before it
@@ -54,8 +55,8 @@ class Checker(IdentifierChecks):
     """The checks of a specification."""
 
     def check_version(self) -> bool:
-        """The version of the format that the root index names in its frontmatter, `specshub`, against the one the skill writes (BR-29); False
-        when the specification is newer than the skill, which then checks nothing more."""
+        """The version of the format, that of `hub.yml` of the hub that names the product, or, when none does, that of the frontmatter of the root index,
+        `specshub`, against the one the skill writes (BR-29); False when the specification is newer than the skill, which then checks nothing more."""
         for doc in self.docs:
             if doc.frontmatter and (self.product is None or doc.path != self.product.file):
                 self.error(doc.path, 1, "BR-29", "only the root index has frontmatter")
@@ -63,7 +64,28 @@ class Checker(IdentifierChecks):
             return True
         root: Doc | None = next((doc for doc in self.docs if doc.path == self.product.file), None)
         version: str | None = root.frontmatter.get("specshub") if root is not None else None
-        if version is None or not re.fullmatch(r"\d+\.\d+", version):
+        hub: HubVersion | None = hub_version_of(self.root)
+        if hub is not None and not hub.read:
+            # What is wrong is in `hub.yml`, which the check of the hub reports
+            return True
+        if hub is not None and hub.version and version_key(hub.version) > version_key(SPECSHUB):
+            self.error(self.product.file, 1, "BR-29", f"its hub names SpecsHub {hub.version}, and the skill writes {SPECSHUB}; update the skill to check it")
+            return False
+        # A version that `uspecs.py fix` does not take out: a newer one, or one too old for it, which is migrated by hand first
+        kept: bool = version is not None and VERSION.fullmatch(version) is not None and not version_key(FIRST_RAISED) <= version_key(version) <= version_key(SPECSHUB)
+        if hub is not None and not hub.version and not kept:
+            # The version that is missing, or wrong, is in `hub.yml`, which the check of the hub reports
+            return True
+        if hub is not None and version_key(hub.version or HUB_ALONE) >= version_key(HUB_ALONE) and not kept:
+            # A product of a hub names no version, as `hub.yml` names it once for all; one of a hub before 0.38 may, until the hub is migrated
+            alone: bool | None = only_version(root.lines) if root is not None else None
+            if alone is not None:
+                remedy: str = "run `uspecs.py fix`" if alone else "it has more than the version, so take it out by hand"
+                self.error(self.product.file, 1, "BR-29", f"a product of a hub has no frontmatter, as `{hub.config.name}` names the version of the format; {remedy}")
+            return True
+        if hub is not None and version is None:
+            return True
+        if version is None or not VERSION.fullmatch(version):
             self.error(self.product.file, 1, "BR-29", f"the root index starts with frontmatter that names the version of the format it is written in, `specshub: {SPECSHUB}`, between two `---` lines")
             return True
         if version_key(version) > version_key(SPECSHUB):
@@ -76,6 +98,19 @@ class Checker(IdentifierChecks):
                 + "".join(f"\n  - {change}" for change in changes)
             )
         return True
+
+    def hub_note(self) -> str | None:
+        """The note of a product checked alone whose hub cannot be read, or names an older version than the skill, which the check of the hub gives by
+        itself; none when the product names an older version too, as its own note says it."""
+        hub: HubVersion | None = hub_version_of(self.root)
+        if hub is not None and not hub.read:
+            return f"`{hub.config.name}` of its hub cannot be read, so its version is not checked; check the hub"
+        if hub is None or not hub.version or version_key(hub.version) >= version_key(SPECSHUB):
+            return None
+        own: list[str] = [doc.frontmatter["specshub"] for doc in self.docs if "specshub" in doc.frontmatter]
+        if version_key(hub.version) < version_key(HUB_ALONE) and any(VERSION.fullmatch(version) and version_key(version) < version_key(SPECSHUB) for version in own):
+            return None
+        return f"its hub names SpecsHub {hub.version}, and the skill writes {SPECSHUB}; run `uspecs.py fix` on the hub, and see CHANGELOG.md"
 
     def check_links(self, doc: Doc) -> None:
         for label, line in doc.labels:

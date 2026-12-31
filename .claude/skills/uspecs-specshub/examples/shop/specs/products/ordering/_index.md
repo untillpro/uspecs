@@ -1,7 +1,3 @@
----
-specshub: "0.37"
----
-
 # Kiosk & QR Ordering Platform
 
 An example of a SpecsHub specification, made from a part of [PRD] 1.0: ordering on the open tab of a table, and settling its bill, by table QR, with the online payment methods of two markets as variants. It specifies no real product.

@@ -58,11 +58,12 @@ from _lib.reserve import COUNTERS, REMOTE, ReserveError, parse_requests, reserve
 from _lib.skill import check_skill
 from _lib.checks import under
 from _lib.check_code import BASE_ENV, run_checks
+from _lib.hub_file import DEFAULT_REPOS, YamlError, YamlValue, config_of, hub_of, index_of, is_product, parse_yaml
 from _lib.library import KINDS, RuleSet, approve_rules, check_takers, rule_set_at, fetch, overview, parse_series, read_rule_set
 from _lib.project import Reporter
 from _lib.scenario_tests import check_scenario_tests
 from _lib.stale import stale
-from _lib.workspace import DEFAULT_REPOS, Workspace, YamlError, YamlValue, config_of, hub_of, index_of, is_product, parse_yaml
+from _lib.workspace import Workspace
 
 PATH_HELP: str = "the folder of a specification, the one with the index of its ProductSpecification, or the root of a hub, the one with .specshub/"
 HUB_HELP: str = "the root of a hub, the folder with .specshub/"

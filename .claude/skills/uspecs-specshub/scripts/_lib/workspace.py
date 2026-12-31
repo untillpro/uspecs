@@ -5,12 +5,12 @@ from __future__ import annotations
 import re
 import subprocess
 from dataclasses import dataclass
-from typing import TypeAlias
 from pathlib import Path
 
 from .crash import Crashes
 from .format import INDEX_NAMES, index_name
-from .md import Doc, parse_doc
+from .hub_file import DEFAULT_REPOS, HUB_FOLDER, HUB_YML, OLD_HUB_FOLDER, OLD_HUB_YML, VERSION, YamlError, YamlValue, config_of, hub_of, parse_yaml, product_folders
+from .md import Doc
 from .deliverables import Deliverable, ProductFacts, check_deliverable, check_prd_links, check_product_deliverables, read_deliverable
 from .model import CHANGELOG, ENUMS, SPECSHUB, changes_since, version_key
 from .library import RuleSet, Library, Taker, check_indexes, check_takers, read_taker
@@ -18,85 +18,10 @@ from .owners import check_owners, stakeholders
 from .project import KEBAB, Project, Reporter, list_files
 from .questions import quote_lines
 
-# The folder that marks the root of a hub, and its files
-HUB_FOLDER: str = ".specshub"
-HUB_YML: str = "hub.yml"
 REPOS_YML: str = "repos.yml"
-# The folder of a hub and its first file before 0.24, which the checker and uspecsui read until `uspecs.py fix` moves them, and never write
-OLD_HUB_FOLDER: str = ".uspecs"
-OLD_HUB_YML: str = "specshub.yml"
-DEFAULT_REPOS: str = ".repos"
 WORKSPACE_KEYS: list[str] = ["name", "specshub", "products", "deliverables", "projects", "library", "repos", "index"]
 WORKSPACE_REQUIRED: list[str] = ["name", "specshub", "products", "deliverables", "projects"]
 REPOSITORY_KEYS: list[str] = ["name", "url", "default_branch"]
-
-YamlValue: TypeAlias = str | list[str | dict[str, str]]
-
-
-class YamlError(Exception):
-    def __init__(self, line: int, message: str) -> None:
-        super().__init__(message)
-        self.line: int = line
-
-
-def scalar(text: str) -> str:
-    text = text.strip()
-    if len(text) >= 2 and text[0] == text[-1] and text[0] in "\"'":
-        return text[1:-1]
-    return re.sub(r"\s+#.*$", "", text)
-
-
-def parse_yaml(text: str) -> dict[str, tuple[YamlValue, int]]:
-    """The keys of a YAML file in the subset that `.specshub/` uses, with their lines: a scalar, a list `[a, b]`, or a block list of scalars or of
-    mappings of scalars."""
-    result: dict[str, tuple[YamlValue, int]] = {}
-    current: list[str | dict[str, str]] | None = None
-    entry: dict[str, str] | None = None
-    for number, raw in enumerate(text.splitlines(), 1):
-        if not raw.strip() or raw.lstrip().startswith("#"):
-            continue
-        indent: int = len(raw) - len(raw.lstrip())
-        line: str = raw.strip()
-        if indent == 0:
-            match = re.fullmatch(r"([A-Za-z_][\w-]*):(?:\s+(.*))?", line)
-            if match is None:
-                raise YamlError(number, f"`key: value` expected: {line}")
-            key: str = match.group(1)
-            if key in result:
-                raise YamlError(number, f"`{key}` twice")
-            value: str = scalar(match.group(2) or "")
-            entry = None
-            if not value:
-                current = []
-                result[key] = (current, number)
-            elif value.startswith("["):
-                if not value.endswith("]"):
-                    raise YamlError(number, f"a list on one line ends with `]`: {line}")
-                inner: str = value[1:-1].strip()
-                result[key] = ([scalar(part) for part in inner.split(",")] if inner else [], number)
-                current = None
-            else:
-                result[key] = (value, number)
-                current = None
-            continue
-        if current is None:
-            raise YamlError(number, f"an indented line under a key with a value: {line}")
-        if line.startswith("- ") or line == "-":
-            item: str = line[1:].strip()
-            if pair := re.fullmatch(r"([A-Za-z_][\w-]*):(?:\s+(.*))?", item):
-                entry = {pair.group(1): scalar(pair.group(2) or "")}
-                current.append(entry)
-            else:
-                entry = None
-                current.append(scalar(item))
-        elif (pair := re.fullmatch(r"([A-Za-z_][\w-]*):(?:\s+(.*))?", line)) and entry is not None:
-            if pair.group(1) in entry:
-                raise YamlError(number, f"`{pair.group(1)}` twice")
-            entry[pair.group(1)] = scalar(pair.group(2) or "")
-        else:
-            raise YamlError(number, f"a line of a list starts with `- `: {line}")
-    return result
-
 
 @dataclass
 class Repository:
@@ -106,65 +31,9 @@ class Repository:
     line: int
 
 
-def config_of(root: Path) -> Path | None:
-    """The first file of the hub whose root is a folder, `.specshub/hub.yml`, or `.uspecs/specshub.yml` of a hub before 0.24 that is not migrated
-    yet; None when the folder is the root of no hub."""
-    for config in (root / HUB_FOLDER / HUB_YML, root / OLD_HUB_FOLDER / OLD_HUB_YML):
-        if config.is_file():
-            return config
-    return None
-
-
-def library_of(folder: Path) -> Path | None:
-    """The folder of the Library of the hub that holds a folder, from `library:` of its `hub.yml`; None when it has none."""
-    for root in [folder, *folder.parents]:
-        config: Path | None = config_of(root)
-        if config is None:
-            continue
-        try:
-            value: tuple[YamlValue, int] | None = parse_yaml(config.read_text(encoding="utf-8")).get("library")
-        except YamlError:
-            return None
-        if value is None or not isinstance(value[0], str) or not value[0]:
-            return None
-        return root / value[0].strip("/")
-    return None
-
-
-def index_of(folder: Path) -> str | None:
-    """The name of the index of every folder of the hub that holds a folder, from `index:` of its `hub.yml`; None when it names none, or
-    none of `_index.md` and `README.md`, which `Workspace.load` reports."""
-    for root in [folder, *folder.parents]:
-        config: Path | None = config_of(root)
-        if config is None:
-            continue
-        try:
-            value: tuple[YamlValue, int] | None = parse_yaml(config.read_text(encoding="utf-8")).get("index")
-        except YamlError:
-            return None
-        return value[0] if value is not None and isinstance(value[0], str) and value[0] in INDEX_NAMES else None
-    return None
-
-
-def hub_of(folder: Path) -> tuple[Path, str] | None:
-    """The root of the hub that holds a folder, the folder or the nearest above it with `.specshub/hub.yml`, or `.uspecs/specshub.yml` before 0.24,
-    and its name from `name:`, "" when it has none or a wrong one, which `Workspace.load` reports; None when no hub holds the folder."""
-    for root in [folder, *folder.parents]:
-        config: Path | None = config_of(root)
-        if config is None:
-            continue
-        try:
-            value: tuple[YamlValue, int] | None = parse_yaml(config.read_text(encoding="utf-8")).get("name")
-        except YamlError:
-            return root, ""
-        name: str = value[0] if value is not None and isinstance(value[0], str) else ""
-        return root, name if KEBAB.fullmatch(name) else ""
-    return None
-
-
-def is_product(folder: Path) -> bool:
-    readme: Path = folder / index_name()
-    return readme.is_file() and "specshub" in parse_doc(readme).frontmatter
+def holds_product(folder: Path) -> bool:
+    """Whether a path of `products:` is a product itself, not a folder of them."""
+    return product_folders(folder) == [folder]
 
 
 def is_deliverable(path: Path) -> bool:
@@ -341,7 +210,7 @@ class Workspace(Reporter):
         if value is None:
             return True
         version, line = value
-        if not isinstance(version, str) or not re.fullmatch(r"\d+\.\d+", version):
+        if not isinstance(version, str) or not VERSION.fullmatch(version):
             self.error(self.config, line, "BR-29", f"`specshub` is the version of the format, `specshub: \"{SPECSHUB}\"`")
             return True
         if version_key(version) > version_key(SPECSHUB):
@@ -397,7 +266,7 @@ class Workspace(Reporter):
         if isinstance(paths, str):
             self.error(self.config, line, "SpecificationsHub-BR-1", f"`{key}` is a list of paths, `[]` for none")
             return []
-        holds = is_product if key == "products" else is_project if key == "projects" else is_deliverable
+        holds = holds_product if key == "products" else is_project if key == "projects" else is_deliverable
 
         def check(spec: Path) -> bool:
             """Whether a path is a specification; one that could not be read is, so that it alone is not checked."""
@@ -420,9 +289,10 @@ class Workspace(Reporter):
             named: list[Path] = [folder] if itself else []
             if not itself or len(self.crashes.found) > known:
                 # When the folder could not be read, what it holds tells whether it is a folder of them
-                named = [sub for sub in sorted(folder.iterdir()) if check(sub)] or named
+                named = (product_folders(folder) if key == "products" else [sub for sub in sorted(folder.iterdir()) if check(sub)]) or named
             if not named:
-                self.error(self.config, line, "SpecificationsHub-BR-2", f"`{path}` of `{key}` is no {kind} specification, and holds none")
+                more: str = "; the index of a product named by its own path has a `purpose`" if key == "products" else ""
+                self.error(self.config, line, "SpecificationsHub-BR-2", f"`{path}` of `{key}` is no {kind} specification, and holds none{more}")
             for spec in named:
                 if spec.resolve() in {other.resolve() for other in found}:
                     self.error(self.config, line, "SpecificationsHub-BR-2", f"`{self.rel(spec)}` is reached twice by `{key}`")
