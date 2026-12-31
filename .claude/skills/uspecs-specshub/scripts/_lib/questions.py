@@ -226,7 +226,7 @@ def readings(question: Question) -> list[str]:
 
 def highest_question(texts: list[str]) -> int:
     """The highest number of an open question or a decision in the texts, 0 for none."""
-    numbers: list[int] = [int(found.group(0)[2:]) for text in texts for found in re.finditer(r"\*\*(Q-[1-9][0-9]*)\*\*", text)]
+    numbers: list[int] = [int(found.group(1)[2:]) for text in texts for found in re.finditer(r"\*\*(Q-[1-9][0-9]*)\*\*", text)]
     return max(numbers, default=0)
 
 
