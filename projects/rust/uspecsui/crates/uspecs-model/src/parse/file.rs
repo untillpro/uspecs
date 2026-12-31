@@ -372,7 +372,11 @@ impl File<'_> {
                 let step_label = if label == "main" { number.to_string() } else { format!("{label}{number}") };
                 current = Some(self.step(index + 1, &step[2], path_index, use_case, step_label));
             } else if let (Some(step), Some(sub)) = (current, SUB_BULLET.captures(&line)) {
-                self.outcomes(index + 1, &sub[1], step);
+                if let Some(channels) = STEP_CHANNELS.captures(&sub[1]) {
+                    self.channels(index + 1, channels.get(1).map_or("", |value| value.as_str()).trim(), step);
+                } else {
+                    self.outcomes(index + 1, &sub[1], step);
+                }
             } else if FIELD_LINE.is_match(&line)
                 && let Some(text) = FIELD_TEXT.captures(&line[2..])
             {
@@ -422,11 +426,26 @@ impl File<'_> {
         self.items.len() - 1
     }
 
+    /// The `- channels:` sub-bullet of an ActionStep: links to the channels it happens on, some of those of its use case.
+    fn channels(&mut self, line: usize, value: &str, step: usize) {
+        if self.items[step].kind != Kind::ActionStep {
+            self.problem(line, "ActionStep-BR-12", "`- channels:` is a sub-bullet of an ActionStep; a use case that a step names has channels of its own");
+        } else if !self.items[step].channels.is_empty() {
+            self.problem(line, "ActionStep-BR-12", "a step has one `- channels:`");
+        } else if !CHANNEL_LIST.is_match(value) {
+            self.problem(line, "ActionStep-BR-12", "`- channels:` of a step is links to channels of its use case separated by commas, e.g. [`Kiosk`]");
+        } else {
+            let item = &mut self.items[step];
+            item.channels = md::labels(value).into_iter().map(str::to_string).collect();
+            item.end = line;
+        }
+    }
+
     /// The `- outcomes:` sub-bullet of an ActionStep: links to Entities, each with `new` or `deleted`, its fields, and its state in
     /// backticks, if any.
     fn outcomes(&mut self, line: usize, text: &str, step: usize) {
         let Some(caps) = OUTCOMES.captures(text).filter(|_| self.items[step].kind == Kind::ActionStep) else {
-            self.problem(line, "Outcome-BR-1", "the only sub-bullet of a step is `- outcomes:`, under an ActionStep");
+            self.problem(line, "Outcome-BR-1", "the sub-bullets of a step are `- outcomes:` and `- channels:`, under an ActionStep");
             return;
         };
         if !self.items[step].outcomes.is_empty() {

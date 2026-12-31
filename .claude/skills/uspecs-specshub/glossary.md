@@ -231,7 +231,7 @@ How far an item is implemented: `implemented`, then `verified`, and `partly` for
 
 ### Implemented
 
-A [Scenario](metamodel/Scenario.md) is implemented when the code it needs is written and its checks pass, and whoever wrote it flags it `@implemented` ([Scenario-BR-8](metamodel/Scenario.md#scenario-br-8-whoever-implements-it-flags-it-implemented-and-quality-assurance-verified)). An item that no Scenario verifies, a requirement on the architecture, a use case with no Scenario, or a screen, writes it itself, `- progress: implemented` ([TraceableItem-BR-5](metamodel/TraceableItem.md#traceableitem-br-5-it-writes-its-progress-only-while-it-is-approved-and-no-scenario-verifies-it)). A use case with Scenarios is when each of its paths has one, and all of them are, and a goal when its use cases and its sub-goals are, see `progress` of [UseCase](metamodel/UseCase.md) and [ProductGoal](metamodel/ProductGoal.md).
+A [Scenario](metamodel/Scenario.md) is implemented when the code it needs and its tests are written, and whoever wrote it flags it `@implemented` ([Scenario-BR-8](metamodel/Scenario.md#scenario-br-8-whoever-implements-it-flags-it-implemented-and-quality-assurance-verified)). An item that no Scenario verifies, a requirement on the architecture, a use case with no Scenario, or a screen, writes it itself, `- progress: implemented` ([TraceableItem-BR-5](metamodel/TraceableItem.md#traceableitem-br-5-it-writes-its-progress-only-while-it-is-approved-and-no-scenario-verifies-it)). A use case with Scenarios is when each of its paths has one, and all of them are, and a goal when its use cases and its sub-goals are, see `progress` of [UseCase](metamodel/UseCase.md) and [ProductGoal](metamodel/ProductGoal.md).
 
 ### Verified
 

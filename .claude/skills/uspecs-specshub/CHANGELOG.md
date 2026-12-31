@@ -2,6 +2,15 @@
 
 The versions of the specification format, `specshub`, that the skill writes, the newest first, each with what a specification has to do. The minor is raised for a new form that no specification breaks, the major for a change that makes specifications fail, once the format is at 1.0; before it, `0.x` raises the minor for both, and makes no promise.
 
+## 0.37
+
+- A new test that checks a Scenario names it, by its product and its ID, `test:<product>:SC-<n>`, with a few plain words, e.g. `test:shop:SC-26: the kitchen shows its active tickets`, in its name, or in a comment or a docstring at its start, Scenario-BR-9
+- `uspecs.py check-code <hub>` looks for a test of each Scenario that has a flag now and had none where the branch left the default branch, in the hub and in its repositories in `.repos/`, and runs the checks of the projects only once each has one, Scenario-BR-9, checked by the tool, partly. Scenarios flagged before need nothing
+- A Scenario that only a person can check, e.g. how a page looks, has a new tag, `@manual`, after its flag, and needs no test; whoever decides the Scenario decides that
+- `@implemented` is set once the code and its tests are written, before `uspecs.py check-code` runs, which is once, no longer after it, Scenario-BR-8; what fails is put right, or the flag is taken off
+- A step may name the channels it happens on, by a new sub-bullet, ``- channels: [`Kiosk`]``, each one of the channels of its use case; a step with none happens on all of them, ActionStep-BR-12, checked by the tool, partly. The sentence of a step still names no channel as the place where it happens, ActionStep-BR-9
+- Run `uspecs.py fix` on the root of the hub: it raises the version. Nothing else has to change; the steps of a use case with several channels that happen on some of them only, e.g. those of an extension "At the kiosk, …", get their `channels`
+
 ## 0.36
 
 - The glossary has a section Goals: Output, outcome, and impact; Goal origin; Target group; Goal; Refinement; Derivation; and Non-goal. The guide [Goals](guides/goals.md) says how goals are written and reviewed, and the industry's definitions are in `_suppl/industry/goals-outcomes-2026.md`

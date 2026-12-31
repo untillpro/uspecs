@@ -21,7 +21,7 @@ fix it, query it, and run the checks of its projects; a command each, `check` by
   refs/uspecs/ids of the remote, and print the IDs
 - rules <path> [id...]: the rules that hold for a product or a project of a hub, or those named in full
 - repos <hub> [name]: the repositories of a hub, or the folders of one that no project covers
-- check-code <hub> [project...]: the `## Checks` of the projects that the files changed since the default branch touch, or of those named
+- check-code <hub> [project...]: a test of each Scenario flagged since the default branch, then the `## Checks` of the projects that the files changed since it touch; or those of the projects named
 - drift <hub> [project...]: the parts of each project, or of those named, whose code changed since `read_at`, the commit it was read at; transitional
 - stale <path>: the Scenarios flagged `@implemented` or `@verified` that changed since, or whose path, requirement, or use case did, and the items
   that changed since they wrote their `progress`, by the history of git, to check again
@@ -60,6 +60,7 @@ from _lib.checks import under
 from _lib.check_code import BASE_ENV, run_checks
 from _lib.library import KINDS, RuleSet, approve_rules, check_takers, rule_set_at, fetch, overview, parse_series, read_rule_set
 from _lib.project import Reporter
+from _lib.scenario_tests import check_scenario_tests
 from _lib.stale import stale
 from _lib.workspace import DEFAULT_REPOS, Workspace, YamlError, YamlValue, config_of, hub_of, index_of, is_product, parse_yaml
 
@@ -78,7 +79,7 @@ COMMANDS: dict[str, str] = {
     "reserve": f"reserve the next numbers of the series of numbered items, each followed by a count, 1 when omitted, e.g. G UC 4, in the ref {COUNTERS} of the remote, and print the IDs",
     "rules": "the overview of the approved rules that hold for a product or a project of a hub, a line each; with IDs, e.g. security/CR-1, those rules in full",
     "repos": "list the repositories of a hub, its own first, `.`; with a name, or `.`, the folders of that repository that no project covers",
-    "check-code": "run the checks of the projects, those of `## Checks`, such as linters and tests: of the projects that the files changed since the default branch touch, in order, stopping at the first that fails; with projects, all their checks",
+    "check-code": "look for a test that names each Scenario flagged since the default branch, `test:<product>:SC-<n>`, then run the checks of the projects, those of `## Checks`, such as linters and tests: of the projects that the files changed since the default branch touch, in order, stopping at the first that fails; with projects, all their checks, and nothing else",
     "drift": "list the parts of each project, or of those named, whose code changed since `read_at`, the commit its specification was read at, to read again",
     "stale": "list the Scenarios flagged @implemented or @verified that changed since they were flagged, or whose path, requirement, or use case did, and the items that changed since they wrote their progress, by the history of git, to check again",
     "mount": "clone the repositories of repos.yml into the profile, a bare clone each with the checkout of its default branch, and link .repos/<name> to it",
@@ -502,10 +503,15 @@ def migrate_indexes(root: Path) -> None:
 
 
 def run_workspace(root: Path, names: list[str], base: str | None) -> int:
-    """Run the checks of the projects of a hub that the changes touch, or of those named; a project that does not load runs nothing."""
+    """Look for the tests of the Scenarios newly implemented, then run the checks of the projects of a hub that the changes touch; or run those of
+    the projects named alone; a project that does not load runs nothing, nor does a Scenario with no test."""
     workspace = Workspace(root)
     workspace.load()
-    code: int = 1 if workspace.errors else run_checks(workspace, names, base)
+    code: int = 1 if workspace.errors else 0
+    if not code and not names:
+        code = check_scenario_tests(workspace, base)
+    if not code:
+        code = run_checks(workspace, names, base)
     for path, line_no, rule, message in sorted(workspace.errors):
         print(f"error: {path}:{line_no}: uspecs-specshub/{rule}: {message}")
     return code

@@ -378,6 +378,11 @@ class StepChecks(TableChecks):
                 self.error(use_case.file, guarantee.line, "UseCase-BR-17", f"the success guarantee links {channel.qid}, which is not one of the channels of the use case")
         for path in use_case.paths:
             for step in path.steps:
+                for position, label in enumerate(step.channels):
+                    if label in step.channels[:position]:
+                        self.error(step.file, step.channels_line, "ActionStep-BR-12", f"the step names {label} twice")
+                    elif (channel := self.resolve(label)) is not None and channel not in listed:
+                        self.error(step.file, step.channels_line, "ActionStep-BR-12", f"the step happens on {channel.qid}, which is not one of the channels of the use case")
                 if step.via is None:
                     continue
                 if step.via not in listed:

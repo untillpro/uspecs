@@ -196,6 +196,8 @@ pub struct Item {
     /// Its open questions and decisions, in its lines, and its `// TODO` marks of before 0.35, in the order of their lines.
     pub questions: Vec<Question>,
     pub outcomes: Vec<Outcome>,
+    /// The labels of the channels that an ActionStep names, those it happens on; none for all those of its use case (ActionStep-BR-12).
+    pub channels: Vec<String>,
     /// The label of a path, e.g. `main` or `3a`, or of a step, e.g. `3` or `3a1`.
     pub label: String,
     pub actor: Option<String>,
@@ -238,6 +240,7 @@ impl Item {
             upstreams: Vec::new(),
             questions: Vec::new(),
             outcomes: Vec::new(),
+            channels: Vec::new(),
             label: String::new(),
             actor: None,
             target: None,
@@ -288,7 +291,7 @@ pub struct Product {
 }
 
 /// The version of the specification format that this parser reads, `specshub`, as the uspecs-specshub skill writes it.
-pub const SPECSHUB: &str = "0.36";
+pub const SPECSHUB: &str = "0.37";
 
 /// The index of every folder of a specification since 0.21, and before it, which the checker renames; both are read.
 pub const INDEX: &str = "_index.md";

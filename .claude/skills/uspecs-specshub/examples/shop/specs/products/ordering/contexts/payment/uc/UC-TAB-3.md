@@ -18,19 +18,26 @@
 
 1. [UC-TAB-2] Check the bill
 2. [`TableGuest`] chooses to pay the full outstanding amount
+   - channels: [`TableQR`]
 3. [`TableGuest`] adds an optional [`Tip`], a preset percentage or a custom amount
+   - channels: [`TableQR`]
 4. [`TableGuest`] starts the [`Payment`] in the bank app that opens ([R-PAY-6], [KB-2])
+   - channels: [`TableQR`]
    - outcomes: new [`Payment`] `Started`
 5. [`TableGuest`] returns to the app
+   - channels: [`TableQR`]
 6. System writes the [`Payment`] to the [`Bill`] in the [`POS`], with the [`Tip`] in field EFT Tips ([R-POS-12], [R-POS-15], [R-POS-14])
 7. System shows a confirmation and a [`Receipt`] ([UC-TAB-3-R1], [UC-TAB-3-R2])
+   - channels: [`TableQR`]
 
 - ending: success
 
 ## 2a. The guest pays an equal share
 
 1. [`TableGuest`] chooses the number of payers
+   - channels: [`TableQR`]
 2. System shows the [`Share`] of each payer, and the paid and remaining amounts in real time
+   - channels: [`TableQR`]
 
 - ending: back
 - back_to: 3
@@ -38,6 +45,7 @@
 ## 3a. The venue lets no guest tip
 
 1. System leaves the tip out, and the guest pays the amount alone
+   - channels: [`TableQR`]
 
 - applies_when: [`ordering/QRCode`].tips is `false`
 - ending: back
@@ -46,6 +54,7 @@
 ## 4a. The bank declines the payment
 
 1. System sets the [`Payment`] to `Declined`, and shows that it failed
+   - channels: [`TableQR`]
    - outcomes: [`Payment`] `Declined`
 
 - ending: fail
@@ -62,6 +71,7 @@
 ## 4b. The guest cancels the payment
 
 1. System sets the [`Payment`] to `Cancelled`, and shows it
+   - channels: [`TableQR`]
    - outcomes: [`Payment`] `Cancelled`
 
 - ending: fail
@@ -77,6 +87,7 @@
 ## 6a. Another guest paid in the meantime ([BR-10])
 
 1. System shows the new outstanding amount from the [`POS`] ([R-POS-13])
+   - channels: [`TableQR`]
 
 - ending: back
 - back_to: 2

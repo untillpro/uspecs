@@ -103,7 +103,7 @@ fn conditions_view(model: &Model, state: State, from: usize, conditions: &[&uspe
 /// A path of a use case as a card, its rail in the colour of how it ends: its head, its label, the main one a dark pill, its condition,
 /// its upstreams, the extensions of any step for the main path, how far it is implemented, where it starts, or the number of steps of the
 /// main path, and how it ends, back to a step, fail, or success; where it applies, its variants and its settings; and its steps, each its
-/// number, its text, the interaction contexts that support it, its outcomes, and the extensions that start at it, a chip each; then its
+/// number, its text, the channels it names, the interaction contexts that support it, its outcomes, and the extensions that start at it, a chip each; then its
 /// open questions and decisions, a box each. On the page
 /// of its use case, `page`, a click on its head folds it, and a chip goes to its extension; elsewhere, on the page of the path, a chip
 /// opens the page of its extension.
@@ -194,8 +194,8 @@ fn head_text(model: &Model, state: State, from: usize, text: &str) -> Element {
     }
 }
 
-/// A step of a path: its number in a circle, its label as its tooltip; its text, its `// TODO` marked, and its upstreams; the interaction
-/// contexts that support it and its outcomes; and the extensions that start at it, a chip each.
+/// A step of a path: its number in a circle, its label as its tooltip; its text, its `// TODO` marked, and its upstreams; the channels
+/// it names, the interaction contexts that support it, and its outcomes; and the extensions that start at it, a chip each.
 fn step_card(model: &Model, state: State, step: usize, path_label: &str, extensions: &[usize], page: Option<&str>) -> Element {
     let item = &model.items[step];
     let label = item.label.clone();
@@ -205,6 +205,7 @@ fn step_card(model: &Model, state: State, step: usize, path_label: &str, extensi
         _ => item.name.clone().unwrap_or_default(),
     };
     let upstreams = labels_text(&item.upstreams);
+    let channels = channels_text(item);
     let outcomes = outcomes_text(item);
     let outcome_word = if item.outcomes.len() == 1 { "outcome" } else { "outcomes" };
     // The interaction contexts of the design in which the step is done, by their `supports` and their parts
@@ -221,8 +222,9 @@ fn step_card(model: &Model, state: State, step: usize, path_label: &str, extensi
                 {inline(model, state, from, &text)}
                 if !upstreams.is_empty() { span { class: "upstreams", " (" {rich(model, state, from, &upstreams)} ")" } }
             }
-            if !supported.is_empty() || !outcomes.is_empty() {
+            if !channels.is_empty() || !supported.is_empty() || !outcomes.is_empty() {
                 div { class: "meta",
+                    if !channels.is_empty() { span { "on " {rich(model, state, from, &channels)} } }
                     if !supported.is_empty() {
                         span {
                             "in"
@@ -239,6 +241,11 @@ fn step_card(model: &Model, state: State, step: usize, path_label: &str, extensi
             }
         }
     }
+}
+
+/// The channels that a step names, a link each; none when it happens on all those of its use case, which the head of the page lists.
+fn channels_text(item: &Item) -> String {
+    item.channels.iter().map(|channel| format!("[{channel}]")).collect::<Vec<_>>().join(", ")
 }
 
 /// The outcomes of a step as the step writes them: `new` or `deleted`, the Entity, the fields it writes, and its state.
@@ -345,5 +352,19 @@ mod tests {
         assert_eq!(anchor_of("2a1a"), "2a1");
         assert_eq!(anchor_of("*a"), "*");
         assert_eq!(anchor_of(""), "");
+    }
+
+    /// test:uspecs:SC-150: a step on one channel of several shows it, and a step that names none shows none
+    #[test]
+    fn a_step_shows_the_channels_it_names() {
+        let product = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../.claude/skills/uspecs-specshub/examples/shop/specs/products/ordering");
+        let model = uspecs_model::Loader::new(&product).load();
+        let shown = |step: &str| channels_text(&model.items[model.by_qid[step]]);
+        assert_eq!(shown("UC-ORD-1-1a1"), "[`Kiosk`]");
+        assert_eq!(shown("UC-ORD-1-1"), "");
+        // The step itself links its channel, whose page a click opens
+        let kiosk = model.resolve("`Kiosk`").expect("the channel");
+        let step = model.by_qid["UC-ORD-1-1a1"];
+        assert!(model.links_out[step].iter().any(|&link| model.links[link].to == kiosk));
     }
 }

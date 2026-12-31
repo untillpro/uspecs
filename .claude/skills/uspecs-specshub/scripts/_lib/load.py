@@ -9,8 +9,8 @@ from pathlib import Path
 
 from .format import (
     index_name, index_missing,
-    CONTENTS, DESCRIPTIONS, DESIGN_FOLDER, EXTENSION, GLOSSARY,
-    OUTCOME, OUTCOMES, OUTCOME_LIST, PREFIXED, REFERENCE_STEP, REQUIREMENTS, ROOT_ENTRIES, STEP, SUB_BULLET,
+    CHANNEL_LIST, CONTENTS, DESCRIPTIONS, DESIGN_FOLDER, EXTENSION, GLOSSARY,
+    OUTCOME, OUTCOMES, OUTCOME_LIST, PREFIXED, REFERENCE_STEP, REQUIREMENTS, ROOT_ENTRIES, STEP, STEP_CHANNELS, SUB_BULLET,
     TYPED,
 )
 from .items import Field, Item, OutcomeRef, Term, todo_texts
@@ -218,17 +218,32 @@ class Loader(DesignLoader):
                 expected = number + 1
                 current = self.load_step(doc, index + 1, step.group(2), path, str(number) if label == "main" else f"{label}{number}")
             elif current is not None and (sub := SUB_BULLET.fullmatch(line)):
-                self.read_outcomes(doc, index + 1, sub.group(1), current)
+                if channels := STEP_CHANNELS.fullmatch(sub.group(1)):
+                    self.read_channels(doc, index + 1, (channels.group(1) or "").strip(), current)
+                else:
+                    self.read_outcomes(doc, index + 1, sub.group(1), current)
             elif field_match := FIELD_LINE.fullmatch(line):
                 text_match = FIELD_TEXT.fullmatch(field_match.group(0)[2:])
                 if text_match is not None:
                     path.fields[text_match.group(1)] = Field((text_match.group(2) or "").strip(), index + 1, Bullet(line[2:], index + 1))
 
+    def read_channels(self, doc: Doc, line: int, value: str, step: Item) -> None:
+        """The `- channels:` sub-bullet of an ActionStep: links to the channels it happens on, some of those of its use case."""
+        if step.kind != "ActionStep":
+            self.error(doc.path, line, "ActionStep-BR-12", "`- channels:` is a sub-bullet of an ActionStep; a use case that a step names has channels of its own")
+        elif step.channels:
+            self.error(doc.path, line, "ActionStep-BR-12", "a step has one `- channels:`")
+        elif not CHANNEL_LIST.fullmatch(value):
+            self.error(doc.path, line, "ActionStep-BR-12", "`- channels:` of a step is links to channels of its use case separated by commas, e.g. [`Kiosk`]")
+        else:
+            step.channels = LABEL.findall(value)
+            step.channels_line = line
+
     def read_outcomes(self, doc: Doc, line: int, text: str, step: Item) -> None:
         """The `- outcomes:` sub-bullet of an ActionStep: links to Entities, each with `new` or `deleted`, its fields, and its state in backticks, if any."""
         match = OUTCOMES.fullmatch(text)
         if match is None or step.kind != "ActionStep":
-            self.error(doc.path, line, "Outcome-BR-1", "the only sub-bullet of a step is `- outcomes:`, under an ActionStep")
+            self.error(doc.path, line, "Outcome-BR-1", "the sub-bullets of a step are `- outcomes:` and `- channels:`, under an ActionStep")
             return
         if step.outcomes:
             self.error(doc.path, line, "Outcome-BR-1", "a step has one `- outcomes:`")

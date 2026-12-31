@@ -8,7 +8,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .format import DECIDED, FLAGS, STATUS
+from .format import DECIDED, FLAGS, MANUAL, STATUS
 from .items import Item, field_value
 from .md import prose
 from .prd import Prd
@@ -30,11 +30,14 @@ CONDITION: re.Pattern[str] = re.compile(r"- (precondition|success_guarantee|mini
 
 @dataclass
 class Written:
-    """A Scenario as a version of its file writes it: its flag, if any, and its words, the rest of its tags but its status, its name, and its
-    steps, with its examples, if it is an outline, and the `Background` of its Feature, which is a part of each."""
+    """A Scenario as a version of its file writes it: its flag, if any, and its words, the rest of its tags but its status and `@manual`, its
+    name, and its steps, with its examples, if it is an outline, and the `Background` of its Feature, which is a part of each; then its line, and
+    whether it is tagged `@manual`."""
 
     flag: str | None
     words: list[str]
+    line: int = 1
+    manual: bool = False
 
 
 def scenarios_of(text: str) -> dict[str, Written]:
@@ -46,7 +49,7 @@ def scenarios_of(text: str) -> dict[str, Written]:
     words: list[str] | None = None
     # The mark that ends the doc string that the line is in, if any
     doc_string: str | None = None
-    for raw in text.splitlines():
+    for line_no, raw in enumerate(text.splitlines(), start=1):
         line: str = raw.strip()
         if doc_string is not None or line.startswith(DOC_STRING):
             doc_string = line[:3] if doc_string is None else None if line == doc_string else doc_string
@@ -73,9 +76,9 @@ def scenarios_of(text: str) -> dict[str, Written]:
         elif heading.group(1) not in ("Feature", "Rule"):
             names: list[str] = [tag[1:] for tag in tags]
             flag: str | None = next((name for name in names if name in FLAGS), None)
-            words = [*sorted(name for name in names if name not in FLAGS and name not in DECIDED), heading.group(2)]
+            words = [*sorted(name for name in names if name not in FLAGS and name not in DECIDED and name != MANUAL), heading.group(2)]
             if (key := next((name for name in names if name.startswith("SC-")), None)) is not None:
-                found[key] = Written(flag, words)
+                found[key] = Written(flag, words, line_no, MANUAL in names)
         tags = []
     for scenario in found.values():
         scenario.words = [*background, *scenario.words]

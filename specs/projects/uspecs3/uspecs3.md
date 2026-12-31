@@ -30,6 +30,7 @@ The plugin `specshub-alpha` of Claude Code and Codex, with the skill it publishe
 - `uv run projects/uspecs/tests/test_progress.py`: the `progress` that an item writes itself, on copies of the example: where it is taken and refused, that it counts as verified, and `uspecs.py stale`; on `/.claude/skills/uspecs-specshub/scripts/`, `/.claude/skills/uspecs-specshub/metamodel/`, `/.claude/skills/uspecs-specshub/rules/`, `/.claude/skills/uspecs-specshub/examples/`, `/projects/uspecs/tests/`
 - `uv run projects/uspecs/tests/test_questions.py`: the quotes of an open question, on copies of the example: the two statements of a contradiction, each after its link, a quote not found in its own question, a quote of an origin or of no item, a quote that links a deliverable, and a `// TODO` in `deliverables.md`; on `/.claude/skills/uspecs-specshub/scripts/`, `/.claude/skills/uspecs-specshub/examples/`, `/projects/uspecs/tests/`
 - `uv run projects/uspecs/tests/test_identifiers.py`: the identifiers in the text, on copies of the example: an item written bare, a part of a source with no source, and an ID that names no item; on `/.claude/skills/uspecs-specshub/scripts/`, `/.claude/skills/uspecs-specshub/examples/`, `/projects/uspecs/tests/`
+- `uv run projects/uspecs/tests/test_scenario_tests.py`: the tests of the Scenarios newly implemented, on copies of the example with repositories of their own: found, missing, in a repository that is not there, by hand, moved, and with no base; on `/.claude/skills/uspecs-specshub/scripts/`, `/.claude/skills/uspecs-specshub/examples/`, `/projects/uspecs/tests/`
 
 ## Components
 
@@ -38,7 +39,7 @@ The plugin `specshub-alpha` of Claude Code and Codex, with the skill it publishe
 - Procedures, `.claude/skills/uspecs-specshub/SKILL.md`, `.claude/skills/uspecs-specshub/guides/`: what the agent does to create, change, and check a specification
 - Example, `.claude/skills/uspecs-specshub/examples/`: a hub that every change is checked on
 - Plugin, `projects/uspecs/plugin/`: the marketplace `uspecs3-plugins-alpha` as it is delivered, but the skill and the license: its manifest, that of the plugin, and its README
-- Tests, `projects/uspecs/tests/`: `uspecs.py reserve` against bare remotes of their own, the Datalog engine and the `datalog` blocks of the skill, and, on copies of the example, the `progress` that an item writes itself, the quotes of an open question, and the identifiers in the text
+- Tests, `projects/uspecs/tests/`: `uspecs.py reserve` against bare remotes of their own, the Datalog engine and the `datalog` blocks of the skill, and, on copies of the example, the `progress` that an item writes itself, the quotes of an open question, the identifiers in the text, and the tests of the Scenarios newly implemented
 
 ## Subsystems
 

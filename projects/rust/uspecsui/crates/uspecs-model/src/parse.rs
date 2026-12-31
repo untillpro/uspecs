@@ -22,6 +22,8 @@ static SUB_BULLET: LazyLock<Regex> = LazyLock::new(|| re(r"^\s+- (.*)$"));
 static REFERENCE_STEP: LazyLock<Regex> = LazyLock::new(|| re(r"^\[(UC-[^\]]+)\] (.+)$"));
 static EXTENSION: LazyLock<Regex> = LazyLock::new(|| re(r"^((?:\d+|\*)(?:[a-z]\d+)*[a-z])\. (.+)$"));
 static OUTCOMES: LazyLock<Regex> = LazyLock::new(|| re(r"^outcomes:(?: (.*))?$"));
+static STEP_CHANNELS: LazyLock<Regex> = LazyLock::new(|| re(r"^channels:(?: (.*))?$"));
+static CHANNEL_LIST: LazyLock<Regex> = LazyLock::new(|| re(r"^\[`[^`\]]+`\](?:, \[`[^`\]]+`\])*$"));
 // One outcome: `new` or `deleted`, if it creates or deletes, a link to an Entity, then its field after a dot, or two or more in
 // parentheses after a dot, then its state in backticks
 const OUTCOME_PATTERN: &str =
@@ -42,6 +44,8 @@ static NOT_KEBAB: LazyLock<Regex> = LazyLock::new(|| re(r"[^a-z0-9]+"));
 const DECIDED: [&str; 4] = ["approved", "proposed", "deferred", "rejected"];
 /// The flags of a Scenario, its `progress`, each a tag after its status (Scenario-BR-7).
 const FLAGS: [&str; 2] = ["implemented", "verified"];
+/// The tag of a Scenario that only a person can check, which names no upstream (Scenario-BR-9).
+const MANUAL: &str = "@manual";
 /// The deepest level of the header of a group (Group-BR-1)
 const GROUP_LEVELS: usize = 4;
 /// The sections of a README.md that the checker writes, `## Contents`, `## Items`, `## Ungrouped`, and a section per kind, as it wrote
@@ -385,7 +389,7 @@ fn feature(text: &str, product_level: bool, context: &Option<String>) -> Parsed 
             item.flag = flags.last().map(|flag| flag.to_string());
             item.upstreams = tags
                 .iter()
-                .filter(|(tag, _)| !tag.starts_with("@SC-") && tag != "@nfr" && !DECIDED.contains(&&tag[1..]) && !FLAGS.contains(&&tag[1..]))
+                .filter(|(tag, _)| !tag.starts_with("@SC-") && tag != "@nfr" && tag != MANUAL && !DECIDED.contains(&&tag[1..]) && !FLAGS.contains(&&tag[1..]))
                 .map(|(tag, line)| (tag[1..].to_string(), *line))
                 .collect();
             item.nfr = tags.iter().any(|(tag, _)| tag == "@nfr");

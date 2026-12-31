@@ -12,7 +12,7 @@ from pathlib import Path
 from .crash import Crashes
 from .format import (
     index_name, index_missing, CHANNELS, COMPONENTS, CONTENTS, DECIDED, DESCRIPTIONS, DESIGN, DESIGN_FOLDER, DS, FLAGS, GENERATED, GLOSSARY, GROUP_HEADING,
-    GROUP_LEVELS, IC, LANGUAGE, LEGACY, LIBRARY_QUALIFIER, LOWER_KEBAB, MANY_ITEMS, PREFIXED, ENTITY_GRANTS, CHANNEL_GRANTS, OLD_GRANTS, RULES, TYPE, TYPED, UPSTREAMS,
+    GROUP_LEVELS, IC, LANGUAGE, LEGACY, LIBRARY_QUALIFIER, LOWER_KEBAB, MANUAL, MANY_ITEMS, PREFIXED, ENTITY_GRANTS, CHANNEL_GRANTS, OLD_GRANTS, RULES, TYPE, TYPED, UPSTREAMS,
 )
 from .items import Drawing, Field, Group, Index, Item, Term, Upstream, group_path, todo_texts
 from .questions import questions_in
@@ -499,7 +499,7 @@ class ItemLoader:
                 if flags and item.tagged_status != "approved":
                     self.error(path, index + 1, "Scenario-BR-7", f"only an approved Scenario is flagged; {ids[0]} is {item.tagged_status or 'of no status'}, and `@{flags[0]}`")
                 item.flag = flags[-1] if flags else None
-                item.upstreams = [Upstream(tag[1:], line_no) for tag, line_no in tags if not tag.startswith("@SC-") and tag != "@nfr" and tag[1:] not in DECIDED and tag[1:] not in FLAGS]
+                item.upstreams = [Upstream(tag[1:], line_no) for tag, line_no in tags if not tag.startswith("@SC-") and tag != "@nfr" and tag[1:] != MANUAL and tag[1:] not in DECIDED and tag[1:] not in FLAGS]
                 item.product_level = product_level
                 self.items.append(item)
             tags = []

@@ -128,6 +128,9 @@ class Item:
     # A ReferenceStep: the labels written after its text, as upstreams, which it does not have (ReferenceStep-BR-3)
     cites: list[str] = field(default_factory=lambda: [])
     outcomes: list[OutcomeRef] = field(default_factory=lambda: [])
+    # An ActionStep: the labels of the channels it names, those it happens on, none for all of its use case, and their line (ActionStep-BR-12)
+    channels: list[str] = field(default_factory=lambda: [])
+    channels_line: int = 0
     # An ActionStep: outside the product, the Role it serves on our side, from its combination of actors, and the channel through which its ExternalSystem calls the product
     outside: bool = False
     served: Item | None = None

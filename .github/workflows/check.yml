@@ -38,7 +38,8 @@ jobs:
           uv run "$CHECK" .
 
       # uspecs.py reserve, against bare remotes of its own in temporary folders, which pushes nothing to GitHub; then the Datalog engine, and
-      # the datalog blocks of the skill; the progress of an item, the open questions, and the identifiers in the text, on copies of the example
+      # the datalog blocks of the skill; the progress of an item, the open questions, the identifiers in the
+      # text, and the tests of the Scenarios newly implemented, on copies of the example
       - name: The tests of the skill
         run: |
           uv run projects/uspecs/tests/test_reserve.py
@@ -46,6 +47,7 @@ jobs:
           uv run projects/uspecs/tests/test_progress.py
           uv run projects/uspecs/tests/test_questions.py
           uv run projects/uspecs/tests/test_identifiers.py
+          uv run projects/uspecs/tests/test_scenario_tests.py
 
       - name: The parser of uspecsui against the checker
         working-directory: projects/rust/uspecsui

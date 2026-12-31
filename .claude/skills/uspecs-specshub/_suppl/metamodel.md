@@ -242,6 +242,7 @@ classDiagram
   VerifiableBehavior <|.. Step
   AccessRule *-- "1..*" EntityGrant : entity_grants
   ActionStep *-- "*" Outcome : outcomes
+  ActionStep *-- "*" Channel : channels
   Attribute *-- "*" Attribute : fields
   ChannelDesign *-- "0..1" InteractionDesignSystem : extension
   Glossary *-- "*" Term : terms

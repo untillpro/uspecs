@@ -23,6 +23,7 @@
 - Deliverables, `.claude/skills/uspecs-specshub/scripts/_lib/deliverables.py`: the deliverables, and `deliverables.md` of each product, from the `ProductFacts` that the CLI gathers
 - Library, `.claude/skills/uspecs-specshub/scripts/_lib/library.py`: the rule sets of the Library and the own ones, which takes which, `uspecs.py rules`, and `approve_rules`, the approval of the rules under a path
 - Check code, `.claude/skills/uspecs-specshub/scripts/_lib/check_code.py`: `uspecs.py check-code`, the files changed mapped to the projects by their scopes, and their `## Checks` run
+- Scenario tests, `.claude/skills/uspecs-specshub/scripts/_lib/scenario_tests.py`: the first part of `uspecs.py check-code`: the Scenarios flagged since the merge base, the `.feature` files changed read at both, and a test that names each, by `git grep` in the hub and in each of its repositories
 - Drift, `.claude/skills/uspecs-specshub/scripts/_lib/drift.py`: `uspecs.py drift`, the components and subsystems of each project whose files changed since its `read_at`; transitional
 - Stale, `.claude/skills/uspecs-specshub/scripts/_lib/stale.py`: `uspecs.py stale`, the flagged Scenarios of a product that changed since they were flagged, or whose path, requirement, or use case did, and the items that write their `progress` and changed since they wrote it, each version of a file read from git, by the commits of the branch, a merge as one
 - Mount, `.claude/skills/uspecs-specshub/scripts/_lib/mount.py`: `uspecs.py mount` and `uspecs.py branch`, a bare clone per URL in the profile, worktrees, and the links of `.repos/`
@@ -56,6 +57,7 @@ flowchart TD
   deliverables["Deliverables"]
   library["Library"]
   check_code["Check code"]
+  scenario_tests["Scenario tests"]
   drift["Drift"]
   stale["Stale"]
   mount["Mount"]
@@ -98,6 +100,9 @@ flowchart TD
   library -->|## Rules of each index of a rule set| specs
   check_code -->|the files changed| projects
   check_code -->|diff --name-only| git
+  scenario_tests -->|the base, the files changed since it| check_code
+  scenario_tests -->|a version of a Feature| stale
+  scenario_tests -->|show, grep| git
   drift -->|the parts and read_at of each project| projects
   drift -->|diff --name-only --relative| git
   stale -->|the flagged Scenarios, with their upstreams, the items that write their progress| specification
@@ -130,6 +135,7 @@ flowchart TD
   workspace["Workspace"]
   library["Library"]
   check_code["Check code"]
+  scenario_tests["Scenario tests"]
   drift["Drift"]
   stale["Stale"]
   mount["Mount"]
@@ -144,6 +150,7 @@ flowchart TD
   crashes -->|the crashes, by place| cli
   cli -->|ProductFacts| workspace
   cli -->|a Taker, IDs| library
+  cli -->|the Workspace, --base| scenario_tests
   cli -->|the Workspace, the projects, --base| check_code
   cli -->|the Workspace, the projects| drift
   cli -->|a Prd| stale

@@ -11,13 +11,13 @@ A Gherkin scenario in a [Feature](Feature.md), a `.feature` file, that tests beh
 | `id`                            | tags    | Its tag `@SC-`, e.g. `@SC-7`                                                                                                           |
 | `upstreams`                     | tags    | The items it verifies, as tags                                                                                                         |
 | `status`                        | tags    | Its tag `@proposed`, `@approved`, `@deferred`, or `@rejected`                                                                          |
-| `progress: Progress` (optional) | tags    | Its flag, after its status: `@implemented`, once the code it needs is written and its checks pass, then `@verified`, as quality assurance saw it hold on the real product; none before |
+| `progress: Progress` (optional) | tags    | Its flag, after its status: `@implemented`, once the code it needs and its tests are written, then `@verified`, as quality assurance saw it hold on the real product; none before |
 
 ## Rules
 
 ### Scenario-BR-1: Its tags are its ID, its status, its flag, and its upstreams
 
-A Scenario carries exactly one `@SC-` tag, its ID, then its status, its flag, if any, and its upstreams as tags, e.g. `@SC-7 @approved @implemented @UC-12-2a @UC-12-R1`; an NFR Scenario also `@nfr`.
+A Scenario carries exactly one `@SC-` tag, its ID, then its status, its flag, if any, and its upstreams as tags, e.g. `@SC-7 @approved @implemented @UC-12-2a @UC-12-R1`; an NFR Scenario also `@nfr`, and one that only a person can check also `@manual`, after its flag ([Scenario-BR-9](#scenario-br-9-a-new-test-that-checks-it-names-it)).
 
 - checked_by: tool
 - violation: a Scenario tagged `@UC-12-2a` only, or `@SC-7 @SC-8`
@@ -76,8 +76,18 @@ A Scenario has one flag at most, `@implemented` or `@verified`, the second in pl
 
 ### Scenario-BR-8: Whoever implements it flags it `@implemented`, and quality assurance `@verified`
 
-`@implemented` is set by whoever implements the Scenario, an engineer or the agent, as soon as the code it needs is written, in every repository that it touches, and its checks pass, though each side may be tested with a fake of the other; it waits for no commit, push, or merge. One still `@proposed` is approved by the same step, without asking, `@proposed` to `@approved @implemented`, as whoever asked to implement it agreed to it, provided that what it verifies is approved ([SpecificationItem-BR-13](SpecificationItem.md#specificationitem-br-13-it-references-no-item-less-decided-than-itself)); a `@deferred` or `@rejected` one is not. Before it, what the Scenario verifies is compared with the code, and with its other Scenarios, and a behaviour that none of them checks gets a Scenario of its own. It is the last step of the plan of the change that implements it, see [Project](../guides/develop.md#while-working). `@verified` takes its place, set by quality assurance, who saw the Scenario hold on the real product; it is in no plan of a change, and the agent sets it only when whoever saw it hold tells it to, never on its own.
+`@implemented` is set by whoever implements the Scenario, an engineer or the agent, as soon as the code it needs and its tests ([Scenario-BR-9](#scenario-br-9-a-new-test-that-checks-it-names-it)) are written, in every repository that it touches, though each side may be tested with a fake of the other; it waits for no commit, push, or merge. `uspecs.py check-code <hub>` runs once, after the flag, as it looks for the tests of what is flagged; what fails is put right, or the flag is taken off, before the change is committed. One still `@proposed` is approved by the same step, without asking, `@proposed` to `@approved @implemented`, as whoever asked to implement it agreed to it, provided that what it verifies is approved ([SpecificationItem-BR-13](SpecificationItem.md#specificationitem-br-13-it-references-no-item-less-decided-than-itself)); a `@deferred` or `@rejected` one is not. Before it, what the Scenario verifies is compared with the code, and with its other Scenarios, and a behaviour that none of them checks gets a Scenario of its own. The flag and that check are the last steps of the plan of the change that implements it, see [Project](../guides/develop.md#while-working). `@verified` takes its place, set by quality assurance, who saw the Scenario hold on the real product; it is in no plan of a change, and the agent sets it only when whoever saw it hold tells it to, never on its own.
 
 - checked_by: agent
-- violation: `@implemented` while the code of one of two repositories is not written; `@SC-8 @proposed` left as it is once its code is written and its checks pass; `@verified` set by the agent that wrote the code, as its tests pass
+- violation: `@implemented` while the code of one of two repositories is not written; `@implemented` left while `uspecs.py check-code` fails; `@SC-8 @proposed` left as it is once its code and its tests are written; `@verified` set by the agent that wrote the code, as its tests pass
 - fix: no flag until both are written, then `@implemented`; `@SC-8 @approved @implemented`; `@implemented`, and `@verified` by whoever checks it on the product
+
+### Scenario-BR-9: A new test that checks it names it
+
+A new test that checks a Scenario names it, `test:<product>:SC-<n>`: `test:`, which states that this is a test of it, and no mention; its product, by the name of its folder, as an ID is unique only in its product; and its ID; with a few plain words on what it checks, e.g. `test:shop:SC-26: the kitchen shows its active tickets`; in its name, or in a comment or a docstring at its start, whichever suits the language. A test of several Scenarios names each in full, e.g. `test:shop:SC-12, test:shop:SC-13: a payment that fails keeps the order open`; one that checks none, e.g. of a helper, names none. How it is written otherwise is free: comments with the Given, When, and Then of the Scenario are advised where they help the reader, and may be shortened or merged, and one parametrized test may check every row of a Scenario Outline.
+
+Each Scenario that a branch newly flags, with a flag now, committed or not, and none where the branch left the default branch, is named by one test at least, new or old, in any repository of the hub; a Scenario flagged before, and one whose file was only moved, need none. One that only a person can check, e.g. how a page looks, is tagged `@manual`, and needs no test: whoever decides the Scenario decides that, never the agent on its own. `uspecs.py check-code <hub>` looks for the names in the hub and in its repositories in `.repos/`, but not in its specifications nor in Markdown. A mention with no `test:`, e.g. `// see shop:SC-26`, does not count. It reads text: that what it finds is a test, that it checks what the Scenario says, and that it passes, the review and the checks of the projects say.
+
+- checked_by: tool, partly
+- violation: `@SC-26 @approved @implemented` new on the branch, and no `test:shop:SC-26` in the code; a test named `SC-26: active tickets` or `shop:SC-26: active tickets`; `@manual` set by the agent, as the test is hard to write
+- fix: `t.Run("test:shop:SC-26: the kitchen shows its active tickets", ...)`; the flag taken off until there is a test

@@ -1,6 +1,6 @@
 // A path of a use case, as a card: `path`, its label, `main` for the main one, `condition`, `upstreams`, `at`, the step where it starts,
 // `*` for any step, `progress`, how far it is implemented, and `progress-tip`, the Scenarios that check it, `ending`, success, fail, or back, `back-to`, `applies-in`, `applies-when`, and its `steps`, `label | text | interaction contexts |
-// outcomes`, in whose text `// TODO(Maxim):` marks an open question of before 0.35; `questions`, its open questions and its decisions, after
+// outcomes | channels`, the channels last, `{Kiosk}`, only those of a step that names them, in whose text `// TODO(Maxim):` marks an open question of before 0.35; `questions`, its open questions and its decisions, after
 // its steps, `question | …` or `decision | …`, as an item body has them; on the main path, `branches`, its extensions, `step | label | ending |
 // back to | condition`, a chip each under the step where it starts, those of `*` in its head, coloured by how it ends. A click on a chip
 // goes to the card of its extension, unfolded, and one on the head of a path folds it, or unfolds it
@@ -32,7 +32,8 @@ customElements.define('win-uc-path', component(function (element) {
     (attribute(element, 'applies-when') ? '<div class="applies">applies when ' + prose(attribute(element, 'applies-when')) + '</div>' : '') +
     '<ol>' + steps.map(function (cells) {
       var contexts = list((cells[2] || '').split(',').join(';'));
-      var meta = (contexts.length ? '<span>in ' + contexts.map(function (context) { return rich('[IC] ' + context); }).join(' ') + '</span>' : '') +
+      var meta = (cells[4] ? '<span>on ' + prose(cells[4]) + '</span>' : '') +
+        (contexts.length ? '<span>in ' + contexts.map(function (context) { return rich('[IC] ' + context); }).join(' ') + '</span>' : '') +
         (cells[3] ? '<span>outcome ' + prose(cells[3]) + '</span>' : '');
       var starting = from(cells[0]);
       return '<li data-step="' + escape(cells[0]) + '"><span class="n">' + escape(cells[0]) + '</span><span class="text">' + prose(cells[1] || '') + '</span>' +

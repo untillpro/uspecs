@@ -70,6 +70,8 @@ STATUS: str = "status"
 DECIDED: dict[str, int] = {"approved": 0, "proposed": 1, "deferred": 2, "rejected": 3}
 # The flags of a Scenario, its `progress`, each a tag after its status (Scenario-BR-7)
 FLAGS: tuple[str, ...] = ("implemented", "verified")
+# The tag of a Scenario that only a person can check, which `uspecs.py check-code` looks for no test of (Scenario-BR-9)
+MANUAL: str = "manual"
 STATUS_KINDS: frozenset[str] = frozenset(
     {
         "ProductGoal", "ProductNonGoal", "BusinessRule", "ProductRequirement", "UCRequirement", "AccessRule", "EntityGrant", "ChannelGrant", "Knowledge", "UC",
@@ -347,6 +349,9 @@ OUTCOMES: re.Pattern[str] = re.compile(r"outcomes:(?: (.*))?")
 OUTCOME: re.Pattern[str] = re.compile(
     r"(?:(new|deleted) )?\[`([^`\]]+)`\](?:\.([a-z][a-z0-9_]*)|\.\(([a-z][a-z0-9_]*(?:, [a-z][a-z0-9_]*)+)\))?(?: `([A-Za-z][A-Za-z0-9]*)`)?"
 )
+# The `- channels:` sub-bullet of a step, and its form, links separated by commas
+STEP_CHANNELS: re.Pattern[str] = re.compile(r"channels:(?: (.*))?")
+CHANNEL_LIST: re.Pattern[str] = re.compile(r"\[`[^`\]]+`\](?:, \[`[^`\]]+`\])*")
 # A part of the scope of a grant: a link to a context, an EntityGroup, or an Entity, then a field of the Entity after a dot, or two or more in
 # parentheses after a dot; and the scope, `all` or such parts separated by commas
 ENTITY_REF: re.Pattern[str] = re.compile(r"\[`([^`\]]+)`\](?:\.([a-z][a-z0-9_]*)|\.\(([a-z][a-z0-9_]*(?:, [a-z][a-z0-9_]*)+)\))?")

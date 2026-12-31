@@ -2,7 +2,7 @@
 
 ## Overview
 
-Ordering runs on one server app, `ordering-server`: the guest orders and pays from the QR app on their own phone, which calls it; it sends the orders and the paid lines to the POS of the venue, which prints and keeps the bill, and charges the shares through the payment provider.
+Ordering runs on one server app, `ordering-server`: the guest orders and pays from the QR app on their own phone, or fills a cart at the kiosk, which both call it; it sends the orders and the paid lines to the POS of the venue, which prints and keeps the bill, and charges the shares through the payment provider.
 
 ## Ordering
 
@@ -42,4 +42,4 @@ flowchart TD
 
 ## Deliverables
 
-- [ordering-server](../../deliverables/ordering-server.md): takes the orders and the payments of the tables; channels: TableQR, PaymentWebhook
+- [ordering-server](../../deliverables/ordering-server.md): takes the orders and the payments of the tables, and the carts of the kiosk; channels: Kiosk, TableQR, PaymentWebhook

@@ -485,3 +485,11 @@ Feature: Open an item
     And R-3 is under R-1, one level deeper, in the topic of R-1, and not in that of R-2
     And a search of the tree for the name of R-4 finds one row
     And the page of R-1 has R-4 in Downstream
+
+  @SC-150 @approved @implemented @UC-4-main @UC-4-R8
+  Scenario: A step on one channel of several shows it
+    Given the use case shop:UC-1, on the channels Kiosk and TableQR, and the extension 1a, whose step names the channel Kiosk
+    When the analyst opens shop:UC-1
+    Then the step of 1a shows on Kiosk under its text, before its outcomes
+    And a click on Kiosk opens the page of the channel
+    And the steps of the main path, which name no channel, show none

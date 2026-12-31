@@ -12,6 +12,7 @@ One actor doing one thing, written as one sentence. It is what Cockburn calls an
 | `actor: Actor`                                                   | step       | A Role, a RoleGroup, an ExternalSystem, or the System                                                                          |
 | `action`                                                         | step       | What the actor does                                                                                                            |
 | `outcomes: Outcome*`                                             | sub-bullet | The Entities of the product that it writes, under the step, see [Outcome](Outcome.md)                                          |
+| `channels: Channel*`                                             | sub-bullet | The channels it happens on, under the step, when they are not all those of its use case; none means all of them, see [ActionStep-BR-12](#actionstep-br-12-its-channels-are-channels-of-its-use-case) |
 | `service_provider: Context \| ExternalSystem` (derived)          | -          | Who provides the service of the step, from its combination of actors; `none` when the step happens outside the product         |
 | `service_consumer: Role \| ExternalSystem \| Context` (derived)  | -          | Who consumes it, from its combination of actors; `none` when the step happens outside the product                              |
 | `reads: ModelElement*` (derived)                                 | -          | The ModelElements it links that are not its outcomes; a read from another context is allowed                                   |
@@ -100,7 +101,7 @@ It serves one consumer: a step that would serve two, such as one that sets a sta
 
 ### ActionStep-BR-9: It names no channel as the place where it happens
 
-A step of a Role or of the System happens on the channels of its use case, and names none of them as the place where it happens, while a step of an ExternalSystem names the one it calls, see [ActionStep-BR-7](#actionstep-br-7-its-actors-are-one-of-the-combinations-allowed); a step that happens on one of them only is in an extension whose condition names that channel, e.g. "5a. At the kiosk, the guest pays by cash". A channel linked in a step is data, e.g. "[`ClientAdmin`] chooses the channels the [`Location`] offers, among [`TableQR`] and [`Kiosk`]".
+The sentence of a step of a Role or of the System names no channel as the place where it happens: that is in its `channels`, see [ActionStep-BR-12](#actionstep-br-12-its-channels-are-channels-of-its-use-case), while a step of an ExternalSystem names the one it calls, see [ActionStep-BR-7](#actionstep-br-7-its-actors-are-one-of-the-combinations-allowed). A channel linked in a step is data, e.g. "[`ClientAdmin`] chooses the channels the [`Location`] offers, among [`TableQR`] and [`Kiosk`]".
 
 - checked_by: agent
 - violation: "System sets the [`fulfilment/Order`] to `Ready`, and shows it on the [`PickupScreen`]"
@@ -121,3 +122,11 @@ Every outcome is also linked in the sentence of the step, so that the two do not
 - checked_by: tool
 - violation: "System sets the order to `Ready`" with `- outcomes: [`fulfilment/Order`] `Ready``
 - fix: "System sets the [`fulfilment/Order`] to `Ready`"
+
+### ActionStep-BR-12: Its channels are channels of its use case
+
+A step that names no channels happens on all the channels of its use case. One that happens on some of them only names those, in its sub-bullet `- channels:`, links separated by commas, each one of the channels of its use case, and each once; e.g. "[`Guest`] chooses to eat in or to take away", in the extension "1a. At the kiosk, the guest chooses the order type first", with ``- channels: [`Kiosk`]``. A step of an ExternalSystem happens on the channel that its sentence names, and one outside the product on none ([ActionStep-BR-7](#actionstep-br-7-its-actors-are-one-of-the-combinations-allowed)): neither needs the sub-bullet. So whoever reads a step, or looks for the tests of a Scenario, knows where it happens.
+
+- checked_by: tool, partly
+- violation: ``- channels: [`Kiosk`]`` in a use case with ``- channels: [`TableQR`]``; ``- channels: at the kiosk``; a step at the kiosk only, with no `channels`, in a use case with ``- channels: [`TableQR`], [`Kiosk`]``
+- fix: `Kiosk` among the channels of the use case, or the step in the use case of the kiosk; ``- channels: [`Kiosk`]``
