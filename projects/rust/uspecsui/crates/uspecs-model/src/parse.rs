@@ -9,7 +9,7 @@ use regex::Regex;
 use crate::md::{self, Bullet, Doc, Section, FIELD_LINE, FIELD_TEXT, INLINE_LINK, TRAILING_LINKS};
 use crate::design::{Design, DesignOf};
 use crate::question::questions_of;
-use crate::model::{version_key, Container, Drawing, Field, Item, Kind, Outcome, Part, Product, TakenGlossary, Term, SPECSHUB};
+use crate::model::{Container, Drawing, Field, Item, Kind, Outcome, Part, Product, TakenGlossary, Term};
 
 mod file;
 

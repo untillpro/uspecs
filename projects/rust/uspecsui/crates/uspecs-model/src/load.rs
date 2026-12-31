@@ -43,7 +43,7 @@ pub fn hub_config(root: &Path) -> Option<PathBuf> {
 
 /// The name of the index of every folder, from `index:` of `.specshub/hub.yml` of the hub that holds a folder: `README.md` when it names
 /// it, `_index.md` otherwise, as `uspecs.py` has it.
-fn hub_index(folder: &Path) -> &'static str {
+pub fn hub_index(folder: &Path) -> &'static str {
     let named = folder.ancestors().find_map(|hub| hub_config(hub).and_then(|config| fs::read_to_string(config).ok())).and_then(|config| {
         config.lines().find_map(|line| line.strip_prefix("index:").map(|value| value.trim().trim_matches(['"', '\'']).to_string()))
     });

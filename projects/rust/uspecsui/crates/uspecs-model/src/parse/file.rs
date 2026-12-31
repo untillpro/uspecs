@@ -77,21 +77,9 @@ impl File<'_> {
         let Some(title) = self.check_title() else { return };
         let mut item = Item::new(Kind::Context, "", title.line);
         self.read_fields(&title, &mut item);
-        // The version of the format that the frontmatter names, against the one this parser reads (BR-29); a newer one is read as far as
-        // this parser can
+        // The version of the format that the frontmatter names, if any, which `set_version` checks against that of the hub (BR-29)
         let specshub = front.and_then(|front| front.iter().rev().find(|(key, _)| key == "specshub")).map(|(_, version)| version.clone());
-        match specshub.as_deref().map(|version| (version, version_key(version))) {
-            None | Some((_, None)) => self.problem(
-                1,
-                "BR-29",
-                format!("the root README.md starts with frontmatter that names the version of the format it is written in, `specshub: {SPECSHUB}`, between two `---` lines"),
-            ),
-            Some((version, Some(key))) if Some(key) > version_key(SPECSHUB) => {
-                self.problem(2, "BR-29", format!("SpecsHub {version}, and uspecsui reads {SPECSHUB}; update uspecsui to read it"));
-            }
-            Some(_) => {}
-        }
-        self.product = Some(Product { title: title.title.clone(), description: item.description, fields: item.fields, file: 0, specshub });
+        self.product = Some(Product { title: title.title.clone(), description: item.description, fields: item.fields, file: 0, specshub, only_version: md::only_version(&self.doc.lines) });
         let extra: Vec<usize> = self.doc.sections[1..].iter().filter(|section| !(section.level == 2 && section.title.eq_ignore_ascii_case("Contents"))).map(|section| section.line).collect();
         for line in extra {
             self.problem(line, "BR-19", "the root README.md holds the Product and its `## Contents`");

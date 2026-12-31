@@ -5,24 +5,24 @@ use super::*;
 pattern!(KEY, r"^([A-Za-z_][\w-]*):(?:\s+(.*))?$");
 pattern!(COMMENT, r"\s+#.*$");
 
-pub(super) enum Item {
+pub(crate) enum Item {
     Text(String),
     Map(Vec<(String, String)>),
 }
 
-pub(super) enum Value {
+pub(crate) enum Value {
     Text(String),
     List(Vec<Item>),
 }
 
-pub(super) struct Entry {
-    pub(super) value: Value,
-    pub(super) line: usize,
+pub(crate) struct Entry {
+    pub(crate) value: Value,
+    pub(crate) line: usize,
 }
 
 impl Entry {
     /// The path of a folder under the root that it names.
-    pub(super) fn folder(&self) -> Option<&str> {
+    pub(crate) fn folder(&self) -> Option<&str> {
         match &self.value {
             Value::Text(path) if !path.is_empty() && !path.starts_with('/') && !path.starts_with("..") => Some(path),
             _ => None,
@@ -32,14 +32,14 @@ impl Entry {
 
 /// The keys of a file, in their order.
 #[derive(Default)]
-pub(super) struct Config(Vec<(String, Entry)>);
+pub(crate) struct Config(Vec<(String, Entry)>);
 
 impl Config {
-    pub(super) fn get(&self, key: &str) -> Option<&Entry> {
+    pub(crate) fn get(&self, key: &str) -> Option<&Entry> {
         self.0.iter().find(|(name, _)| name == key).map(|(_, entry)| entry)
     }
 
-    pub(super) fn iter(&self) -> impl Iterator<Item = (&str, &Entry)> {
+    pub(crate) fn iter(&self) -> impl Iterator<Item = (&str, &Entry)> {
         self.0.iter().map(|(key, entry)| (key.as_str(), entry))
     }
 }
@@ -59,7 +59,7 @@ fn pair(line: &str) -> Option<(String, String)> {
 }
 
 /// The keys of a file, or the line and the words of what is wrong.
-pub(super) fn parse(text: &str) -> Result<Config, (usize, String)> {
+pub(crate) fn parse(text: &str) -> Result<Config, (usize, String)> {
     let mut config = Config::default();
     // Whether a block list is open, that of the last key, and whether its last entry is a mapping
     let (mut open, mut mapping) = (false, false);

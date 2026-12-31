@@ -14,6 +14,7 @@ use regex::Regex;
 
 use crate::load::hub_config;
 use crate::md::{self, Doc};
+use crate::products::product_folders;
 use crate::model::{Kind, Model, Problem, version_key, INDEX, LEGACY_INDEX, SPECSHUB};
 
 mod checks;
@@ -23,7 +24,7 @@ mod owners;
 mod project;
 mod rules;
 mod scope;
-mod yaml;
+pub(crate) mod yaml;
 
 use deliverables::{Deliverable, Facts};
 use project::Project;
@@ -256,10 +257,7 @@ impl Of {
     /// Whether a path is a specification of the kind.
     fn holds(self, path: &Path, report: &Report) -> bool {
         match self {
-            Of::Products => {
-                let index = report.index(path);
-                index.is_file() && md::frontmatter(&Page::read(&index).doc.lines).is_some_and(|keys| keys.iter().any(|(key, _)| key == "specshub"))
-            }
+            Of::Products => product_folders(path, report.index).as_slice() == [path],
             Of::Deliverables => path.is_file() && is_markdown(path) && name_of(path) != report.index,
             Of::Projects => path.join(format!("{}.md", name_of(path))).is_file(),
         }
@@ -591,9 +589,15 @@ fn specifications(report: &mut Report, file: &Path, config: &Config, of: Of) -> 
             report.error(file, entry.line, "SpecificationsHub-BR-2", format!("`{path}` of `{key}` is no folder{more}"));
             continue;
         }
-        let named = if of.holds(&folder, report) { vec![folder] } else { entries(&folder).into_iter().filter(|sub| of.holds(sub, report)).collect() };
+        let named = match of {
+            // A path of `products:` is a product, or a folder of them, by the format alone, as no file of theirs says it
+            Of::Products => product_folders(&folder, report.index),
+            _ if of.holds(&folder, report) => vec![folder],
+            _ => entries(&folder).into_iter().filter(|sub| of.holds(sub, report)).collect(),
+        };
         if named.is_empty() {
-            report.error(file, entry.line, "SpecificationsHub-BR-2", format!("`{path}` of `{key}` is no {} specification, and holds none", key.trim_end_matches('s')));
+            let more = if of == Of::Products { "; the index of a product named by its own path has a `purpose`" } else { "" };
+            report.error(file, entry.line, "SpecificationsHub-BR-2", format!("`{path}` of `{key}` is no {} specification, and holds none{more}", key.trim_end_matches('s')));
         }
         for spec in named {
             if found.contains(&spec) {
