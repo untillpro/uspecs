@@ -18,7 +18,7 @@
 - Overview, `.claude/skills/uspecs-specshub/scripts/_lib/overview_sections.py`, `.claude/skills/uspecs-specshub/scripts/_lib/overview.py`: `.overview.md` of a product, written and checked, and the list of every file that the checker writes
 - Specification, `.claude/skills/uspecs-specshub/scripts/_lib/prd.py`: `Prd`, the top of the stack, whose `check` runs every check of a product in its order
 - Marks, `.claude/skills/uspecs-specshub/scripts/_lib/generated.py`: the files that the checker writes marked as generated in `.gitattributes`, as `git check-attr` reads them
-- Workspace, `.claude/skills/uspecs-specshub/scripts/_lib/workspace.py`: `.specshub/hub.yml` and `repos.yml`, or `.uspecs/specshub.yml` of a hub before 0.24 until it is migrated, parsed by a YAML reader of its own, and the checks across the specifications
+- Workspace, `.claude/skills/uspecs-specshub/scripts/_lib/hub_file.py`, `.claude/skills/uspecs-specshub/scripts/_lib/workspace.py`: `.specshub/hub.yml` and `repos.yml`, or `.uspecs/specshub.yml` of a hub before 0.24 until it is migrated, parsed by a YAML reader of its own, and the checks across the specifications; in `hub_file.py`, what `hub.yml` says of one folder with no hub loaded: which folders are products, and the version of the format, which the parts under the Workspace ask too
 - Projects, `.claude/skills/uspecs-specshub/scripts/_lib/project.py`, `.claude/skills/uspecs-specshub/scripts/_lib/owners.py`, `.claude/skills/uspecs-specshub/scripts/_lib/flows.py`: a project specification, its owners, in `owners.py`, its subsystems, issues, scope, and flows, the nodes and arrows of their diagrams and their foundation parts in `flows.py`, and `Reporter`, which the Workspace and the Library report through
 - Deliverables, `.claude/skills/uspecs-specshub/scripts/_lib/deliverables.py`: the deliverables, and `deliverables.md` of each product, from the `ProductFacts` that the CLI gathers
 - Library, `.claude/skills/uspecs-specshub/scripts/_lib/library.py`: the rule sets of the Library and the own ones, which takes which, `uspecs.py rules`, and `approve_rules`, the approval of the rules under a path
@@ -34,7 +34,7 @@
 
 ## Flows
 
-A product is one object, `Prd`, whose class stacks Loading, Fix, Checks, Design, Logic, Overview, and Specification, each a layer of mixins that calls the layers under it on the same object and never one above; a product never loads its hub, nor the hub a product: the CLI loads each, and hands the Workspace the `ProductFacts` of each product. No check prints: each reports an error that names its rule, and the CLI prints them, as Run and Mount print their own progress. The CLI is a foundation part, with a diagram of its own.
+A product is one object, `Prd`, whose class stacks Loading, Fix, Checks, Design, Logic, Overview, and Specification, each a layer of mixins that calls the layers under it on the same object and never one above; a product never loads its hub, but reads its `hub.yml` for the version of the format and the Library, nor the hub a product: the CLI loads each, and hands the Workspace the `ProductFacts` of each product. No check prints: each reports an error that names its rule, and the CLI prints them, as Run and Mount print their own progress. The CLI is a foundation part, with a diagram of its own.
 
 ```mermaid
 flowchart TD
@@ -92,6 +92,8 @@ flowchart TD
   overview -->|the files that the checker writes| marks
   marks -->|check-attr| git
   workspace -->|the folder of the Library| loading
+  workspace -->|the version that the hub names| checks
+  workspace -->|the products and the version of a hub| migrate
   workspace -->|the folder of each project| projects
   workspace -->|each deliverable, ProductFacts| deliverables
   workspace -->|the folder of the Library, each Taker| library

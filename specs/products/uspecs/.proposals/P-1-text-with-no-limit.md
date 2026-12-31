@@ -17,7 +17,7 @@ The workaround, as the specification has it: a limit that uspecsui does not enfo
 ```
 
 ```markdown
-- specshub?: string(20), the version of SpecsHub that it is written in, as the frontmatter of its `README.md` names it
+- specshub?: string(20), the version of SpecsHub that it is written in, as the `hub.yml` of its hub names it, or, when no hub names the product, the frontmatter of its `_index.md`
 ```
 
 ```markdown
@@ -34,7 +34,7 @@ The same fields once the model changes: the type says that the product sets no l
 ```
 
 ```markdown
-- specshub?: string, the version of SpecsHub that it is written in, as the frontmatter of its `README.md` names it
+- specshub?: string, the version of SpecsHub that it is written in, as the `hub.yml` of its hub names it, or, when no hub names the product, the frontmatter of its `_index.md`
 ```
 
 ```markdown

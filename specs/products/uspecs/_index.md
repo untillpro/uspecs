@@ -1,7 +1,3 @@
----
-specshub: "0.37"
----
-
 # uspecs
 
 uspecs, the system of the specifications of products and of the software projects that implement them, in SpecsHub. For now its specification describes its viewer, uspecsui, a desktop app, restated in SpecsHub from its code and its READMEs at `a5b2c3c`, which is `0.7.0`, its design too, and from the decisions of its author; what is only planned is proposed; the skill that writes and checks the specifications, published by the plugin uspecs3, is not described yet. Start with the [overview](.overview.md).
