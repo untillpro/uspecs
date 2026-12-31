@@ -11,6 +11,8 @@ on:
     paths:
       - projects/rust/uspecsui/**
       - "!projects/rust/uspecsui/**/*.md"
+      # The version of SpecsHub that the app reads, which its build takes from the skill
+      - .claude/skills/uspecs-specshub/SKILL.md
       - .github/workflows/uspecsui.yml
   workflow_dispatch: # the alpha again, with no push
 
@@ -29,9 +31,10 @@ defaults:
 
 jobs:
   # Whether to build: yes when what the release was built from, the commit of its tag, and this one differ in more than install.sh and the
-  # .md files, so that a build that a newer push cancelled is not lost; yes when the tag is missing, or the run was started by hand; and
-  # never on another branch, or for a commit older than the tag, a run of it again, since Check for Updates of an alpha calls whatever
-  # commit the tag names the newest alpha: build is then `older`, and no job below runs
+  # .md files of uspecsui, or name another version of SpecsHub in the skill, so that a build that a newer push cancelled is not lost; yes
+  # when the tag is missing, or the run was started by hand; `none`, and no job below runs, when no commit since then changed install.sh
+  # either, e.g. after another change of the skill; and never on another branch, or for a commit older than the tag, a run of it again,
+  # since Check for Updates of an alpha calls whatever commit the tag names the newest alpha: build is then `older`, and no job below runs
   changes:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -46,12 +49,17 @@ jobs:
         run: |
           base=$(git rev-parse --verify --quiet "refs/tags/uspecsui-alpha^{commit}") || base=
           build=true
+          # The version of SpecsHub in the skill is all that the app takes of it, so nothing else of the skill builds it
+          skill=.claude/skills/uspecs-specshub/SKILL.md
+          version() { git show "$1:$skill" | grep '^ *specshub:' || true; }
           if [ -n "$base" ] && [ "$base" != "$GITHUB_SHA" ] && git merge-base --is-ancestor "$GITHUB_SHA" "$base"; then
             build=older
-          elif [ "$GITHUB_EVENT_NAME" = push ] && [ -n "$base" ] &&
+          elif [ "$GITHUB_EVENT_NAME" = push ] && [ -n "$base" ] && [ "$(version "$base")" = "$(version "$GITHUB_SHA")" ] &&
             git diff --quiet "$base" "$GITHUB_SHA" -- .github/workflows/uspecsui.yml projects/rust/uspecsui \
               ':(exclude)projects/rust/uspecsui/*.md' ':(exclude)projects/rust/uspecsui/install/install.sh'; then
             build=false
+            # By the commits, not the files: a commit that reverts install.sh has to upload it again, while the tag stays where it is
+            [ -n "$(git log --full-history --format=%H "$base..$GITHUB_SHA" -- projects/rust/uspecsui/install/install.sh)" ] || build=none
           fi
           echo "build=$build" >>"$GITHUB_OUTPUT"
           echo "build: $build; $GITHUB_EVENT_NAME, the release built from ${base:-no tag}"
