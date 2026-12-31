@@ -81,7 +81,7 @@ classDiagram
   InteractionDesignComponent <|-- UIComponent
   TraceableItem *-- "*" Upstream : upstreams
   ModelElement *-- "*" BusinessRule : rules
-  note for SpecificationItem "qualified_id derived"
+  note for SpecificationItem "qualified_id derived, spec_path derived"
   note for Origin "no upstreams"
   note for Step "status from its use case"
 ```

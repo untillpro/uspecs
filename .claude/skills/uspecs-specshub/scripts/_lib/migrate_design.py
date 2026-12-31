@@ -17,7 +17,7 @@ import subprocess
 from pathlib import Path
 
 from .format import DEFAULT_CHANNEL_DESIGN, DEFAULT_DESIGN_SYSTEM, DESCRIPTIONS, LEGACY_DESCRIPTIONS, index_name
-from .workspace import library_of
+from .hub_file import library_of
 
 # The kind of a channel before 0.22, and a field of an index, `- name: value`
 CHANNEL_KIND: re.Pattern[str] = re.compile(r"- kind: \S+\s*")

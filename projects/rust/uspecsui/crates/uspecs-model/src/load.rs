@@ -43,9 +43,9 @@ pub fn hub_config(root: &Path) -> Option<PathBuf> {
 
 /// The name of the index of every folder, from `index:` of `.specshub/hub.yml` of the hub that holds a folder: `README.md` when it names
 /// it, `_index.md` otherwise, as `uspecs.py` has it.
-fn hub_index(folder: &Path) -> &'static str {
+pub fn hub_index(folder: &Path) -> &'static str {
     let named = folder.ancestors().find_map(|hub| hub_config(hub).and_then(|config| fs::read_to_string(config).ok())).and_then(|config| {
-        config.lines().find_map(|line| line.strip_prefix("index:").map(|value| value.trim().trim_matches(['"', '\'']).to_string()))
+        config.lines().find_map(|line| line.strip_prefix("index:").map(crate::hub::yaml::scalar))
     });
     if named.as_deref() == Some(LEGACY_INDEX) { LEGACY_INDEX } else { INDEX }
 }
@@ -150,7 +150,7 @@ enum Load {
 fn library_of(folder: &Path) -> Option<PathBuf> {
     let (workspace, config) = folder.ancestors().find_map(|folder| hub_config(folder).map(|config| (folder, config)))?;
     let config = fs::read_to_string(config).unwrap_or_default();
-    let library = config.lines().find_map(|line| line.strip_prefix("library:").map(|value| value.trim().trim_matches(['"', '\'']).to_string()))?;
+    let library = config.lines().find_map(|line| line.strip_prefix("library:").map(crate::hub::yaml::scalar))?;
     Some(workspace.join(library))
 }
 

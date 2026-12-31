@@ -69,6 +69,7 @@ pub(crate) fn build(root: &Path, files: &[(String, Arc<Parsed>)], walk_problems:
         }
     }
     model.problems.extend(walk_problems);
+    crate::products::set_version(root, &mut model);
     contexts(&mut model);
     qualify(&mut model);
     groups(&mut model, files);

@@ -286,12 +286,15 @@ pub struct Product {
     pub description: String,
     pub fields: Vec<Field>,
     pub file: usize,
-    /// The version of the format that the frontmatter of the root `README.md` names, `specshub`, if any (BR-29).
+    /// The version of the format that it is written in, `specshub`: that of its hub, or, when no hub names it, that of the frontmatter of its index
+    /// (BR-29).
     pub specshub: Option<String>,
+    /// Whether the frontmatter of its index has the version at most, which `uspecs.py fix` takes out in a hub; none when it has no frontmatter.
+    pub only_version: Option<bool>,
 }
 
-/// The version of the specification format that this parser reads, `specshub`, as the uspecs-specshub skill writes it.
-pub const SPECSHUB: &str = "0.37";
+/// The version of the specification format that this parser reads, `specshub`, that of the uspecs-specshub skill, which `build.rs` reads.
+pub const SPECSHUB: &str = env!("SPECSHUB");
 
 /// The index of every folder of a specification since 0.21, and before it, which the checker renames; both are read.
 pub const INDEX: &str = "_index.md";

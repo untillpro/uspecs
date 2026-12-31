@@ -10,7 +10,7 @@ The typed language of a specifications hub, for the specifications of products a
 
 ### Specification
 
-A list of [SpecificationItems](metamodel/SpecificationItem.md) and of specifications, of one of its kinds ([Specification](metamodel/Specification.md)): a product specification, a folder whose `_index.md` holds a [ProductSpecification](metamodel/ProductSpecification.md), with its items in the folders of the format ([Recognize a specification](SKILL.md#recognize-a-specification)); a project specification, a [ProjectSpecification](metamodel/ProjectSpecification.md); the Library, a [LibrarySpecification](metamodel/LibrarySpecification.md); and a specifications hub, which holds the others.
+A list of [SpecificationItems](metamodel/SpecificationItem.md) and of specifications, of one of its kinds ([Specification](metamodel/Specification.md)): a product specification, a folder whose `_index.md` holds a [ProductSpecification](metamodel/ProductSpecification.md), with its items in the folders of the format ([Recognize a specification](SKILL.md#recognize-a-specification)); a project specification, a [ProjectSpecification](metamodel/ProjectSpecification.md); a deliverable, one file, a [Deliverable](metamodel/Deliverable.md); the Library, a [LibrarySpecification](metamodel/LibrarySpecification.md); and a specifications hub, which holds the others.
 
 ### Specifications hub
 
@@ -30,7 +30,7 @@ A rule for agents that a specifications hub adds, about a specification or about
 
 ### Deliverable
 
-What is delivered and runs, or is installed, as a container of C4 is, e.g. a server app, a web app, or a library released on its own: a product runs on deliverables, and a deliverable is built from projects and names no product, so several products can run on one ([Deliverable](metamodel/Deliverable.md)). A file of the hub, not a specification.
+What is delivered and runs, or is installed, as a container of C4 is, e.g. a server app, a web app, or a library released on its own: a product runs on deliverables, and a deliverable is built from projects and names no product, so several products can run on one ([Deliverable](metamodel/Deliverable.md)). Its specification is one file of the hub, with no items.
 
 ### Root of a hub
 
@@ -55,6 +55,10 @@ An item whose ID is the prefix of its type, any segments, and a number unique in
 The numbered items whose IDs differ only in their number, named by the rest of the ID: `UC` for UC-1, UC-2, and on, and `R-POS` for R-POS-1 and on, apart from `R` for R-37. A product specification has a counter per series, keyed by the name of its hub and its ID, e.g. `shop/ordering/UC`, from which `uspecs.py reserve` takes the next numbers.
 
 A ProductRequirement on the architecture takes the series `R-ARCH`, and one on the UI and UX `R-UX`, in the groups Architecture and UI and UX of `normative/_index.md`, unless the person asks for others, though its source has an ID of its own, e.g. R-QR-9 of a PRD, which stays in the `part` of its upstream, see [Requirement-BR-2](metamodel/Requirement.md#requirement-br-2-a-requirement-taken-from-a-document-keeps-its-reference-to-it): the series of a PRD names a requirement by the part of the PRD that lists it, which would misname one that holds across the product. It is a convention, which the checker does not read.
+
+### Spec path
+
+Where an item or a component of the code is described, its `spec_path`: the path of its file, from the folder of its specification, that of its product, of its project, or of the Library, e.g. `contexts/payments/uc/UC-12.md`; that of a deliverable, which is one file, is the name of that file, e.g. `order-server.md`; that of a component is the file of its subsystem or of its project, which has its line, e.g. `subsystems/payments.md`, not a path of its code, which its `paths` are. The qualified ID says which item it is, and the spec path where: the items of one file, such as a use case and its requirements, have one spec path, and their IDs tell them apart. No item writes it, as it follows from where its file is, and nothing refers to an item by it, as it changes when the file moves; what lists items for people to read, such as the plan of a change, shows it beside the ID.
 
 ### More decided
 

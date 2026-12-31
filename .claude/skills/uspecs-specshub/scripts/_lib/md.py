@@ -63,6 +63,15 @@ def frontmatter(lines: list[str]) -> dict[str, str] | None:
     return None
 
 
+def only_version(lines: list[str]) -> bool | None:
+    """Whether the frontmatter that a file starts with has the version of the format at most, no other key, list, or comment on a line of its own;
+    None when it has none."""
+    if frontmatter(lines) is None:
+        return None
+    end: int = next(at for at, line in enumerate(lines) if at and line.strip() == "---")
+    return all(not line.strip() or line.strip().startswith("specshub:") for line in lines[1:end])
+
+
 @dataclass
 class Bullet:
     text: str

@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use uspecs_model::Model;
+use uspecs_model::{hub_index, Model};
 
 use crate::workspace::{self, Workspace};
 
@@ -50,9 +50,19 @@ pub fn home(folder: &Path) -> PathBuf {
 pub fn products(home: &Path) -> Vec<PathBuf> {
     if let Some(config) = workspace::config_of(home) {
         let mut found = Vec::new();
+        let alone = uspecs_model::hub_alone(home);
         for folder in &config.products {
             let folder = home.join(folder);
-            if is_product(&folder) { found.push(folder) } else { found.extend(product_folders(&folder)) }
+            // As the checker finds them, by the index of the hub; those of an older hub, whose indexes may not be renamed yet, by
+            // their folders
+            let named = uspecs_model::product_folders(&folder, hub_index(home));
+            if !named.is_empty() || alone {
+                found.extend(named);
+            } else if is_product(&folder) {
+                found.push(folder);
+            } else {
+                found.extend(product_folders(&folder));
+            }
         }
         return found;
     }

@@ -113,10 +113,8 @@ fn groups_under(folder: &Path, system: &str) -> std::collections::HashMap<String
 }
 
 /// The first product of the hub, whose model holds the origins of the Library, as that of each product does.
-fn taker_of(root: &Path, config: &Config) -> Option<String> {
-    let is_product = |folder: &PathBuf| folder.join("_index.md").is_file() || folder.join("README.md").is_file();
-    let named = config.products.iter().flat_map(|products| entries(&root.join(products)).0).find(is_product)?;
-    named.file_name().map(|name| name.to_string_lossy().into_owned())
+fn taker_of(root: &Path) -> Option<String> {
+    crate::hub::products(root).first()?.file_name().map(|name| name.to_string_lossy().into_owned())
 }
 
 /// The files of a folder and of its groups, its subfolders, as the checker loads a Grouped folder, at most `depth` deep: those of each folder
@@ -132,7 +130,7 @@ fn files_under(folder: &Path, depth: usize) -> Vec<PathBuf> {
 }
 
 /// The Library, with its kinds and their defaults, empty, while its folder is empty or not there.
-fn read_library(root: &Path, folder: &str, config: &Config) -> Library {
+fn read_library(root: &Path, folder: &str) -> Library {
     let path = root.join(folder);
     let mut kinds = Vec::new();
     for (kind, title, code, all) in LIBRARY_KINDS {
@@ -146,7 +144,7 @@ fn read_library(root: &Path, folder: &str, config: &Config) -> Library {
         kinds.push(LibraryKind { folder: kind.to_string(), title: title.to_string(), code: code.to_string(), sets });
     }
     let origins = files_under(&path.join("origins"), 8).iter().filter_map(|file| read(root, file)).collect();
-    Library { folder: folder.to_string(), index: read(root, &path.join("_index.md")), kinds, origins, taker: taker_of(root, config) }
+    Library { folder: folder.to_string(), index: read(root, &path.join("_index.md")), kinds, origins, taker: taker_of(root) }
 }
 
 /// What the scope of a project holds at its root: its folders, each ending in `/`, then its files.
@@ -256,7 +254,7 @@ fn read_project(root: &Path, file: &Path) -> Option<Project> {
 /// Reads the specifications hub at a root.
 pub fn read_workspace(root: &Path) -> Option<Workspace> {
     let config = config_of(root)?;
-    let library = config.library.as_deref().map(|folder| read_library(root, folder, &config));
+    let library = config.library.as_deref().map(|folder| read_library(root, folder));
     let mut deliverables = Vec::new();
     for folder in &config.deliverables {
         let (_, files) = entries(&root.join(folder));

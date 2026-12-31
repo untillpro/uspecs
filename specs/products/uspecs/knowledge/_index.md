@@ -6,7 +6,7 @@ Knowledge is a fact that the product relies on but does not enforce, confirmed o
 
 | ID     | Name                                 | Status   |
 | ------ | ------------------------------------ | -------- |
-| [KB-1] | The version in the frontmatter       | approved |
+| [KB-1] | Where the version stands             | approved |
 | [KB-2] | WebView2 in Windows 11               | approved |
 | [KB-3] | VS Code is known in the target group | approved |
 

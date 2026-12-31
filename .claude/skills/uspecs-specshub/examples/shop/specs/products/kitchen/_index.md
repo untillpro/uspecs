@@ -1,7 +1,3 @@
----
-specshub: "0.37"
----
-
 # Kitchen Display
 
 An example of a SpecsHub specification, a second product of the hub: the cook prepares the orders that the guests place at the tables, from a screen in the kitchen. It runs on the server that [ordering](../ordering/_index.md) runs on, a deliverable that two products share. It specifies no real product.

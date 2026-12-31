@@ -2,7 +2,7 @@
 name: uspecs-specshub
 description: Edit and apply specifications written in SpecsHub, a typed language for the specifications of products and of the software projects that implement them -- typed items in a fixed folder format, which a checker verifies. Use it when someone wants to create, change, check, read, or apply the specification of a product or of a software project, and always before changing, building, running, testing, debugging, or reviewing the code of a software project that has one, in specs/projects/, as its code rules and its commands are binding.
 metadata:
-  specshub: "0.37"
+  specshub: "0.38"
 ---
 
 # SpecsHub
@@ -15,7 +15,7 @@ In short: SpecsHub is a typed language for the specifications of products and of
 
 Status: prototype. It has no tests and needs none; check a change by running the checker on the [example](examples/shop/README.md), a hub, and on the specifications it touches.
 
-The skill writes version `specshub` of the specification format, in its frontmatter, and a specification names the version it is written in, in the frontmatter of its root `_index.md` ([BR-29](rules/BR-29.md)). A change to the format raises the version, and gets a line in [CHANGELOG.md](CHANGELOG.md), with what a specification has to do; then every specification is migrated, and gets the new version.
+The skill writes version `specshub` of the specification format, in its frontmatter, and a specifications hub names the version that all its specifications are written in, once, in its `hub.yml`; a product that no hub names names it in the frontmatter of its root `_index.md` ([BR-29](rules/BR-29.md)). A change to the format raises the version, and gets a line in [CHANGELOG.md](CHANGELOG.md), with what a specification has to do; then every specification is migrated, and gets the new version.
 
 ## Start here
 
@@ -112,7 +112,7 @@ uv run {skill}/scripts/uspecs.py reserve <folder-of-the-specification> G UC 4
 
 ## Recognize a specification
 
-A folder whose `_index.md` holds a ProductSpecification, next to the folders of the [format](format/product.md#files), such as `goals/`, `normative/` and `contexts/`.
+A folder whose `_index.md` holds a ProductSpecification, next to the folders of the [format](format/product.md#files), such as `goals/`, `normative/` and `contexts/`. In a hub, `products:` of its `.specshub/hub.yml` names it, by its own path or by that of the folder that holds it ([SpecificationsHub-BR-2](metamodel/SpecificationsHub.md#specificationshub-br-2-each-path-names-specifications)); in no hub, the frontmatter of its `_index.md` names the version of the format, `specshub` ([BR-29](rules/BR-29.md)).
 
 ## Writing
 

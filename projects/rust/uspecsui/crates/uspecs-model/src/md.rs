@@ -204,6 +204,14 @@ pub fn frontmatter(lines: &[String]) -> Option<Vec<(String, String)>> {
     None
 }
 
+/// Whether the frontmatter that a file starts with has the version of the format at most, no other key, list, or comment on a line of its own;
+/// none when it has none.
+pub fn only_version(lines: &[String]) -> Option<bool> {
+    frontmatter(lines)?;
+    let inner = lines[1..].iter().map(|line| line.trim()).take_while(|line| *line != "---");
+    Some(inner.filter(|line| !line.is_empty()).all(|line| line.starts_with("specshub:")))
+}
+
 /// The bullet list that starts at `lines[start]`, up to the first line that is not a bullet, and the index after it.
 pub fn parse_bullets(lines: &[String], start: usize, end: usize) -> (Vec<Bullet>, usize) {
     let mut flat: Vec<(usize, Bullet)> = Vec::new();

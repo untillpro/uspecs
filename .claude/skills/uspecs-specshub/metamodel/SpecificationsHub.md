@@ -9,7 +9,7 @@ A collection of specifications: the products, the deliverables they run on, and 
 | Field                                        | Written | Meaning                                                                                                                                                      |
 | -------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `name`                                       | yaml    | The name of the hub, in kebab-case, once among the hubs of its repository, e.g. `ordering`: it names the counters of the IDs of its products and its rule sets, `<hub>/<product>/<series>`, see [Reserve IDs](../SKILL.md#reserve-ids); `uspecs.py fix` adds it, from the folder of the root of the hub |
-| `specshub`                                   | yaml    | The version of the format that the hub is written in, `specshub: "0.20"`, in `hub.yml`, as the frontmatter of a product names it, [BR-29](../rules/BR-29.md) |
+| `specshub`                                   | yaml    | The version of the format that the hub and all its specifications are written in, `specshub: "0.38"`, in `hub.yml` alone, [BR-29](../rules/BR-29.md) |
 | `products: ProductSpecification*`                         | yaml    | `products:` of `hub.yml`, a list of paths from the root of the hub, required, `[]` for none: each a product specification, or a folder whose subfolders are product specifications, e.g. `specs/products` |
 | `projects: ProjectSpecification*`            | yaml    | `projects:` of `hub.yml`, in the same form, required: each a project specification, or a folder of them, e.g. `specs/projects`                           |
 | `deliverables: Deliverable*`                 | yaml    | `deliverables:` of `hub.yml`, in the same form, required: each a deliverable, a file, or a folder of them, e.g. `specs/deliverables`                     |
@@ -30,7 +30,7 @@ A collection of specifications: the products, the deliverables they run on, and 
 
 ### SpecificationsHub-BR-2: Each path names specifications
 
-Each path of `products`, `deliverables`, and `projects` is a specification of that kind, or a folder that holds at least one; a specification is reached once, by its folder or by its own path.
+Each path of `products`, `deliverables`, and `projects` is a specification of that kind, or a folder that holds at least one; a specification is reached once, by its folder or by its own path. A path of `products` is itself a product when its index has a `purpose`, or when its subfolders with an index are all folders of a product, e.g. `goals/` and `contexts/`, and none has a `purpose`; else each of its subfolders with an index is one, a new product with nothing else too, and an index of its own, e.g. `specs/products/_index.md`, only lists them.
 
 - checked_by: tool
 - violation: `products: [specs/product]`, a folder that does not exist; `specs/products` and `specs/products/shop` both

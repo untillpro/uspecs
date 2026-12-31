@@ -8,7 +8,7 @@ use super::*;
 const BULLETS: [&str; 5] = ["kind", "delivered", "built_from", "built_by", "builds"];
 const REQUIRED: [&str; 3] = ["kind", "delivered", "built_from"];
 /// `DeliverableKind` of the format, by their names.
-const KINDS: [&str; 6] = ["cli", "desktop_app", "library", "mobile_app", "server_app", "web_app"];
+const KINDS: [&str; 8] = ["cli", "desktop_app", "library", "mobile_app", "other", "plugin", "server_app", "web_app"];
 /// The classes of the nodes of a flow of a product, the layers of ArchiMate.
 const CLASSES: [&str; 4] = ["application", "business", "external", "technology"];
 const TITLE: &str = "Deliverables";
