@@ -10,12 +10,4 @@ What somebody looks at before a change goes on; a person puts it into the plan, 
   - what?: text(1000), what is to be reviewed, e.g. "`shop:UC-4` and `shop:SC-26`"; none when it is the whole part
   - result: one of `Open`, `Accepted`: `Open` until the reviewer accepts, and again once what was reviewed is changed
 
-## Rules
-
-### Review-BR-1: Only the reviewer accepts it
-
-A coding agent corrects what the reviewer finds, and asks again; it never accepts for the reviewer, as it would accept its own work, and never removes a review.
-
-- status: approved
-
 [`AgenticReview`]: AgenticReview.md

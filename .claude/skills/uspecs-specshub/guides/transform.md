@@ -19,4 +19,4 @@ Turn an existing PRD into a SpecsHub specification.
 - What the MetaModel cannot express is a gap of the model, not an open question: note it in `.coverage.md`, see [Gaps of the model](gaps.md)
 - Note in `.coverage.md` the source, with its version or commit, what you left out as not a PRD, and the parts of the source that are not converted yet, see [Coverage](../format/product.md#coverage)
 - When the person asks to keep the sections of the source, each becomes a group of the _index.md of its folder, `## Name: description`, from what the section holds ([Group](../metamodel/Group.md)); write the sentence of the _index.md of each subfolder, from what it holds ([BR-28](../rules/BR-28.md))
-- End with the [review](check.md#review-what-was-written) of all that was written, and its report
+- End with the [review](review.md#review-what-was-written) of all that was written, and its report

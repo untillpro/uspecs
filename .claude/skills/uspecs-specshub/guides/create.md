@@ -22,4 +22,4 @@ The person may be a CEO: talk about the business, never about the MetaModel.
 - What nobody knows yet, and every other [semantic problem](../glossary.md#semantic-problem) that the person does not settle at once, becomes an [open question](../glossary.md#open-question) ([BR-1](../rules/BR-1.md), [BR-23](../rules/BR-23.md)), when you see it, not at the end; a fact that nobody has confirmed is Knowledge with `status: proposed`
 - Never invent a rule or a requirement. A new item is written `status: proposed`, unless the person says otherwise; point them to the proposed items in `.overview.md`
 - Note what the MetaModel cannot express in `.coverage.md`, apart from the questions to the person, and the sources the person points to, see [Gaps of the model](gaps.md) and [Coverage](../format/product.md#coverage)
-- End with the [review](check.md#review-what-was-written) of all that was written, and its report
+- End with the [review](review.md#review-what-was-written) of all that was written, and its report

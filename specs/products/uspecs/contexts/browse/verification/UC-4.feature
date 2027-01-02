@@ -493,3 +493,10 @@ Feature: Open an item
     Then the step of 1a shows on Kiosk under its text, before its outcomes
     And a click on Kiosk opens the page of the channel
     And the steps of the main path, which name no channel, show none
+
+  @SC-174 @approved @UC-4-main @UC-4-R7
+  Scenario: A link to a guide opens the guide
+    Given the use case shop:UC-1, whose step 3 links guides/change.md#stage-what-is-agreed, a file in the Scope of the project shop-skill
+    When the analyst clicks the link on the page of UC-1
+    Then the preview tab shows the page of guides/change.md, at the heading Stage what is agreed
+    And a link to a heading that the file does not have opens it at its top

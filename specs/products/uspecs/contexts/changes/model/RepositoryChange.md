@@ -19,28 +19,6 @@ What a plan does in one repository: its branch, and the pull request that brings
   - merged: bool, true once its pull request is merged
   - cleaned: bool, true once its branch and its worktree are deleted, or left as the team keeps them
 
-## Rules
-
-### RepositoryChange-BR-1: It is merged only once its CI checks pass and its reviews are accepted
-
-A pull request is merged only when its CI checks have passed, if it has any, and no review of it in the plan is open, agentic or of a person: one that has not come yet is waited for, that of a program up to 30 minutes, after which a person decides; one without reviews waits for none.
-
-- status: approved
-
-So a merge that somebody orders while a review is on its way waits, or whoever orders it is told so, and decides.
-
-### RepositoryChange-BR-2: One per repository
-
-A plan has one branch and one pull request in each repository that it changes, also when it changes several projects there.
-
-- status: approved
-
-### RepositoryChange-BR-3: It is cleaned up last, and loses no work
-
-The branches and the worktrees of a plan are deleted only once all its pull requests are merged, that of the hub last, and one with work that is not merged, e.g. a file not committed, is left as it is.
-
-- status: approved
-
 [`Plan`]: Plan.md
 [`hub/Repository`]: ../../hub/model/Repository.md
 [Repository-BR-2]: ../../hub/model/Repository.md#repository-br-2-the-repositories-of-a-hub

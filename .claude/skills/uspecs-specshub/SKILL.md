@@ -19,19 +19,21 @@ The skill writes version `specshub` of the specification format, in its frontmat
 
 ## Start here
 
-Find your work in this list, and read its guide before anything else; work of two kinds takes both guides, e.g. a change of the code that changes what the product does takes Develop and Change.
+Find your work in this list, and read its guide before anything else; work of two kinds takes both guides, e.g. an update of the code that changes what the product does takes Code and Product.
 
-- Any change of a ProductSpecification, a ProjectSpecification, or the code of a project, or a review of one: [Develop](guides/develop.md), whose rules are binding, with the guide of the work below
+- Something that a person wants to be different, small, by a prompt, or larger, as a change, with a folder of its own, to start, to discuss, or to go on with: [Change](guides/change.md)
+- A change to implement, by a plan of its code: [Plan](guides/plan.md)
+- A change, a pull request, or work of one's own to review: [Review](guides/review.md)
 - The code of a project
-  - Change, build, run, test, debug, or review it: [Develop](guides/develop.md); its code rules and its commands are binding
+  - Write, build, run, test, or debug it: [Code](guides/code.md); its code rules and its commands are binding
   - Write the specification of the project, or keep it current: [Project](guides/project.md)
 - The specification of a product
   - Answer a question from it: [Read](guides/read.md)
   - Write a new one with the person: [Create](guides/create.md)
   - Make one from an existing PRD: [Transform](guides/transform.md)
   - Make one from several sources, or from a codebase: [Sources](guides/sources.md)
-  - Add or change its items, or convert more of its sources: [Change](guides/change.md)
-  - Write or review its goals: [Goals](guides/goals.md), with Create or Change
+  - Add or change its items, or convert more of its sources: [Product](guides/product.md)
+  - Write or review its goals: [Goals](guides/goals.md), with Create or Product
   - Design how a channel works, its interaction contexts, and its design systems: [Design](guides/design.md)
   - Check it: [Check](guides/check.md)
   - Close its open questions: [Open questions](guides/open-questions.md)

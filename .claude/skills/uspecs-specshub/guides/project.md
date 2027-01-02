@@ -1,6 +1,6 @@
 # Project
 
-Write the specification of a software project, and keep it current as its code changes; to work in its code by it, see [Develop](develop.md). A project specification is the index of the project for whoever develops it, an agent first, brief ([ProjectSpecification](../metamodel/ProjectSpecification.md)); the format is in [Project specification](../format/hub.md#project-specification).
+Write the specification of a software project, and keep it current as its code changes; to work in its code by it, see [Code](code.md). A project specification is the index of the project for whoever develops it, an agent first, brief ([ProjectSpecification](../metamodel/ProjectSpecification.md)); the format is in [Project specification](../format/hub.md#project-specification).
 
 The person is a developer, and the code is the first source: read what the code says, and ask only what it does not, such as who owns the project, why a part is there, or a rule the code does not show.
 
@@ -29,7 +29,7 @@ A project links no deliverable and no product: the deliverable it builds names i
 
 A question that stays open, e.g. a contradiction between `## Flows` and `## Components`, is an [open question](../glossary.md#open-question) after the section it is about ([BR-23](../rules/BR-23.md)), whose `owner` is the owner of the part it is about, else of the project ([ProjectSpecification-BR-11](../metamodel/ProjectSpecification.md#projectspecification-br-11-an-open-question-names-an-owner-of-it)). A problem of the code is an issue, not a question.
 
-A project written anew ends with the [review](check.md#review-what-was-written) of its files, and its report.
+A project written anew ends with the [review](review.md#review-what-was-written) of its files, and its report.
 
 ## Keep it current
 

@@ -24,26 +24,6 @@ A question of a change, on what it is or how it is done, with the solution that 
   - Open -> Answered: a person accepts its solution, or an alternative, which changes places with it
   - Answered -> Open: a person wants to decide it again
 
-## Rules
-
-### ChangeQuestion-BR-1: A person answers it
-
-Only a person makes a question `Answered`; the coding agent proposes, and writes down what the person has decided.
-
-- status: approved
-
-### ChangeQuestion-BR-2: It is always written down
-
-A question about the change, what it is or how it is done, is written to the questions of the change before the coding agent asks it, never asked in a conversation alone, where it is lost once the conversation goes on; and its answer is written there as soon as it is given.
-
-- status: approved
-
-### ChangeQuestion-BR-3: It shows a choice, with gains and costs
-
-A question has a solution and one alternative at least, each with its gain and its cost, so that a person can decide without asking back, and one sees later why it was decided so. When a person takes an alternative, it becomes the solution, and the solution an alternative; when they have an answer of their own, it becomes the solution, and what was proposed an alternative.
-
-- status: approved
-
 [`hub/OpenQuestion`]: ../../hub/model/OpenQuestion.md
 [`Change`]: Change.md
 [`ChangeQuestionStatus`]: ChangeQuestionStatus.md
