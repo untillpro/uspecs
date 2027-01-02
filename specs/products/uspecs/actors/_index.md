@@ -4,16 +4,20 @@ An actor is someone or something that acts in the use cases of the product: a Ro
 
 ## Items
 
-| ID              | Type   | Name            |
-| --------------- | ------ | --------------- |
-| [`Analyst`]     | Role   | Systems analyst |
-| [`CodingAgent`] | System | Coding agent    |
-| [`Git`]         | System |                 |
-| [`GitHub`]      | System | GitHub          |
-| [`Npm`]         | System |                 |
+| ID              | Type       | Name            |
+| --------------- | ---------- | --------------- |
+| [`Analyst`]     | Role       | Systems analyst |
+| [`CodingAgent`] | System     | Coding agent    |
+| [`Engineer`]    | Role       |                 |
+| [`Git`]         | System     |                 |
+| [`GitHub`]      | System     | GitHub          |
+| [`Npm`]         | System     |                 |
+| [`ProductTeam`] | Role group | Product team    |
 
 [`Analyst`]: Analyst.md
 [`CodingAgent`]: CodingAgent.md
+[`Engineer`]: Engineer.md
 [`Git`]: Git.md
 [`GitHub`]: GitHub.md
 [`Npm`]: Npm.md
+[`ProductTeam`]: ProductTeam.md

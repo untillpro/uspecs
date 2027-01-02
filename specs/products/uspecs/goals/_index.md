@@ -20,6 +20,7 @@ A goal is an outcome or an impact that the product commits to, and a non-goal on
 | [G-13] | Goal     | Maintainable               | approved |
 | [G-14] | Goal     | Portable                   | approved |
 | [G-15] | Goal     | Economical                 | approved |
+| [G-16] | Goal     | AI-driven development      | approved |
 | [NG-3] | Non-goal | Deciding what to build     | approved |
 | [NG-4] | Non-goal | Being a coding agent       | approved |
 
@@ -37,5 +38,6 @@ A goal is an outcome or an impact that the product commits to, and a non-goal on
 [G-13]: G-13.md
 [G-14]: G-14.md
 [G-15]: G-15.md
+[G-16]: G-16.md
 [NG-3]: NG-3.md
 [NG-4]: NG-4.md

@@ -3,7 +3,7 @@
 The specifications that a window opens: a specifications hub, a folder of products, each read into its model, and read again as its files change.
 
 - status: approved
-- exposes: [`Product`], [`Item`], [`Group`], [`FormatError`], [`OpenQuestion`], [`Issue`], [`Term`], [`Library`], [`RuleSet`], [`DesignSystem`], [`Deliverable`], [`Repository`], [`Project`], [`Component`]
+- exposes: [`Hub`], [`Product`], [`Item`], [`Group`], [`FormatError`], [`OpenQuestion`], [`Issue`], [`Term`], [`Library`], [`RuleSet`], [`DesignSystem`], [`Deliverable`], [`Repository`], [`Project`], [`Component`]
 
 ## Contents
 
@@ -11,6 +11,7 @@ The specifications that a window opens: a specifications hub, a folder of produc
 - [Use cases](uc/_index.md): the use cases of this context, each with what can go wrong
 - [Verification](verification/_index.md): the Scenarios of the use cases of this context
 
+[`Hub`]: model/Hub.md
 [`Product`]: model/Product.md
 [`Item`]: model/Item.md
 [`Group`]: model/Group.md

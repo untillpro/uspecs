@@ -8,6 +8,7 @@ A context is an area of the business with its own language, in which each term h
 - [`panel`] The panel under the editor: the open questions, the format errors, the code issues, and the log
 - [`manage`] What the Manage menu of the gear does: the look of the window, and the check for a newer uspecsui
 - [`agents`] Coding agents and terminals beside the specification, which uspecsui grows into
+- [`changes`] What a product team and its coding agents do in specifications and code, by a prompt or as a change
 
 [`hub`]: hub/_index.md
 [`browse`]: browse/_index.md
@@ -15,3 +16,4 @@ A context is an area of the business with its own language, in which each term h
 [`panel`]: panel/_index.md
 [`manage`]: manage/_index.md
 [`agents`]: agents/_index.md
+[`changes`]: changes/_index.md

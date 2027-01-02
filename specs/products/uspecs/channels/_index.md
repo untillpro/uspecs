@@ -4,8 +4,10 @@ A channel is a medium that the product provides, through which a person or anoth
 
 ## Items
 
-| ID         | Name |
-| ---------- | ---- |
-| [`Window`] |      |
+| ID                | Name           |
+| ----------------- | -------------- |
+| [`SpecsHubSkill`] | specshub-skill |
+| [`Window`]        |                |
 
+[`SpecsHubSkill`]: SpecsHubSkill.md
 [`Window`]: Window.md
